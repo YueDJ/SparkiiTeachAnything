@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="docx-page-size" content="A4">
+<title>FORGE 大模型接入技术方案</title>
+<style>
+:root{
+  --ff-body: "Microsoft YaHei", "微软雅黑", "SimSun", sans-serif;
+  --ff-code: "Consolas", "Courier New", monospace;
+  --fs-body: 12pt;
+  --fs-small: 10pt;
+  --fs-code: 10pt;
+  --fs-h1: 18pt;
+  --fs-h3: 13pt;
+  --fs-cover-title: 32pt;
+  --fs-cover-sub: 14pt;
+  --color-text: #1F2730;
+  --color-muted: #5B6875;
+  --color-accent: #2E6C86;
+  --color-line: #C8D3DC;
+  --color-tldr-bg: #F1F6F8;
+  --color-code-bg: #F4F6F8;
+}
+@page {
+  margin: 2.4cm 2.2cm 2.2cm 2.2cm;
+  @bottom-center { content: counter(page); }
+}
+@page cover {
+  margin: 2.4cm 2.2cm 2.2cm 2.2cm;
+  @bottom-center { content: none; }
+}
+section[role="cover"] { page: cover; }
+body { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text); line-height: 1.75; }
+p { text-indent: 2em; margin: 0 0 0.6em 0; font-family: var(--ff-body); font-size: var(--fs-body); }
+h1 { font-family: var(--ff-body); font-size: var(--fs-h1); font-weight: bold; margin: 1.4em 0 0.6em 0; }
+h3 { font-family: var(--ff-body); font-size: var(--fs-h3); font-weight: bold; margin: 1.1em 0 0.4em 0; }
+ul, ol { font-family: var(--ff-body); font-size: var(--fs-body); }
+li { font-family: var(--ff-body); font-size: var(--fs-body); margin-bottom: 0.2em; }
+table { border-collapse: collapse; width: 100%; margin: 0.8em 0 1em 0; font-family: var(--ff-body); font-size: var(--fs-small); }
+th, td { border: 1px solid var(--color-line); padding: 6px 9px; text-align: left; vertical-align: top; }
+th { background: var(--color-tldr-bg); font-weight: bold; }
+caption { font-size: var(--fs-small); color: var(--color-muted); text-align: left; margin-bottom: 4px; }
+pre { font-family: var(--ff-code); font-size: var(--fs-code); background: var(--color-code-bg); border: 1px solid var(--color-line); padding: 10px 12px; white-space: pre-wrap; margin: 0.8em 0 1em 0; }
+code { font-family: var(--ff-code); }
+.note { font-size: var(--fs-small); color: var(--color-muted); text-indent: 0; }
+.cover-title { font-size: var(--fs-cover-title); font-weight: bold; text-indent: 0; text-align: center; margin-top: 6.5cm; }
+.cover-sub { font-size: var(--fs-cover-sub); color: var(--color-muted); text-indent: 0; text-align: center; margin-top: 0.8cm; }
+.cover-meta { font-size: var(--fs-small); color: var(--color-muted); text-indent: 0; text-align: center; margin-top: 3.2cm; }
+.toc-title { font-size: var(--fs-h1); font-weight: bold; text-indent: 0; text-align: left; margin-bottom: 0.8em; }
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; }
+.toc-list li { margin-bottom: 0.35em; }
+.tldr { border: 1px solid var(--color-accent); background: var(--color-tldr-bg); padding: 10px 14px; margin: 0.8em 0 1.2em 0; }
+.tldr p { text-indent: 0; margin-bottom: 0.35em; }
+.tldr-label { font-weight: bold; color: var(--color-accent); text-indent: 0; margin-bottom: 0.5em; }
+</style>
+</head>
+<body>
+
+<section role="cover">
+  <p class="cover-title">FORGE 大模型接入技术方案</p>
+  <p class="cover-sub">从实现角度：要不要真实智能体，以及如何把模型接进薄壳</p>
+  <p class="cover-meta">版本 v0.1（设计稿，未实施）　·　2026-12-19</p>
+</section>
+
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+  <p class="toc-title">目录</p>
+  <ol class="toc-list">
+    <li><a href="#section-1">一、结论与范围</a></li>
+    <li><a href="#section-2">二、ADR-001：不需要真实智能体</a></li>
+    <li><a href="#section-3">三、架构全景与调用链</a></li>
+    <li><a href="#section-4">四、模型调用契约</a></li>
+    <li><a href="#section-5">五、上下文装配：日志是唯一真相</a></li>
+    <li><a href="#section-6">六、顺序即约束与不露答案</a></li>
+    <li><a href="#section-7">七、呈现层安全边界</a></li>
+    <li><a href="#section-8">八、降级、异步与体验</a></li>
+    <li><a href="#section-9">九、密钥、用量与成本治理</a></li>
+    <li><a href="#section-10">十、代码映射与分阶段实施</a></li>
+    <li><a href="#section-11">十一、风险、适用边界与待确认项</a></li>
+  </ol>
+</nav>
+</section>
+
+<section role="body" data-page-restart="1">
+
+<h1 id="section-1">一、结论与范围</h1>
+
+<div class="tldr">
+  <p class="tldr-label">TL;DR</p>
+  <p>1. 不需要真实智能体。FORGE 的循环是代码固化的状态机，模型只承担三次无状态生成：进门翻译、出题板书、点评。调用时机、顺序、写日志全部由 Rust 决定。</p>
+  <p>2. 保留现有 Tauri 2 单进程架构，把 <code>llm.rs</code> 从"降级占位"升级为模型适配层，<code>commands.rs</code> / <code>state.rs</code> 的接口基本不动。</p>
+  <p>3. 走 OpenAI 兼容 <code>/chat/completions</code>，默认便宜模型（混元 Flash 一类），按三段任务做模型路由；结构化输出靠"提示词约定 + 本地 JSON 截取 + schema 校验 + 降级"，不依赖端点特性。</p>
+  <p>4. 顺序即约束由调用时序保证：<code>submit_round</code> 收到作答之后才允许调用点评；板书与题目分开生成，从结构上杜绝"板书露出答案"。</p>
+  <p>5. 分三步实施：点评 → 出题板书 → 进门澄清，每步独立可验收，任何时刻无密钥也能跑完整一轮。</p>
+</div>
+
+<p>本文只解决一件事：设计定稿之后，怎样把大模型接进现有薄壳，以及这个连接需不需要一个"真实的智能体"。不覆盖 UI 实施、桌宠/托盘的窗口层实现、未来用户上传形象生成动画的内容管线。范围之外的内容按项目既有约定另行推进。</p>
+
+<p>读者是即将实施后端的人，前置知识是现有的 <code>forge-app</code> 代码结构：Tauri 2 + Rust 后端、纯 HTML 前端、<code>commands.rs</code> 暴露 16 个命令、<code>state.rs</code> 按方向分本的可读 md 日志、<code>llm.rs</code> 已有三段提示词和完整的本地降级。</p>
+
+<h1 id="section-2">二、ADR-001：不需要真实智能体</h1>
+
+<p>状态：已采纳（提议）。日期：2026-12-19。</p>
+
+<h3>上下文</h3>
+<p>产品第一公理是"这是学习产品，不是通用 Agent"：能力严格限定在辅导、教学、教练，不替用户写程序、操作文件、联网执行任务、做工具调用，也不代做认知劳动。训练循环固定为"给你一件事做 → 你先做 → 说哪里不对 → 记一笔"，顺序即约束要求模型没有"先给答案"的机会。现在要接大模型，问题是：这个连接是不是需要一个能自主规划、调工具、多步循环的 Agent？</p>
+
+<h3>候选方案</h3>
+<table>
+<thead><tr><th>方案</th><th>做法</th><th>优点</th><th>代价</th></tr></thead>
+<tbody>
+<tr><td>A. 真实 Agent 内核</td><td>模型自主规划、工具调用、多步循环、记忆检索，由它决定何时出题、何时点评</td><td>灵活，能处理未预设的教学情境</td><td>需要工具调用、权限、沙箱、多步规划、坍塌防护；与"边界窄"和"薄壳"直接冲突；顺序约束不再由代码保证</td></tr>
+<tr><td>B. 模型适配层 + 代码状态机（推荐）</td><td>Rust 固化状态机在固定时机调用三个无状态生成函数</td><td>薄、可测、可降级；不可逆动作全在代码；契合"策略落在本地代码而非提示词"</td><td>教学情境需预先想清楚成三个契约；新能力要改代码</td></tr>
+<tr><td>C. 纯规则，不接模型</td><td>沿用现有本地降级</td><td>零成本零延迟</td><td>板书与点评是通用模板，无法"深入浅出"，产品价值不成立</td></tr>
+</tbody>
+</table>
+
+<h3>决策与理由</h3>
+<p>选 B。核心理由是"顺序即约束"必须落在代码层，不能落在模型的自觉上。昨天工程方案的结论仍然成立：所有不可逆动作（判定生效、进阶、写日志、AI 退场）由代码执行，模型只做理解、生成与归因。一旦引入 Agent 的自主规划，模型就有了在用户提交之前生成答案、或自行决定跳步的机会，而长对话里提示词守不住这条线。</p>
+
+<p>逐条核对"看起来需要 Agent"的环节，会发现都不需要：进门澄清是固定上限 2–3 个来回的短对话，用状态机即可；出题生成图文 HTML 与控件，用结构化输出约束即可；点评引用上次卡点，由 Rust 读日志拼进上下文，模型不做检索；惰性整理是确定性的日志压缩函数；未来上传形象生成动画是一次性内容生成管线。这些环节需要的是"生成能力"，不是"自主决策能力"。</p>
+
+<h3>后果与可证伪的复审条件</h3>
+<p>好的一面：无状态调用易测易降级；成本可预算；模型可替换；日志是唯一真相不被模型侧记忆污染。代价是教学策略的每次调整都要改 Rust 代码，且"模型会解题不等于会教"这件事必须由外部结构补偿，不能指望模型涌现。</p>
+<p>只有出现下列情况之一，才重新考虑 Agent：需要模型在练习过程中实时感知并介入多个交互控件；需要跨多轮自主选择教学策略且无法枚举成有限状态；或产品能力域主动扩张到"替用户操作外部工具"。这三条目前都被第一公理明确排除，因此它们是复审触发器，不是当前需求。</p>
+
+<h1 id="section-3">三、架构全景与调用链</h1>
+
+<table>
+<thead><tr><th>层</th><th>职责</th><th>是否持有跨轮状态</th></tr></thead>
+<tbody>
+<tr><td>呈现层（HTML 黑板 / 圆点 / 托盘）</td><td>渲染板书与控件、采集一份尝试、显示点评与进度</td><td>否</td></tr>
+<tr><td>命令层 <code>commands.rs</code></td><td>16 个 Tauri 命令；决定何时允许调用模型；装配上下文；写日志</td><td>否（命令参数即本轮输入）</td></tr>
+<tr><td>状态层 <code>state.rs</code></td><td>日志读写解析、地图挑项与标记、settings / usage 持久化</td><td>是（唯一真相，落在文件）</td></tr>
+<tr><td>模型适配层 <code>llm.rs</code></td><td>三段无状态生成：clarify / make_round / judge；HTTP 调用、JSON 解析、schema 校验、降级</td><td>否</td></tr>
+<tr><td>模型服务</td><td>OpenAI 兼容 <code>/chat/completions</code>，可替换供应商与模型</td><td>否</td></tr>
+</tbody>
+</table>
+
+<p class="note">表 1　分层职责。跨轮状态只存在于可读文本日志与两个小 json 里，任何一层都不在内存中持有学习进度。</p>
+
+<p>一轮的调用链如下，分支点是"是否有可用密钥"，它决定走真实模型还是本地降级，但不改变循环形状。</p>
+
+<div data-flowchart data-width="560" data-height="430">
+  <div data-node="a" data-shape="flowChartTerminator" data-x="200" data-y="0" data-w="160" data-h="40">用户点开黑板</div>
+  <div data-node="b" data-shape="flowChartProcess" data-x="200" data-y="70" data-w="160" data-h="45">get_round 装配上下文</div>
+  <div data-node="c" data-shape="flowChartDecision" data-x="185" data-y="145" data-w="190" data-h="80">密钥可用？</div>
+  <div data-node="d" data-shape="flowChartProcess" data-x="0" data-y="265" data-w="160" data-h="50">make_round 真实生成</div>
+  <div data-node="e" data-shape="flowChartProcess" data-x="400" data-y="265" data-w="160" data-h="50">本地降级板书</div>
+  <div data-node="f" data-shape="flowChartProcess" data-x="200" data-y="345" data-w="160" data-h="45">渲染板书 + 控件</div>
+  <div data-node="g" data-shape="flowChartProcess" data-x="200" data-y="405" data-w="160" data-h="40">用户提交一份尝试</div>
+  <div data-edge data-from="a" data-to="b"></div>
+  <div data-edge data-from="b" data-to="c"></div>
+  <div data-edge data-from="c" data-to="d" data-color="#548235" data-label="是"></div>
+  <div data-edge data-from="c" data-to="e" data-color="#c55a11" data-label="否"></div>
+  <div data-edge data-from="d" data-to="f"></div>
+  <div data-edge data-from="e" data-to="f"></div>
+  <div data-edge data-from="f" data-to="g"></div>
+</div>
+
+<p class="note">图 1　出题阶段调用链。关键在于"用户提交一份尝试"之前，judge 从未被调用；这是代码时序，不是提示词约定。</p>
+
+<h1 id="section-4">四、模型调用契约</h1>
+
+<p>模型适配层只暴露三个异步函数，全部是"输入文本 → 输出结构化结果 + 本次 token 数"，不回调、不循环、不调工具。现有 <code>llm.rs</code> 的三个函数签名保持不变，实施内容是替换其内部的降级路径为真实调用并补齐校验。</p>
+
+<table>
+<thead><tr><th>函数</th><th>输入</th><th>输出</th><th>触发命令</th><th>建议模型档</th></tr></thead>
+<tbody>
+<tr><td>clarify</td><td>用户一句模糊方向</td><td>建议方向名、可验收目标、一句人话回复、大分项、6–8 项草稿地图</td><td>clarify</td><td>便宜档</td></tr>
+<tr><td>make_round</td><td>目标、当前地图项、最近日志片段</td><td>题前板书 HTML、一句题干、控件类型与参数</td><td>get_round</td><td>便宜档（生成 HTML 需稍稳）</td></tr>
+<tr><td>judge</td><td>目标、题干、用户作答、最近日志片段</td><td>哪里不对、下次注意、和上次比、过 / 再练</td><td>submit_round</td><td>质量档（教学判断最难）</td></tr>
+</tbody>
+</table>
+
+<p class="note">表 2　三段生成函数。前两者偏"呈现生成"，后者偏"教学判断"，因此模型路由可以分档，成本与质量各自可控。</p>
+
+<h3>结构化输出策略</h3>
+<p>不依赖端点的 JSON 模式或函数调用（各兼容端点支持程度不一）。统一采用四步：提示词明确要求"只输出 JSON，不要代码块、不要解释" → 本地截取首个字符 <code>{</code> 到最后一个 <code>}</code> → 按本地 schema 校验字段类型与取值范围 → 校验失败或超时则回落到该段的降级结果。现有 <code>llm.rs</code> 已有 <code>json_object</code>、<code>normalize_control</code>、<code>fallback_control</code>、<code>fallback_html</code> 等基础，实施时把它们从"降级专用"提升为"所有模型输出的收敛层"。</p>
+
+<pre data-lang="json"><code>{
+  "look_html": "&lt;p&gt;...&lt;/p&gt;&lt;svg&gt;...&lt;/svg&gt;",
+  "task": "白棋三子只剩一口气，落下最后一子。",
+  "control": { "type": "board", "size": 5,
+               "stones": [[1,2],[2,2]], "answer": [2,3] }
+}</code></pre>
+
+<p class="note">示意：make_round 的输出契约。control 只允许 text / board / choice 三选一，由本地归一层强制收敛，模型不能发明新控件类型。</p>
+
+<h3>提示词的三条硬约束</h3>
+<ul>
+<li>板书只讲清本题需要的最小概念、术语、示意，不写"应该怎么做""正确答案是"。</li>
+<li>题干是一句今天能动手做的具体小事，不讲解、不给答案、不列清单。</li>
+<li>点评只说哪里不对（具体到用户写的某一处）、下次注意一句、和上次比一句；不夸奖、不替他改写、不给完整答案；末行单独写「过」或「再练」。</li>
+</ul>
+
+<h1 id="section-5">五、上下文装配：日志是唯一真相</h1>
+
+<p>模型无状态，不引入向量库、RAG、对话摘要或模型侧长期记忆。每轮上下文由 <code>commands.rs</code> 从 <code>state.rs</code> 读出后拼进提示词，包含：当前方向的一句可验收目标、当前地图项文本、最近若干条「练的 / 哪里不对」行（现有 <code>state.rs</code> 已限制为 8 条）、以及本轮题干与作答。</p>
+
+<p>这样做的直接好处是：换模型、换供应商、清空重来都不丢进度；用户手改 md 日志后下一次出题立刻反映出来；"和上次比"有真实依据而不是模型编造。上下文预算按"目标 + 一项 + 8 条短行 + 题干/作答"控制，属于固定量级，不需要做动态裁剪。</p>
+
+<p>隐私口径：发给模型的只有用户自己写的方向、目标、地图项、作答与点评文本，不含文件路径、系统信息、密钥；日志本体不出本机。密钥只出现在 HTTP 请求头。</p>
+
+<h1 id="section-6">六、顺序即约束与不露答案</h1>
+
+<p>这是整个接入方案里最需要"结构性保证"而非"提示词愿望"的部分，落三条机制：</p>
+
+<h3>调用时序</h3>
+<p>只有 <code>submit_round(task, did, self_note)</code> 收到非空 <code>did</code> 之后，才允许调用 judge；<code>get_round</code> 只调 make_round。前端在提交前不渲染点评区，后端在提交前不生成点评文本。模型没有"先给答案"的机会，因为那次调用根本不存在。</p>
+
+<h3>板书与题目分离生成</h3>
+<p>建议把 make_round 拆成两次调用（或一次调用但两个隔离的生成段）：板书段只拿到"知识点 / 概念范围"，题目段才拿到"任务 + 判定期望"。板书段的输入里不含答案，因此不是"要求模型别写答案"，而是它无从写起。这比在提示词里反复声明"不要给解法"可靠得多，也更容易自动化检查。</p>
+
+<h3>泄漏检查</h3>
+<p>实施时为板书输出加一条离线校验：板书文本与本题判定期望（如坐标、选项文本、关键词）做相似度或字面匹配，命中则丢弃板书、改用降级板书，并记录一次告警。这是可回归的测试项，不依赖模型自觉。</p>
+
+<h1 id="section-7">七、呈现层安全边界</h1>
+
+<p>黑板比喻允许模型"画任何东西"，但能力域不能被呈现层撑破。模型生成的板书 HTML 只是内容片段，不是可执行程序：</p>
+
+<table>
+<thead><tr><th>边界</th><th>做法</th></tr></thead>
+<tbody>
+<tr><td>标签与属性白名单</td><td>只允许 p / ul / li / strong / em / svg 及其几何子元素 / 简单内联样式；注入前剥离 script、style、on* 事件属性、iframe、外链资源</td></tr>
+<tr><td>不执行脚本</td><td>innerHTML 注入后不 eval、不执行其中的 script；交互只由前端内置控件提供</td></tr>
+<tr><td>不联网</td><td>板书内不允许外链图片、字体、脚本；CSP 由 Tauri 配置约束；图片若需生成，走另一条明确的内容管线，不混进板书</td></tr>
+<tr><td>控件归一化</td><td>control 强制收敛到 text / board / choice 三类，棋盘坐标、选项数量、字段范围本地校验</td></tr>
+<tr><td>不操作文件与系统</td><td>模型输出永远不能触发 invoke、文件读写、进程启动；命令层不接受模型给出的命令名</td></tr>
+</tbody>
+</table>
+
+<p class="note">表 3　呈现层安全边界。现有 board.html 已做脚本与事件属性清洗，实施时把清洗规则提升到 Rust 侧统一执行，避免多处口径不一致。</p>
+
+<h1 id="section-8">八、降级、异步与体验</h1>
+
+<p>现有降级已经能"无密钥跑完整一轮"，这条能力必须保留为新方案的基线，而不是接了模型就删掉。降级触发条件扩展为四类：无密钥、网络失败或超时（建议 60 秒）、HTTP 非 2xx、JSON 解析或 schema 校验失败。任何一类都回落到该段的本地结果，绝不把错误抛给 UI 打断练习。无密钥时 judge 返回空点评，由前端自评框提供"哪里不对"，沿用参考原型 forge.py 的行为。</p>
+
+<p>异步方面，<code>clarify</code> / <code>get_round</code> / <code>submit_round</code> 三个命令已是 async，模型调用走 reqwest 异步客户端，不阻塞 WebView 消息循环；前端在等待期给轻量的进行态（不是解释性文字）。不需要流式输出：三段输出都是短结构化结果，流式会显著增加解析与降级复杂度，收益却很小；若未来板书变长再单独评估。</p>
+
+<h1 id="section-9">九、密钥、用量与成本治理</h1>
+
+<p>现有 <code>settings.json</code> 存 <code>api_key / base_url / model</code>，<code>usage.json</code> 累计 <code>total_tokens / calls / month / month_tokens</code>，右键菜单可见用量数字与模型名。接入时保持不变，只做三处增强：</p>
+
+<ul>
+<li>每段调用后从响应 <code>usage.total_tokens</code> 累加；无该字段时按 0 计，由 <code>add_usage</code> 统一记一次调用。</li>
+<li>模型路由按"便宜档 / 质量档"两档配置，默认便宜档（混元 4 Flash 一类），judge 可单独指定质量档；端点仍是 OpenAI 兼容格式，换供应商只改 base_url 与 model。</li>
+<li>成本可见：菜单里显示本月 token 与调用次数；不引入预算硬限制，先让数字可见，是否限额由真实使用数据决定。</li>
+</ul>
+
+<p>已知限制：密钥当前明文存于本地 settings.json。桌面单机、本地优先阶段可接受；若未来做同步或分发，需改为系统凭据存储并明确告知用户。这一点不阻塞本方案实施，但要作为待办记录。</p>
+
+<h1 id="section-10">十、代码映射与分阶段实施</h1>
+
+<table>
+<thead><tr><th>文件</th><th>改动</th></tr></thead>
+<tbody>
+<tr><td>src-tauri/src/llm.rs</td><td>主要改动：ask / JSON 截取已有；补 schema 校验、模型路由、板书泄漏检查、板书与题目分离生成、超时与降级统一入口</td></tr>
+<tr><td>src-tauri/src/commands.rs</td><td>小改：装配上下文时传入最近日志；submit_round 保持"先收 did 再调 judge"；不加新命令</td></tr>
+<tr><td>src-tauri/src/state.rs</td><td>基本不动；如需记录"板书泄漏告警"再考虑单独文件，不污染学习日志</td></tr>
+<tr><td>frontend/board.html</td><td>小改：板书清洗规则与 Rust 侧对齐；等待态；控件归一化后的三态渲染</td></tr>
+<tr><td>frontend/panel.html</td><td>小改：模型/密钥设置同时支持便宜档与质量档两个模型字段</td></tr>
+<tr><td>Cargo.toml / tauri.conf.json</td><td>不动（reqwest、custom-protocol 已就绪）</td></tr>
+</tbody>
+</table>
+
+<p class="note">表 4　文件级改动清单。核心原则是"机制不变，只把三段降级替换成真实生成"。</p>
+
+<p>实施分三步，每步都能独立验收，且随时可回退到降级：</p>
+
+<table>
+<thead><tr><th>阶段</th><th>内容</th><th>验收</th></tr></thead>
+<tbody>
+<tr><td>P0 点评接入</td><td>只把 judge 接上真实模型，板书与进门仍用降级</td><td>提交一份尝试后得到具体、指向用户原文的点评；末行过 / 再练被正确解析并写入地图与日志；无密钥时自评路径不变</td></tr>
+<tr><td>P1 板书与题目</td><td>make_round 接真实模型，含板书 HTML、控件归一化、泄漏检查</td><td>围棋能出可落子棋盘、AI 能出选项、销售能出输入框；板书图文能讲清概念且不含解法；失败时降级板书</td></tr>
+<tr><td>P2 进门澄清</td><td>clarify 接真实模型</td><td>一句模糊方向得到可验收目标、大分项、6–8 项动词开头地图；用户改草稿后写成本方向日志；说"随便"能立刻开练</td></tr>
+</tbody>
+</table>
+
+<p class="note">表 5　分阶段里程碑。顺序按"风险从低到高、价值从直接到间接"排：点评直接改善反馈，板书决定练习形态，进门只发生一次。</p>
+
+<h1 id="section-11">十一、风险、适用边界与待确认项</h1>
+
+<table>
+<thead><tr><th>风险</th><th>表现</th><th>对策</th></tr></thead>
+<tbody>
+<tr><td>会解题不等于会教</td><td>模型给出正确答案却给不出教学上有效的支架或反馈</td><td>结构补偿：三段提示词各自限定输出形态；点评要求指向具体某处；小样本真人试跑，不以模型自评为准</td></tr>
+<tr><td>提示词坍塌</td><td>长上下文里模型越权给答案或改写用户作答</td><td>调用时序 + 板书/题目分离 + 泄漏检查，三重都由代码执行；不靠提示词守线</td></tr>
+<tr><td>呈现自由度过大</td><td>板书 HTML 长出外链、脚本或新控件</td><td>白名单 + 归一化 + 不执行脚本</td></tr>
+<tr><td>成本与延迟</td><td>每轮三次调用，慢模型会拖慢"招之即来"的体验</td><td>默认便宜档、judge 单独质量档；60 秒超时；用量可见；不做流式</td></tr>
+<tr><td>降级掩盖故障</td><td>密钥配错也一直走降级，用户以为接上了</td><td>菜单里显示当前模型与调用次数；首次真实调用成功给一次轻量状态反馈</td></tr>
+</tbody>
+</table>
+
+<p class="note">表 6　风险与对策。前两项是教学有效性风险，不能靠工程手段完全消除，只能靠真人试跑暴露。</p>
+
+<p>适用边界：本方案适用于"本地单机、一个循环、一份可读日志、呈现层什么都能画"的当前形态。若未来要做多用户、云端同步、跨设备进度、或让模型实时介入多个交互控件，需要重新评估状态归属与能力域，不属于本方案范围。</p>
+
+<h3>待确认项</h3>
+<ul>
+<li>实际使用的端点、便宜档与质量档的具体模型名、以及各自的计费口径（以官方文档与账号实际可用模型为准）。</li>
+<li>密钥存储是否维持明文 settings.json，或改为系统凭据存储。</li>
+<li>板书是否需要生成图片；若需要，走独立内容管线，不混进板书 HTML。</li>
+<li>是否需要为每段调用留存原始请求/响应用于回归评测；留存则涉及作答文本的本地隐私口径。</li>
+</ul>
+
+<p>以上四项不影响架构决策，可在 P0 启动前补齐。方案到此为止，实施另起一轮，按 P0 → P1 → P2 同步推进后端与模型连接。</p>
+
+<h3>变更记录</h3>
+<p>v0.1（2026-12-19）：首版设计稿。确立"不需要真实智能体"的三段无状态生成架构、板书与题目分离生成、以及 P0 → P1 → P2 实施顺序。后续版本应记录每次对模型契约或降级口径的修改，便于回归评测对照。</p>
+
+</section>
+</body>
+</html>

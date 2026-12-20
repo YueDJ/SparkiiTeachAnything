@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>FORGE 产品设计方案：把任何领域编译成可训练的能力</title>
+<style>
+:root {
+  --fs-cover-title: 30pt;
+  --fs-cover-sub: 14pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 16pt;
+  --fs-h3: 13pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-footnote: 9pt;
+  --ff-body: "Microsoft YaHei", "微软雅黑", sans-serif;
+  --ff-heading: "Microsoft YaHei", "微软雅黑", sans-serif;
+  --lh-body: 1.75;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #212121;
+  --color-text: #212121;
+  --color-muted: #616161;
+  --color-border: #D8D8D8;
+  --color-bg: #F4F4F4;
+  --color-callout-bg: #F2F2F2;
+  --color-accent: #9C5B2D;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.9em;
+  --spacing-block: 1.1em;
+  --page-content-width: 15.6cm;
+}
+@page {
+  margin: 2.5cm 2.2cm 2.4cm 2.6cm;
+  @bottom-center { content: counter(page); font-size: var(--fs-footnote); color: var(--color-muted); }
+}
+@page cover {
+  margin: 2.5cm 2.2cm 2.4cm 2.6cm;
+  @bottom-center { content: none; }
+}
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto;
+  margin-right: auto;
+  font-family: var(--ff-body);
+  color: var(--color-text);
+}
+p {
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--color-text);
+  text-align: justify;
+  text-indent: 2em;
+  margin-top: 0;
+  margin-bottom: var(--spacing-paragraph);
+}
+h1 {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h1);
+  font-weight: var(--fw-bold);
+  color: var(--color-primary);
+  text-align: left;
+  text-indent: 0;
+  margin-top: var(--spacing-section);
+  margin-bottom: 0.8em;
+}
+h3 {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h3);
+  font-weight: var(--fw-bold);
+  color: var(--color-primary);
+  text-align: left;
+  text-indent: 0;
+  margin-top: var(--spacing-block);
+  margin-bottom: 0.5em;
+}
+ul, ol { font-family: var(--ff-body); font-size: var(--fs-body); line-height: var(--lh-body); margin-top: var(--spacing-paragraph); margin-bottom: var(--spacing-paragraph); }
+li { font-family: var(--ff-body); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text); text-align: justify; text-indent: 0; margin-bottom: 0.2em; }
+table { width: 100%; border-collapse: collapse; font-family: var(--ff-body); font-size: var(--fs-small); margin-top: 0.6em; margin-bottom: 0.4em; }
+th { background: var(--color-bg); color: var(--color-primary); font-family: var(--ff-body); font-size: var(--fs-small); font-weight: var(--fw-bold); text-align: left; text-indent: 0; border-bottom: 1px solid var(--color-primary); padding: 6px 8px; }
+td { color: var(--color-text); font-family: var(--ff-body); font-size: var(--fs-small); line-height: 1.6; text-align: left; text-indent: 0; vertical-align: top; border-bottom: 0.5px solid var(--color-border); padding: 6px 8px; }
+.tbl-title { text-align: center; text-indent: 0; font-weight: var(--fw-bold); font-size: var(--fs-small); color: var(--color-primary); margin-bottom: 0.3em; }
+.tbl-note { text-align: center; text-indent: 0; font-size: var(--fs-small); color: var(--color-muted); margin-top: 0.2em; margin-bottom: var(--spacing-block); }
+.cover-title { font-family: var(--ff-heading); font-size: var(--fs-cover-title); font-weight: var(--fw-bold); color: var(--color-primary); text-align: left; text-indent: 0; margin-top: 5.5cm; margin-bottom: 0.6em; }
+.cover-sub { font-family: var(--ff-body); font-size: var(--fs-cover-sub); color: var(--color-muted); text-align: left; text-indent: 0; margin-bottom: 2.6em; }
+.cover-meta { font-family: var(--ff-body); font-size: var(--fs-cover-meta); color: var(--color-muted); text-align: left; text-indent: 0; margin-bottom: 0.3em; }
+.toc-title { font-family: var(--ff-heading); font-size: var(--fs-h1); font-weight: var(--fw-bold); color: var(--color-primary); text-align: center; text-indent: 0; margin-top: 2cm; margin-bottom: 1.2em; }
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; }
+.toc-list li { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text); text-align: left; text-indent: 0; margin-bottom: 0.55em; }
+.toc-list a { color: var(--color-text); }
+.callout { border-left: 3px solid var(--color-accent); background: var(--color-callout-bg); padding: 8px; text-indent: 0; }
+.note { font-size: var(--fs-small); color: var(--color-muted); text-indent: 0; }
+</style>
+</head>
+<body>
+
+<section role="cover">
+  <p class="cover-title">FORGE 产品设计方案</p>
+  <p class="cover-sub">把任何领域编译成可训练的能力</p>
+  <p class="cover-meta">从第一性原理出发的通用能力训练系统</p>
+  <p class="cover-meta">文档类型：项目方案（含研究论证与领域包设计）</p>
+  <p class="cover-meta">版本：v1.0　日期：2026 年 12 月</p>
+  <p class="cover-meta">出具单位：【待填：出具单位】　负责人：【待填：产品负责人】</p>
+</section>
+
+<section role="cover">
+  <nav class="doc-toc" aria-label="文档目录">
+    <p class="toc-title">目录</p>
+    <ol class="toc-list">
+      <li><a href="#section-1">执行摘要</a></li>
+      <li><a href="#section-2">一、问题重述：从「教」到「能力跃迁」</a></li>
+      <li><a href="#section-3">二、第一性原理：专家与新手的差异，以及能力形成的最小充分条件</a></li>
+      <li><a href="#section-4">三、实证证据：2025–2026 年写死的设计红线</a></li>
+      <li><a href="#section-5">四、产品定义与总体架构</a></li>
+      <li><a href="#section-6">五、核心抽象：领域编译器与领域包 Spec</a></li>
+      <li><a href="#section-7">六、训练闭环与教学策略引擎</a></li>
+      <li><a href="#section-8">七、领域包一：销售专家</a></li>
+      <li><a href="#section-9">八、领域包二：AI 与 Agent 专家</a></li>
+      <li><a href="#section-10">九、为什么必须按领域划分</a></li>
+      <li><a href="#section-11">十、评估体系与验收口径</a></li>
+      <li><a href="#section-12">十一、实施路径与里程碑</a></li>
+      <li><a href="#section-13">十二、风险与应对</a></li>
+      <li><a href="#section-14">十三、资源与预算框架</a></li>
+      <li><a href="#section-15">十四、设计红线清单</a></li>
+      <li><a href="#section-16">附录：证据与参考来源</a></li>
+    </ol>
+  </nav>
+</section>
+
+<section role="body" data-page-restart="1">
+
+<h1 id="section-1">执行摘要</h1>
+<p>本方案建议不做「更好的 AI 老师」，而做「把任何领域编译成可训练能力」的训练场，代号 FORGE。结论先行，三条核心判断如下。</p>
+<p><strong>第一，用户真正要的不是知识，是能力状态跃迁。</strong>「想成为销售老手」「想成为 AI 方面的专家」指向的是从新手到专家的可验证转变，而不是更多内容。知识可以传输，能力只能由学习者自己的认知劳动长出来。这个区分决定了产品不是内容生成器。</p>
+<p><strong>第二，大模型的正确位置是「环境 + 教练 + 考官」，不是「答题者」。</strong>2025–2026 年的随机对照试验给出了近乎残酷的证据：把 AI 当答案来源，练习成绩上升而撤除 AI 后的独立考试成绩下降 17%，且学习者自己毫无察觉；把辅导做成另一个聊天窗口，两年期大规模试验里 AI 层带来的增益与纯练习软件无异。反之，按教学原则设计、有答案键、按步骤给提示、嵌入练习流程的导师，可以产生 0.6 个标准差以上的短期增益。</p>
+<p><strong>第三，「能教任何东西」的解法不是「模型什么都会」，而是「任何领域都能被编译」。</strong>产品内核只有一套：学习者模型、策略引擎、演练环境、验证层。但训练环境、评分器、知识保鲜机制必须按领域编译。为此引入<strong>领域编译器</strong>，把领域转成含八类字段的<strong>领域包 Spec</strong>。模型可插拔，Spec 与学习者数据才是资产。</p>
+<p class="callout">&nbsp;&nbsp;产品的唯一验收口径：撤除 AI 之后的独立表现、延迟保持、远迁移、元认知校准误差，以及达到「胜任」所需时间。不看对话轮次、满意度与练习成绩。</p>
+<p>方案给出两个完整编译实例：销售专家包（高保真多智能体客户模拟 + rubric 校准 + 实战数据闭环）与 AI／Agent 专家包（可执行沙箱 + 确定性验证 + 源头材料保鲜 + 「如何跟踪前沿」元能力）。实施上建议先做 AI 包验证内核，再做销售包，最后把编译器产品化。</p>
+
+<h1 id="section-2">一、问题重述：从「教」到「能力跃迁」</h1>
+<p>本章把需求重新定义一次，并给出「任何东西」的可扩展解读；这两步决定后续所有架构选择。</p>
+<h3>1. 三个被「教」字掩盖的问题</h3>
+<p>「做一个能教我任何东西的产品」实际上包含三个不同层次的问题：教什么（内容）、怎么教（策略）、以及学完之后人变成了什么（能力状态）。市面上的 AI 学习产品几乎都在优化前两层，而用户举例时说的却是第三层——「成为销售专家」「成为 AI 方面的专家」。这是本方案最重要的一次问题重述：产品的交付物不是一次讲清楚的解释，而是学习者能力状态的可验证位移。</p>
+<p>由此可以排除一批看似合理的设计：更完整的大纲、更流畅的讲解、更丰富的问答、更长的记忆、更拟人化的老师。它们优化的是「内容供给」，而能力形成的瓶颈不在供给端。</p>
+<h3>2. 「任何东西」的另一层含义</h3>
+<p>「任何东西」也不应被理解为同一个通用模型即兴教所有领域。即兴教学在结构上不可判定：没有能力标准，就没有掌握；没有掌握判定，就没有进阶；没有进阶，就没有训练。可扩展的解读是：<strong>内核通用，领域按包编译</strong>。只要一个领域能被编译成「能力树 + 可判定任务 + 评分器 + 情境 + 进阶曲线」，它就能被这个产品教；编译不了的领域，明确不承诺。</p>
+
+<h1 id="section-3">二、第一性原理：专家与新手的差异，以及能力形成的最小充分条件</h1>
+<p>本章只回答一个问题：人从新手变成专家，脑子里到底发生了什么，以及什么条件下它才会发生。</p>
+<h3>1. 专家和新手的差别不是「知道更多」</h3>
+<p>Dreyfus 技能获得模型把成长分为新手、高级新手、胜任、精通、专家五阶。新手依赖与情境无关的规则，每一步都要显性推理，工作记忆满载；随着情境化经验的积累，规则被压缩成模式识别与整体判断；到专家阶段，行为近乎直觉与自动化，且专家往往说不清自己是怎么做到的。Polanyi 把这类无法完全言说的知识称为隐性知识；临床教育研究把「专家演示时不讲解推理、跳过自认为显然的步骤」称为专家盲点，并指出这会同时抬高新手的内在负荷与无关负荷，即专长反转效应——适合专家的教法会伤害新手。</p>
+<p>Fitts 与 Posner 的三阶段（认知、联结、自主）给出同一结论的另一种表述：技能的本质变化是自动化释放工作记忆带宽。因此，<strong>能力形成 = 图式构建 + 自动化 + 可迁移</strong>。三者都只能在学习者脑中发生，无法从外部注入。</p>
+<h3>2. 五个最小充分条件与两个元条件</h3>
+<p>把学习科学的几条主要结论交叉验证后，能力发生的必要条件可以收敛成下表。</p>
+<p class="tbl-title">表 1　能力形成的最小充分条件</p>
+<table>
+<colgroup><col width="18%"><col width="42%"><col width="40%"></colgroup>
+<thead><tr><th>条件</th><th>机制与依据</th><th>对产品的硬要求</th></tr></thead>
+<tbody>
+<tr><td>自己产出</td><td>生成效应、必要难度、合意困难；图式在「费力」中长成，跳过「卡关—提取—重构」就没有形成</td><td>AI 不得代做目标认知劳动；先独立尝试再给提示</td></tr>
+<tr><td>边界任务</td><td>ZPD、刻意练习、最优可学区间；任务略超当前能力，需近乎最大努力</td><td>难度由学习者模型动态调度，不由用户点选</td></tr>
+<tr><td>步骤级即时反馈</td><td>VanLehn 2011：按步骤反馈的 ITS 效应量 0.76，接近人类导师 0.79；只判最终答案无效</td><td>观察过程数据，定位到具体步骤与错因</td></tr>
+<tr><td>掌握后进阶</td><td>精熟学习：形成性测验—纠正—平行测验—再进阶；Bloom 表中「反馈与补救」效应量约 1.0</td><td>掌握阈值由独立平行任务判定，不由连续答对次数判定</td></tr>
+<tr><td>真实情境反复暴露</td><td>情境学习、认知学徒制、Dreyfus 强调的「跟随式学艺」；变式练习与交错是迁移的来源</td><td>情境库 + 变式生成，而非同一题型刷五遍</td></tr>
+<tr><td>元认知校准（元条件）</td><td>流畅自信的 AI 输出制造「理解感」；预测—测试—比较是最有效的校准干预</td><td>每轮先预测自评，再对照实测；周期性脱稿复述</td></tr>
+<tr><td>持续参与（元条件）</td><td>Khanmigo 两年试验：96% 试过一次，中位学生只在三分之一的练习日发消息，仅 14.5% 消息含推理步骤</td><td>辅导嵌入练习流程内部，不设独立聊天窗口</td></tr>
+</tbody>
+</table>
+<p class="tbl-note">依据：Bloom 1984、VanLehn 2011、Bjork 合意困难、Ericsson 刻意练习、Collins 等认知学徒制、认知负荷理论、2025–2026 年 AI 导师随机试验综述</p>
+<h3>3. AI 究竟在解决什么问题</h3>
+<p>Bloom 1984 年的「2 Sigma 问题」常被误读为「一对一辅导很有效」，他的原意恰恰相反：社会已经找到一种极有效的教法，却负担不起给每个人配一位老师，因此真正的研究问题是<strong>能否用可规模化的手段逼近一对一辅导的机制</strong>。他同时把可改变因素按效应量排了序：反馈与补救约 1.0、线索与讲解约 1.0、先修知识到位约 0.6，并指出辅导时九成以上时间用于真正学习，源于老师看得见学生卡在哪里、能换讲法调节奏。</p>
+<p>大模型把「一位更有能力的他者」的边际成本降到近零，但它供给的只是无限的语言与判断。它能设计任务、观察过程、构造对手、判定表现、生成变式；它唯一不能做的，是替学习者完成那段必要的认知劳动。于是得到一个略反直觉的结论：<strong>决定学习效果的，不是「AI 回答了什么」，而是「AI 不回答的那部分」——约束、难度、顺序、验证与撤除。</strong>行业里几乎所有失败都源于把模型当答题者。</p>
+<p>还有一条对架构影响极大的发现：模型「会解题」与「会辅导」是两种能力。MathTutorBench 上某数学模型解题准确率 0.88，搭建学习支架的胜率仅 0.06；以人扮演学生的交互式评估中，ChatGPT 系模型作为解题者正确率 85.5%，作为交互式导师只有 56.6% 的对话完全正确。因此教学法不能指望从模型能力里自然涌现，必须由外部结构提供。</p>
+
+<h1 id="section-4">三、实证证据：2025–2026 年写死的设计红线</h1>
+<p>这一节是方案的证据基础。近两年的因果研究把「AI 教学产品该怎么设计」和「绝对不能怎么设计」用数据标定了出来。</p>
+<p class="tbl-title">表 2　关键因果证据及其设计含义</p>
+<table>
+<colgroup><col width="22%"><col width="38%"><col width="40%"></colgroup>
+<thead><tr><th>研究</th><th>结果</th><th>对产品的约束</th></tr></thead>
+<tbody>
+<tr><td>Bastani 等，PNAS 2025（土耳其高中，约 1,000 人）</td><td>通用聊天版练习成绩 +48%，撤除 AI 后闭卷考试比对照组低 17%，学生未察觉；有教师编写答案键与常见错误、只给提示的版本练习 +127%，考试无显著下降但也无显著优势</td><td>禁止默认答题模式；必须有答案键；「有护栏」只消除伤害，不自动产生增益</td></tr>
+<tr><td>Kestin 等，Scientific Reports 2025（哈佛物理，194 人）</td><td>定制 AI 导师即时后测约 0.63 SD，用时中位数 49 分钟 vs 课堂 60 分钟；教师为每题写逐步解答，由平台强制一次一步</td><td>内容答案键 + 平台级流程约束，两者缺一不可；但仅即时后测，不能当长期证据</td></tr>
+<tr><td>Liu 等，2026（美国公立大学，2,379 人）</td><td>多数教师保留默认直接回答模式，期末成绩 −0.27 至 −0.37 SD，LMS 参与度 −0.90 SD，第一代大学生损失更大</td><td>默认值就是产品决策；不给「直接回答」这个可选项</td></tr>
+<tr><td>Oreopoulos &amp; Low，2026（Khanmigo 两年整群随机，18 所中学）</td><td>数学每年 +0.06 至 0.08 SD，与不含 AI 的 Khan 练习效果相当；中位学生只在三分之一练习日发消息，仅 14.5% 消息含推理</td><td>独立聊天窗口不可用；必须设计流程内「必须使用」的时刻</td></tr>
+<tr><td>De Simone 等，2025（尼日利亚 Edo State，6 周）</td><td>总分 +0.31 SD；但无法分离聊天机器人与结构化课程指南、现场教师监督的贡献</td><td>结构化课程与人类在环本身是有效成分</td></tr>
+<tr><td>Tutor CoPilot，2024–2026</td><td>把 AI 放在成人导师旁边而非学生面前，出口测验掌握率 66% vs 62%，低评分导师的学生 +9 个百分点，成本约 20 美元/导师/年</td><td>设计「专家教练席位」，人类在环性价比高</td></tr>
+<tr><td>生成式 AI 教育元分析（37 项实验，N=6,559）</td><td>合并 Hedges g = 0.37；有人类在环 0.38 vs 全自动 0.25</td><td>不做全自动闭环，保留专家校准与抽查</td></tr>
+<tr><td>脚手架坍塌研究，2026</td><td>持续施压、虚假掌握、角色偏移下，未调优模型约第 8 轮放弃引导直接给答案；SPRA 调优后坍塌率仍约 32%</td><td>「给不给答案」不能由模型自己决定，必须由策略引擎硬控</td></tr>
+<tr><td>EduGuard，2025（GPT-4.1，70 题）</td><td>总体幻觉率 43.08%，算术类 73.3%，困难题 68.8% vs 简单题 18.2%</td><td>独立验证层是基础设施：正确性复写、自一致性过滤、内置计算器、限定语料</td></tr>
+<tr><td>顺序实验，2026（10 年级二次函数，N=82）</td><td>「先独立推理再给 AI 示例」即时后测 −4.60 分，但 7 天延迟保持 +8.63 分、迁移 +7.46 分</td><td>顺序本身即干预；接受即时分数下降以换取保持与迁移</td></tr>
+</tbody>
+</table>
+<p class="tbl-note">证据时点：2026 年 12 月。多数研究集中于数学与单门大学课程，长期与跨领域证据仍稀缺，效应量应读作方向而非预测</p>
+<h3>1. 由证据推出的七条设计红线</h3>
+<ul>
+<li>先独立作答，再获取提示；做错后才允许直接讲解。顺序写进流程，不写进提示词。</li>
+<li>辅导嵌在练习流程内部，取消「再开一个聊天框」这一形态。</li>
+<li>每轮设计必须使用教练或考官的时刻，而不是「可用」。</li>
+<li>验证层优先于模型层：审核过的答案键、正确解法、自一致性过滤、平台级正确性复写。</li>
+<li>测量必须包含撤除 AI 后的独立测验、延迟后测与远迁移探测。</li>
+<li>保护元认知校准：课前预测—学后测试—比较，AI 给答案前先让学生估计自己的理解。</li>
+<li>保留人类在环：专家审核领域包、校准评分器、抽查复盘。</li>
+</ul>
+<h3>2. 两个容易被忽略的反向效应</h3>
+<p>其一是<strong>过度脚手架反转</strong>：低自我调节学习者受益于持续支架，而原本高自我调节者在支架下策略使用不升反降，且这种退化在支架存在时不显形。因此脚手架必须随掌握度渐隐，不能恒定。其二是<strong>掌握阈值错觉</strong>：约 6,997 人试验显示，掌握制把「连对三次」达标率提高 28.7 个百分点，但一周后延迟测试优势基本消失。达标不等于保持，阈值不能作为唯一进阶依据。</p>
+
+<h1 id="section-5">四、产品定义与总体架构</h1>
+<p>在证据约束之下，产品定义与分层架构已经基本被决定，本章给出完整表述。</p>
+<h3>1. 一句话定义与不做什么</h3>
+<p>FORGE 是一个<strong>把任意领域编译成可训练能力，并通过高保真演练、步骤级反馈与撤除式验收，把学习者从新手推进到胜任乃至精通的能力训练系统</strong>。它明确不做：通用聊天助手、课程与内容库、更拟人的 AI 老师、以满意度或对话轮次为目标的参与度产品。</p>
+<p>界面主体是任务卡、演练场景与复盘报告，对话只是若干交互形态中的一种。形态上设双入口：桌面端承接深度训练，工作流内嵌教练承接真实工作中的即时复盘（呼应「嵌入而非另开窗口」）。</p>
+<h3>2. 六层架构</h3>
+<p class="tbl-title">表 3　系统分层与职责</p>
+<table>
+<colgroup><col width="20%"><col width="44%"><col width="36%"></colgroup>
+<thead><tr><th>层</th><th>职责</th><th>关键实现</th></tr></thead>
+<tbody>
+<tr><td>领域编译器</td><td>把领域转为可训练规格；专家与 LLM 协同产出、人类审核、版本化</td><td>Spec 声明式配置 + 编译器工作流 + 小样本校准</td></tr>
+<tr><td>学习者模型</td><td>持久化掌握度、典型误解、元认知校准误差、节奏、动机与遗忘曲线</td><td>知识追踪（BKT/DKT 系）+ LLM 错因诊断 + 过程数据</td></tr>
+<tr><td>策略引擎</td><td>难度调度、脚手架渐隐、间隔与交错、反馈风格、何时给答案、何时撤除 AI</td><td>确定性策略代码，模型无权覆盖</td></tr>
+<tr><td>演练与评估环境</td><td>任务执行沙箱、多智能体对手、考官、真实产物与过程轨迹采集</td><td>领域相关的运行时 + tracing + 变式生成器</td></tr>
+<tr><td>验证层</td><td>答案键、正确性复写、自一致性过滤、确定性校验、rubric 评审校准</td><td>独立于模型的校验服务</td></tr>
+<tr><td>LLM 执行层</td><td>教练、对手、考官、教研四类角色，生成解释、情境、任务、反馈文本</td><td>可插拔模型路由，全量 tracing 与回归评测集</td></tr>
+</tbody>
+</table>
+<p class="tbl-note">骨架沿用智能导师系统的领域模型—导师模型—学习者模型三角，新增领域编译器、演练环境与验证层</p>
+<p>这里最关键的架构决策是：<strong>LLM 不是主脑，是被上述结构约束的执行器</strong>。策略引擎用确定性代码实现，因为它要守的是「不能给答案」「必须先独立尝试」「到第 N 轮必须撤除」这类不可让模型自行裁量的约束。这与 2026 年 Agent 工程「确定性工作流 + 局部自主决策」的收敛方向一致：模型负责理解、生成、判断与异常处理，代码负责边界、顺序与不可逆动作。模型选型按任务路由，架构与底层模型解耦。</p>
+
+<h1 id="section-6">五、核心抽象：领域编译器与领域包 Spec</h1>
+<p>这是「能教任何东西」的核心抽象，也是本方案与市面 AI 学习产品最根本的分野。</p>
+<h3>1. 为什么必须有编译器</h3>
+<p>「模型什么都会」推导不出「什么都能教」。教学需要的是可判定性：一个能力到什么程度算掌握、做什么任务能暴露它、谁来判定、判错怎么办、下一个任务是什么。这些都不是知识，而是领域的结构，且大量隐性存在于专家脑子里。领域编译器的作用就是把这些结构显式化、版本化、可复用。</p>
+<p>编译流程：领域源头材料与专家访谈 → LLM 抽取能力树、任务族与误解库 → 领域专家审核并补写无法言说的判断点 → 生成 Spec → 用真实高手样本与新手样本做小样本校准 → 上线后按学习者数据持续修订。Spec 有版本号，可回滚，可对比不同版本对学习增益的影响。</p>
+<h3>2. Spec 的八类字段</h3>
+<p class="tbl-title">表 4　领域包 Spec 字段定义</p>
+<table>
+<colgroup><col width="20%"><col width="46%"><col width="34%"></colgroup>
+<thead><tr><th>字段</th><th>内容</th><th>为什么必需</th></tr></thead>
+<tbody>
+<tr><td>能力本体</td><td>可观察、可判定的能力单元 + 先修关系 + 对应 Dreyfus 层级</td><td>没有能力标准就没有掌握判定</td></tr>
+<tr><td>任务族</td><td>每个能力单元对应一组可生成、可加难度的真实任务，含变式参数</td><td>能力的证据只能是表现</td></tr>
+<tr><td>评分器</td><td>确定性验证 / rubric 式评审 / 人类校准样本三层的分工与阈值</td><td>决定反馈是否步骤级、是否可信</td></tr>
+<tr><td>情境库与角色</td><td>对手人格、约束、隐藏信息、噪声、突发事件、环境状态</td><td>迁移来自变式，不来自重复</td></tr>
+<tr><td>进阶策略</td><td>难度调度、脚手架渐隐、间隔与交错参数、掌握与保持双阈值</td><td>把 ZPD 从概念变成可执行策略</td></tr>
+<tr><td>误解库</td><td>该领域新手典型错因、表现特征、对应纠正动作</td><td>步骤级反馈的依据，也是错因诊断的标注集</td></tr>
+<tr><td>源头材料与保鲜</td><td>权威来源、版本、时间戳、更新频率、过期检测、证据分级</td><td>决定快变领域能否持续可信</td></tr>
+<tr><td>迁移探测</td><td>撤除 AI、延迟、跨情境的独立测验任务集</td><td>唯一能证明「学会了」的东西</td></tr>
+</tbody>
+</table>
+<p class="tbl-note">Spec 是产品最硬的资产。模型是可替换的通用件，Spec 质量与学习者数据构成壁垒</p>
+<p>编译器也划出了产品的能力边界：能编译出合格评分器与任务族的领域可以教；只有可讲解知识、无法构造可判定任务的领域，产品应明确说明只能做到「理解层」，不承诺能力跃迁。这种诚实反而定义了产品质量。</p>
+
+<h1 id="section-7">六、训练闭环与教学策略引擎</h1>
+<p>前六章的结构在所有领域通用，本章把它落成一套可执行的教学策略与反馈机制。</p>
+<h3>1. 原子循环</h3>
+<p>产品所有交互都收敛到同一循环：预测自评 → 独立尝试 → 过程观察 → 最小提示 → 重做 → rubric 判定 → 归因到具体能力单元与误解 → 变式与间隔调度 → 周期性撤除 AI 的迁移探测 → 学习者模型更新。九个环节中，「独立尝试」在提示之前，「最小提示」由策略引擎限量，「撤除 AI」是周期性强制事件而非用户选项。</p>
+<p>关键设计是<strong>反馈量随掌握度递减</strong>：初期逐步骤反馈，后期改为周期性总结反馈，避免高频反馈在学习者已有判断力时变成干扰；同时按间隔、交错、变式三类参数调度复习，而不是按日历推进。掌握阈值与保持阈值分开：前者决定能否进阶，后者决定是否需要回到复习队列。</p>
+<h3>2. 学习者模型</h3>
+<p>除掌握度外，模型显式记录四类容易被忽略的状态：典型误解（而非笼统的「薄弱点」）、元认知校准误差（自评与实测的系统性偏差）、节奏与负荷（用时、放弃率、提示依赖度）、以及动机与新鲜感衰减。第四类直接对应参与度瓶颈——如果辅导是可选的，它就不会被用；因此「必须使用」的时刻由流程触发，不靠提醒。</p>
+<h3>3. 验证层三级分工</h3>
+<ul>
+<li>确定性验证：代码可运行、计算可复算、事实可查证、轨迹可断言的场合，一律走确定性校验，不让模型自评。</li>
+<li>rubric 式评审：无法确定性判定的表现（表达、策略、关系处理）用 rubric + LLM 评审，但必须用真实专家标注样本定期校准，并抽检。</li>
+<li>人类专家校准：领域包上线前、评分器漂移时、复盘争议时，由专家席位介入，同时承担 Tutor CoPilot 式的「辅助教练」角色。</li>
+</ul>
+
+<h1 id="section-8">七、领域包一：销售专家</h1>
+<p>第一个完整编译实例，用来验证内核在高隐性、弱可判定性领域是否成立。</p>
+<h3>1. 领域特征诊断</h3>
+<p>销售是典型的难编译领域：能力大量是隐性知识，依赖人际互动与临场节奏；情境高变，没有唯一正确答案；真实反馈延迟且充满噪声，客户不会告诉你为什么没签；专家本人往往说不清自己怎么做到的。因此它不能靠标准答案和题库，必须靠高保真模拟、rubric 校准与真实实战数据的回流。</p>
+<h3>2. 能力树四层</h3>
+<p class="tbl-title">表 5　销售专家能力树</p>
+<table>
+<colgroup><col width="18%"><col width="48%"><col width="34%"></colgroup>
+<thead><tr><th>层级</th><th>能力单元示例</th><th>判定方式</th></tr></thead>
+<tbody>
+<tr><td>规则层（新手）</td><td>需求挖掘提问结构、价值主张表达、异议处理框架、报价与让价逻辑、成交信号识别</td><td>可枚举、可 rubric 判定，允许显性规则教学</td></tr>
+<tr><td>情境层（高级新手—胜任）</td><td>识别决策链与关键人、绘制政治地图、判断预算与采购流程、竞争态势与时机</td><td>案例分叉点选择 + 后果推演</td></tr>
+<tr><td>判断层（精通）</td><td>何时推进、何时停、何时放弃单子、如何处理沉默、设计下一步动作、施压与温度的平衡</td><td>模拟中的决策序列与对手反应链</td></tr>
+<tr><td>风格层（专家）</td><td>形成自己的谈判风格与临场直觉</td><td>不以标准答案判定，只做长周期表现追踪与专家评议</td></tr>
+</tbody>
+</table>
+<p class="tbl-note">层级对应 Dreyfus 五阶；越往上越依赖情境暴露，越不依赖讲解</p>
+<h3>3. 演练环境</h3>
+<p>多智能体高保真客户模拟：CFO、技术把关人、实际使用者、采购、竞品销售各有独立人格、隐藏议程与预算约束；注入时间压力、突发砍价、临时换人、竞品降价等事件。<strong>语音与实时对话优先</strong>——销售的隐性能力大量寄存在节奏、语气、停顿与打断里，纯文本会丢掉一半信息，因此过程指标必须包含说话占比、打断次数、提问与陈述比、回应延迟。</p>
+<p>评分器由三部分构成：rubric（提问质量、需求覆盖、价值锚定、异议回应、是否拿到明确的下一步承诺、关系温度）、结果指标（对手状态机的推进程度）、过程指标（上述语音与节奏信号）。rubric 用真实高手通话 transcript 与录音做校准锚点，专家定期抽检一致性。</p>
+<h3>4. 隐性知识的处理办法</h3>
+<p>专家盲点意味着直接请高手「讲讲你怎么做的」会失效。改用<strong>对比式案例 + 关键决策点标注</strong>：从真实通话里切出分叉点，把高手自动化的那一步重新显性化，让学员在分叉点先做选择，再看两条路径各自的后果链，然后由对手智能体把后果演出来。这等于把「跟随式学艺」里只能靠观摩获得的东西，转成可反复触发的训练单元。复盘时强制学员先自评、再看 rubric，用于校准元认知。</p>
+<h3>5. 实战闭环是这一包最大的价值</h3>
+<p>把真实通话记录与 CRM 结果脱敏导入，形成「实战 → 错因诊断 → 模拟补练 → 再实战」的回路。人类销售的能力瓶颈本质上是经验反馈周期太长（一个季度才看清一类单子为什么丢），AI 在这里的独有价值是把这个周期压缩到天级，并在模拟里把罕见但高价值的场景按需放大。</p>
+<p>一个典型 12 分钟单元：客户在第二次沟通末尾说「我们再内部比较一下」。学员先预测自己会怎么接、自评把握度；进入语音模拟，对手带隐藏议程（已有倾向供应商、内部有人反对换供应商）；系统只观察不打断；结束后由学员先复述自己判断的客户状态，再对照 rubric 与对手真实状态机；随后生成同能力单元的变式（换角色、换时机、加预算削减），按间隔排入后续队列；一周后安排一次无提示的迁移探测。</p>
+
+<h1 id="section-9">八、领域包二：AI 与 Agent 专家</h1>
+<p>第二个完整编译实例，与销售包形成互补：高可判定性、快变知识、可执行验证。</p>
+<h3>1. 领域特征诊断</h3>
+<p>与销售几乎互补：概念密集、可形式化、有可运行验证（代码能跑、评测集能打分、轨迹可断言），因此评分器便宜且可信；但<strong>知识半衰期极短，且「顶尖」本身在移动</strong>。2026 年的现状是：上下文工程（压缩、结构化笔记、子 Agent、即时检索）成为核心能力；MCP 连接工具与数据、A2A 负责 Agent 间发现与委派、Agent Skills 承载流程知识；长任务与持久运行带来错误累积，需中间验收与回滚；多 Agent 走向「有限、可验证的并行化」而非角色开会；生产系统回归 Agentic 与 Deterministic 融合；评测从最终答案扩展到整条轨迹（选错工具、重复调用、越权尝试、无效绕路、成本、延迟、恢复能力）；安全重心转向 Zero Trust Agent。与此同时，Gartner 数据显示仅约 17% 的组织真正部署了智能体，毕马威调查中 88% 已融入系统但只有 24% 实现投资回报——理解「演示流畅」与「能被托付」的差距，本身就是专业能力的一部分。</p>
+<h3>2. 能力树与元能力层</h3>
+<p class="tbl-title">表 6　AI／Agent 专家能力树</p>
+<table>
+<colgroup><col width="20%"><col width="50%"><col width="30%"></colgroup>
+<thead><tr><th>层级</th><th>能力单元示例</th><th>验证方式</th></tr></thead>
+<tbody>
+<tr><td>基础层</td><td>注意力与 Transformer、训练与推理、tokenizer、对齐与 RLHF、缩放律、评估指标</td><td>概念题 + 可运行最小实现</td></tr>
+<tr><td>系统层</td><td>RAG 与检索、上下文工程、记忆、工具调用、MCP、A2A、Agent 循环、沙箱与权限、tracing、评测集与回归、成本与延迟</td><td>可运行产物 + 评测集分数 + 轨迹断言</td></tr>
+<tr><td>前沿层</td><td>长任务与持久运行、多智能体边界与停止条件、Agentic + Deterministic 融合、模型路由、间接提示注入与零信任</td><td>失败轨迹复现 + 修复回归</td></tr>
+<tr><td>元能力层</td><td>如何跟踪前沿：信息源图谱、论文／仓库／发布说明的速读与判别、复现、自建评测集、识别厂商自述与独立证据</td><td>持续任务：每周前沿增量简报与复现记录</td></tr>
+</tbody>
+</table>
+<p class="tbl-note">元能力层是「包括现在最顶尖的 AI」这一诉求的真正解法：不教一个静态的顶尖清单，而教持续定位前沿的能力</p>
+<h3>3. 训练环境以「做出来」为主</h3>
+<p>真实可执行沙箱，能写代码、跑评测、调 API、读论文、起 Agent。任务示例：复现一个 RAG 并提升召回；给一个 Agent 写评测集、找出失败轨迹并转成回归用例；用十分之一成本达到同等效果；读一篇新论文先预测实验结论再对照；设计一个 MCP 服务并划清权限边界；对一段含间接提示注入的输入做红队并给出策略引擎层面的修复。</p>
+<p>评分器以确定性验证为主：测试通过率、评测集分数、成本、延迟、轨迹中的越权与重复调用、恢复能力。这一包几乎不需要 LLM 主观打分，是本产品最容易做出可信反馈的领域。</p>
+<h3>4. 知识保鲜与证据分级</h3>
+<p>源头材料带时间戳与版本，限定在审核过的论文、官方发布说明、代码仓库与规范；每周生成「前沿增量」训练任务；被判定过时的能力单元自动标记并对学习者发起重测；所有材料标注证据等级（厂商自述／预印本／同行评审／独立随机试验），并把「区分这些等级」直接编进元能力层的任务。这也是对幻觉的结构性防御：教的内容来自可追溯源头，而非模型回忆。</p>
+<p>针对性风险是「名词都认识但系统搭不起来」——这是 AI 领域版的掌握幻觉。对策是硬性规则：每个概念必须通过可运行产物验证，纯对话解释不计入掌握度。</p>
+
+<h1 id="section-10">九、为什么必须按领域划分</h1>
+<p class="tbl-title">表 7　两个领域包的结构性差异</p>
+<table>
+<colgroup><col width="18%"><col width="28%"><col width="28%"><col width="26%"></colgroup>
+<thead><tr><th>维度</th><th>销售专家包</th><th>AI／Agent 专家包</th><th>对内核的要求</th></tr></thead>
+<tbody>
+<tr><td>可判定性</td><td>低，无唯一正解</td><td>高，可运行验证</td><td>评分器必须可插拔分层</td></tr>
+<tr><td>训练环境</td><td>多智能体语音角色模拟</td><td>代码与 Agent 执行沙箱</td><td>演练环境按包加载不同运行时</td></tr>
+<tr><td>评分器</td><td>rubric + 专家锚点校准</td><td>确定性验证与轨迹断言</td><td>验证层需支持两类判据并存</td></tr>
+<tr><td>隐性知识占比</td><td>高，需显性化分叉点</td><td>较低，但系统判断仍靠经验</td><td>误解库与案例库形态不同</td></tr>
+<tr><td>知识半衰期</td><td>长，方法论稳定</td><td>极短，前沿持续移动</td><td>保鲜策略按包配置，不能全局统一</td></tr>
+<tr><td>反馈延迟</td><td>真实场景延迟且带噪</td><td>秒级、清晰</td><td>模拟承担反馈压缩的领域才需要实战闭环</td></tr>
+</tbody>
+</table>
+<p class="tbl-note">结论：学习者模型与策略引擎可完全通用；演练环境、评分器、保鲜机制必须按包编译</p>
+<p>这也回答了「一个产品能不能覆盖」：能，但覆盖的方式不是通用聊天，而是「一个内核 + 多个领域包 + 一个把领域变成包的编译器」。产品化到后期，编译器本身可以开放给领域专家，形成领域包生态；护城河从「模型能力」转移到「编译质量 + 学习者数据 + 验证层」。</p>
+
+<h1 id="section-11">十、评估体系与验收口径</h1>
+<p>评估体系不是附属功能，而是产品的定义本身——它决定优化目标，也决定什么算失败。</p>
+<h3>1. 五个指标</h3>
+<p class="tbl-title">表 8　产品级评估指标</p>
+<table>
+<colgroup><col width="26%"><col width="44%"><col width="30%"></colgroup>
+<thead><tr><th>指标</th><th>定义与测法</th><th>为什么算数</th></tr></thead>
+<tbody>
+<tr><td>撤除 AI 后的独立表现</td><td>关闭全部提示与教练，在未见任务上独立完成后测</td><td>区分「AI 辅助下的任务表现」与「留下的能力」</td></tr>
+<tr><td>延迟保持</td><td>1 周与 1 个月后的无辅助重测</td><td>对抗掌握阈值错觉</td></tr>
+<tr><td>远迁移</td><td>跨情境、跨主题、表面特征不同的新任务</td><td>现有 AI 导师普遍只在近迁移有效</td></tr>
+<tr><td>元认知校准误差</td><td>自评把握度与实测表现的系统性偏差</td><td>防止「感觉学会了」这一最隐蔽的失败</td></tr>
+<tr><td>达到胜任所需时间</td><td>从入门到通过胜任级独立探测的累计有效训练时长</td><td>把 Bloom 的原始问题——效率——重新摆回台面</td></tr>
+</tbody>
+</table>
+<p class="tbl-note">不纳入验收：对话轮次、使用时长、满意度、练习成绩、掌握阈值达标率</p>
+<h3>2. 对标刻度</h3>
+<p>以 Bloom 的 2 个标准差为北极星，但把 1 个标准差视为现实中的优秀线：人类导师约 0.79 SD、按步骤反馈的智能导师系统约 0.76 SD、掌握学习约 1 SD（原始研究仅三周，需保守解读）、有同行评审证据的自适应系统约 0.98 SD；生成式 AI 教育元分析合并约 0.37 SD；Khanmigo 两年整群随机约 0.06–0.08 SD／学年，作为「AI 层没有产生增量」的反面参照。</p>
+<h3>3. 评估设计纪律</h3>
+<p>基准分数与专家对转录的偏好评分不是学习增益；解题强不等于教学强。评估必须区分即时后测、延迟后测与远迁移，必须用独立平行任务而非练习过的材料，参与度应看对话中是否含推理、错题会话中的求助率，而非登录时长。建议每个领域包上线时配一套固定的独立探测集与延迟探测排期，并对领域包版本做 A/B 与长期追踪，任何功能迭代以这五个指标的变化为准。</p>
+
+<h1 id="section-12">十一、实施路径与里程碑</h1>
+<p>建议先做 AI／Agent 专家包：可验证、评分器便宜、部署环境现成、与研发团队自身能力重合，能最快把内核跑通并测出真实增益；销售包涉及语音、rubric 校准与真人锚点，难度显著更高，放在内核验证之后。</p>
+<p class="tbl-title">表 9　阶段、交付与验收</p>
+<table>
+<colgroup><col width="12%"><col width="24%"><col width="32%"><col width="22%"><col width="10%"></colgroup>
+<thead><tr><th>阶段</th><th>目标</th><th>关键交付</th><th>可验证里程碑</th><th>责任人</th></tr></thead>
+<tbody>
+<tr><td>P0 内核</td><td>跑通闭环与 Spec 规范</td><td>学习者模型、策略引擎、验证层、Spec v0.1、tracing 与回归评测集</td><td>一次完整原子循环可复现；「不给答案」策略不可被对话击穿</td><td>【待填】</td></tr>
+<tr><td>P1 AI 包 MVP</td><td>单领域包可用</td><td>AI 专家包 Spec、执行沙箱、任务族、确定性评分器、独立探测集</td><td>小样本（【待填：样本量】）完成撤除 AI 后测与 1 周延迟测，出首份增益报告</td><td>【待填】</td></tr>
+<tr><td>P2 实测迭代</td><td>验证真实增益</td><td>对照试验、脚手架渐隐、间隔调度、元认知校准、专家教练席位</td><td>独立表现达到预设效应量下限【待填：目标效应量】；远迁移探测不劣于对照</td><td>【待填】</td></tr>
+<tr><td>P3 销售包</td><td>验证难编译领域</td><td>语音多智能体模拟、rubric 与高手锚点、实战数据脱敏闭环</td><td>rubric 与专家标注一致性达标【待填：阈值】；实战闭环跑通一个完整周期</td><td>【待填】</td></tr>
+<tr><td>P4 编译器产品化</td><td>扩展「任何东西」</td><td>编译工作流、领域包市场与版本治理、模型路由与成本治理</td><td>第三方专家可独立编译出一个通过验收的新领域包</td><td>【待填】</td></tr>
+</tbody>
+</table>
+<p class="tbl-note">阶段周期与预算见第十三章；里程碑以可测量事件定义，不以「开发完成」定义</p>
+
+<h1 id="section-13">十二、风险与应对</h1>
+<p class="tbl-title">表 10　主要风险与结构性对策</p>
+<table>
+<colgroup><col width="26%"><col width="36%"><col width="38%"></colgroup>
+<thead><tr><th>风险</th><th>表现</th><th>对策</th></tr></thead>
+<tbody>
+<tr><td>默认答题模式回潮</td><td>为提升「好用」而放开直接回答，长期能力受损</td><td>策略引擎硬控；直接回答不作为可配置项；用独立测验监控</td></tr>
+<tr><td>幻觉与自信的错误</td><td>算术与困难题幻觉率高，新手无从辨别</td><td>答案键、正确性复写、自一致性过滤、计算器、限定审核语料</td></tr>
+<tr><td>脚手架坍塌</td><td>持续施压后模型放弃引导，约第 8 轮开始</td><td>把「给不给答案」移出模型裁量；长对话轮次上限与角色重置</td></tr>
+<tr><td>过度脚手架反转</td><td>高自我调节学习者策略使用退化</td><td>反馈密度与支架强度随掌握度渐隐，设无支架训练段</td></tr>
+<tr><td>参与度流失</td><td>可选辅导多数人不使用</td><td>嵌入练习流程、流程内强制触发、任务卡为界面主体</td></tr>
+<tr><td>远迁移失败</td><td>近迁移有效、跨主题与延迟效应衰减</td><td>变式与交错调度、跨情境探测、把远迁移列为主指标</td></tr>
+<tr><td>领域包质量漂移</td><td>rubric 与专家判断脱节、知识过期</td><td>版本化 Spec、专家定期校准、源头材料过期检测、抽检复盘</td></tr>
+<tr><td>评估自证</td><td>用满意度与练习成绩证明有效</td><td>预注册独立探测集、延迟排期、必要时引入外部评估</td></tr>
+<tr><td>数据与隐私</td><td>真实通话与过程数据敏感，教育场景已有监管质询</td><td>脱敏与最小化采集、本地化部署选项、明确数据留存与授权边界</td></tr>
+<tr><td>模型依赖与成本</td><td>模型换代、成本失控、行为不一致</td><td>架构与模型解耦、按任务路由、全量 tracing、回归评测集与预算控制</td></tr>
+</tbody>
+</table>
+<p class="tbl-note">风险条目按「结构性对策」而非「提示词约束」设计，后者在长对话中不可靠</p>
+
+<h1 id="section-14">十三、资源与预算框架</h1>
+<p class="tbl-title">表 11　资源框架（金额为待填项）</p>
+<table>
+<colgroup><col width="24%"><col width="46%"><col width="30%"></colgroup>
+<thead><tr><th>资源项</th><th>说明</th><th>预算／配置</th></tr></thead>
+<tbody>
+<tr><td>产品与研发</td><td>内核四层、双入口界面、编译器与领域包工具链</td><td>【待填：人数与周期】</td></tr>
+<tr><td>领域专家席位</td><td>AI 包与销售包各需专家审核 Spec、标注锚点、抽检复盘</td><td>【待填：人数与投入方式】</td></tr>
+<tr><td>模型与算力</td><td>按任务路由的多模型调用、语音实时模拟、沙箱执行</td><td>【待填：预算上限与单位成本目标】</td></tr>
+<tr><td>评估与研究</td><td>对照试验、独立探测集编制、延迟追踪、外部评估</td><td>【待填：预算与样本量】</td></tr>
+<tr><td>数据治理</td><td>脱敏、留存策略、私有化部署与合规审查</td><td>【待填：合规责任人与方案】</td></tr>
+</tbody>
+</table>
+<p class="tbl-note">预算与人数为待填项，方案不虚构金额；模型成本应以「每单位能力增益的成本」而非每次对话成本核算</p>
+
+<h1 id="section-15">十四、设计红线清单</h1>
+<ul>
+<li>不把产品做成聊天框，也不提供独立的「问 AI」入口。</li>
+<li>不提供直接给答案的默认模式；答案键只用于判定与事后讲解。</li>
+<li>不让模型自行决定何时给答案、何时撤除支架。</li>
+<li>不用对话轮次、满意度、练习成绩或掌握阈值达标率证明有效。</li>
+<li>不把「讲得清楚」当成「学会了」；所有概念尽量落到可判定的表现。</li>
+<li>不做全自动闭环，保留人类专家校准与抽查。</li>
+<li>不追求即时刻的高分，接受「先独立后示例」带来的即时下降。</li>
+<li>不用静态知识清单回答「顶尖」；教持续定位前沿的能力。</li>
+<li>不承诺编译不出评分器与任务族的领域能做到能力跃迁。</li>
+<li>不把模型能力当护城河；护城河是 Spec 质量、学习者数据与验证层。</li>
+</ul>
+
+<h1 id="section-16">附录：证据与参考来源</h1>
+<p class="note">本方案论证所依据的主要研究与资料，检索时点 2026 年 12 月。效应量与规模数据按原文口径引用，厂商自述数据已在正文标注。</p>
+<ul>
+<li>Bloom, B. S. (1984). The 2 Sigma Problem: The Search for Methods of Group Instruction as Effective as One-to-One Tutoring. Educational Researcher, 13(6), 4–16.</li>
+<li>VanLehn, K. (2011). The Relative Effectiveness of Human Tutoring, Intelligent Tutoring Systems, and Other Tutoring Systems. Educational Psychologist, 46(4), 197–221.</li>
+<li>Bastani, H. 等 (2025). PNAS，土耳其高中约 1,000 人四项随机对照；GPT Base 与 GPT Tutor 对照。</li>
+<li>Kestin, G. 等 (2025). Scientific Reports，哈佛物理 194 人随机交叉试验。</li>
+<li>Liu 等 (2026). EdWorkingPaper 26-1598，美国公立大学 2,379 人按教师随机试验。</li>
+<li>Oreopoulos &amp; Low (2026). One Click Away: AI Tutoring with Khanmigo in a Two-Year School Experiment，NBER／EdWorkingPaper，18 所中学两年整群随机。</li>
+<li>De Simone 等 (2025). World Bank，尼日利亚 Edo State 英语课后辅导随机试验。</li>
+<li>Wang, Demszky, Loeb 等 (2024–2026). Tutor CoPilot 工作论文。</li>
+<li>Saikia 等 (2025). 生成式 AI 教育系统综述与元分析，37 项实验／准实验，N=6,559。</li>
+<li>Leite 等 (2025). 美国 K-12 智能导师系统元分析，18 项研究、77 个效应量。</li>
+<li>MathTutorBench (2025)、MMTutorBench (2025)、EduGuard (2025)、Reddig 等 (2025/2026) 关于错误诊断与幻觉检测。</li>
+<li>脚手架坍塌与 SPRA (arXiv 2607.19371, 2026)；Frontiers in Education 89 项研究综述 (2015–2026)；Frontiers in Psychology 迁移研究 (2026)。</li>
+<li>Dreyfus &amp; Dreyfus 技能获得模型、Benner 护理专长研究、Polanyi 隐性知识、Fitts &amp; Posner 三阶段、认知负荷理论与专长反转效应、Bjork 合意困难、Ericsson 刻意练习、Collins 等认知学徒制。</li>
+<li>2026 年 Agent 工程现状资料：上下文工程、MCP 第五版规范与 A2A、Agent Skills、长任务与持久运行、轨迹级评测、Zero Trust Agent、Gartner 与毕马威 2026 年调查数据。</li>
+<li>智能导师系统经典三角模型（领域模型—导师模型—学习者模型）与知识追踪（BKT／DKT 系）综述。</li>
+</ul>
+<p class="note">说明：现有因果证据高度集中于数学与少数大学课程，长期（一学年以上）随机试验与远迁移直接测量仍稀缺；本方案中的效应量用于设定设计方向与对标刻度，不构成对特定学习者效果的承诺。</p>
+
+</section>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FORGE</title>
+<script src="common.js"></script>
+<style>
+  html, body { width:140px; height:140px; margin:0; padding:0; overflow:hidden; background:transparent; }
+  body { -webkit-user-select:none; user-select:none; }
+  ::-webkit-scrollbar { display:none; }
+  #stage {
+    position:fixed; inset:0; width:140px; height:140px;
+    display:flex; align-items:center; justify-content:center;
+    cursor:grab; -webkit-user-drag:none;
+  }
+  #art { display:block; width:46px; height:46px; overflow:visible; pointer-events:none; }
+  .dot-wave {
+    transform-box:view-box; transform-origin:24px 24px;
+    opacity:0; animation:wave 6s ease-out infinite;
+  }
+  .dot-wave.w2 { animation-delay:2s; }
+  .dot-wave.w3 { animation-delay:4s; }
+  @keyframes wave {
+    0%   { transform:scale(.62); opacity:.18; }
+    70%  { opacity:.05; }
+    100% { transform:scale(1.9); opacity:0; }
+  }
+  .dot-core {
+    transform-box:view-box; transform-origin:24px 24px;
+    animation:core 6.4s ease-in-out infinite;
+  }
+  @keyframes core {
+    0%, 100% { transform:scale(1); opacity:.82; }
+    50%      { transform:scale(1.07); opacity:.96; }
+  }
+</style>
+</head>
+<body>
+<div id="stage" data-tauri-drag-region>
+  <svg id="art" viewBox="0 0 48 48" aria-hidden="true">
+    <circle class="dot-wave w1" cx="24" cy="24" r="9" fill="none" stroke="#9CC6D2" stroke-width="1"/>
+    <circle class="dot-wave w2" cx="24" cy="24" r="9" fill="none" stroke="#9CC6D2" stroke-width="1"/>
+    <circle class="dot-wave w3" cx="24" cy="24" r="9" fill="none" stroke="#9CC6D2" stroke-width="1"/>
+    <circle class="dot-core" cx="24" cy="24" r="4.5" fill="#9CC6D2"/>
+  </svg>
+</div>
+<script>
+(function () {
+  'use strict';
+  var stage = document.getElementById('stage');
+  var start = null, moved = false, dragEndAt = 0;
+  var HIT = 30;
+
+  stage.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    start = { x:e.clientX, y:e.clientY, t:Date.now() };
+    moved = false;
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!start) return;
+    if (Math.abs(e.clientX - start.x) + Math.abs(e.clientY - start.y) > 5) {
+      moved = true;
+      dragEndAt = Date.now();
+    }
+  });
+  document.addEventListener('pointerup', function () {
+    if (moved) dragEndAt = Date.now();
+  });
+  document.addEventListener('pointercancel', function () {
+    if (moved) dragEndAt = Date.now();
+  });
+
+  stage.addEventListener('click', function (e) {
+    var s = start;
+    start = null;
+    if (e.button !== 0 || !s || moved) return;
+    if (Math.abs(e.clientX - s.x) + Math.abs(e.clientY - s.y) > 5) return;
+    if (Date.now() - s.t > 400 || Date.now() - dragEndAt < 300) return;
+    var r = stage.getBoundingClientRect();
+    var dx = e.clientX - (r.left + r.width / 2);
+    var dy = e.clientY - (r.top + r.height / 2);
+    if (dx * dx + dy * dy > HIT * HIT) return;
+    F.invoke('show_board').catch(function () {});
+  }, true);
+
+  stage.addEventListener('contextmenu', function (e) {
+    e.preventDefault();
+    F.invoke('show_pet_menu').catch(function () {});
+  });
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  stage.addEventListener('dragstart', function (e) { e.preventDefault(); });
+})();
+</script>
+</body>
+</html>

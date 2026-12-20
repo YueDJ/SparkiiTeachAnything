@@ -1,0 +1,16 @@
+# Rust / Tauri build output (several GB, never commit)
+forge-app/src-tauri/target/
+**/target/
+
+# Runtime traces and generated test artifacts
+forge-app/src-tauri/trace.jsonl
+*.trace.jsonl
+forge-app/e2e/out/
+
+# WorkBuddy local memory, session canvas and preview files (kept on disk, not pushed)
+.workbuddy/
+*.miora
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

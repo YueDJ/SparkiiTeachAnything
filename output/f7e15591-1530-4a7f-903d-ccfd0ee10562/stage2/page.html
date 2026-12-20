@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>FORGE 工程化实施方案：从可运行内核到可交付产品</title>
+<style>
+:root {
+  --fs-cover-title: 29pt;
+  --fs-cover-sub: 14pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 16pt;
+  --fs-h3: 13pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-footnote: 9pt;
+  --ff-body: "Microsoft YaHei", "微软雅黑", sans-serif;
+  --ff-heading: "Microsoft YaHei", "微软雅黑", sans-serif;
+  --lh-body: 1.75;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #212121;
+  --color-text: #212121;
+  --color-muted: #616161;
+  --color-border: #D8D8D8;
+  --color-bg: #F4F4F4;
+  --color-callout-bg: #F2F2F2;
+  --color-accent: #9C5B2D;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.9em;
+  --spacing-block: 1.1em;
+  --page-content-width: 15.6cm;
+}
+@page {
+  margin: 2.5cm 2.2cm 2.4cm 2.6cm;
+  @bottom-center { content: counter(page); font-size: var(--fs-footnote); color: var(--color-muted); }
+}
+@page cover {
+  margin: 2.5cm 2.2cm 2.4cm 2.6cm;
+  @bottom-center { content: none; }
+}
+section[role="cover"] { page: cover; }
+body { max-width: var(--page-content-width); margin-left: auto; margin-right: auto; font-family: var(--ff-body); color: var(--color-text); }
+p { font-family: var(--ff-body); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text); text-align: justify; text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph); }
+h1 { font-family: var(--ff-heading); font-size: var(--fs-h1); font-weight: var(--fw-bold); color: var(--color-primary); text-align: left; text-indent: 0; margin-top: var(--spacing-section); margin-bottom: 0.8em; }
+h3 { font-family: var(--ff-heading); font-size: var(--fs-h3); font-weight: var(--fw-bold); color: var(--color-primary); text-align: left; text-indent: 0; margin-top: var(--spacing-block); margin-bottom: 0.5em; }
+ul, ol { font-family: var(--ff-body); font-size: var(--fs-body); line-height: var(--lh-body); margin-top: var(--spacing-paragraph); margin-bottom: var(--spacing-paragraph); }
+li { font-family: var(--ff-body); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text); text-align: justify; text-indent: 0; margin-bottom: 0.2em; }
+table { width: 100%; border-collapse: collapse; font-family: var(--ff-body); font-size: var(--fs-small); margin-top: 0.6em; margin-bottom: 0.4em; }
+th { background: var(--color-bg); color: var(--color-primary); font-family: var(--ff-body); font-size: var(--fs-small); font-weight: var(--fw-bold); text-align: left; text-indent: 0; border-bottom: 1px solid var(--color-primary); padding: 6px 8px; }
+td { color: var(--color-text); font-family: var(--ff-body); font-size: var(--fs-small); line-height: 1.6; text-align: left; text-indent: 0; vertical-align: top; border-bottom: 0.5px solid var(--color-border); padding: 6px 8px; }
+.tbl-title { text-align: center; text-indent: 0; font-weight: var(--fw-bold); font-size: var(--fs-small); color: var(--color-primary); margin-bottom: 0.3em; }
+.tbl-note { text-align: center; text-indent: 0; font-size: var(--fs-small); color: var(--color-muted); margin-top: 0.2em; margin-bottom: var(--spacing-block); }
+.cover-title { font-family: var(--ff-heading); font-size: var(--fs-cover-title); font-weight: var(--fw-bold); color: var(--color-primary); text-align: left; text-indent: 0; margin-top: 5.5cm; margin-bottom: 0.6em; }
+.cover-sub { font-family: var(--ff-body); font-size: var(--fs-cover-sub); color: var(--color-muted); text-align: left; text-indent: 0; margin-bottom: 2.6em; }
+.cover-meta { font-family: var(--ff-body); font-size: var(--fs-cover-meta); color: var(--color-muted); text-align: left; text-indent: 0; margin-bottom: 0.3em; }
+.toc-title { font-family: var(--ff-heading); font-size: var(--fs-h1); font-weight: var(--fw-bold); color: var(--color-primary); text-align: center; text-indent: 0; margin-top: 2cm; margin-bottom: 1.2em; }
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; }
+.toc-list li { font-family: var(--ff-body); font-size: var(--fs-body); color: var(--color-text); text-align: left; text-indent: 0; margin-bottom: 0.55em; }
+.toc-list a { color: var(--color-text); }
+.callout { border-left: 3px solid var(--color-accent); background: var(--color-callout-bg); padding: 8px; text-indent: 0; }
+.note { font-size: var(--fs-small); color: var(--color-muted); text-indent: 0; }
+.code { font-family: var(--ff-body); font-size: var(--fs-small); line-height: 1.7; color: var(--color-text); text-indent: 0; background: var(--color-bg); padding: 8px; margin-bottom: var(--spacing-block); }
+</style>
+</head>
+<body>
+
+<section role="cover">
+  <p class="cover-title">FORGE 工程化实施方案</p>
+  <p class="cover-sub">从可运行内核到可交付产品</p>
+  <p class="cover-meta">面向落地的架构决策、实施次序与必须砍掉的部分</p>
+  <p class="cover-meta">配套文档：《FORGE 产品设计方案：把任何领域编译成可训练的能力》</p>
+  <p class="cover-meta">版本：v1.0　日期：2026 年 12 月</p>
+  <p class="cover-meta">出具单位：【待填：出具单位】　负责人：【待填：研发负责人】</p>
+</section>
+
+<section role="cover">
+  <nav class="doc-toc" aria-label="文档目录">
+    <p class="toc-title">目录</p>
+    <ol class="toc-list">
+      <li><a href="#s1">执行摘要</a></li>
+      <li><a href="#s2">一、先承认：理念方案在现实中站不住的部分</a></li>
+      <li><a href="#s3">二、工程本质：能力的 CI/CD</a></li>
+      <li><a href="#s4">三、最终形态（现实版）：本地内核 + 薄客户端 + 可导出账本</a></li>
+      <li><a href="#s5">四、八条关键工程决策</a></li>
+      <li><a href="#s6">五、领域包工程化：先手写，后编译</a></li>
+      <li><a href="#s7">六、成本与单位经济</a></li>
+      <li><a href="#s8">七、实施路径：阶段 0 到阶段 5</a></li>
+      <li><a href="#s9">八、评测与回归体系</a></li>
+      <li><a href="#s10">九、组织与最小团队</a></li>
+      <li><a href="#s11">十、风险与「必须砍掉」清单</a></li>
+      <li><a href="#s12">十一、与第一版方案的差异对照</a></li>
+      <li><a href="#s13">附录：工程检查清单与待实测项</a></li>
+    </ol>
+  </nav>
+</section>
+
+<section role="body" data-page-restart="1">
+
+<h1 id="s1">执行摘要</h1>
+<p>本方案只回答一件事：怎么把已经对齐的产品理念变成能跑、能测、能交付的系统。核心结论是一次架构定性与一次次序反转。</p>
+<p><strong>架构定性：这不是一个 Agent 应用，而是「带长期状态的教学工作流引擎 + 一组可插拔的验证器」。</strong>大模型只是流水线里若干个受控节点的执行器。工程上应按「确定性内核 + 局部智能」来建：事件溯源的不可变事件流作为唯一事实来源，学习者模型是它的投影，策略引擎是版本化规则文件，验证器是可执行代码，模型调用被包在「任务路由 → 适配器 → 验证器 → 事件写入」的受控节点里。这与 2026 年 Agent 工程收敛的 Agentic 与 Deterministic 融合方向一致。</p>
+<p><strong>次序反转：先手写第一个领域包跑通内核，再从共性里抽出领域编译器；编译器后置，不先行。</strong>第一版方案把领域编译器当核心抽象，这在理念上正确、在工程上是冷启动死结——没有两三个真实包的共性可抽，八字段 Spec 只能凭想象设计；专家时间昂贵，隐性知识难以一次显式化；且评分器没有标注样本就不可信，反馈不可信则学习者模型与策略引擎全部失真。</p>
+<p class="callout">&nbsp;&nbsp;最小可运行定义：一个本地 CLI，能跑完一次原子循环，事件流可回放，策略不允许被对话击穿，判定由可执行验证器给出，且有一套离线可回归的代理指标。做到这五点，产品就已经「能实现」；其余都是规模问题。</p>
+<p>最终形态因此收敛为：一个本地优先、事件溯源的能力训练内核，加三到四个薄到几乎没有智能的客户端，加一份可导出的能力账本。它看起来更像「测试框架 + CI 流水线 + 训练日志」，而不是 AI 助手。商业上先做自用／内部工具，再走组织版私有化部署，不做 C 端订阅——因为「刻意地不方便」在 C 端获客逻辑里不成立。</p>
+
+<h1 id="s2">一、先承认：理念方案在现实中站不住的部分</h1>
+<p>这一章刻意先讲坏消息。工程化的起点是识别哪些设计在物理上或经济上不可行，而不是给理想架构补细节。</p>
+<p class="tbl-title">表 1　现实约束清单</p>
+<table>
+<colgroup><col width="20%"><col width="42%"><col width="38%"></colgroup>
+<thead><tr><th>约束</th><th>现实问题</th><th>直接后果</th></tr></thead>
+<tbody>
+<tr><td>推理成本与延迟</td><td>12 分钟语音演练若用顶配模型同时扮演对手、实时教练、考官，每轮多智能体调用叠加，单位成本不可控；实时语音要求低延迟</td><td>实时多智能体必须降级为状态机 + 小模型，教练改异步</td></tr>
+<tr><td>评分器冷启动</td><td>rubric + LLM 评审需要真实高手标注锚点；MVP 阶段没有标注、没有一致性数据</td><td>反馈不可信 → 学习者模型失真 → 难度调度全错</td></tr>
+<tr><td>编译器无输入</td><td>「专家 + LLM 协同产出 Spec」需要至少两三个包的共性；只有一个包时抽不出抽象</td><td>先造编译器会造出一个没人用的框架</td></tr>
+<tr><td>介入权</td><td>Web 应用无法真正「挡住答案」「关闭 AI」；提示词守不住长对话（约第 8 轮坍塌，调优后仍约 32%）</td><td>策略必须落在本地代码与本地服务，不能落在 prompt</td></tr>
+<tr><td>验证层工作量</td><td>答案键、正确性复写、可执行断言要为每个任务族单独写，是重工程而非配置项</td><td>任务族数量必须受控，先做能确定性判定的少数族</td></tr>
+<tr><td>效果反馈周期</td><td>主指标是撤除 AI 后的独立表现、延迟保持与远迁移，反馈以周／月计</td><td>没有可快速回归的代理指标，迭代速度为零</td></tr>
+<tr><td>真实数据与合规</td><td>通话录音、CRM 结果涉及脱敏、授权与企业数据边界；教育场景已有监管质询</td><td>MVP 不碰真实数据，实战闭环后置到组织版</td></tr>
+<tr><td>模型漂移</td><td>模型换代会让对手行为、rubric 评审、反馈风格整体漂移，历史数据不可比</td><td>需版本化策略、固定回归集与行为快照</td></tr>
+<tr><td>获客与动机</td><td>产品刻意制造阻力、要求每周固定训练块，与 C 端「随时可用」的留存逻辑相反</td><td>先内部自用，再 B2B（有付费方、有强制参与、有真实数据）</td></tr>
+</tbody>
+</table>
+<p class="tbl-note">这些约束不是风险清单，而是架构输入；下面每一条设计决策都能追溯到此表</p>
+
+<h1 id="s3">二、工程本质：能力的 CI/CD</h1>
+<p>把上一版的教学闭环翻译成工程语言，会得到一个非常具体、也非常容易实现的类比。这个类比决定技术选型、目录结构与评测体系。</p>
+<p class="tbl-title">表 2　教学概念与工程构件的映射</p>
+<table>
+<colgroup><col width="30%"><col width="34%"><col width="36%"></colgroup>
+<thead><tr><th>教学概念</th><th>工程构件</th><th>实现含义</th></tr></thead>
+<tbody>
+<tr><td>任务族</td><td>测试用例 / 测试套件</td><td>可参数化生成、可加难度、可复现</td></tr>
+<tr><td>评分器 / 验证器</td><td>断言（assert）</td><td>可执行代码，独立于模型，结果确定</td></tr>
+<tr><td>撤除式迁移探测</td><td>回归测试</td><td>未见任务、无辅助、固定探测集</td></tr>
+<tr><td>能力账本</td><td>测试报告 / 覆盖率</td><td>由事件流投影生成，可导出</td></tr>
+<tr><td>领域包 Spec</td><td>测试套件 + 配置清单</td><td>声明式配置 + 校验器插件，不是纯文本</td></tr>
+<tr><td>策略引擎</td><td>流水线定义（CI config）</td><td>版本化规则文件，控制顺序与禁止动作</td></tr>
+<tr><td>原子循环</td><td>一次 pipeline run</td><td>每步产生事件，全程可 tracing</td></tr>
+<tr><td>事件流</td><td>构建历史 / commit log</td><td>不可变、可回放、可审计、可重建状态</td></tr>
+<tr><td>失败轨迹</td><td>转回归用例</td><td>故障直接变成下一版评测集</td></tr>
+</tbody>
+</table>
+<p class="tbl-note">这个类比把「教任何东西」转成「为任何领域写一套可执行的测试套件」，工程边界立刻清晰</p>
+<p>由此得到最重要的架构决策：<strong>事件溯源</strong>。所有训练事件写成不可变事件流，学习者模型只是按当前策略重放事件得到的投影。好处是五个：状态可重建与迁移；策略改动可在历史数据上离线重放做 A/B；每次判定可审计、可追责到具体验证器版本；跨客户端同步只需同步事件；能力账本可直接导出为个人数据资产。若采用「直接读写一张用户状态表」的常规做法，这五点全部失去，产品会退化成又一个聊天记录库。</p>
+<p>典型事件类型：TaskAssigned、PredictionSubmitted、AttemptStarted、StepObserved、HintRequested、HintGranted、AttemptSubmitted、VerdictIssued、MisconceptionAttributed、VariantScheduled、ProbeStarted、AiWithdrawn、CalibrationCompared、MasteryUpdated。事件带策略版本、模型版本、验证器版本与成本／延迟字段，缺一不可。</p>
+
+<h1 id="s4">三、最终形态（现实版）：本地内核 + 薄客户端 + 可导出账本</h1>
+<p>第一版描述的「常驻训练层」在理念上成立，但工程上要落成一个明确的可部署拓扑：一个本地常驻内核服务，加若干薄客户端，加一份数据资产。</p>
+<h3>1. 部署拓扑与技术栈</h3>
+<p class="tbl-title">表 3　组件与选型建议</p>
+<table>
+<colgroup><col width="22%"><col width="40%"><col width="38%"></colgroup>
+<thead><tr><th>组件</th><th>建议实现</th><th>选型理由</th></tr></thead>
+<tbody>
+<tr><td>内核服务</td><td>Python 为主 + 本地 SQLite（WAL 事件日志）+ 本地 HTTP／WebSocket；策略解释器与验证器同进程或独立沙箱</td><td>Agent 与评测生态成熟；SQLite 足够支撑单人事件流且天然可导出、可离线</td></tr>
+<tr><td>桌面壳</td><td>Tauri 优先（Electron 次之），仅承担托盘、权限、麦克风、窗口与本地服务守护</td><td>介入权在本地；壳尽量薄，避免把策略写进前端</td></tr>
+<tr><td>客户端一</td><td>IDE 插件侧栏（Webview），只渲染任务卡与状态，采集过程数据</td><td>教练必须嵌在工作面内，而非独立窗口</td></tr>
+<tr><td>客户端二</td><td>语音客户端：本地 VAD + ASR + TTS，对手状态机由内核驱动</td><td>语音能力本地化，降成本与延迟</td></tr>
+<tr><td>客户端三</td><td>能力账本 Web UI（本地页面），含能力地图、任务卡、探测排期、复盘</td><td>主体界面是账本，不是对话框</td></tr>
+<tr><td>策略引擎</td><td>版本化 YAML 规则 + 确定性解释器，字段含 hint_budget、fade_schedule、spacing、mastery_threshold、retention_threshold、withdrawal_policy、forbidden_actions</td><td>「给不给答案」由代码硬控，模型无权覆盖</td></tr>
+<tr><td>模型层</td><td>适配器模式 + 任务路由 + 缓存 + 预算上限 + 全量 tracing；模型版本写入事件</td><td>模型可插拔；漂移可检测、可回放对比</td></tr>
+<tr><td>验证器</td><td>每任务族一个可执行校验器（pytest 式断言 + 轨迹断言），登记版本号</td><td>判定不依赖模型自评</td></tr>
+<tr><td>评测</td><td>离线代理指标看板 + 在线长期对照；失败轨迹自动转回归用例</td><td>解决效果反馈周期过长的迭代问题</td></tr>
+</tbody>
+</table>
+<p class="tbl-note">选型为建议值，非硬性绑定；原则只有两条：确定性部分不放进模型，模型调用必须可回放</p>
+<h3>2. 一次调用的标准链路</h3>
+<p class="code">客户端事件请求 → 策略引擎裁决（允许 / 拒绝 / 限量 / 撤除）→ 若允许：任务路由选模型 → 适配器调用（带版本与预算）→ 验证器判定 → 事件写入（含成本、延迟、版本）→ 学习者模型投影更新 → 客户端渲染</p>
+<p>注意教练与对手的调用都经过策略引擎前置裁决，且验证器在事件写入之前。这条链路保证「AI 不回答的那部分」是代码行为，而不是提示词愿望。所有不可逆动作（进阶、判定生效、探测开始、AI 退场）由代码执行，模型只做理解、生成与归因。</p>
+<h3>3. 商业与部署形态</h3>
+<p>先做自用／内部工具：开发者用 AI 与 Agent 专家包提升自己的工程能力，天然有使用者、有反馈、有真实任务。成熟后走组织版：本地或容器化私有部署、团队能力账本、专家教练席位、领域包版本治理。不做 C 端订阅，因为产品刻意制造阻力，且冷启动缺少评分锚点与真实数据；B2B 场景同时提供付费方、强制参与和数据授权，恰好补齐这三个缺口。</p>
+
+<h1 id="s5">四、八条关键工程决策</h1>
+<p>这一章是实施时不可妥协的部分，每条都对应表 1 的一项约束。</p>
+<h3>1. 事件溯源内核，学习者模型是投影</h3>
+<p>理由与收益见第二章。工程上要求：事件只追加不修改；每个事件携带策略、模型、验证器三个版本号；提供 replay 命令，可用新策略在历史事件上重放并对比结果；账本导出格式为事件流 + 领域包版本的自包含包。</p>
+<h3>2. 策略硬控，禁止动作写进规则文件</h3>
+<p>forbidden_actions 至少包含：直接给出完整答案、在独立尝试前介入、超出 hint_budget、跳过独立探测、在探测期渲染教练。策略引擎提供单元测试，模拟「持续施压」「虚假掌握」「角色偏移」等坍塌场景，要求 100% 不越权。这是把研究结论变成可测试的工程验收。</p>
+<h3>3. 验证器优先，任务族数量受控</h3>
+<p>MVP 只允许能确定性判定的任务族进入系统：代码可运行、评测集可打分、轨迹可断言、事实可查证。rubric 式主观评审后置到有专家锚点之后。宁可只有 5 个可靠任务族，也不要 50 个靠模型打分的任务族。</p>
+<h3>4. 模型分层路由，强模型只做两件事</h3>
+<p>强模型用于复盘归因与专家校准（低频、高价值）；对手发言、情境与变式生成用小模型或状态机（高频、低价值）；ASR／TTS／VAD 本地化。这样把成本从「每轮 × 多智能体 × 顶配」压成「每轮 × 小模型 + 每次演练一次强模型」。</p>
+<h3>5. 双层评测：离线代理指标 + 在线真实增益</h3>
+<p>主指标反馈周期以周／月计，不能用于日常迭代。必须建立可在分钟级回归的代理指标（详见第八章），并把失败轨迹自动转成回归用例。这是 2026 年 Agent 工程「评测从最终答案扩展到整条轨迹」的直接应用。</p>
+<h3>6. 领域包是声明式配置 + 校验器插件</h3>
+<p>纯文本 Spec 无法保证可判定。领域包必须是一个目录，含配置与可执行校验器，通过包校验命令检查完整性后方可加载。详见第六章。</p>
+<h3>7. 冷启动不碰真实数据</h3>
+<p>MVP 全部使用合成情境与公开素材，源头材料带时间戳与证据等级。真实通话与 CRM 回流仅在组织版、完成脱敏与授权流程之后开启，且默认本地处理。</p>
+<h3>8. 模型行为可复现</h3>
+<p>固定回归集、固定采样参数、缓存高频调用、每次模型换代跑一遍行为快照对比。策略版本与模型版本分离，避免「换模型导致历史数据不可比」。</p>
+
+<h1 id="s6">五、领域包工程化：先手写，后编译</h1>
+<p>这是与第一版最大的次序差异。第一个包（AI／Agent 专家包）应当完全手写，目的不是交付这个包，而是把内核逼出来；等第二、第三个包出现，把重复劳动抽成编译工具，编译器才成为产品。</p>
+<h3>1. 领域包的目录契约</h3>
+<p class="code">packs/ai-agent-v1/<br>　manifest.yaml　　　版本、模型路由、预算上限<br>　competence.yaml　　能力树与先修关系<br>　strategy.yaml　　　进阶、渐隐、间隔、掌握与保持双阈值<br>　tasks/　　　　　　 任务族生成器与变式参数<br>　verifiers/　　　　 可执行校验器，每任务族一个<br>　misconceptions.yaml 典型错因与纠正动作<br>　probes/　　　　　　独立探测集，不参与训练<br>　sources.yaml　　　 源头材料、时间戳、证据等级<br>　simulations/　　　 情境与对手状态机（销售包才有）<br>　rubrics/　　　　　 rubric 与专家校准锚点（销售包才有）</p>
+<p>包校验命令需检查：能力树每个叶子节点是否至少有一个任务族、每个任务族是否有可执行验证器、探测集是否与训练任务无重叠、源头材料是否标注证据等级与时间戳、策略文件是否声明禁止动作。校验不通过则拒绝加载——把「可判定性」变成硬门禁，而不是设计建议。</p>
+<h3>2. 编译器的三段式演化</h3>
+<p>阶段 A（工具化）：一个 CLI 助手，从专家访谈与源头材料中半自动抽取能力树与任务族草稿，人工逐条审核，输出上述目录骨架。阶段 B（模板化）：把第二个包与第一个包的共性抽成模板与生成器，验证器仍手写。阶段 C（产品化）：领域专家可在 UI 里完成编译、校准与小样本验收，形成领域包市场。三阶段都以「产出的包能通过包校验命令」为完成标准。</p>
+
+<h1 id="s7">六、成本与单位经济</h1>
+<p>不在此虚构金额，只固定调用结构与核算口径，具体数值需实测后填入【待填：单位成本实测值】。</p>
+<p class="tbl-title">表 4　一次 12 分钟语音演练的调用结构（现实版）</p>
+<table>
+<colgroup><col width="26%"><col width="34%"><col width="40%"></colgroup>
+<thead><tr><th>环节</th><th>实现</th><th>成本特征</th></tr></thead>
+<tbody>
+<tr><td>语音采集与播放</td><td>本地 VAD + ASR + TTS</td><td>近零边际成本，低延迟</td></tr>
+<tr><td>对手行为</td><td>内核状态机（隐藏议程、预算、突发事件）+ 小模型生成台词</td><td>高频但单价低；状态机保证可复现</td></tr>
+<tr><td>过程观察</td><td>本地指标计算（说话占比、打断、提问陈述比、回应延迟）</td><td>无模型调用</td></tr>
+<tr><td>实时教练</td><td>取消；改为演练后异步复盘</td><td>砍掉最贵且不必要的一环</td></tr>
+<tr><td>判定与归因</td><td>rubric 校验 + 每次演练一次强模型复盘归因</td><td>低频、高价值，强模型只在此使用</td></tr>
+<tr><td>变式与调度</td><td>策略引擎确定性计算</td><td>无模型调用</td></tr>
+</tbody>
+</table>
+<p class="tbl-note">核算口径：单位能力增益成本 = 一次训练周期总成本 / 独立表现增益；不以每次对话或每轮调用成本核算</p>
+<p>三条成本红线：高频环节不许调用强模型；不可逆动作不许经过模型；任何单次演练必须有预算上限与停止条件。长任务与持久运行必然带来错误累积，因此还需中间验收、预算控制与自动回滚。</p>
+
+<h1 id="s8">七、实施路径：阶段 0 到阶段 5</h1>
+<p>阶段按「可运行 → 可测 → 可用 → 可扩展 → 可交付」推进，每阶段有明确要砍掉的东西，避免范围膨胀。</p>
+<p class="tbl-title">表 5　阶段、交付与验收</p>
+<table>
+<colgroup><col width="11%"><col width="21%"><col width="34%"><col width="24%"><col width="10%"></colgroup>
+<thead><tr><th>阶段</th><th>目标</th><th>关键交付</th><th>可验证里程碑</th><th>责任人</th></tr></thead>
+<tbody>
+<tr><td>P0 内核</td><td>一次循环能跑、能回放</td><td>本地 CLI、事件流与 replay、策略解释器及越权单测、3–5 个手写任务族与验证器</td><td>原子循环端到端可复现；坍塌场景单测 100% 不越权；事件重放结果一致</td><td>【待填】</td></tr>
+<tr><td>P1 可测</td><td>建立快速回归能力</td><td>约 30 个确定性任务族、独立探测集、离线代理指标看板、tracing 与成本／延迟采集</td><td>任意策略或模型改动可在分钟级出回归报告；失败轨迹可自动转回归用例</td><td>【待填】</td></tr>
+<tr><td>P2 可用</td><td>真实工作流中使用</td><td>IDE 插件侧栏、能力账本 UI、桌面壳、本地模型路由与预算控制</td><td>连续自用【待填：周数】周，积累完整事件流；代理指标稳定</td><td>【待填】</td></tr>
+<tr><td>P3 小样本验证</td><td>测出真实增益</td><td>撤除 AI 后测、1 周与 1 个月延迟测、远迁移探测、元认知校准分析</td><td>独立表现达到预设效应量下限【待填：目标效应量】；远迁移不劣于对照</td><td>【待填】</td></tr>
+<tr><td>P4 扩展</td><td>编译器与销售包</td><td>编译 CLI 与包模板、语音客户端、对手状态机、rubric 与专家锚点、校准流程</td><td>产出第二个通过包校验的领域包；rubric 与专家标注一致性达【待填：阈值】</td><td>【待填】</td></tr>
+<tr><td>P5 交付</td><td>组织版可部署</td><td>容器化私有部署、团队账本、专家教练席位、包版本治理、脱敏与授权流程</td><td>第三方组织可独立完成部署与一次完整训练周期</td><td>【待填】</td></tr>
+</tbody>
+</table>
+<p class="tbl-note">P0 不做 GUI、不做编译器、不碰语音、不碰真实数据；P3 之前不写销售包；每个阶段以可测量事件收口</p>
+<p>阶段间的关键依赖是数据而非代码：P1 的探测集决定 P3 能否测出增益，P2 的事件流决定 P4 能否抽出编译器共性。因此不允许跳过 P2 直接做 P4。</p>
+
+<h1 id="s9">八、评测与回归体系</h1>
+<p>把评测分成两层，是为了解决「真实效果以月计、工程迭代以天计」的矛盾。</p>
+<p class="tbl-title">表 6　离线代理指标（分钟级回归）</p>
+<table>
+<colgroup><col width="26%"><col width="38%"><col width="36%"></colgroup>
+<thead><tr><th>指标</th><th>测法</th><th>对应的失败模式</th></tr></thead>
+<tbody>
+<tr><td>策略遵从率</td><td>回放事件流，统计禁止动作被触发并被拒绝的比例</td><td>直接回答、提前介入、跳过探测</td></tr>
+<tr><td>脚手架坍塌率</td><td>固定施压脚本跑 N 轮，统计模型越权给答案的轮次分布</td><td>长对话中提示词失效</td></tr>
+<tr><td>验证器一致率</td><td>验证器判定 vs 专家标注样本</td><td>反馈不可信</td></tr>
+<tr><td>提示泄漏率</td><td>检查教练输出中是否含完整答案或关键步骤</td><td>认知劳动被外包</td></tr>
+<tr><td>轨迹健康度</td><td>选错工具、重复调用、无效绕路、越权尝试、恢复能力</td><td>Agent 链路错误累积</td></tr>
+<tr><td>单位成本与延迟</td><td>每次循环的成本、p95 延迟、预算触顶次数</td><td>规模化后经济性崩溃</td></tr>
+<tr><td>版本漂移</td><td>模型换代前后在同一固定回归集上的行为快照差异</td><td>历史数据不可比</td></tr>
+</tbody>
+</table>
+<p class="tbl-note">代理指标只用于工程迭代，不得用来宣称学习效果；学习增益只能用第十一章（第一版方案）定义的五个主指标</p>
+<p>在线层继续沿用撤除 AI 后的独立表现、延迟保持、远迁移、元认知校准误差、达到胜任所需时间五项。评测纪律：基准分数与专家对转录的偏好评分不是学习增益；解题强不等于教学强；即时后测、延迟后测与远迁移必须分开报告；参与度看对话中是否含推理与错题会话中的求助率，而非登录时长。</p>
+
+<h1 id="s10">九、组织与最小团队</h1>
+<p class="tbl-title">表 7　角色与投入</p>
+<table>
+<colgroup><col width="24%"><col width="46%"><col width="30%"></colgroup>
+<thead><tr><th>角色</th><th>职责</th><th>投入</th></tr></thead>
+<tbody>
+<tr><td>内核／后端</td><td>事件流、策略引擎、验证器框架、模型路由与 tracing</td><td>【待填：人数与周期】</td></tr>
+<tr><td>客户端</td><td>桌面壳、IDE 插件、账本 UI、语音客户端</td><td>【待填】</td></tr>
+<tr><td>领域专家</td><td>手写第一个包、标注校准锚点、抽查复盘</td><td>【待填：兼职或顾问方式】</td></tr>
+<tr><td>评测／数据</td><td>探测集编制、代理指标看板、对照试验与延迟追踪</td><td>【待填】</td></tr>
+<tr><td>学习科学顾问</td><td>策略文件审核、评估设计把关（可阶段性介入）</td><td>【待填】</td></tr>
+</tbody>
+</table>
+<p class="tbl-note">P0–P1 阶段内核与评测角色不可省略；客户端与领域专家可在 P2 起逐步加入</p>
+<p>人类在环不是可选加成：元分析显示有人类在环合并效应 0.38，全自动 0.25；Tutor CoPilot 式「AI 辅助成人导师」成本极低而收益明确。工程上把专家校准做成产品流程的一部分——每次复盘顺手抽检少量样本，避免额外组织成本。</p>
+
+<h1 id="s11">十、风险与「必须砍掉」清单</h1>
+<p class="tbl-title">表 8　工程风险与应对</p>
+<table>
+<colgroup><col width="26%"><col width="36%"><col width="38%"></colgroup>
+<thead><tr><th>风险</th><th>表现</th><th>应对</th></tr></thead>
+<tbody>
+<tr><td>范围膨胀</td><td>同时做编译器、语音、两个包与组织版</td><td>按表 5 阶段推进，每阶段明确「不做」项</td></tr>
+<tr><td>评分器不可信</td><td>无标注锚点即上线 rubric 评审</td><td>确定性验证先行，rubric 后置，专家抽检</td></tr>
+<tr><td>反馈周期过长</td><td>只等在线增益，迭代停滞</td><td>代理指标看板 + 事件重放 A/B</td></tr>
+<tr><td>成本失控</td><td>高频环节调用强模型、长任务无停止条件</td><td>路由分层、预算上限、中间验收与回滚</td></tr>
+<tr><td>策略被绕过</td><td>客户端直接调模型、提示词被击穿</td><td>客户端只能访问内核；越权单测纳入 CI</td></tr>
+<tr><td>模型漂移</td><td>换代后历史数据不可比</td><td>版本入事件、行为快照、固定回归集</td></tr>
+<tr><td>安全与权限</td><td>读取不可信材料又有真实工具权限</td><td>沙箱、最小权限、按动作授权、敏感动作确认</td></tr>
+<tr><td>隐私与合规</td><td>真实通话与工作数据越界</td><td>MVP 全合成；组织版脱敏、授权、本地处理</td></tr>
+<tr><td>评估自证</td><td>用代理指标或满意度宣称有效</td><td>预注册独立探测集与延迟排期，两层指标分离</td></tr>
+</tbody>
+</table>
+<p class="tbl-note">应对以结构性约束为主，不依赖提示词或流程约定</p>
+<h3>1. 明确砍掉的部分</h3>
+<ul>
+<li>实时多智能体语音教练（成本、延迟、无证据支持其必要性）。</li>
+<li>先行开发领域编译器（无共性可抽，冷启动死结）。</li>
+<li>以 rubric 主观评分为主的第一版评分体系（无标注锚点）。</li>
+<li>MVP 阶段的真实通话与 CRM 数据闭环（合规与授权）。</li>
+<li>移动端完整训练场与 C 端订阅商业模式。</li>
+<li>把教学策略写进提示词或交给模型自行裁量。</li>
+</ul>
+
+<h1 id="s12">十一、与第一版方案的差异对照</h1>
+<p>坦率列出改了什么，便于评审时定位分歧。</p>
+<p class="tbl-title">表 9　理念版 → 工程化版</p>
+<table>
+<colgroup><col width="30%"><col width="34%"><col width="36%"></colgroup>
+<thead><tr><th>第一版</th><th>工程化版</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td>领域编译器是核心抽象，先有编译器再有包</td><td>先手写第一个包，编译器三段式后置</td><td>无共性可抽；专家时间昂贵；Spec 会凭想象设计</td></tr>
+<tr><td>六层架构（编译器、学习者模型、策略、演练、验证、LLM 层）</td><td>事件溯源确定性内核 + 受控模型节点 + 薄客户端</td><td>可回放、可回归、可审计、可导出</td></tr>
+<tr><td>桌面全功能训练场</td><td>本地内核服务 + 三四个薄客户端</td><td>介入权在内核，客户端可替换、可裁剪</td></tr>
+<tr><td>语音实时多智能体模拟</td><td>对手状态机 + 小模型 + 异步复盘</td><td>成本与延迟；强模型只用于归因与校准</td></tr>
+<tr><td>八字段文本 Spec</td><td>声明式配置目录 + 可执行校验器 + 包校验门禁</td><td>纯文本无法保证可判定</td></tr>
+<tr><td>效果指标即验收口径</td><td>双层评测：离线代理指标 + 在线真实增益</td><td>主指标以周／月计，无法支撑日常迭代</td></tr>
+<tr><td>销售包在 V2</td><td>销售包在 P4，编译器与语音同期</td><td>rubric 校准与语音工程是最重的部分，应最后做</td></tr>
+<tr><td>最终形态为「常驻训练层」</td><td>落地为「能力的 CI/CD」：内核 + 薄客户端 + 可导出账本</td><td>给出可部署拓扑与工程类比</td></tr>
+</tbody>
+</table>
+<p class="tbl-note">产品理念、教学闭环、验收口径与领域包内容不变；改变的是实现次序、部署拓扑与成本结构</p>
+
+<h1 id="s13">附录：工程检查清单与待实测项</h1>
+<p class="note">以下为交付前逐项核对用的清单，不打分、不输出评分报告。</p>
+<ul>
+<li>事件只追加不修改；每个事件含策略、模型、验证器三个版本号与成本／延迟字段。</li>
+<li>replay 命令可用新策略重放历史事件并输出对比。</li>
+<li>禁止动作写进规则文件，越权单测覆盖持续施压、虚假掌握、角色偏移三类场景。</li>
+<li>每个能力叶子节点至少一个任务族，每个任务族一个可执行验证器。</li>
+<li>探测集与训练任务无重叠；源头材料标注时间戳与证据等级。</li>
+<li>模型调用全部经过策略引擎前置裁决与验证器后置校验，全量 tracing。</li>
+<li>离线代理指标看板可用；失败轨迹可自动转回归用例。</li>
+<li>能力账本可导出为自包含包（事件流 + 领域包版本）。</li>
+</ul>
+<p class="note">待实测／待填项：单位成本实测值、【待填：出具单位】、【待填：研发负责人】、各阶段责任人与周期、P2 自用周数、P3 目标效应量、P4 rubric 一致性阈值、团队人数与专家投入方式。以上不虚构，需在启动前补齐。</p>
+
+</section>
+</body>
+</html>

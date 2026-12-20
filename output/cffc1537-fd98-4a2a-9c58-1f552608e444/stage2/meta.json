@@ -1,0 +1,1 @@
+{"flavor": "arch", "title": "FORGE 大模型接入技术方案", "stack": "Tauri 2 / Rust / WebView2 / OpenAI 兼容 chat/completions"}

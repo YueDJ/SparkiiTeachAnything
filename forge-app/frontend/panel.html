@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FORGE</title>
+<script src="common.js"></script>
+<style>
+  html, body { width:100%; height:100%; margin:0; padding:0; overflow:hidden; background:transparent; }
+  body { -webkit-user-select:none; user-select:none; padding:12px; }
+  ::-webkit-scrollbar { display:none; }
+  #menu {
+    position:fixed; left:12px; top:12px; width:calc(100% - 24px);
+    height:max-content; min-height:calc(100% - 24px);
+    border-radius:var(--radius); overflow:hidden;
+    background:var(--glass), var(--menu-surface);
+    backdrop-filter:blur(30px) saturate(1.3); -webkit-backdrop-filter:blur(30px) saturate(1.3);
+    box-shadow:var(--shadow), var(--edge), var(--hi);
+    transform-origin:100% 100%;
+    animation:forge-emerge .22s cubic-bezier(.16,1,.3,1) both;
+  }
+  .m-row {
+    display:flex; align-items:center; gap:10px; padding:11px 12px; margin:0 6px;
+    border-left:2px solid transparent; border-radius:var(--radius-sm); cursor:pointer;
+    transition:background .18s ease;
+  }
+  .m-row:hover { background:rgba(226,240,250,.045); }
+  .m-row.on { background:linear-gradient(90deg, rgba(156,198,210,.11), transparent 65%); }
+  .m-row .nm { font-size:14px; letter-spacing:.06em; flex:1; white-space:nowrap; }
+  .m-row.on .nm { color:var(--accent); }
+  .m-row .st {
+    font-size:13px; color:var(--muted); white-space:nowrap; flex:none;
+    max-width:60px; overflow:hidden; text-overflow:ellipsis;
+  }
+  .m-hint { padding:2px 16px 8px; font-size:13px; color:var(--muted); line-height:1.6; overflow-wrap:anywhere; }
+  .m-hint.ok { color:var(--accent); }
+  .m-line { height:1px; background:var(--line); margin:4px 14px; }
+  .m-plus { width:11px; height:11px; position:relative; flex:none; opacity:.6; }
+  .m-plus:before, .m-plus:after { content:""; position:absolute; background:var(--muted); }
+  .m-plus:before { left:0; top:5px; width:11px; height:1px; }
+  .m-plus:after { top:0; left:5px; width:1px; height:11px; }
+  .m-meta { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 16px; }
+  .m-meta .num { font-size:14px; font-weight:500; letter-spacing:.08em; }
+  .m-meta .unit { font-size:13px; color:var(--muted); letter-spacing:.08em; }
+  .m-meta .model { font-size:13px; color:var(--muted); cursor:pointer; transition:color .2s ease; }
+  .m-meta .model:hover, .m-meta .model.on { color:var(--accent); }
+  .m-prov { display:flex; align-items:center; gap:7px; padding:2px 16px 10px; }
+  .m-prov i { width:5px; height:5px; border-radius:50%; background:var(--muted); flex:none; }
+  .m-prov i.on { background:var(--accent); box-shadow:0 0 8px var(--accent); }
+  .m-prov .pv-name { font-size:13px; letter-spacing:.06em; color:var(--text); flex:none; }
+  .m-prov .model { font-size:12px; color:var(--muted); cursor:pointer; flex:1; min-width:0;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; transition:color .2s ease; }
+  .m-prov .model:hover, .m-prov .model.on { color:var(--accent); }
+  .m-prov .pv-state { font-size:12px; color:var(--muted); flex:none; }
+  .m-edit { padding:6px 16px 10px; display:flex; flex-direction:column; gap:9px; }
+  .m-edit .lab { display:flex; flex-direction:column; gap:2px; font-size:12px; color:var(--muted); letter-spacing:.08em; }
+  .m-edit input {
+    width:100%; background:transparent; border:0; border-bottom:1px solid var(--line-strong);
+    font-size:13px; padding:4px 0; outline:none; -webkit-user-select:text; user-select:text;
+    letter-spacing:0;
+  }
+  .m-edit input:focus { border-bottom-color:var(--accent); }
+  .m-edit input::placeholder { color:var(--muted); opacity:.7; }
+  .m-edit .acts { display:flex; align-items:center; justify-content:flex-end; gap:18px; margin-top:2px; }
+  .m-edit .lnk, .m-edit .save {
+    font-size:13px; letter-spacing:.12em; color:var(--muted);
+    background:transparent; border:0; padding:2px 0; cursor:pointer;
+  }
+  .m-edit .save { color:var(--accent); }
+  .m-edit .lnk:hover, .m-edit .save:hover { opacity:.75; }
+  .m-edit .hint { font-size:13px; color:var(--muted); line-height:1.6; overflow-wrap:anywhere; }
+  .m-edit .hint.ok { color:var(--accent); }
+  .m-foot { display:flex; align-items:center; justify-content:space-between; padding:10px 16px 12px; }
+  .link { font-size:13px; letter-spacing:.14em; color:var(--muted); cursor:pointer; transition:color .2s ease; }
+  .link:hover { color:var(--accent); }
+</style>
+</head>
+<body>
+<div id="menu"></div>
+<script>
+(function () {
+  'use strict';
+  var menu = document.getElementById('menu');
+  var view = null, editor = false, hint = '', hintOk = false, form = null;
+
+  function cut(s, n) {
+    s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    return s.length > n ? s.slice(0, n) : s;
+  }
+  function tk(n) {
+    var v = Number(n);
+    if (!isFinite(v)) v = 0;
+    return v >= 1000 ? (v / 1000).toFixed(1) + 'k' : String(Math.round(v));
+  }
+  function setHint(t, ok) { hint = t || ''; hintOk = !!ok; }
+  function val(n, fallback) {
+    return (form && form[n] !== undefined) ? form[n] : (fallback || '');
+  }
+  // 测试/保存时先收下表单现值，render 重建 DOM 也不会把用户刚填的内容冲掉。
+  function collect() {
+    var f = {}, ns = ['base_url', 'model', 'quality_model', 'key'];
+    for (var i = 0; i < ns.length; i++) {
+      var el = menu.querySelector('[data-field="' + ns[i] + '"]');
+      if (el) f[ns[i]] = el.value;
+    }
+    form = f;
+    return f;
+  }
+  function fit() {
+    var send = function () {
+      F.invoke('resize_menu', {
+        label: 'sysMenu', w: 272, h: Math.ceil(menu.scrollHeight) + 26
+      }).catch(function () {});
+    };
+    send();                 // 隐藏窗口里 rAF 会被节流，必须同步发一次
+    setTimeout(send, 90);  // 字体/异步布局稳定后再校一次
+  }
+
+  function render() {
+    var v = view || {};
+    var dirs = Array.isArray(v.directions) ? v.directions.slice(0, 3) : [];
+    var h = '';
+    for (var i = 0; i < dirs.length; i++) {
+      var d = dirs[i] || {};
+      var name = String(d.name || '');
+      var on = d.active || name === v.active;
+      h += '<div class="m-row' + (on ? ' on' : '') + '" data-act="dir" data-name="' + F.esc(name) + '">'
+        + '<span class="nm">' + F.esc(name) + '</span>'
+        + F.bar(d.done, d.total, true)
+        + '<span class="st">' + F.esc(cut(d.last_note, 6)) + '</span></div>';
+    }
+    h += '<div class="m-line"></div>'
+      + '<div class="m-row" data-act="newdir"><span class="m-plus"></span><span class="nm">新方向</span></div>'
+      + '<div class="m-line"></div>'
+      + '<div class="m-meta"><span><span class="num">' + tk(v.month_tokens) + '</span>'
+      + '<span class="unit">tk · ' + F.esc(v.month || '') + '</span></span>'
+      + '<span class="unit">' + tk(v.total_tokens) + ' 总 · ' + F.num(v.calls) + ' 次</span></div>'
+      + '<div class="m-prov"><i class="' + (v.has_key ? 'on' : '') + '"></i>'
+      + '<span class="pv-name">' + F.esc(v.provider || '自定义') + '</span>'
+      + '<span class="model' + (editor ? ' on' : '') + '" data-act="edit">' + F.esc(v.model || '') + '</span>'
+      + '<span class="pv-state">' + (v.has_key ? '已配置' : '待填密钥') + '</span></div>';
+    if (hint) h += '<div class="m-hint' + (hintOk ? ' ok' : '') + '">' + F.esc(hint) + '</div>';
+    if (editor) {
+      h += '<div class="m-edit">'
+        + '<label class="lab">服务地址<input data-field="base_url" value="' + F.esc(val('base_url', v.base_url))
+        + '" placeholder="https://api.deepseek.com" spellcheck="false"></label>'
+        + '<label class="lab">模型<input data-field="model" value="' + F.esc(val('model', v.model))
+        + '" placeholder="deepseek-flash" spellcheck="false"></label>'
+        + '<label class="lab">密钥<input data-field="key" type="password" value="' + F.esc(val('key'))
+        + '" placeholder="' + (v.has_key ? '已配置，留空不改' : 'platform.deepseek.com 申请')
+        + '" autocomplete="off" spellcheck="false"></label>'
+        + '<label class="lab">点评模型（可选）<input data-field="quality_model" value="'
+        + F.esc(val('quality_model', v.quality_model))
+        + '" placeholder="' + F.esc(v.model || '') + ' / ' + F.esc(v.quality_model_hint || '')
+        + '" spellcheck="false"></label>'
+        + '<div class="acts"><span class="lnk" data-act="test">测试</span>'
+        + '<button class="save" data-act="save">保存</button></div></div>';
+    }
+    h += '<div class="m-line"></div>'
+      + '<div class="m-foot"><span class="link" data-act="logs">日志</span>'
+      + (v.pet_hidden ? '<span class="link" data-act="wake">显示桌面形象</span>' : '')
+      + '</div>';
+    menu.innerHTML = h;
+    fit();
+  }
+
+  function hide() { F.invoke('hide_sys_menu').catch(function () {}); }
+  function call(cmd, args) { return F.invoke(cmd, args).catch(function () {}); }
+
+  async function load() {
+    try { view = await F.invoke('system'); } catch (e) { view = null; }
+    // focus 事件也会走到这里；清掉 form 会把用户刚填、还没保存的密钥弄丢。
+    setHint('');
+    render();
+  }
+
+  async function save() {
+    var f = collect();
+    try {
+      view = await F.invoke('set_settings', {
+        api_key: f.key || '',
+        base_url: f.base_url || '',
+        model: f.model || '',
+        quality_model: f.quality_model || ''
+      });
+      editor = false; form = null;
+      setHint('已保存', true);
+      render();
+    } catch (e) {
+      setHint('没接上', false);
+      render();
+    }
+  }
+
+  // 用尚未保存的表单值试连一次，不落盘。
+  async function test() {
+    var f = collect();
+    setHint('连接中…', false);
+    render();
+    try {
+      var r = await F.invoke('test_connection', {
+        api_key: f.key || undefined,
+        base_url: f.base_url || undefined,
+        model: f.model || undefined
+      });
+      setHint(r.message || (r.ok ? '已连通' : '失败'), !!r.ok);
+    } catch (e) {
+      setHint('没接上', false);
+    }
+    render();
+  }
+
+  menu.addEventListener('click', async function (e) {
+    // render() 会重建 menu.innerHTML；若让事件继续冒泡到 document，
+    // 那时的 e.target 已脱离 DOM，会被误判成「点在菜单外」而关掉窗口。
+    e.stopPropagation();
+    var el = (e.target && e.target.closest) ? e.target.closest('[data-act]') : null;
+    if (!el || !menu.contains(el)) return;
+    var act = el.getAttribute('data-act');
+    if (act === 'edit') { editor = !editor; form = null; setHint(''); render(); return; }
+    if (act === 'save') { await save(); return; }
+    if (act === 'test') { await test(); return; }
+    if (act === 'dir') {
+      await call('switch_direction', { name: el.getAttribute('data-name') || '' });
+      await call('hide_sys_menu');
+    } else if (act === 'newdir') {
+      // new_direction 自己发 "entry" 意图并显示画布；不要再 open_board 发一个 "round" 把它盖掉。
+      await call('new_direction');
+      await call('hide_sys_menu');
+    } else if (act === 'logs') {
+      await call('show_log_view');
+      await call('hide_sys_menu');
+    } else if (act === 'wake') {
+      await call('wake_pet');
+      await call('hide_sys_menu');
+    }
+  });
+
+  document.addEventListener('click', function (e) {
+    // composedPath 在事件派发时就固定，DOM 被重建后依然能判定「点在菜单内」。
+    var path = e.composedPath ? e.composedPath() : [];
+    if (path.indexOf(menu) >= 0 || menu.contains(e.target)) return;
+    hide();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') hide();
+  });
+  document.addEventListener('contextmenu', function (e) {
+    if (!e.target.closest || !e.target.closest('input')) e.preventDefault();
+  });
+  // resize_menu / 输入聚焦可能造成瞬时失焦，延时确认，别把菜单误关掉。
+  window.addEventListener('blur', function () {
+    setTimeout(function () { if (!document.hasFocus()) hide(); }, 160);
+  });
+  window.addEventListener('focus', load);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+
+  load();
+})();
+</script>
+</body>
+</html>

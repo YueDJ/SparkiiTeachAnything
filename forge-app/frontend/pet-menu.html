@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FORGE</title>
+<script src="common.js"></script>
+<style>
+  html, body { width:100%; height:100%; margin:0; padding:0; overflow:hidden; background:transparent; }
+  body { -webkit-user-select:none; user-select:none; padding:12px; }
+  ::-webkit-scrollbar { display:none; }
+  #menu {
+    position:fixed; left:12px; top:12px; width:calc(100% - 24px);
+    height:max-content; min-height:calc(100% - 24px);
+    border-radius:var(--radius); overflow:hidden; padding:6px 0;
+    background:var(--glass), var(--menu-surface);
+    backdrop-filter:blur(30px) saturate(1.3); -webkit-backdrop-filter:blur(30px) saturate(1.3);
+    box-shadow:var(--shadow), var(--edge), var(--hi);
+    transform-origin:100% 100%;
+    animation:forge-emerge .22s cubic-bezier(.16,1,.3,1) both;
+  }
+  .m-row {
+    display:flex; align-items:center; gap:12px; padding:11px 12px; margin:0 6px;
+    border-left:2px solid transparent; border-radius:var(--radius-sm); cursor:pointer;
+    transition:background .18s ease;
+  }
+  .m-row:hover { background:rgba(226,240,250,.045); }
+  .m-row.on { background:linear-gradient(90deg, rgba(156,198,210,.11), transparent 65%); }
+  .m-row .nm { font-size:14px; font-weight:400; letter-spacing:.06em; flex:1; white-space:nowrap; }
+  .m-row.on .nm { color:var(--accent); }
+  .m-dot { width:4px; height:4px; border-radius:50%; background:var(--accent); flex:none; }
+  .m-line { height:1px; background:var(--line); margin:4px 14px; }
+</style>
+</head>
+<body>
+<div id="menu"></div>
+<script>
+(function () {
+  'use strict';
+  var menu = document.getElementById('menu');
+  var view = null;
+
+  function render() {
+    var st = view || {};
+    var dirs = Array.isArray(st.directions) ? st.directions.slice(0, 3) : [];
+    var h = '';
+    for (var i = 0; i < dirs.length; i++) {
+      var d = dirs[i] || {};
+      var name = String(d.name || '');
+      var on = d.active || name === st.active;
+      h += '<div class="m-row' + (on ? ' on' : '') + '" data-act="dir" data-name="' + F.esc(name) + '">'
+        + '<span class="nm">' + F.esc(name) + '</span>'
+        + (on ? '<i class="m-dot"></i>' : '')
+        + '</div>';
+    }
+    h += '<div class="m-line"></div>'
+      + '<div class="m-row" data-act="resume"><span class="nm">继续</span></div>'
+      + '<div class="m-row" data-act="last"><span class="nm">上一笔</span></div>'
+      + '<div class="m-line"></div>'
+      + '<div class="m-row" data-act="close"><span class="nm">关闭</span></div>';
+    menu.innerHTML = h;
+  }
+
+  function hide() { F.invoke('hide_pet_menu').catch(function () {}); }
+  function call(cmd, args) { return F.invoke(cmd, args).catch(function () {}); }
+
+  async function load() {
+    try { view = await F.invoke('get_state'); } catch (e) { view = null; }
+    render();
+  }
+
+  menu.addEventListener('click', async function (e) {
+    e.stopPropagation();
+    var el = (e.target && e.target.closest) ? e.target.closest('[data-act]') : null;
+    if (!el || !menu.contains(el)) return;
+    var act = el.getAttribute('data-act');
+    if (act === 'dir') {
+      await call('switch_direction', { name: el.getAttribute('data-name') || '' });
+      await call('hide_pet_menu');
+      await call('open_board');
+    } else if (act === 'resume') {
+      await call('open_board');
+      await call('hide_pet_menu');
+    } else if (act === 'last') {
+      await call('show_log_view');
+      await call('hide_pet_menu');
+    } else if (act === 'close') {
+      await call('hide_pet');
+      await call('hide_pet_menu');
+    }
+  });
+
+  document.addEventListener('click', function (e) {
+    var path = e.composedPath ? e.composedPath() : [];
+    if (path.indexOf(menu) >= 0 || menu.contains(e.target)) return;
+    hide();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') hide();
+  });
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  window.addEventListener('blur', function () {
+    setTimeout(function () { if (!document.hasFocus()) hide(); }, 160);
+  });
+  window.addEventListener('focus', load);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+
+  load();
+})();
+</script>
+</body>
+</html>
