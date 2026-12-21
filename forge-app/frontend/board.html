@@ -106,6 +106,8 @@
   .b-foot .say { font-size:15px; line-height:1.8; max-width:420px; flex:1; min-width:0; }
   .b-foot .err-detail { font-size:12px; color:var(--warm); margin-top:4px; overflow-wrap:anywhere; }
   .b-foot .degraded-label { font-size:12px; color:var(--warm); letter-spacing:.08em; margin-bottom:3px; }
+  .fb-policy { font-size:11px; color:var(--muted); letter-spacing:.05em; margin-bottom:4px; }
+  .lg-policy { color:var(--muted); font-size:11px; }
   .foot-act { margin-left:auto; flex:none; display:flex; gap:14px; }
   .link { font-size:13px; letter-spacing:.14em; color:var(--muted); cursor:pointer;
     transition:color .2s ease; }
@@ -561,7 +563,9 @@
     var label = S.hintLoading ? '提示生成中…'
       : (remaining > 0 ? ('提示 · 剩余 ' + remaining + '/' + S.hintMax) : ('提示已用完 0/' + S.hintMax));
     var dis = S.hintLoading || remaining <= 0;
-    return '<button type="button" class="link hint-btn" data-act="hint"' + (dis ? ' disabled' : '')
+    return '<button type="button" class="link hint-btn" data-act="hint"'
+      + ' data-hint-max="' + F.esc(String(S.hintMax)) + '" data-hint-used="' + F.esc(String(S.hintUsed)) + '"'
+      + (dis ? ' disabled' : '')
       + '>' + F.esc(label) + '</button>';
   }
   function hintsHtml() {
@@ -637,6 +641,17 @@
         + '<div class="review-error" data-review-error>' + F.esc(S.reviewError) + '</div></div></div>';
     }
     return '';
+  }
+
+  function feedbackPolicyNote(f) {
+    if (!f || f.judge_failed) return '';
+    var tier = String(f.feedback_tier || '');
+    if (!tier) return '';
+    var label = tier === 'concise' ? '已通过项 · 简明点评' : '常规点评';
+    var pv = String(f.policy_version || '');
+    return '<div class="fb-policy" data-feedback-tier="' + F.esc(tier)
+      + '" data-policy-version="' + F.esc(pv) + '">'
+      + F.esc(label + (pv ? '（' + pv + '）' : '')) + '</div>';
   }
 
   function attributionHtml(f) {
@@ -718,6 +733,7 @@
         foot = '<div class="b-foot offline-foot">'
           + verdictHtml
           + '<div class="say"><div class="degraded-label">' + F.esc(label) + '</div>'
+          + feedbackPolicyNote(f)
           + F.esc(f.feedback || '') + attributionHtml(f) + '</div>'
           + '<div class="foot-act">'
           + reviewButtonHtml()
@@ -729,7 +745,7 @@
           + (f.passed ? '<span>过</span>'
             : '<span class="link" data-act="retry" title="清空这一版，重做本题">再练</span>')
           + '</div>'
-          + '<div class="say">' + F.esc(f.feedback || '') + attributionHtml(f) + '</div>'
+          + '<div class="say">' + feedbackPolicyNote(f) + F.esc(f.feedback || '') + attributionHtml(f) + '</div>'
           + '<div class="foot-act">' + reviewButtonHtml()
           + '<span class="link" data-act="next">下一题</span></div></div>';
       }
@@ -1065,6 +1081,13 @@
             return '<p class="lg-kind" data-round-kind="' + F.esc(rk) + '"><b>轮次：</b>' + F.esc(kl)
               + (vn ? ' <span class="lg-variant-note">（' + F.esc(vn) + (r.variant_prompt ? ' · ' + F.esc(r.variant_prompt) : '') + '）</span>' : '')
               + (r.item_index != null ? ' · 地图项 #' + F.esc(String(Number(r.item_index) + 1)) : '') + '</p>';
+          })()
+          + (function () {
+            var pv = String(r.policy_version || '').trim();
+            if (!pv) return '';
+            var hb = Number(r.hint_budget || 0);
+            return '<p class="lg-policy" data-policy-version="' + F.esc(pv) + '"><b>策略：</b>' + F.esc(pv)
+              + (hb > 0 ? ' · 提示上限 ' + F.esc(String(hb)) + ' 级' : '') + '</p>';
           })()
           + '<p><b>练的：</b>' + F.esc(r.task || '') + '</p>'
           + '<p><b>我做的：</b>' + F.esc(r.did || '') + '</p>'
@@ -1534,13 +1557,13 @@
         return;
       }
       if (S.hintRemaining <= 0) {
-        S.hintError = '提示次数已用完（每题最多 2 级）';
+        S.hintError = '提示次数已用完（当前项最多 ' + S.hintMax + ' 级）';
         paint();
         return;
       }
       var hintLevel = Number(S.hintUsed || 0) + 1;
       if (hintLevel > S.hintMax) {
-        S.hintError = '提示次数已用完（每题最多 2 级）';
+        S.hintError = '提示次数已用完（当前项最多 ' + S.hintMax + ' 级）';
         paint();
         return;
       }

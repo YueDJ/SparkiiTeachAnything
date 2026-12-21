@@ -198,7 +198,8 @@ function activeDir() {
 
 function pendingFor(name) {
   if (!S.pendingMap[name]) {
-    S.pendingMap[name] = { hints: [], hintUsed: 0, hintSubmitted: false, review: null, feedback: null, did: '', d4Round: null };
+    S.pendingMap[name] = { hints: [], hintUsed: 0, hintSubmitted: false, review: null, feedback: null, did: '', d4Round: null,
+      policyVersion: '', hintBudget: 0, itemState: '', feedbackTier: '' };
   }
   return S.pendingMap[name];
 }
@@ -441,6 +442,76 @@ function systemData() {
   };
 }
 
+const SCAFFOLD_POLICY_VERSION = 'scaffold-v1';
+
+function policyForState(state) {
+  const st = String(state == null ? ' ' : state).trim();
+  const passed = st === 'x';
+  return {
+    version: SCAFFOLD_POLICY_VERSION,
+    itemState: passed ? 'x' : ((st === '·' || st === 's') ? st : ' '),
+    hintBudget: passed ? 1 : 2,
+    feedbackTier: passed ? 'concise' : 'standard',
+    feedbackMaxSentences: passed ? 2 : 3,
+    feedbackMaxChars: passed ? 160 : 240
+  };
+}
+
+function currentSelection(name) {
+  const items = S.itemsMap[name] || [];
+  if (!items.length) return { index: 0, state: ' ' };
+  if (S.d4) {
+    const sel = d4Select(name);
+    if (sel) {
+      const it = items[sel.index];
+      return { index: sel.index, state: it ? it.state : ' ' };
+    }
+  }
+  let idx = items.findIndex(i => i.state === ' ');
+  if (idx < 0) idx = items.findIndex(i => i.state === '·');
+  if (idx < 0) idx = 0;
+  return { index: idx, state: items[idx] ? items[idx].state : ' ' };
+}
+
+function policyForRound(name) {
+  if (!name) return policyForState(' ');
+  const pend = S.pendingMap[name];
+  if (pend && pend.policyVersion && pend.hintBudget) {
+    const base = policyForState(pend.itemState || ' ');
+    const budget = Math.max(1, Math.min(2, Number(pend.hintBudget) || 2));
+    const concise = budget <= 1;
+    return {
+      version: pend.policyVersion,
+      itemState: pend.itemState || base.itemState,
+      hintBudget: budget,
+      feedbackTier: concise ? 'concise' : 'standard',
+      feedbackMaxSentences: concise ? 2 : 3,
+      feedbackMaxChars: concise ? 160 : 240
+    };
+  }
+  const sel = currentSelection(name);
+  return policyForState(sel.state);
+}
+
+function capFeedbackByPolicy(policy, raw) {
+  const text = String(raw == null ? '' : raw).replace(/```/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!text) return '';
+  const maxS = (policy && policy.feedbackMaxSentences) || 3;
+  const maxC = (policy && policy.feedbackMaxChars) || 240;
+  let out = '';
+  let count = 0;
+  for (const ch of text) {
+    out += ch;
+    if ('。！？!?；;'.includes(ch)) {
+      count++;
+      if (count >= maxS) break;
+    }
+  }
+  out = out.trim();
+  if (out.length > maxC) out = out.slice(0, maxC - 1) + '…';
+  return out;
+}
+
 function roundData() {
   const a = activeDir();
   const r = F.roundView();
@@ -471,9 +542,15 @@ function roundData() {
     r.degraded = true;
     r.error = '未配置模型';
   }
+  const pol = a ? policyForRound(a.name) : policyForState(' ');
+  const sel = a ? currentSelection(a.name) : { index: 0, state: ' ' };
+  r.item_index = sel.index;
+  r.item_state = pol.itemState;
+  r.policy_version = pol.version;
+  r.feedback_tier = pol.feedbackTier;
   r.hint_used = S.hintUsed;
-  r.hint_max = 2;
-  r.hint_remaining = S.hintSubmitted ? 0 : Math.max(0, 2 - S.hintUsed);
+  r.hint_max = pol.hintBudget;
+  r.hint_remaining = S.hintSubmitted ? 0 : Math.max(0, pol.hintBudget - S.hintUsed);
   r.hint_submitted = S.hintSubmitted;
   r.hints = S.hints.slice();
   r.misconception_feed = a ? misconceptionFeed(a.name) : '';
@@ -748,6 +825,23 @@ function handle(cmd, args) {
       }
       const pend = name ? pendingFor(name) : null;
       const r = (S.d4 && !args.fresh && pend && pend.d4Round) ? clone(pend.d4Round) : roundData();
+      if (pend && !pend.policyVersion && r.policy_version) {
+        pend.policyVersion = r.policy_version;
+        pend.hintBudget = r.hint_max;
+        pend.itemState = r.item_state || '';
+        pend.feedbackTier = r.feedback_tier || '';
+      } else if (pend && pend.policyVersion) {
+        r.policy_version = pend.policyVersion;
+        r.item_state = pend.itemState || r.item_state;
+        r.feedback_tier = pend.feedbackTier || r.feedback_tier;
+        r.hint_max = Number(pend.hintBudget) || r.hint_max;
+      }
+      if (pend) {
+        r.hint_used = S.hintUsed;
+        r.hint_submitted = S.hintSubmitted;
+        r.hints = S.hints.slice();
+        r.hint_remaining = S.hintSubmitted ? 0 : Math.max(0, (Number(r.hint_max) || 2) - S.hintUsed);
+      }
       if (S.d4 && pend && !pend.d4Round) pend.d4Round = clone(r);
       if (pend && pend.hintSubmitted && pend.feedback) {
         r.resumed_feedback = {
@@ -785,7 +879,20 @@ function handle(cmd, args) {
       S.hintSubmitted = true; S.review = null; S.reviewCalls = 0;
       const finishSubmit = (data) => {
         const a = activeDir();
+        const pol = a ? policyForRound(a.name) : policyForState(' ');
+        data.policy_version = data.policy_version || pol.version;
+        data.feedback_tier = data.feedback_tier || pol.feedbackTier;
+        if (typeof data.feedback === 'string' && !data.judge_failed) {
+          data.feedback = capFeedbackByPolicy(pol, data.feedback);
+        }
         if (a) {
+          const pend0 = pendingFor(a.name);
+          if (!pend0.policyVersion) {
+            pend0.policyVersion = pol.version;
+            pend0.hintBudget = pol.hintBudget;
+            pend0.itemState = pol.itemState;
+            pend0.feedbackTier = pol.feedbackTier;
+          }
           const pend = pendingFor(a.name);
           const curD4 = S.d4 && pend.d4Round ? pend.d4Round : null;
           if (S.d4 && curD4 && !data.judge_failed) {
@@ -800,7 +907,9 @@ function handle(cmd, args) {
               misconception: data.misconception || '', next_focus: data.next_focus || '',
               item_index: idx, item_text: itemText, round_kind: curD4.round_kind || '',
               variant: curD4.variant || '', variant_prompt: curD4.variant_prompt || '',
-              control_summary: mockControlSummary(args.control)
+              control_summary: mockControlSummary(args.control),
+              policy_version: data.policy_version || pol.version, hint_budget: pol.hintBudget,
+              hint_count: S.hintUsed, hints: S.hints.map(h => ({ ...h }))
             });
             const dir = S.dirs.find(d => d.name === a.name);
             if (dir) { dir.done = arr.filter(x => x.state === 'x').length; dir.total = arr.length; }
@@ -898,12 +1007,20 @@ function handle(cmd, args) {
     case 'request_hint': {
       if (S.fail === 'request_hint') return { error: '提示生成失败（模拟）' };
       if (S.hintSubmitted) return { error: '本题已提交，不能再要提示' };
+      const ha0 = activeDir();
+      const pol = ha0 ? policyForRound(ha0.name) : policyForState(' ');
+      const max = pol.hintBudget;
       const lvl = Number(args.level || 0);
-      if (lvl < 1 || lvl > 2) {
-        if (S.hintUsed >= 2 || lvl > 2) return { error: '提示次数已用完（每题最多 2 级）' };
-        return { error: '提示等级不合法：应为 1 或 2' };
+      if (lvl < 1 || lvl > max) {
+        if (lvl > max) {
+          if (max <= 1 && pol.itemState === 'x') {
+            return { error: `已通过的地图项提示上限为 ${max} 级（策略 ${pol.version}），不能请求第 ${lvl} 级提示` };
+          }
+          return { error: `提示次数已用完（当前项最多 ${max} 级，策略 ${pol.version}），不能请求第 ${lvl} 级提示` };
+        }
+        return { error: `提示等级不合法：应为 1 到 ${max}（收到 ${lvl}）` };
       }
-      if (S.hintUsed >= 2) return { error: '提示次数已用完（每题最多 2 级）' };
+      if (S.hintUsed >= max) return { error: `提示次数已用完（当前项最多 ${max} 级，策略 ${pol.version}）` };
       if (lvl !== S.hintUsed + 1) return { error: '提示等级不合法：当前应先请求 ' + (S.hintUsed + 1) + ' 级' };
       const p = activeProvider();
       const offline = S.offlineFlag || !providerOnline(p);
@@ -921,10 +1038,17 @@ function handle(cmd, args) {
       };
       S.hints.push(entry);
       const ha = activeDir();
-      if (ha) savePendingGlobals(ha.name);
+      if (ha) {
+        const p0 = pendingFor(ha.name);
+        if (!p0.policyVersion) {
+          p0.policyVersion = pol.version; p0.hintBudget = max;
+          p0.itemState = pol.itemState; p0.feedbackTier = pol.feedbackTier;
+        }
+        savePendingGlobals(ha.name);
+      }
       return { data: {
-        ...entry, used: S.hintUsed, max: 2, remaining: Math.max(0, 2 - S.hintUsed),
-        prompt_version: 'hint-v1'
+        ...entry, used: S.hintUsed, max, remaining: Math.max(0, max - S.hintUsed),
+        prompt_version: 'hint-v1', policy_version: pol.version
       } };
     }
     case 'generate_report': {

@@ -1883,6 +1883,112 @@ async function layerVariationConsolidation(browser) {
   await cs.close();
 }
 
+// ---------------------------------------------------------------- Layer 2s: D5 scaffold fading (policy v1)
+async function layerScaffoldFading(browser) {
+  // 1) 未学习项：预算 2 级，反馈为常规档。
+  const np = await browser.newPage({ viewport: { width: 900, height: 860 }, deviceScaleFactor: 1 });
+  const nerr = [];
+  np.on('pageerror', e => nerr.push(String(e)));
+  await np.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&d4=1&providers=1`);
+  await np.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await np.waitForTimeout(360);
+  const newBtn = np.locator('[data-act="hint"]');
+  const newBtnText = (await newBtn.textContent().catch(() => '')) || '';
+  check('D5 new/unlearned item starts with 2-level hint budget (2/2)',
+    await newBtn.count() === 1 && /剩余 2\/2/.test(newBtnText)
+      && await newBtn.getAttribute('data-hint-max') === '2',
+    `btn="${newBtnText}"`);
+  await np.locator('[data-field="did"]').fill('新项作答');
+  await np.locator('#submitBtn').click();
+  await np.waitForTimeout(380);
+  const newTier = await np.locator('[data-feedback-tier="standard"]').count();
+  const newTierText = (await np.locator('[data-feedback-tier]').textContent().catch(() => '')) || '';
+  check('D5 new-item feedback is labelled standard tier with policy version',
+    newTier === 1 && /常规点评/.test(newTierText) && /scaffold-v1/.test(newTierText),
+    newTierText);
+  check('no JS errors in D5 new-item flow', nerr.length === 0, nerr.join(' | ').slice(0, 160));
+  await np.close();
+
+  // 2) 已通过项巩固轮：预算立即降为 1 级、简明反馈档、重启保持、日志同口径。
+  const pp = await browser.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 1 });
+  const perr = [];
+  pp.on('pageerror', e => perr.push(String(e)));
+  await pp.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&d4=1&d4_seed=consolidation&pass=1&providers=1`);
+  await pp.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await pp.waitForTimeout(380);
+  const passBtn = pp.locator('[data-act="hint"]');
+  const passBtnText = (await passBtn.textContent().catch(() => '')) || '';
+  check('D5 passed item consolidation round starts with reduced 1-level budget (1/1)',
+    await pp.locator('.round-kind[data-round-kind="consolidation-variant"]').count() === 1
+      && await passBtn.count() === 1 && /剩余 1\/1/.test(passBtnText)
+      && await passBtn.getAttribute('data-hint-max') === '1',
+    `btn="${passBtnText}"`);
+  await passBtn.click();
+  await pp.waitForTimeout(360);
+  const pCalls = await calls(pp);
+  const hintCall = pCalls.calls.filter(x => x.cmd === 'request_hint').pop();
+  const passBtnAfter = (await passBtn.textContent().catch(() => '')) || '';
+  check('D5 first hint consumes the only passed-item budget (0/1) and IPC has no budget field',
+    await pp.locator('.hint-line').count() === 1 && await passBtn.isDisabled()
+      && /0\/1/.test(passBtnAfter)
+      && !!hintCall && hintCall.args.level === 1
+      && !('budget' in hintCall.args) && !('policy' in hintCall.args)
+      && !('hint_budget' in hintCall.args),
+    `hints=${await pp.locator('.hint-line').count()}, btn="${passBtnAfter}", args=${hintCall ? JSON.stringify(hintCall.args) : 'none'}`);
+  const level2Err = await pp.evaluate(async () => {
+    try { await window.F.invoke('request_hint', { level: 2, task: '', control: { type: 'text' } }); return ''; }
+    catch (e) { return String((e && e.message) || e); }
+  });
+  check('D5 backend hard-rejects level-2 hint on a passed item with clear policy message',
+    /已通过/.test(level2Err) && /上限为 1 级/.test(level2Err) && /scaffold-v1/.test(level2Err),
+    level2Err);
+  await pp.reload({ waitUntil: 'networkidle' });
+  await pp.waitForTimeout(420);
+  const pReload = await calls(pp);
+  const reloadBtn = pp.locator('[data-act="hint"]');
+  const reloadText = (await reloadBtn.textContent().catch(() => '')) || '';
+  check('D5 restart keeps reduced 1-level budget and delivered hint via pending policy',
+    await pp.locator('.hint-line').count() === 1 && await reloadBtn.isDisabled()
+      && /0\/1/.test(reloadText)
+      && pReload.state.pending && pReload.state.pending.policyVersion === 'scaffold-v1'
+      && pReload.state.pending.hintBudget === 1,
+    `btn="${reloadText}", pending=${JSON.stringify(pReload.state.pending)}`);
+
+  // 提交已通过项：feedback 走 concise 档本地截断，UI 显示简明点评状态，日志记录策略行。
+  const longNote = '第一句说明这次巩固的思路。第二句点出仍需注意的边界条件。第三句是模型多写的冗余内容不该展示。';
+  await pp.locator('[data-field="did"]').fill('巩固题通过');
+  await pp.locator('[data-field="note"]').fill(longNote + '第四句同样不该展示。');
+  await pp.locator('#submitBtn').click();
+  await pp.waitForTimeout(420);
+  const pSt = await calls(pp);
+  const savedFb = (pSt.state.pending && pSt.state.pending.feedback) ? pSt.state.pending.feedback : {};
+  const conciseCount = await pp.locator('[data-feedback-tier="concise"]').count();
+  const conciseText = (await pp.locator('[data-feedback-tier]').textContent().catch(() => '')) || '';
+  const footText = (await pp.locator('.b-foot .say').textContent().catch(() => '')) || '';
+  check('D5 passed-item feedback uses concise tier (visible state + local 2-sentence/160-char cap)',
+    conciseCount === 1 && /已通过项/.test(conciseText) && /简明点评/.test(conciseText)
+      && /scaffold-v1/.test(conciseText)
+      && savedFb.feedback_tier === 'concise' && savedFb.policy_version === 'scaffold-v1'
+      && String(savedFb.feedback || '').length <= 160
+      && String(savedFb.feedback || '').split('。').filter(Boolean).length <= 2
+      && !/第三句/.test(footText) && !/第四句/.test(footText),
+    `tier="${conciseText}", fb="${String(savedFb.feedback || '')}"`);
+  const afterSubmitErr = await pp.evaluate(async () => {
+    try { await window.F.invoke('request_hint', { level: 1, task: '', control: { type: 'text' } }); return ''; }
+    catch (e) { return String((e && e.message) || e); }
+  });
+  check('D5 backend rejects any hint request after submission', /已提交/.test(afterSubmitErr), afterSubmitErr);
+  await pp.evaluate(() => window.__FORGE_EMIT('forge-view', 'log'));
+  await pp.waitForTimeout(420);
+  const logText = (await pp.locator('.lg-round').last().textContent().catch(() => '')) || '';
+  check('D5 log view records policy version + hint budget consistent with UI/log',
+    /策略：scaffold-v1 · 提示上限 1 级/.test(logText) && /提示：1 级/.test(logText),
+    logText.replace(/\s+/g, ' ').slice(0, 140));
+  check('no JS errors in D5 consolidation flow', perr.length === 0, perr.join(' | ').slice(0, 160));
+  await pp.screenshot({ path: path.join(OUT, 'd5-scaffold-fading.png') });
+  await pp.close();
+}
+
 // ---------------------------------------------------------------- Layer 3: journey
 async function layerJourney(browser) {
   const page = await browser.newPage({ viewport: { width: 1000, height: 760 }, deviceScaleFactor: 1 });
@@ -1978,6 +2084,8 @@ async function layerJourney(browser) {
     await layerBatch4a(browser);
     console.log('\n--- Layer 2r: D4 variants + consolidation queue ---');
     await layerVariationConsolidation(browser);
+    console.log('\n--- Layer 2s: D5 scaffold fading ---');
+    await layerScaffoldFading(browser);
     console.log('\n--- Layer 3: full offline journey ---');
     await layerJourney(browser);
   } finally {

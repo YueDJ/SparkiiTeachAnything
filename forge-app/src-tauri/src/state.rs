@@ -344,6 +344,11 @@ pub struct PendingFeedback {
     pub misconception: String,
     #[serde(default)]
     pub next_focus: String,
+    /// D5：本轮点评使用的策略版本与简洁度分档（旧 pending 为空，读取时按地图项状态兼容）。
+    #[serde(default)]
+    pub policy_version: String,
+    #[serde(default)]
+    pub feedback_tier: String,
     #[serde(default)]
     pub did: String,
 }
@@ -418,6 +423,15 @@ pub struct PendingRound {
     pub variant_note: String,
     #[serde(default)]
     pub variant_prompt: String,
+    /// D5：本轮应用的地图项状态与脚手架策略（重启后仍保留缩减后的提示预算）。
+    #[serde(default)]
+    pub item_state: String,
+    #[serde(default)]
+    pub policy_version: String,
+    #[serde(default)]
+    pub hint_budget: u32,
+    #[serde(default)]
+    pub feedback_tier: String,
     #[serde(default)]
     pub hints: Vec<PendingHint>,
     #[serde(default)]
@@ -1323,6 +1337,9 @@ pub struct RoundRecord {
     pub variant_prompt: String,
     /// D4：该轮作答控件/答案摘要（供下一轮变式 prompt 与本地去重使用）
     pub control_summary: String,
+    /// D5：本轮使用的版本化脚手架策略（旧日志无此行为空）与提示上限。
+    pub policy_version: String,
+    pub hint_budget: u32,
 }
 
 /// D4 巩固队列：首次通过后隔 2 轮安排巩固，再通过后隔 5 轮安排第二次巩固。
@@ -1343,6 +1360,9 @@ pub struct RoundMeta {
     pub variant: String,
     pub variant_prompt: String,
     pub control_summary: String,
+    /// D5：版本化脚手架策略与提示上限（可选行；旧日志没有仍可解析）。
+    pub policy_version: String,
+    pub hint_budget: u32,
 }
 
 /// D4：下一轮选题结果（普通 / 再练变式 / 巩固变式）。
@@ -1629,6 +1649,23 @@ pub fn parse_log_text(text: &str) -> Log {
                 r.variant_prompt = parts.next().unwrap_or("").trim().to_string();
             } else if let Some(v) = t.strip_prefix("- 控件：") {
                 r.control_summary = v.trim().to_string();
+            } else if let Some(v) = t.strip_prefix("- 策略：") {
+                let v = v.trim();
+                let mut parts = v.split('·');
+                let ver = parts.next().unwrap_or("").trim();
+                if !ver.is_empty() {
+                    r.policy_version = ver.to_string();
+                }
+                if let Some(rest) = v.split("提示上限").nth(1) {
+                    let digits: String = rest
+                        .trim()
+                        .chars()
+                        .take_while(|c| c.is_ascii_digit())
+                        .collect();
+                    if let Ok(n) = digits.parse::<u32>() {
+                        r.hint_budget = n;
+                    }
+                }
             } else if let Some(rest) = t.strip_prefix("- 提示 ") {
                 if let Some((head, body)) = rest.split_once('：') {
                     let level_digits: String =
@@ -2083,6 +2120,14 @@ fn append_round_text(
         let ctl = one_line(&m.control_summary, " ");
         if !ctl.is_empty() {
             block.push_str(&format!("- 控件：{}\n", ctl));
+        }
+        let pv = one_line(&m.policy_version, " ");
+        if !pv.is_empty() {
+            if m.hint_budget > 0 {
+                block.push_str(&format!("- 策略：{} · 提示上限 {} 级\n", pv, m.hint_budget));
+            } else {
+                block.push_str(&format!("- 策略：{}\n", pv));
+            }
         }
     }
     if let Some(a) = attribution {
@@ -3776,6 +3821,10 @@ mod tests {
             variant: VARIANT_MODEL.into(),
             variant_note: String::new(),
             variant_prompt: "task-v4".into(),
+            item_state: "·".into(),
+            policy_version: "scaffold-v1".into(),
+            hint_budget: 2,
+            feedback_tier: "standard".into(),
             hints: vec![
                 PendingHint {
                     level: 1,
@@ -3982,6 +4031,8 @@ mod tests {
             variant: VARIANT_RETRIED.into(),
             variant_prompt: "task-v4".into(),
             control_summary: summary.clone(),
+            policy_version: "scaffold-v1".into(),
+            hint_budget: 2,
         };
         append_round_with_meta(
             "围棋",
@@ -4041,6 +4092,8 @@ mod tests {
             variant: variant.to_string(),
             variant_prompt: if kind.is_empty() { String::new() } else { "task-v4".into() },
             control_summary: "text；开放作答".into(),
+            policy_version: String::new(),
+            hint_budget: 0,
         };
         append_round_with_meta(
             name,
@@ -4174,6 +4227,52 @@ mod tests {
         assert_eq!(r.variant, VARIANT_FALLBACK);
         assert_eq!(r.variant_prompt, "task-v4");
         assert_eq!(r.control_summary, "text；开放作答");
+    }
+
+    #[test]
+    fn d5_policy_line_writes_and_old_logs_stay_compatible() {
+        let (_g, _d) = test_root("d5-policy-line");
+        ensure_direction("围棋", "能下完一盘", &["数气".into()]).unwrap();
+        let meta = RoundMeta {
+            item_index: Some(0),
+            item_text: "数气".into(),
+            round_kind: ROUND_KIND_CONSOLIDATION.into(),
+            variant: VARIANT_MODEL.into(),
+            variant_prompt: "task-v4".into(),
+            control_summary: "text；开放作答".into(),
+            policy_version: "scaffold-v1".into(),
+            hint_budget: 1,
+        };
+        append_round_with_meta(
+            "围棋",
+            "巩固数气",
+            "3 口",
+            "这次对了",
+            "过（模型判定）",
+            "llm-v1",
+            &[],
+            None,
+            &meta,
+        )
+        .unwrap();
+        let raw = std::fs::read_to_string(log_path("围棋").unwrap()).unwrap();
+        assert!(raw.contains("- 策略：scaffold-v1 · 提示上限 1 级"), "{}", raw);
+        let log = parse_log("围棋");
+        assert_eq!(log.rounds[0].policy_version, "scaffold-v1");
+        assert_eq!(log.rounds[0].hint_budget, 1);
+
+        // 旧日志没有策略行时字段默认为空/0，仍可完整解析。
+        let p = log_path("旧策略").unwrap();
+        atomic_write(
+            &p,
+            "# forge - 旧策略\n\n目标：旧目标\n\n## 地图（草稿，随时改）\n- [ ] 旧题\n\n## 2026-01-01 10:00\n- 练的：旧题\n- 我做的：旧答\n- 哪里不对：旧评\n- 判定：过\n- 提示：1 级\n- 提示 1：先看题\n".as_bytes(),
+        )
+        .unwrap();
+        let old = parse_log("旧策略");
+        assert_eq!(old.rounds.len(), 1);
+        assert_eq!(old.rounds[0].policy_version, "");
+        assert_eq!(old.rounds[0].hint_budget, 0);
+        assert_eq!(old.rounds[0].hint_count, 1);
     }
 
 }
