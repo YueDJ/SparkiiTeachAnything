@@ -1,0 +1,429 @@
+{
+  "generated_at": "2026-12-21T16:48:51.298Z",
+  "app": "C:\\Users\\YDJ\\orca\\workspaces\\Forge\\rusalka\\forge-app\\src-tauri\\target\\debug\\forge.exe",
+  "model": "configured real provider via capture proxy",
+  "domains": 60,
+  "with_second_round": false,
+  "records": [
+    {
+      "id": "go-owner-fixture",
+      "category": "board",
+      "name": "围棋对弈",
+      "error": "",
+      "screenshot": "screenshots/go-owner-fixture.png"
+    },
+    {
+      "id": "go",
+      "category": "board",
+      "name": "围棋",
+      "error": "",
+      "screenshot": "screenshots/go.png"
+    },
+    {
+      "id": "xiangqi",
+      "category": "board",
+      "name": "中国象棋",
+      "error": "",
+      "screenshot": "screenshots/xiangqi.png"
+    },
+    {
+      "id": "chess",
+      "category": "board",
+      "name": "国际象棋",
+      "error": "",
+      "screenshot": "screenshots/chess.png"
+    },
+    {
+      "id": "gomoku",
+      "category": "board",
+      "name": "五子棋",
+      "error": "",
+      "screenshot": "screenshots/gomoku.png"
+    },
+    {
+      "id": "checkers",
+      "category": "board",
+      "name": "跳棋",
+      "error": "",
+      "screenshot": "screenshots/checkers.png"
+    },
+    {
+      "id": "shogi",
+      "category": "board",
+      "name": "日本将棋",
+      "error": "",
+      "screenshot": "screenshots/shogi.png"
+    },
+    {
+      "id": "english-grammar",
+      "category": "language",
+      "name": "英语语法",
+      "error": "",
+      "screenshot": "screenshots/english-grammar.png"
+    },
+    {
+      "id": "german-reading",
+      "category": "language",
+      "name": "德语读写",
+      "error": "",
+      "screenshot": "screenshots/german-reading.png"
+    },
+    {
+      "id": "japanese-kana",
+      "category": "language",
+      "name": "日语五十音",
+      "error": "",
+      "screenshot": "screenshots/japanese-kana.png"
+    },
+    {
+      "id": "french-pronunciation",
+      "category": "language",
+      "name": "法语发音",
+      "error": "",
+      "screenshot": "screenshots/french-pronunciation.png"
+    },
+    {
+      "id": "spanish",
+      "category": "language",
+      "name": "西班牙语",
+      "error": "",
+      "screenshot": "screenshots/spanish.png"
+    },
+    {
+      "id": "chinese-writing",
+      "category": "language",
+      "name": "中文写作",
+      "error": "",
+      "screenshot": "screenshots/chinese-writing.png"
+    },
+    {
+      "id": "korean-pronunciation",
+      "category": "language",
+      "name": "韩语发音",
+      "error": "",
+      "screenshot": "screenshots/korean-pronunciation.png"
+    },
+    {
+      "id": "english-speaking",
+      "category": "language",
+      "name": "英语口语",
+      "error": "",
+      "screenshot": "screenshots/english-speaking.png"
+    },
+    {
+      "id": "junior-math",
+      "category": "stem",
+      "name": "初中数学",
+      "error": "",
+      "screenshot": "screenshots/junior-math.png"
+    },
+    {
+      "id": "linear-algebra",
+      "category": "stem",
+      "name": "线性代数",
+      "error": "",
+      "screenshot": "screenshots/linear-algebra.png"
+    },
+    {
+      "id": "probability",
+      "category": "stem",
+      "name": "概率统计",
+      "error": "",
+      "screenshot": "screenshots/probability.png"
+    },
+    {
+      "id": "mechanics",
+      "category": "stem",
+      "name": "物理力学",
+      "error": "",
+      "screenshot": "screenshots/mechanics.png"
+    },
+    {
+      "id": "electromagnetism",
+      "category": "stem",
+      "name": "电磁学",
+      "error": "",
+      "screenshot": "screenshots/electromagnetism.png"
+    },
+    {
+      "id": "chemistry-equation",
+      "category": "stem",
+      "name": "化学方程式",
+      "error": "",
+      "screenshot": "screenshots/chemistry-equation.png"
+    },
+    {
+      "id": "electronic-circuit",
+      "category": "stem",
+      "name": "电子电路",
+      "error": "",
+      "screenshot": "screenshots/electronic-circuit.png"
+    },
+    {
+      "id": "digital-logic",
+      "category": "stem",
+      "name": "数字逻辑",
+      "error": "",
+      "screenshot": "screenshots/digital-logic.png"
+    },
+    {
+      "id": "signals-systems",
+      "category": "stem",
+      "name": "信号与系统",
+      "error": "",
+      "screenshot": "screenshots/signals-systems.png"
+    },
+    {
+      "id": "algorithms",
+      "category": "stem",
+      "name": "算法与数据结构",
+      "error": "",
+      "screenshot": "screenshots/algorithms.png"
+    },
+    {
+      "id": "networking",
+      "category": "stem",
+      "name": "计算机网络",
+      "error": "",
+      "screenshot": "screenshots/networking.png"
+    },
+    {
+      "id": "operating-system",
+      "category": "stem",
+      "name": "操作系统",
+      "error": "",
+      "screenshot": "screenshots/operating-system.png"
+    },
+    {
+      "id": "sql",
+      "category": "stem",
+      "name": "数据库SQL",
+      "error": "",
+      "screenshot": "screenshots/sql.png"
+    },
+    {
+      "id": "python",
+      "category": "stem",
+      "name": "Python",
+      "error": "",
+      "screenshot": "screenshots/python.png"
+    },
+    {
+      "id": "rust",
+      "category": "stem",
+      "name": "Rust",
+      "error": "",
+      "screenshot": "screenshots/rust.png"
+    },
+    {
+      "id": "machine-learning",
+      "category": "stem",
+      "name": "机器学习",
+      "error": "",
+      "screenshot": "screenshots/machine-learning.png"
+    },
+    {
+      "id": "cryptography",
+      "category": "stem",
+      "name": "密码学",
+      "error": "",
+      "screenshot": "screenshots/cryptography.png"
+    },
+    {
+      "id": "calculus",
+      "category": "stem",
+      "name": "微积分",
+      "error": "",
+      "screenshot": "screenshots/calculus.png"
+    },
+    {
+      "id": "sales-closing",
+      "category": "business",
+      "name": "销售成交",
+      "error": "",
+      "screenshot": "screenshots/sales-closing.png"
+    },
+    {
+      "id": "negotiation",
+      "category": "business",
+      "name": "谈判",
+      "error": "",
+      "screenshot": "screenshots/negotiation.png"
+    },
+    {
+      "id": "project-management",
+      "category": "business",
+      "name": "项目管理",
+      "error": "",
+      "screenshot": "screenshots/project-management.png"
+    },
+    {
+      "id": "accounting",
+      "category": "business",
+      "name": "会计基础",
+      "error": "",
+      "screenshot": "screenshots/accounting.png"
+    },
+    {
+      "id": "investing",
+      "category": "business",
+      "name": "金融投资",
+      "error": "",
+      "screenshot": "screenshots/investing.png"
+    },
+    {
+      "id": "economics",
+      "category": "business",
+      "name": "经济学",
+      "error": "",
+      "screenshot": "screenshots/economics.png"
+    },
+    {
+      "id": "psychology",
+      "category": "humanities",
+      "name": "心理学",
+      "error": "",
+      "screenshot": "screenshots/psychology.png"
+    },
+    {
+      "id": "philosophy",
+      "category": "humanities",
+      "name": "哲学",
+      "error": "",
+      "screenshot": "screenshots/philosophy.png"
+    },
+    {
+      "id": "chinese-history",
+      "category": "humanities",
+      "name": "中国历史",
+      "error": "",
+      "screenshot": "screenshots/chinese-history.png"
+    },
+    {
+      "id": "contract-law",
+      "category": "humanities",
+      "name": "法律合同",
+      "error": "",
+      "screenshot": "screenshots/contract-law.png"
+    },
+    {
+      "id": "paper-writing",
+      "category": "humanities",
+      "name": "论文写作",
+      "error": "",
+      "screenshot": "screenshots/paper-writing.png"
+    },
+    {
+      "id": "critical-thinking",
+      "category": "humanities",
+      "name": "批判性思维",
+      "error": "",
+      "screenshot": "screenshots/critical-thinking.png"
+    },
+    {
+      "id": "time-management",
+      "category": "humanities",
+      "name": "时间管理",
+      "error": "",
+      "screenshot": "screenshots/time-management.png"
+    },
+    {
+      "id": "public-speaking",
+      "category": "humanities",
+      "name": "演讲",
+      "error": "",
+      "screenshot": "screenshots/public-speaking.png"
+    },
+    {
+      "id": "piano-theory",
+      "category": "arts",
+      "name": "钢琴乐理",
+      "error": "",
+      "screenshot": "screenshots/piano-theory.png"
+    },
+    {
+      "id": "guitar-chords",
+      "category": "arts",
+      "name": "吉他和弦",
+      "error": "",
+      "screenshot": "screenshots/guitar-chords.png"
+    },
+    {
+      "id": "photography",
+      "category": "arts",
+      "name": "摄影构图",
+      "error": "",
+      "screenshot": "screenshots/photography.png"
+    },
+    {
+      "id": "sketch-perspective",
+      "category": "arts",
+      "name": "素描透视",
+      "error": "",
+      "screenshot": "screenshots/sketch-perspective.png"
+    },
+    {
+      "id": "color-theory",
+      "category": "arts",
+      "name": "色彩理论",
+      "error": "",
+      "screenshot": "screenshots/color-theory.png"
+    },
+    {
+      "id": "music-theory",
+      "category": "arts",
+      "name": "音乐理论",
+      "error": "",
+      "screenshot": "screenshots/music-theory.png"
+    },
+    {
+      "id": "film-language",
+      "category": "arts",
+      "name": "电影镜头语言",
+      "error": "",
+      "screenshot": "screenshots/film-language.png"
+    },
+    {
+      "id": "calligraphy",
+      "category": "arts",
+      "name": "书法",
+      "error": "",
+      "screenshot": "screenshots/calligraphy.png"
+    },
+    {
+      "id": "cooking",
+      "category": "life",
+      "name": "烹饪",
+      "error": "",
+      "screenshot": "screenshots/cooking.png"
+    },
+    {
+      "id": "fitness",
+      "category": "life",
+      "name": "健身",
+      "error": "",
+      "screenshot": "screenshots/fitness.png"
+    },
+    {
+      "id": "first-aid",
+      "category": "life",
+      "name": "急救",
+      "error": "",
+      "screenshot": "screenshots/first-aid.png"
+    },
+    {
+      "id": "excel",
+      "category": "life",
+      "name": "Excel",
+      "error": "",
+      "screenshot": "screenshots/excel.png"
+    },
+    {
+      "id": "gardening",
+      "category": "life",
+      "name": "园艺",
+      "error": "",
+      "screenshot": "screenshots/gardening.png"
+    }
+  ]
+}

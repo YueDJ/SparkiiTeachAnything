@@ -86,7 +86,7 @@ async function layoutProbe(page) {
       return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height };
     };
     const sr = s.getBoundingClientRect();
-    const kids = look ? Array.from(look.children).map(el => {
+    const kids = look ? Array.from(look.querySelectorAll('p, ul, ol, pre, .ab-callout, .ab-figure, .ab-table-wrap, .ab-content > *, .ab-html > *')).map(el => {
       const r = el.getBoundingClientRect();
       const cs = getComputedStyle(el);
       return {
@@ -2157,6 +2157,171 @@ async function layerJourney(browser) {
 (async () => {
   const skipWindow = process.argv.includes('--no-window');
   console.log('=== FORGE E2E ===\n');
+// ---------------------------------------------------------------- Layer 2t: ArtboardDoc contract
+async function layerArtboardContract(browser) {
+  const page = await browser.newPage({ viewport: { width: 900, height: 780 }, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+
+  // 1) Generic board: white/black pieces rendered with distinct colors, side picker, place white, local verifier board-v2.
+  await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&case=artboard-go&offline=1&offline_local=1`);
+  await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(450);
+  const goInfo = await page.evaluate(() => {
+    const svg = document.querySelector('#goWrap svg');
+    const pieces = Array.from(document.querySelectorAll('#goWrap .ab-piece'));
+    const byType = {};
+    pieces.forEach(el => { const t = el.getAttribute('data-piece-type') || ''; byType[t] = (byType[t] || 0) + 1; });
+    const whiteFills = pieces.filter(el => (el.getAttribute('data-fill') || '') === '#F5F7F8').length;
+    const blackFills = pieces.filter(el => (el.getAttribute('data-fill') || '') === '#1B2026').length;
+    return {
+      board: !!svg, cells: document.querySelectorAll('[data-act="cell"]').length,
+      pieces: pieces.length, byType, whiteFills, blackFills,
+      sides: Array.from(document.querySelectorAll('.ab-side')).map(b => b.getAttribute('data-side'))
+    };
+  });
+  check('ArtboardDoc board renders shared scene with black/white pieces and colors',
+    goInfo.board && goInfo.cells === 81 && goInfo.pieces === 4 && goInfo.whiteFills === 2 && goInfo.blackFills === 2,
+    JSON.stringify(goInfo));
+  check('generic board exposes side picker for both sides', goInfo.sides.length === 2 && goInfo.sides.includes('white') && goInfo.sides.includes('black'), goInfo.sides.join(','));
+  await page.locator('[data-act="side"][data-side="white"]').click();
+  await page.waitForTimeout(120);
+  check('clicking white side selects it', await page.locator('.ab-side.on[data-side="white"]').count() === 1, 'white side on');
+  await page.locator('[data-act="cell"][data-r="4"][data-c="4"]').click();
+  await page.waitForTimeout(150);
+  const capText = await page.locator('#goCap').innerText();
+  const pickInfo = await page.evaluate(() => {
+    const p = document.querySelector('#goWrap .ab-pick');
+    return { side: p ? p.getAttribute('data-pick-side') : '', fill: p ? p.getAttribute('data-fill') : '' };
+  });
+  check('placing a white piece records side-aware answer and renders white stone',
+    /E5\(white\)/.test(capText) && pickInfo.side === 'white' && pickInfo.fill === '#F5F7F8',
+    capText + ' ' + JSON.stringify(pickInfo));
+  const rc = await page.evaluate(() => window.__forgeRenderCheck && window.__forgeRenderCheck());
+  check('Artboard renderCheck passes for board with expected pieces/targets/sides',
+    rc && rc.ok && rc.metrics.boardCells === 81 && rc.metrics.renderedPieces === 4 && rc.metrics.sideButtons === 2,
+    rc ? JSON.stringify({ ok: rc.ok, issues: rc.issues, m: rc.metrics }) : 'no renderCheck');
+  await page.locator('#submitBtn').click();
+  await page.waitForTimeout(300);
+  const submitCalls = await calls(page);
+  const sub = submitCalls.calls.filter(x => x.cmd === 'submit_round').pop();
+  const foot = await page.locator('.b-foot').innerText();
+  check('submit sends ArtboardDoc + side-aware did and local generic verifier grades board-v2',
+    !!sub && sub.args.doc && sub.args.doc.schema_version === 'artboard-1'
+      && /E5\(white\)/.test(sub.args.did)
+      && /答对了/.test(foot) && /board-v2/.test(foot),
+    sub ? `did=${sub.args.did} foot=${foot.slice(0, 80)}` : 'no submit');
+
+  // 2) Regions primitive: clickable zones over svg background + local regions-v1 grading.
+  await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&case=artboard-regions&offline=1&offline_local=1`);
+  await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(400);
+  const regTargets = await page.locator('[data-act="region"]').count();
+  check('regions document renders clickable targets over sanitized svg', regTargets === 3, `targets=${regTargets}`);
+  await page.locator('[data-act="region"][data-id="r1"]').click();
+  await page.waitForTimeout(120);
+  const rcap = await page.locator('#regionCap').innerText();
+  const rrc = await page.evaluate(() => window.__forgeRenderCheck && window.__forgeRenderCheck());
+  check('region click selects zone and renderCheck passes', /r1/.test(rcap) && rrc && rrc.ok, rcap + ' ' + JSON.stringify(rrc && rrc.issues));
+  await page.locator('#submitBtn').click();
+  await page.waitForTimeout(300);
+  const rfoot = await page.locator('.b-foot').innerText();
+  check('generic regions verifier grades locally as regions-v1', /选对了区域/.test(rfoot) && /regions-v1/.test(rfoot), rfoot.slice(0, 100));
+
+  // 3) Canvas primitive: toolbar + freehand drawing serialized into did.
+  await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&case=artboard-canvas&offline=1&offline_local=1`);
+  await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(400);
+  const canvasInfo = await page.evaluate(() => ({
+    canvas: !!document.querySelector('[data-ab-canvas]'),
+    tools: document.querySelectorAll('[data-act="canvas-tool"]').length,
+    clear: document.querySelectorAll('[data-act="canvas-clear"]').length
+  }));
+  check('canvas primitive mounts drawing surface and tool palette without overflow',
+    canvasInfo.canvas && canvasInfo.tools >= 3 && canvasInfo.clear === 1 && (await page.evaluate(() => (window.__forgeRenderCheck() || {}).ok)),
+    JSON.stringify(canvasInfo));
+  const box = await page.locator('[data-ab-canvas]').boundingBox();
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.4);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.55, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForTimeout(150);
+  const cStroke = await page.evaluate(() => ({
+    shapes: document.querySelectorAll('[data-ab-canvas-strokes] polyline, [data-ab-canvas-strokes] line, [data-ab-canvas-strokes] rect, [data-ab-canvas-strokes] circle').length,
+    cap: (document.querySelector('#canvasCap') || {}).textContent || '',
+    btnDisabled: document.querySelector('#submitBtn') ? document.querySelector('#submitBtn').disabled : null
+  }));
+  check('drawing on canvas records strokes and enables submit', cStroke.shapes > 0 && /已画/.test(cStroke.cap) && cStroke.btnDisabled === false, JSON.stringify(cStroke));
+
+  // 4) Code + table primitive rendering and input wiring.
+  await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&case=artboard-code&offline=1`);
+  await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(400);
+  const codeInfo = await page.evaluate(() => ({
+    table: document.querySelectorAll('.ab-table tbody tr').length,
+    codebox: !!document.querySelector('textarea.codebox'),
+    lang: (document.querySelector('.ab-code-lang') || {}).textContent || ''
+  }));
+  await page.locator('textarea.codebox').fill('return a + b');
+  await page.waitForTimeout(100);
+  const codeSubmit = await page.evaluate(() => document.querySelector('#submitBtn') ? document.querySelector('#submitBtn').disabled : null);
+  check('code primitive renders language label + table and submits typed code',
+    codeInfo.table === 2 && codeInfo.codebox && codeInfo.lang.toLowerCase().includes('python') && codeSubmit === false,
+    JSON.stringify(codeInfo));
+  // 5) Order primitive: click-to-sequence + local order-v1 grading.
+  await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&case=artboard-order&offline=1&offline_local=1`);
+  await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(350);
+  for (const v of ['秦', '汉', '唐']) {
+    await page.locator(`[data-act="order-item"][data-v="${v}"]`).click();
+    await page.waitForTimeout(60);
+  }
+  const seqTxt = await page.locator('[data-ab-order-seq]').innerText();
+  check('order primitive renders items and records clicked order', /秦.*汉.*唐/.test(seqTxt), seqTxt);
+  await page.locator('#submitBtn').click();
+  await page.waitForTimeout(250);
+  const ofoot = await page.locator('.b-foot').innerText();
+  check('generic order verifier grades locally as order-v1', /顺序正确/.test(ofoot) && /order-v1/.test(ofoot), ofoot.slice(0, 90));
+
+  // 6) Table input primitive: editable cells + local table-v1 grading.
+  await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&case=artboard-table&offline=1&offline_local=1`);
+  await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(350);
+  check('table primitive mounts editable input cells', await page.locator('.ab-cell-input').count() === 4, '4 cells');
+  const fills = ['张明', '研发部', '李华', '市场部'];
+  const inputs = page.locator('.ab-cell-input');
+  for (let i = 0; i < fills.length; i++) {
+    await inputs.nth(i).fill(fills[i]);
+    await page.waitForTimeout(50);
+  }
+  await page.locator('#submitBtn').click();
+  await page.waitForTimeout(250);
+  const tfoot = await page.locator('.b-foot').innerText();
+  check('generic table verifier grades locally as table-v1', /表格填写正确/.test(tfoot) && /table-v1/.test(tfoot), tfoot.slice(0, 90));
+
+  // 7) Speak primitive: material + checklist + completion button enables submit.
+  await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&case=artboard-speak&offline=1&offline_local=1`);
+  await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(350);
+  const spInfo = await page.evaluate(() => ({
+    lines: document.querySelectorAll('.ab-speak-line').length,
+    checks: document.querySelectorAll('.ab-speak-check li').length,
+    disabledBefore: document.querySelector('#submitBtn') ? document.querySelector('#submitBtn').disabled : null
+  }));
+  await page.locator('[data-act="speak-done"]').click();
+  await page.waitForTimeout(120);
+  const spAfter = await page.evaluate(() => {
+    const b = document.querySelector('#submitBtn');
+    const rc = window.__forgeRenderCheck ? window.__forgeRenderCheck() : null;
+    return { disabled: b ? b.disabled : null, rcOk: rc ? rc.ok : false };
+  });
+  check('speak primitive renders material/checklist and completion enables submit',
+    spInfo.lines >= 2 && spInfo.checks >= 3 && spInfo.disabledBefore === true && spAfter.disabled === false && spAfter.rcOk,
+    JSON.stringify({ spInfo, spAfter }));
+  check('no JS errors in ArtboardDoc contract flows', errors.length === 0, errors.join(' | ').slice(0, 200));
+  await page.close();
+}
+
   if (!skipWindow) { console.log('--- Layer 1: real Win32 windows ---'); layerWindow(); }
   else console.log('--- Layer 1: skipped (--no-window) ---');
 
@@ -2210,6 +2375,8 @@ async function layerJourney(browser) {
     await layerVariationConsolidation(browser);
     console.log('\n--- Layer 2s: D5 scaffold fading ---');
     await layerScaffoldFading(browser);
+    console.log('\n--- Layer 2t: ArtboardDoc contract (boards/sides/regions/canvas/code) ---');
+    await layerArtboardContract(browser);
     console.log('\n--- Layer 3: full offline journey ---');
     await layerJourney(browser);
   } finally {

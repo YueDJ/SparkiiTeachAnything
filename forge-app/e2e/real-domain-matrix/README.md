@@ -1,6 +1,6 @@
 # Real-model domain matrix harness (Phase A)
 
-Reusable E2E harness for Sparky Learn Anything. It drives the **real current app**
+Reusable E2E harness for Sparky Learn Anything (Phase B: universal ArtboardDoc contract + validate/render_check/critic/repair loop). It drives the **real current app**
 (Tauri/WebView2 + Rust command layer + real DeepSeek provider) over ≥50 diverse
 learning domains on an isolated `FORGE_DATA_DIR`, captures the real LLM prompts and
 raw responses through a local capture proxy, reloads the real board window to render
@@ -28,18 +28,18 @@ cd forge-app/src-tauri && cargo build --bin forge
 
 # 2) full 59-domain matrix + owner Go fixture (isolated temp data dir, real key)
 cd forge-app/e2e/real-domain-matrix
-node run-matrix.js --owner-go --out ../../qa/domain-matrix-phaseA
+node run-matrix.js --owner-go --quality-model deepseek-v4-pro --out ../../qa/domain-matrix-phaseB
 
 # 3) rubric judge (reads key from %APPDATA%/com.forge.desktop/forge/settings.json at runtime)
-node judge.js --out ../../qa/domain-matrix-phaseA/judgments.jsonl --concurrency 5
+node judge.js --records ../../qa/domain-matrix-phaseB/records.jsonl --out ../../qa/domain-matrix-phaseB/judgments.jsonl --concurrency 6
 
 # 4) aggregate summary + failure gallery
-node analyze.js --out ../../qa/domain-matrix-phaseA
+node analyze.js --out ../../qa/domain-matrix-phaseB
 ```
 
 Options: `--only id1,id2`, `--limit N`, `--with-second-round` (also submits a synthetic
 answer and requests a fresh variant round), `--settings <path>`, `--cdp-port`, `--proxy-port`.
-A single run of all 60 records takes ~4 minutes for first rounds on `deepseek-flash`.
+Full 60-record run with critic/repair takes ~8-12 minutes on deepseek-flash generation + quality-tier critic; --quality-model sets the critic tier in the isolated QA settings copy only. Phase B artifacts live in ../../qa/domain-matrix-phaseB/ (REPORT.md, summary.md, failures_gallery.md).
 
 ## Notes
 

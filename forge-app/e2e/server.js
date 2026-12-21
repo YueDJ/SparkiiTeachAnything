@@ -86,6 +86,13 @@ function makeState(params) {
     board19: params.get('case') === 'board19',
     boardStones: params.get('case') === 'boardStones',
     boardChoice: params.get('case') === 'choice',
+    artGo: params.get('case') === 'artboard-go',
+    artRegions: params.get('case') === 'artboard-regions',
+    artCanvas: params.get('case') === 'artboard-canvas',
+    artCode: params.get('case') === 'artboard-code',
+    artOrder: params.get('case') === 'artboard-order',
+    artSpeak: params.get('case') === 'artboard-speak',
+    artTable: params.get('case') === 'artboard-table',
     delay: Number(params.get('delay') || 0),
     fail: params.get('fail') || '',
     lookOverride: params.get('case') === 'image' ? F.IMAGE_HTML : null,
@@ -538,6 +545,33 @@ function roundData() {
     r.task = '选出正确的一手。';
     r.control = { type: 'choice', options: ['一路扳', '二路爬', '脱先'], answer: '二路爬' };
   }
+  if (S.artGo) {
+    r.task = F.goDoc().task;
+    r.look_html = '';
+    r.doc = F.goDoc();
+    r.control = { type: 'board', size: 9, stones: [[2,2,'w'],[2,3,'w'],[3,2,'b'],[3,3,'b']], answer: [[4,4]], multi: false, interaction: { type: 'board', mode: 'place', sides: ['black', 'white'], canPickSides: true, defaultSide: 'black' } };
+  }
+  if (S.artRegions) {
+    r.task = F.regionsDoc().task;
+    r.look_html = '';
+    r.doc = F.regionsDoc();
+    r.control = { type: 'text' };
+  }
+  if (S.artCanvas) {
+    r.task = F.canvasDoc().task;
+    r.look_html = '';
+    r.doc = F.canvasDoc();
+    r.control = { type: 'text' };
+  }
+  if (S.artCode) {
+    r.task = F.codeDoc().task;
+    r.look_html = '';
+    r.doc = F.codeDoc();
+    r.control = { type: 'text' };
+  }
+  if (S.artOrder) { r.task = F.orderDoc().task; r.look_html = ''; r.doc = F.orderDoc(); r.control = { type: 'text' }; }
+  if (S.artSpeak) { r.task = F.speakDoc().task; r.look_html = ''; r.doc = F.speakDoc(); r.control = { type: 'text' }; }
+  if (S.artTable) { r.task = F.tableDoc().task; r.look_html = ''; r.doc = F.tableDoc(); r.control = { type: 'text' }; }
   if (S.degradedFlag) {
     r.look_degraded = true;
     r.task_degraded = true;
@@ -654,6 +688,69 @@ function applyD4Round(r, name) {
 
 function ptA1(p) { return String.fromCharCode(65 + p[1]) + (p[0] + 1); }
 
+function coordLabelMock(x, y) {
+  let col = Math.round(x), s = '';
+  if (col < 26) s = String.fromCharCode(65 + col);
+  else s = String.fromCharCode(65 + Math.floor(col / 26) - 1) + String.fromCharCode(65 + (col % 26));
+  return s + (Math.round(y) + 1);
+}
+function mockVerifyDoc(doc, did) {
+  if (!doc || doc.schema_version !== 'artboard-1') return null;
+  const inter = doc.interaction || {};
+  const ak = doc.answer_key || {};
+  if (inter.type === 'board') {
+    const expected = (ak.points || []).map(p => ({
+      lab: coordLabelMock(p.x, p.y), side: p.side || ''
+    }));
+    const raw = String(did || '').trim();
+    const got = [];
+    const re = /([A-Za-z]+\d+)(?:\(([^)]+)\))?/g;
+    let m;
+    while ((m = re.exec(raw))) got.push({ lab: m[1].toUpperCase(), side: m[2] || '' });
+    const missing = expected.filter(e => !got.some(g => g.lab === e.lab && (!e.side || g.side.toLowerCase() === String(e.side).toLowerCase())));
+    const extra = got.filter(g => !expected.some(e => e.lab === g.lab && (!e.side || g.side.toLowerCase() === String(e.side).toLowerCase())));
+    const passed = got.length > 0 && missing.length === 0 && extra.length === 0;
+    return {
+      passed, verifier: doc.verifier || 'board-v1',
+      reason: passed
+        ? ('答对了：' + expected.map(e => e.lab + (e.side ? '(' + e.side + ')' : '')).join(' '))
+        : ('未全对：应 ' + expected.map(e => e.lab + (e.side ? '(' + e.side + ')' : '')).join(' ') + '，你 ' + got.map(g => g.lab + (g.side ? '(' + g.side + ')' : '')).join(' '))
+    };
+  }
+  if (inter.type === 'choice') {
+    if (inter.multi) {
+      const exp = (ak.choices || []).map(String);
+      const got = String(did || '').split(/[、,，;；\s]+/).filter(Boolean);
+      const passed = exp.length === got.length && exp.every(x => got.includes(x));
+      return { passed, verifier: doc.verifier || 'choice-v1', reason: passed ? ('选对了：' + exp.join('、')) : ('选错了：应为 ' + exp.join('、')) };
+    }
+    const exp = String(ak.choice || '');
+    const passed = String(did || '').trim() === exp;
+    return { passed, verifier: doc.verifier || 'choice-v1', reason: passed ? ('选对了：' + exp) : ('选错了：应为 ' + exp) };
+  }
+  if (inter.type === 'order') {
+    const exp = (ak.order || []).map(String);
+    const got = String(did || '').split('→').map(s => s.trim()).filter(Boolean);
+    const passed = exp.length === got.length && exp.every((x, i) => x === got[i]);
+    return { passed, verifier: doc.verifier || 'order-v1', reason: passed ? ('顺序正确：' + exp.join(' → ')) : ('顺序不对：你排的是 ' + got.join(' → ')) };
+  }
+  if (inter.type === 'table') {
+    let got = [];
+    try { got = JSON.parse(String(did || '{}')).cells || []; } catch (e) {}
+    const exp = ak.cells || [];
+    const missing = exp.filter(e => !got.some(g => Number(g.r) === Number(e.r) && Number(g.c) === Number(e.c) && String(g.value || '').trim() === String(e.value || '').trim()));
+    const passed = missing.length === 0;
+    return { passed, verifier: doc.verifier || 'table-v1', reason: passed ? ('表格填写正确（' + exp.length + ' 格）') : ('还差/填错 ' + missing.length + ' 格') };
+  }
+  if (inter.type === 'speak') return null;
+  if (inter.type === 'regions') {
+    const exp = (ak.regions || []).map(String);
+    const got = String(did || '').split(/[\s,，、;；]+/).filter(Boolean);
+    const passed = exp.length === got.length && exp.every(x => got.includes(x));
+    return { passed, verifier: doc.verifier || 'regions-v1', reason: passed ? ('选对了区域：' + exp.join('、')) : ('未全对：应 ' + exp.join('、') + '，你 ' + got.join('、')) };
+  }
+  return null;
+}
 function mockVerify(control, did) {
   const c = control || {};
   if (c.type === 'board') {
@@ -909,7 +1006,7 @@ function handle(cmd, args) {
               misconception: data.misconception || '', next_focus: data.next_focus || '',
               item_index: idx, item_text: itemText, round_kind: curD4.round_kind || '',
               variant: curD4.variant || '', variant_prompt: curD4.variant_prompt || '',
-              control_summary: mockControlSummary(args.control),
+              control_summary: mockControlSummary(args.control, args.doc),
               policy_version: data.policy_version || pol.version, hint_budget: pol.hintBudget,
               hint_count: S.hintUsed, hints: S.hints.map(h => ({ ...h }))
             });
@@ -952,7 +1049,7 @@ function handle(cmd, args) {
           message: 'HTTP 401 · 密钥无效或未授权，请检查 API key', error: 'HTTP 401' });
       }
       if (S.offlineLocal) {
-        const v = mockVerify(args.control, args.did);
+        const v = mockVerifyDoc(args.doc, args.did) || mockVerify(args.control, args.did);
         if (v) {
           const feedback = `离线本地判定（${v.verifier}）：${v.reason}`;
           return finishSubmit({ ...base, feedback, passed: v.passed, status: 'offline', degraded: true,

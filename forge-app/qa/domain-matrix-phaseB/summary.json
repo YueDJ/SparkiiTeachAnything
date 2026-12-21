@@ -1,0 +1,214 @@
+{
+  "generated_at": "2026-12-21T16:49:14.399Z",
+  "records_total": 60,
+  "domains_total": 59,
+  "note": "Phase B: universal ArtboardDoc contract (content + shared scene + interaction + answer_key) with validate -> render_check -> critic -> repair agent loop.",
+  "judge_model": "deepseek-v4-pro",
+  "headline": {
+    "domains_overall_pass_false": 16,
+    "domains_any_failure_flag": 16,
+    "domains_clean_pass": 43,
+    "domains_overall_pass_true": 43,
+    "records_overall_pass_false": 17,
+    "records_any_failure_flag": 17,
+    "fixture_overall_pass": false,
+    "fixture_primary_cluster": "content_wrong",
+    "fixture_issues": [
+      "content_wrong",
+      "answer_leakage",
+      "control_mismatch"
+    ]
+  },
+  "primary_cluster_domains": {
+    "none": 43,
+    "control_mismatch": 7,
+    "content_wrong": 4,
+    "answer_leakage": 3,
+    "visual_needed_but_text": 2
+  },
+  "primary_cluster_all": {
+    "content_wrong": 5,
+    "none": 43,
+    "control_mismatch": 7,
+    "answer_leakage": 3,
+    "visual_needed_but_text": 2
+  },
+  "issue_counts_domains": {
+    "visual_needed_but_text": 7,
+    "control_mismatch": 10,
+    "content_mismatch": 5,
+    "content_wrong": 4,
+    "domain_bias": 1,
+    "answer_leakage": 5
+  },
+  "issue_counts_all": {
+    "content_wrong": 5,
+    "answer_leakage": 6,
+    "control_mismatch": 11,
+    "visual_needed_but_text": 7,
+    "content_mismatch": 5,
+    "domain_bias": 1
+  },
+  "scores_avg_domains": {
+    "visual": 3.75,
+    "content": 4.19,
+    "control_fit": 3.91,
+    "leakage_triviality": 4.51,
+    "layout": 4.66
+  },
+  "by_category": {
+    "board": {
+      "n": 6,
+      "pass": 3,
+      "fail_overall": 3,
+      "any_flag": 3,
+      "control_types": {
+        "board": 4,
+        "text": 2
+      }
+    },
+    "language": {
+      "n": 8,
+      "pass": 7,
+      "fail_overall": 1,
+      "any_flag": 1,
+      "control_types": {
+        "regions": 1,
+        "text": 4,
+        "speak": 2,
+        "order": 1
+      }
+    },
+    "stem": {
+      "n": 18,
+      "pass": 13,
+      "fail_overall": 5,
+      "any_flag": 5,
+      "control_types": {
+        "regions": 7,
+        "text": 5,
+        "choice": 1,
+        "canvas": 1,
+        "table": 2,
+        "code": 2
+      }
+    },
+    "business": {
+      "n": 6,
+      "pass": 5,
+      "fail_overall": 1,
+      "any_flag": 1,
+      "control_types": {
+        "text": 5,
+        "canvas": 1
+      }
+    },
+    "humanities": {
+      "n": 8,
+      "pass": 6,
+      "fail_overall": 2,
+      "any_flag": 2,
+      "control_types": {
+        "text": 6,
+        "table": 1,
+        "regions": 1
+      }
+    },
+    "arts": {
+      "n": 8,
+      "pass": 4,
+      "fail_overall": 4,
+      "any_flag": 4,
+      "control_types": {
+        "regions": 3,
+        "board": 1,
+        "canvas": 2,
+        "text": 2
+      }
+    },
+    "life": {
+      "n": 5,
+      "pass": 5,
+      "fail_overall": 0,
+      "any_flag": 0,
+      "control_types": {
+        "text": 3,
+        "regions": 1,
+        "table": 1
+      }
+    }
+  },
+  "deterministic": {
+    "interaction_types": {
+      "board": 5,
+      "text": 27,
+      "regions": 13,
+      "speak": 2,
+      "order": 1,
+      "choice": 1,
+      "canvas": 4,
+      "table": 4,
+      "code": 2
+    },
+    "interaction_types_all": {
+      "board": 6,
+      "text": 27,
+      "regions": 13,
+      "speak": 2,
+      "order": 1,
+      "choice": 1,
+      "canvas": 4,
+      "table": 4,
+      "code": 2
+    },
+    "fallback_rounds": [
+      "gomoku",
+      "project-management",
+      "time-management"
+    ],
+    "fallback_count": 3,
+    "traces_validate_events": 77,
+    "traces_render_check_events": 77,
+    "traces_critic_events": 60,
+    "traces_repair_events": 17,
+    "repaired_rounds": 13,
+    "avg_generation_attempts": 1.28,
+    "avg_repairs": 0.28,
+    "render_check_ok": 60,
+    "render_check_fail": [],
+    "board_controls": 6,
+    "board_pieces_total": 34,
+    "board_piece_types_total": 33,
+    "board_rendered_white_total": 8,
+    "board_rendered_black_total": 15,
+    "board_with_side_buttons": 2,
+    "board_place_side_choice_available": 1,
+    "regions_controls": 13,
+    "canvas_controls": 4,
+    "speak_controls": 2,
+    "order_controls": 1,
+    "table_controls": 4,
+    "choice_controls": 1,
+    "text_code_controls": 29,
+    "look_svg_present": 42,
+    "look_diagram_present": 42,
+    "look_filled_paths_default_black_total": 0,
+    "sanitizer_removed_something": [],
+    "layout_overflow": [],
+    "interaction_failures": [],
+    "look_contains_answer_or_options": [],
+    "forced_text_to_board_by_keyword_count": 0,
+    "degraded_rounds": [
+      "gomoku",
+      "project-management",
+      "time-management"
+    ]
+  },
+  "cost": {
+    "avg_llm_calls_per_record": 3.28,
+    "avg_tokens_per_record": 9676.15,
+    "total_tokens": 580569,
+    "avg_llm_ms_per_record": 7381.47,
+    "avg_round_ms": 8323.32
+  }
+}
