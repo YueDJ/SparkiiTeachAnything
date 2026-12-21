@@ -103,7 +103,12 @@
     '.ab-grid-input td.ab-rowhead{background:rgba(255,255,255,.03);color:var(--muted);padding:4px 6px;text-align:center;font-size:11px;white-space:nowrap;}',
     '.ab-cell-input{width:100%;min-width:64px;border:0;background:transparent;color:var(--text);font-size:12.5px;padding:5px 6px;outline:none;}',
     '.ab-cell-input:focus{background:rgba(156,198,210,.10);box-shadow:inset 0 0 0 1px var(--accent);}',
-    '.ab-grid-prompt{font-size:12px;color:var(--muted);line-height:1.6;}'
+    '.ab-grid-prompt{font-size:12px;color:var(--muted);line-height:1.6;}',
+    '.ab-match{display:flex;flex-direction:column;gap:7px;width:100%;max-width:336px;}',
+    '.ab-match-row{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:4px 0;}',
+    '.ab-match-left{flex:1;min-width:0;font-size:13px;line-height:1.5;color:var(--text);overflow-wrap:anywhere;}',
+    '.ab-match-select{flex:none;max-width:150px;font-size:12.5px;color:var(--text);background:rgba(9,14,19,.45);border:1px solid var(--line-strong);border-radius:7px;padding:4px 6px;outline:none;}',
+    '.ab-match-select:focus{border-color:var(--accent);}'
   ].join('\n');
 
   var escMap = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -839,6 +844,7 @@
       order: [],
       spoken: false,
       tableCells: {},
+      match: {},
       did: ''
     };
   }
@@ -867,6 +873,16 @@
     if (inter.type === 'regions') return (st.regionPicks || []).join(' ');
     if (inter.type === 'choice') return (st.choices || []).join('、');
     if (inter.type === 'order') return (st.order || []).join('→');
+    if (inter.type === 'match') {
+      var mp = st.match || {};
+      var pairs = [];
+      Object.keys(mp).forEach(function (k) {
+        var r = String(mp[k] == null ? '' : mp[k]).trim();
+        if (r) pairs.push({ left: k, right: r });
+      });
+      if (!pairs.length) return '';
+      return JSON.stringify({ pairs: pairs });
+    }
     if (inter.type === 'table') {
       var cells = [];
       var tc = st.tableCells || {};
@@ -1046,6 +1062,26 @@
       var st2 = Object.assign({}, st);
       st2.tools = Array.isArray(inter.tools) ? inter.tools : ((doc.scene && doc.scene.tools) || ['pen', 'line', 'rect', 'eraser']);
       return renderCanvasComponent(ccomp, true, st2);
+    }
+    if (type === 'match') {
+      var lefts = Array.isArray(inter.left) ? inter.left : [];
+      var rights = Array.isArray(inter.right) ? inter.right : [];
+      var mm = st.match || {};
+      var mh = '<div class="ab-match">';
+      if (inter.prompt) mh += '<div class="ab-grid-prompt">' + esc(inter.prompt) + '</div>';
+      for (var mli = 0; mli < lefts.length; mli++) {
+        var lv = String(lefts[mli] == null ? '' : lefts[mli]);
+        var cur = mm[lv] != null ? mm[lv] : '';
+        mh += '<div class="ab-match-row"><div class="ab-match-left">' + esc(lv) + '</div>'
+          + '<select class="ab-match-select" data-match-left="' + esc(lv) + '" aria-label="为 ' + esc(lv) + ' 选择配对">'
+          + '<option value="">请选择</option>';
+        for (var mri = 0; mri < rights.length; mri++) {
+          var rv = String(rights[mri] == null ? '' : rights[mri]);
+          mh += '<option value="' + esc(rv) + '"' + (cur === rv ? ' selected' : '') + '>' + esc(rv) + '</option>';
+        }
+        mh += '</select></div>';
+      }
+      return mh + '</div>';
     }
     if (type === 'table') {
       var headers = Array.isArray(inter.headers) ? inter.headers : [];
@@ -1302,6 +1338,10 @@
       var opts = root.querySelectorAll('.opt').length;
       metrics.options = opts;
       if (opts < 2) issues.push('choice options < 2');
+    } else if (type === 'match') {
+      var mselects = root.querySelectorAll('.ab-match-select').length;
+      metrics.matchSelects = mselects;
+      if (mselects < 2) issues.push('match selects < 2');
     } else if (type === 'table') {
       var tinputs = root.querySelectorAll('.ab-cell-input').length;
       metrics.tableInputs = tinputs;

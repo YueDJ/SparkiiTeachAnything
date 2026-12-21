@@ -1326,8 +1326,13 @@ mod tests {
         assert!(!out2.view.markdown.contains("你已经做得很好了"), "不合格的模型输出不能进入报告");
         assert!(out2.view.markdown.contains("模型润色未生成"), "{}", out2.view.markdown);
 
-        // 3) 空内容 -> 回退。
-        let (base3, _rx3) = mock_http(vec![("200 OK", openai_ok("   \n  "))]);
+        // 3) 空内容 -> 回退（空内容可重试，提供足够响应避免重试落到网络错误）。
+        let empty_resp = openai_ok("   \n  ");
+        let (base3, _rx3) = mock_http(vec![
+            ("200 OK", empty_resp.clone()),
+            ("200 OK", empty_resp.clone()),
+            ("200 OK", empty_resp),
+        ]);
         let out3 = block_on(generate_report("围棋", &online_provider(base3), &CancelToken::new())).unwrap();
         assert!(!out3.view.polished && out3.view.degraded);
         assert!(out3.view.error.contains("空内容"), "{}", out3.view.error);

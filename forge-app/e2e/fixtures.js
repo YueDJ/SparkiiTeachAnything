@@ -281,4 +281,17 @@ function tableDoc() {
   };
 }
 
-module.exports = { FALLBACK_HTML, IMAGE_HTML, MAP, clarify, stateView, roundView, historyRounds, d2Rounds, goDoc, regionsDoc, canvasDoc, codeDoc, orderDoc, speakDoc, tableDoc };
+function matchDoc() {
+  return {
+    schema_version: 'artboard-1',
+    task: '把协议与所在层配对。',
+    design: { title: '匹配原语', source: '', difficulty: 'easy' },
+    content: [{ type: 'markdown', text: 'HTTP 是应用层协议，IP 是网络层协议。' }],
+    interaction: { type: 'match', left: ['HTTP', 'IP'], right: ['应用层', '网络层'], prompt: '为每个协议选择所在层' },
+    answer_key: { pairs: [{ left: 'HTTP', right: '应用层' }, { left: 'IP', right: '网络层' }] },
+    verifier: 'match-v1',
+    difficulty: 'easy'
+  };
+}
+
+module.exports = { FALLBACK_HTML, IMAGE_HTML, MAP, clarify, stateView, roundView, historyRounds, d2Rounds, goDoc, regionsDoc, canvasDoc, codeDoc, orderDoc, speakDoc, tableDoc, matchDoc };

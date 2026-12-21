@@ -485,7 +485,7 @@ async fn do_once(
         return Err(LlmError {
             kind: "parse",
             status: None,
-            retryable: false,
+            retryable: true,
             message: "模型返回格式异常：模型返回空内容".into(),
             detail: format!(
                 "模型返回空内容；响应：{}",
@@ -993,11 +993,11 @@ fn practiceable_replacement(item: &str) -> String {
         .collect();
     if core.chars().count() >= 2 {
         format!(
-            "练习「{}」：写出 3 条判断依据并说明理由（已改为可练习项）",
+            "写出「{}」的 3 条判断依据（已改为可练习项）",
             cap_chars(&core, 14)
         )
     } else {
-        "写出这件事要准备的 3 条判断依据并说明理由（已改为可练习项）".to_string()
+        "写出这件事要准备的 3 条判断依据（已改为可练习项）".to_string()
     }
 }
 
@@ -1316,7 +1316,10 @@ const CLARIFY_TPL: &str = "有人只给了一句模糊的方向：「__TEXT__」
 请把它翻译成一句可验收的结果：学完能做成什么、拿什么算做成了，并在 goal 中保留用户所学的领域/对象名（例如“能独立完成一局围棋/能写英语短文”，不要只写“能下完一局”让人看不出领域）。禁止用「入门/进阶/精通/了解/掌握」这类等级词，也不要写成知识点或章节名。
 顺带亮出这个方向常见的 3-5 个大分项（名词短语，不是任务）。
 再给 6-8 件动词开头、今天就能动手做的具体任务，由易到难，覆盖这些分项，作为草稿地图；每项只写一个可当轮验收的练习动作，禁止用“并/同时/然后/再”把两个可独立验收的动作串在一项里（例如不要写“摆出棋盘并说出走法”；拆成两项：“在棋盘上摆出…”和“说出…”）；练“说出/写出/解释/默写”就单独成一项，练操作就单独成一项；尽量使用该领域明确的术语/对象，避免泛泛的“练习/了解”；不要编号、不要解释、不要给答案。
-地图项必须是可练习、可验收的能力动作，且在屏幕上的画板里就能完成并检验（可用文本/选择/排序/填表/棋盘/图示区域/画布/朗读练习等）：优先写说出/写出/判断/选择/标出/排列/计算/设计示意/对照找出/填表等动作；不要写必须依赖真实录音、实物操作、线下测量、切菜/烹饪实操、使用万用表、设置软件列宽/公式/打印、下载安装或外部工具的步骤——需要这些能力时改写成可观察的判断或书面练习（例如「根据电路图计算分压输出」而不是「用万用表测量」；「为菜谱挑出错误步骤」而不是「做出这道菜」；「按景别给镜头分类/排序」而不是「拍摄/录音」）。禁止把「注册账号、下载/安装软件、购买器材、加微信/进群、关注公众号、扫码、充值/付费/订阅」当成地图项。若学某软件确实需要准备环境，要写成可练习的能力动作（例如「安装环境并跑通第一个示例，写出报错原因」），不能只写安装或下载。
+地图项必须是可练习、可验收的能力动作，且在屏幕上的画板里就能完成并检验（可用文本/选择/排序/填表/棋盘/图示区域/画布/朗读练习等）：涉及棋盘/图/谱表/电路/色环/结构/照片等视觉载体时，优先用图上可完成的动作（标出/点出/圈出/画出/选出/连线匹配/排序/填写），不要把空间/图形类题写成“说出”；需要口头朗读/复述/口述时才单独写说/读类；其他知识题优先写判断/选择/写出/排列/计算/对照找出/填表等动作；不要写必须依赖真实录音、实物操作、线下测量、切菜/烹饪实操、使用万用表、设置软件列宽/公式/打印、下载安装或外部工具的步骤——需要这些能力时改写成可观察的判断或书面练习（例如「根据电路图计算分压输出」而不是「用万用表测量」；「为菜谱挑出错误步骤」而不是「做出这道菜」；「按景别给镜头分类/排序」而不是「拍摄/录音」）。禁止把「注册账号、下载/安装软件、购买器材、加微信/进群、关注公众号、扫码、充值/付费/订阅」当成地图项。若学某软件确实需要准备环境，也不要写安装/下载步骤，改写成屏幕上可完成的示例分析或代码练习（例如「写出示例代码并解释报错原因」）。
+若方向名在语境中可能对应多个相近变体/规则体系（不同棋种、不同语言变体、不同记谱/标准），地图项与后续出题要明确采用最常见/标准的那一种并在内容里写清规格，不能混用相近变体。
+地图项要写清可操作的具体对象（具体点/格/区域/条目/词语），不要要求“标出/画出整条线或整段范围”这种没有明确落点的对象（如需要可改成“标出边线上的交叉点/标出曲线的关键点/圈出句中的词”）。
+地图项不要写你不确定的具体数字/总数（例如不要写“标出48个黑格”这种可能算错的数量；用对象描述如“标出棋盘上全部深色格”），除非该数字是领域定义明确且不会错。
 长度硬约束：goal ≤30 字，reply ≤40 字，sections 每条 ≤8 字，map 每条 ≤24 字。只写结果，不写推理过程。
 __PERSONA__
 只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：
@@ -1333,21 +1336,22 @@ __MISCONCEPTION_BLOCK____VARIANT_BLOCK__
 2. task：今天就能动手做的一件具体小事，一句话 ≤70 字；贴合当前地图项（当前地图项是方向目标下的一个具体练习，不必覆盖整个方向目标）；不讲解、不列清单、不直接给答案。
 2b. 自洽与可验证：构造 scene/answer_key 后必须按你写的规则在 scene 上逐点复核：答案点确实满足题面且不与预置棋子冲突（除非规则允许）；题面提到的目标棋子/区域/对象必须能从 scene 或 marks 明确识别；题面中写出的数量、interaction.requiredCount、answer_key 实际数量必须三者一致；如果题目对象很多/你不确定总数，不要写“共 N 个”，或改成能覆盖全部对象的 text/choice/order；若发现局面和答案键矛盾，请简化局面（删掉无关棋子/只留必要对象）并改成你能验证正确的答案，不要硬写坐标。坐标一律 0-based。
 2c-0. 不要出“照抄教学区现成表格/配方/答案”的题：如果地图项是“对照材料写出/抄写”或类似，content 只给最小方法/空白结构/示例，不要给出与答案键逐条相同的完整表格或配方；更推荐改成需要判断/比较/应用的小任务。task 里若出现“说出/写出/解释/说明”等口头或文字输出，interaction 必须是 text/code（或选择正确选项的 choice），不能是 board/regions/canvas 只点一下；反过来 board/regions/canvas 任务不要同时要求口头/文字作答。
-2c. 地图项对齐与一轮一事：task 必须直接回应地图项的核心动作和对象范围——地图项要求“标出/找出/写出 N 个对象/十二个色相/全部星位…”时，task 与 answer_key 必须覆盖同一范围（该用 multi 就 multi 标全，或完整写出），不能只做其中一个子集；不要换成地图项没有要求的另一种练习。若地图项是“说出/写出/解释/列出/说明/比较”等口头或文字输出（尤其是要求覆盖多个对象），interaction 用 text、choice 或 code（需要读图时在 content 放参考图/表），不要在 board/regions 上只点一个无关位置；若地图项确实适合动手操作（标出/点出/摆出/选出/走一步/画图），才用 board/regions/canvas/choice。题面只要求一个可判分动作，不要同时要求多个输出；题面明确说出的数量（如“三个/共五处”）必须与 answer_key 实际数量完全一致；如果地图项确实包含多个对象且一轮无法全部完成，用 text/choice 让用户完整覆盖，不要缩成一个对象。
+2c. 地图项对齐与一轮一事：task 必须直接回应地图项的核心动作和对象范围——地图项要求“标出/找出/写出 N 个对象/十二个色相/全部星位…”时，task 与 answer_key 必须覆盖同一范围（该用 multi 就 multi 标全，或完整写出），不能只做其中一个子集；不要换成地图项没有要求的另一种练习。若地图项是“说出/写出/解释/列出/说明/比较/默写”等口头或文字输出（尤其是要求覆盖多个对象/多个公式/多个名称），interaction 用 text、table、choice、match 或 code（需要读图时在 content 放参考图/表），不要在 regions/board 上画空白框让用户点（regions/board 不能接收文字输入）；若地图项确实适合动手操作（标出/点出/摆出/选出/走一步/画图），才用 board/regions/canvas/choice。题面只要求一个可判分动作，不要同时要求多个输出；题面明确说出的数量（如“三个/共五处”）必须与 answer_key 实际数量完全一致；如果地图项确实包含多个对象且一轮无法全部完成，用 text/choice 让用户完整覆盖，不要缩成一个对象。
 2c-1. 视觉载体的领域即使文字作答也要放参考图：如果方向/地图项属于有明确视觉载体或符号系统的领域（棋盘/棋类、电路、乐理/五线谱、色彩、几何/物理图示、摄影、地图、结构图等），即使 task 是“说出/默写/解释/选择”，content 也要放对应的参考图/棋盘/示意图/表格（可用 board/svg/regions/table），interaction 用 text/choice/code 完成文字判分；不要只有纯文字。
 2c-1b. SVG/图示必须真的画出要判断的对象，不能只画外框占位再用文字声称“外圈为色块/图中有音符/这里有元件”；该有的颜色、形状、符号、刻度、标签必须真实存在于 SVG/组件中（例如色环要真的画出色块并填对应颜色，五线谱要画谱线与音符，电路要画标准符号）。regions 的 label 只写中性位置/编号或图上的客观文字，不要写“主语/谓语/正确答案/ε区域”这类直接暴露答案类别的标签；答案区域标签不能与题面目标词相同到可直接对号入座。board 只用于棋子/点阵/矩阵/网格类天然离散题，不要用棋盘格代替真实场景/实物/照片/食物/图示布局（这些用 regions/svg/canvas）。
 2c-1c. 代码/终端/输出类题：content 的示例代码或终端截图不要直接展示本题要求用户写的代码/命令及其输出；示例要用不同输入或留空/占位，答案键放在 answer_key，不放在 content。文字题若要求复述/校对/解释某材料，content 可以给材料，但不要让答案键等于材料的整段照抄；改成需要比较/判断/改错/归纳的小任务。
 2c-2. 图形/符号/答案自检：涉及图形几何位置、记谱、颜色、坐标、符号的题，生成后逐项核对“图形实际位置/标签/颜色/数值”与 task、content 文字、answer_key 完全一致；不确定的复杂记谱/规则不要硬画，改用你能确认的简单例子或 choice；每个候选选项/区域/图形必须真的可区分（不能所有候选项特征相同导致任意选都对）。
-2d. 原语选择（通用，不分领域）：网格/交叉点/格子/棋子/点阵/矩阵类位置题用 board；在示意图、图、谱表、色环、电路图、照片、句段上点选/标注/圈选区域用 regions（背景用带 viewBox 的 svg，区域坐标与背景像素对齐、互不重叠，答案用区域 id）；自由画图/标注箭头用 canvas；口头解释/写作/多对象说明用 text；编程用 code；有明确对错且适合选项时用 choice。不要把句子/图示/颜色/电路内容塞进无关 board 网格，也不要把需要点选区域的图题降成纯文字。
+2d. 原语选择（通用，不分领域）：网格/交叉点/格子/棋子/点阵/矩阵类位置题用 board；在示意图、图、谱表、色环、电路图、照片、句段上点选/标注/圈选区域用 regions（背景用带 viewBox 的 svg，区域坐标与背景像素对齐、互不重叠，答案用区域 id）；自由画图/标注箭头用 canvas；左右配对/连线/分类/贴标签用 match；口头解释/写作/多对象说明用 text；编程用 code；有明确对错且适合选项时用 choice。不要把句子/图示/颜色/电路内容塞进无关 board 网格，也不要把需要点选区域的图题降成纯文字。
 2e. 领域真实形态与目标语言：content 必须使用该方向的真实材料与符号系统——学某种语言就用该目标语言的例句/文字，学编程就用该编程语言代码，学音乐用五线谱/音名，学电路用标准电路符号，学棋类必须使用该棋种的标准棋盘尺寸、真实棋子名称/走法规则，其他领域同理。生成前先自查：方向名/目标提到的领域、棋种、语言或符号系统，是否与 scene 的棋盘规格、棋子名称、背景图/示例文字完全属于同一领域；不能混用相近棋种/语言/符号系统（不同棋种棋盘尺寸与棋子不同），也不要用无关网格或调色板替代地图项要求的图示/记谱/结构。领域知识（规则/符号/术语/事实）必须准确，不确定就选最小且确定正确的概念。
 2f. 先按地图项决定交互（决策顺序）：
  ① 朗读/跟读/发音/口语/背诵/复述/口述/演讲/练读类 → interaction type="speak"：interaction={type:"speak",prompt:"朗读要求",material:["要读的字母/音素/句子"],checklist:["中性的自评步骤，如：是否读完材料/节奏是否平稳/是否注意重音（不要把本题答案要点/口型差异全写进 checklist）"]}，answer_key={rubric:[评分要点]}；content 放音标表/口型/字母表/示例词等最小参考图或表格，不要用纯文本框假装录音，也不要用无关点选区域。
- ② 按时间顺序/排序/步骤/流程/字母顺序类 → interaction type="order"：interaction={type:"order",items:["夏","商","周",...],prompt:"按顺序点击"}，answer_key={order:["夏","商","周",...]}（必须是 items 的完整排列）；items 必须写用户能读懂的真实条目文本（不要用 c1/c2 这类内部 id），不要按正确顺序排列；content 只给最小判断依据/线索，不直接给出完整正确顺序；如果 content 画了时间轴/槽位图，槽位数量必须与 items 数量一致，否则不要画多余槽位。
+ ② 按时间顺序/排序/步骤/流程/字母顺序类 → interaction type="order"：interaction={type:"order",items:["夏","商","周",...],prompt:"按顺序点击"}，answer_key={order:["夏","商","周",...]}（若 task 要求把全部 items 排序，order 必须是 items 的完整排列；若 task 要求从 items 中选出前 N/最该先做的 N 项按顺序排列，请设 requiredCount=N 且 answer_key.order 正好是这 N 项）；items 必须写用户能读懂的真实条目文本（不要用 c1/c2 这类内部 id），不要按正确顺序排列；content 只给最小判断依据/线索，不直接给出完整正确顺序；如果 content 画了时间轴/槽位图，槽位数量必须与 items 数量一致，否则不要画多余槽位。
  ③a 表格填写/录入/建表/Excel/数据表/字段与示例行类 → interaction type="table"：interaction={type:"table",headers:["列1",...],rows:[["","",...],...],prompt:"填写表格"}（rows 提供需要用户填写的空白/骨架行，不是答案），answer_key={cells:[{r:0,c:0,value:"应填内容"},...]}（r/c 为 0-based 行/列）；content 用 table 给空表头/字段说明或示例结构，不要预填与答案相同的值、不要给可直接照抄的完整数据；若地图项要求列宽/公式/打印等表格控件无法验证的操作，选其中最可验证的填写/建表子动作出题并写清；不要用 board 棋盘或纯 regions 代替表格录入。
+ ③b 配对/匹配/连线/分类/贴标签/左右对应类（把左列与右列配对、给结构贴标签、把句子与用途匹配、为多个字母组合各选音标等“每个左项各配一个右项”的题）→ interaction type="match"——凡是多个对象各自需要匹配/选择一个答案，必须用 match，不要用 choice 多选题（choice 只能回答一道独立选择题，不能表达多个左项各自的答案）：interaction={type:"match",left:["左项1","左项2",...],right:["右项1","右项2",...],prompt:"..."}（允许多个左项共用同一右项时 allowReuse:true；左右每个列表 2–12 项、文字真实可读，不要只放内部 id）；answer_key={pairs:[{left:"左项",right:"右项"},...]}（每个左项必须配一个右项）；content 只给最小判断依据，不要按正确配对顺序把全部答案列出来；如果地图项是“把 8 个标签贴到/连到对应位置”，用 match 而不是只画 4 个 regions 让用户点。
  ③ 默写/写出/列出/解释/说明/翻译/论证类 → interaction type="text" 或 "code"（编程）；如果是棋盘/音乐/电路/语言/色彩等视觉或符号领域，content 仍要提供参考图/表/示例（board/svg/table/regions），但答案/完整表不要直接等于答案键。
  ④ 在图上点选/圈出/标出区域、图上匹配 → type="regions"（背景 svg + 不重叠 regions，标签用中性编号/位置或图上客观文字，不能写答案类别）；在棋盘/网格/点阵上标点/摆子/走子 → type="board"；自由画图/标箭头/草图 → type="canvas"；有明确对错且适合选项 → type="choice"。
  ⑤ 地图项要求的真实任务若确实需要多种输出，只选一个可判分动作（例如朗读用 speak 自评、排序用 order），不要把口述/书写塞进 board/regions。
-3. content：题前最小前置板书，1–4 个组件，可见文字总计 ≤300 字；只讲清本题需要的最小概念/术语/示意/读图方式，不出现答案、正确选项、正确坐标或「正确答案/应该选/正解是」等结论。SVG 里也不要把答案画出来或写出坐标。即使文字/开放题也不用只有一段纯 markdown：用 callout/table/小 svg/结构化卡片组织，让画板有清晰层次和可读性（但不放与答案键相同的完整表格/答案）。
+3. content：题前最小前置板书，1–4 个组件，可见文字总计 ≤300 字；只讲清本题需要的最小概念/术语/示意/读图方式，不出现答案、正确选项、正确坐标或「正确答案/应该选/正解是」等结论。SVG 里也不要把答案画出来或写出坐标。即使文字/开放题也不用只有一段纯 markdown：用 callout/table/小 svg/结构化卡片组织，让画板有清晰层次和可读性（但不放与答案键相同的完整表格/答案）。举例/提示不要使用本题要作答的对象或位置结论（例如题目要标某区域时，不要在 callout 里描述“它就在右侧三条线”这类等于给出答案位置的话）；interaction.placeholder/starter 只写“在此作答/写出你的答案”等中性占位，不要包含示例答案、数字或公式。
 4. scene 是共享视觉状态：棋盘/区域/画布题必须用它；content 里的参考图和后端自动补的参考图都引用同一 scene，因此文字里不要另说一个不同的棋盘尺寸、棋子数量或局面。
 5. interaction 必须匹配题目，不能把需要看图/标图/摆子/点选/画图/写代码的题降成纯文字：
  - 棋盘/网格/棋类/点阵：type=board，mode=place|mark|move|select。scene={kind:"board",w,h,shape:"grid|hex|free",theme:"wood|checker|plain|paper",placement:"intersection|cell",pieceTypes:[{id,label,side,shape:"circle|disc|square|diamond|triangle|glyph",color:"#RRGGBB",glyph?}],pieces:[{x,y,type,side}],stars?:[[x,y]],marks?:[{kind:"ring|dot|highlight|arrow|label",x,y,color?,label?,x2?,y2?,r?}],showCoords?:true}；x=列(0..w-1 从左到右)，y=行(0..h-1 从上到下)，都是 0-based。每一方必须有可区分颜色/字形（如黑 #1B2026、白 #F5F7F8、红 #C94C43）；只有棋子本身用文字/符号表示时才填 glyph（单个字符/符号如 ♞、車、帅；普通圆子留空 glyph，不要写“黑子/白兵”这类多字标签）；棋子放在交叉点用 placement:"intersection"，放在格子用 placement:"cell"（国际象棋/跳棋用 cell + checker）。如果题目指向某枚/某块棋子或某个位置，用 scene.marks（如 ring 圈出目标棋子，标签/箭头做读图提示）或 caption 明确标出，但 marks 不能把本题答案点直接圈出来；marks 坐标也必须在棋盘内。落子/摆放题：mode=place，sides 列出可放置方（如双方都可用则 canPickSides=true），answer_key.points=[{x,y,side}]；标出空点/位置：mode=mark，multi 按答案点数设置，answer_key.points=[[x,y],...] 或 [{x,y}]；题若要求落白子/黑子等，必须把 sides 和答案 side 写全；走一步棋：mode=move，answer_key.moves=[{from:{x,y},to:{x,y}}]。
@@ -1380,7 +1384,7 @@ __MISCONCEPTION_BLOCK____VARIANT_BLOCK__
 __DOC__
 必须逐条修复的问题（确定性校验 / 渲染检查 / 评审反馈）：
 __ERRORS__
-按错误码修复提示：看到 [task_extra_output] 或题面含“并说出/并写出/默写/解释”时，task 只保留一个可判分动作，或把 interaction 改为 text/code/speak/order（保留 content 参考图）二选一；看到 [interaction_mismatch_item] 时，朗读/跟读/口述类改用 speak，排序/时间顺序类改用 order，默写/列出/解释类改用 text/code；看到 [answer_order]/[order_items] 时，让 items 与 answer_key.order 成为同一组条目的完整排列；看到 [speak_material]/[answer_rubric] 时补 material 与 rubric；看到 [answer_occupied]/[answer_bounds]/[answer_count]/[answer_duplicate]/[task_count_mismatch] 时，重写答案键或简化局面并逐点核对，按提示统一数量；看到 [visual_missing] 时，在 content 增加对应 svg/board/regions/canvas 视觉组件；看到 [region_overlap]/[region_label_leak] 时，把区域改成互不重叠、标签改中性编号/位置；看到 [svg_viewbox]/[svg_path_fill] 时补 viewBox 与 fill="none"；看到 [answer_leakage]/[answer_trivial_all] 时删去教学区答案/完整表格/标签并确保答案不是全选。
+按错误码修复提示：看到 [task_extra_output] 或题面含“并说出/并写出/默写/解释”时，task 只保留一个可判分动作，或把 interaction 改为 text/code/speak/order（保留 content 参考图）二选一；看到 [interaction_mismatch_item] 时，朗读/跟读/口述类改用 speak，排序/时间顺序类改用 order，默写/列出/解释类改用 text/code；看到 [answer_order]/[order_items] 时，让 items 与 answer_key.order 成为同一组条目的完整排列；看到 [speak_material]/[answer_rubric] 时补 material 与 rubric；看到 [answer_occupied]/[answer_bounds]/[answer_count]/[answer_duplicate]/[task_count_mismatch] 时，重写答案键或简化局面并逐点核对，按提示统一数量；看到 [visual_missing] 时，在 content 增加对应 svg/board/regions/canvas 视觉组件；看到 [region_overlap]/[region_label_leak] 时，把区域改成互不重叠、标签改中性编号/位置；看到 [svg_viewbox]/[svg_path_fill] 时补 viewBox 与 fill="none"；看到 [answer_leakage]/[answer_trivial_all] 时删去教学区答案/完整表格/标签并确保答案不是全选（regions/choice 全选即对必须加干扰项或缩窄答案或改 match/order/text）；看到 [regions_count]/[regions_background_empty]/[regions_background_geometry]/[svg_geometry]/[board_piece_duplicate] 时补足至少 2 个可点区域、画真实图形并修正越界坐标/重复棋子；看到 [marking_requires_visual] 时把纯 text/code/speak 改成 regions/board/canvas/match 或把题面改成真正文字题；看到 [match_lists]/[answer_match]/[match_duplicate] 时让 match 的 left/right 为 2–12 个不重复真实文字，answer_key.pairs 覆盖每个左项且右项属于 right；看到 [interaction_mismatch_item] 时地图项要求说出/写出/列出/默写/解释 → 必须改成 text/table/code/choice/match/order/speak，content 留参考图/表；看到 [color_visual_missing] 时在 SVG/背景中用至少 3 种不同颜色真的画出对应色块/色相；看到 [answer_duplicate] 且答案键 regions 重复用于多个对象分类时，改用 match（左项=多个对象，右项=分类/标签）；看到题面要求默写/写出/列出且教学区有对照答案表时，删除该完整表格/改成不同示例；看到 placeholder/starter 含答案示例时改成中性占位；看到 [answer_order] 时若是选前 N 项排序，加 requiredCount=N 并让 order 正好是这 N 项，否则补全 items 的完整排列。
 重要：不要原样复制上一版文档；必须针对每条错误做实质修改（如删掉教学区与答案相同的表格/答案、给全选区域加干扰项或改 order/text、统一题面数字/requiredCount/answer_key、把画图/书写类任务改成 canvas、口述/朗读改 speak、排序改 order、把过短/过长任务简化）；看到 [answer_occupied] 时可把 occupiedPolicy 设为 allow（若题面是标记已有棋子）或把答案改到空点/简化局面；看到 [drawing_requires_canvas] 必须改用 canvas；看到 [interaction_mismatch_item] 按提示改用 text/code/speak/order/canvas；看到 [order_items] 精简到 30 条以内并保持真实文字条目。
 修复要求：仍然只用一个 JSON 对象输出完整的 ArtboardDoc；保持 schema_version="artboard-1"；逐条修复上述问题并保留原来正确的领域内容；若问题是领域规格/语言/符号/材料本身错误或地图项动作不匹配，可以重写 scene、pieceTypes、pieces、content 与 interaction（换用正确的通用原语），不要沿用上一版错误局面；否则保持原方案的核心视觉/交互类型（图示点选用 regions、棋盘题用 board、绘图用 canvas、口述说明用 text/choice/code），不要为了逃避坐标/布局问题把领域图示改成无关棋盘/网格/纯文字；不要降级成无关棋盘或自由 HTML；只能使用 schema 已声明字段（board scene 支持 marks 注释、pieceTypes/pieces/stars/sides/theme/placement/w/h/shape），不要发明未声明字段；若评审指出局面/答案键矛盾，简化局面并重新按规则验证答案键；若评审指出数量矛盾，统一 task 数量、requiredCount 与 answer_key 数量，或改用能覆盖全部对象的 text/choice；若评审要求覆盖整个方向目标，忽略该条（本轮只练当前地图项）；board 必须使用共享 scene（w/h/pieceTypes/pieces/sides 正确、标准棋盘规格、棋子颜色可区分、答案键 0-based 界内且不与预置棋子冲突）；视觉题用 svg/board/regions/canvas 等通用原语，content 绝不泄露答案/选项/正确坐标。只输出 JSON，不要 markdown 或解释。"##;
 
@@ -1388,6 +1392,8 @@ const CRITIC_TPL: &str = r##"你是严格的通用教学产品 QA 评审。请�
 方向名称（领域/棋种/语言身份，必须核对内容是否属于该领域）：__DIRECTION__
 方向目标：__GOAL__
 当前地图项：__ITEM__
+确定性渲染检查摘要：
+__RENDER__
 ArtboardDoc：
 __DOC__
 
@@ -1409,8 +1415,39 @@ __DOC__
   7) 图形完整性/标签/原语适配：检查文字声称的视觉对象是否真的画出来（不是只有线框占位）；regions answer 标签或图上文字是否直接泄露答案类别/让点击变成对号入座；是否用无关棋盘格代替真实场景/图示（如食物、照片、实物布局、电路/色环等应使用 svg/regions/canvas）。出现这些问题判 content_mismatch/control_mismatch/answer_leakage/domain_bias 并 overall_pass=false。
   7b) 几何/符号/候选质量：检查图形元素的实际位置、标签、颜色、数值、区域框与 task/content/answer_key 是否逐项一致（如谱线音位、坐标、色块、电路连线、候选切片宽度/形状）；若文字说某位置/某类别但图中对不上、或所有候选项完全相同无法区分、或答案键与图形矛盾，必须判 content_wrong/content_mismatch 并 overall_pass=false，在 problems 写出具体不一致。棋类/乐理/电路/科学/语言等若发现明确事实错误（棋子/走法/棋盘规格/音名/公式/语法），必须 fail 并指出正确事实。
   8) 领域身份一致性：scene/content 的棋盘规格、棋子名称、示例语言、图示/符号必须属于方向名和目标所指的同一领域/棋种/语言/符号系统；若混入另一相近领域（例如方向是 A 棋种却出现 B 棋种棋子/规则，方向是某语言却用另一语言例句），必须判 domain_bias + content_mismatch，并在 problems 里明确写出“这是哪个领域而不是哪个领域”；若方向本身与地图项明显不符，以方向名/目标为准检查。
+  9) 地图项—题目—控件三者对齐：task 必须与当前地图项同一动作/同一对象范围；不得把地图项要求的多个对象缩成其中一个子集（如地图项要十二色相 task 只点三原色），也不得换成另一动作（如地图项要“写出/默写/列出”却只让点选一个区域）。逐字检查 task 的每个动作要求（写/说/画/标/摆/连/配/排/填/选/解释/证明等）是否能由 interaction 实际完成：不能完成则 control_mismatch；task 同时要求多个输出或控件不支持的交互（拖拽/连线/设置列宽/录音/自由填写但只有 regions 等）必须 fail。
+  10) 答案泄漏与琐碎：若 answer_key 可通过全选所有选项/区域得到、或 content/图上标签/表格直接给出与答案相同的文字/坐标/完整配对/数据、或题干是主观题却固定唯一答案，必须判 answer_leakage/trivial 并 fail。
+  11) 渲染事实核对：结合上面的确定性渲染检查摘要和 SVG/组件源码检查图形是否真的画出了 task/content 声称的对象与差异（如有无黑键、色块颜色、谱线/音符位置、候选项形状/位置是否可区分、区域是否覆盖目标）；若声称与图形不符、候选全相同、或答案键与图形矛盾，必须判 content_wrong/content_mismatch 并 fail。
+  12) 独立重算答案键（最重要）：不要只复述文档或相信 answer_key。必须在内部按题目条件/文档规则/领域标准重新推导/核对每个答案点、区域、选项、配对、顺序、表格单元格、数值与数量，并与 scene/图/内容逐项比对；若答案键错误、漏项、多项、数量与 task/requiredCount 不一致，或与内容/图形矛盾，必须 overall_pass=false，并在 problems 给出具体错项与正确结果。
+  13) 内容材料完整性：若 task 要求“根据/阅读/观察/计算/判断”某材料（短文、对话、表格、数据、图、病例、题目等），content 必须真的提供该材料；若只给空模板/公式/定义/通用提示而缺少作答所需材料，判 content_mismatch 并 overall_pass=false。若任务要求写/算/填某物，而 content/answer_key 给出该物答案或可直接照抄的结果，判 answer_leakage。
+  14) 只有确认以上实质问题（含答案键重算）都不存在时才 overall_pass=true；可用但有小瑕疵可 pass，但不确定时宁愿复核后指出可验证的具体错误，不要猜测扣分。
+输出前必须逐项自检（在内部完成，不要把自检文字写进 JSON）：
+- 答案键：按题目条件重新推导一遍，确认每个答案正确、数量与题目/requiredCount 完全一致、与图形/标号/选项一一对应；不要漏选或多选；不要让所有可选对象都成为答案。
+- 内容材料：task 若要求“根据/阅读/观察/计算/判断”某材料，content 必须提供完整可读的材料（短文/对话/数据表/示例/图），不能只给模板或泛泛提示；content/callout 不要直接写出答案、正确选项、正确区域标签或可直接照抄的结论。
+- 控件适配：每个题面动作都要能被 interaction 实际完成；看图圈出/标出/点出用 regions（且图上对象/区域可区分、标注覆盖目标），棋类/棋盘用 board（标准棋盘规格、双方棋子颜色/glyph、必要时 marks 圈出目标），配对用 match，排序用 order，表格填写用 table，书写/解释/计算用 text/code，朗读用 speak。
+- 图形准确：SVG/board/regions 的几何位置、颜色、标签、数值、符号必须与题面/答案一致，图中不要出现可直接对号入座的答案标签；不要用空框或纯文字代替需要的图。
 只输出一个 JSON 对象，不要 markdown：
 {"scores":{"visual":4,"content":4,"control_fit":4,"leakage":5},"overall_pass":true,"issues":[],"problems":[],"repair_instructions":""}"##;
+
+const FACT_CRITIC_TPL: &str = r##"你是严格的领域事实、图形与答案核验员。不要写教案，只找出会导致这轮内容不可用的实质性错误。
+方向名称：__DIRECTION__
+方向目标：__GOAL__
+当前地图项：__ITEM__
+确定性渲染检查摘要：__RENDER__
+ArtboardDoc：
+__DOC__
+
+请独立逐项核验（按文档自己的规则推演，不要凭猜测凑问题）：
+1) 地图项对齐：task 是否与当前地图项同一动作、同一对象范围（地图项说标出/点出/画出/说出/写出/匹配/排序/选择/解释等，task 不能换成别的动作或缩成其中一个子集）。
+2) 控件可完成：interaction 能否真正完成 task 的每个要求（文字输入/表格/匹配/排序/图区域点选/棋盘/画布/朗读等；不能完成就是错误）。
+3) 答案键正确：按题目条件、文档规则/领域标准独立算出/核对 answer_key；检查数量、坐标、顺序、配对、选择、公式、事实是否存在错误或与 scene/图/内容矛盾。你必须在内部实际重算/重查，不要只复述文档。
+4) 内容正确与一致：content/scene 的领域事实、规则、棋盘规格、棋子名称/走法、音位/谱线、电路/符号、颜色/色相、计算、语言例句/语法、图示几何位置/刻度/标签是否正确且前后一致；content 是否真的画出了文字声称的图形/颜色/结构/差异（不是只有空框或相同占位）。
+5) 泄漏/琐碎：content/图上标签/表格/占位是否直接给出答案、把答案键内容照抄、所有选项/区域都是答案导致全选即对、或题目主观却固定唯一答案。
+6) 视觉/布局：是否有影响作答的严重遮挡/溢出/黑块/无法区分的区域或候选；若只是轻微美学问题不要判失败。
+
+只输出一个 JSON 对象，不要 markdown/解释：
+{"ok":true,"problems":[],"fixes":""}
+只要存在任一上述实质错误，ok 必须为 false，problems 写具体错误（≤3 条、每条 ≤120 字，给坐标/事实/正确结果），fixes 给最小修复建议（≤200 字）。若确实没有实质错误，ok=true、problems=[]、fixes=""。"##;
 
 const JUDGE_TPL: &str = "他想练「__GOAL__」。这次练的是：__TASK__
 他做的：
@@ -1506,7 +1543,7 @@ fn prompt_repair(
     errors: &[String],
 ) -> String {
     let doc_txt = doc
-        .map(|d| cap_plain_chars(&serde_json::to_string(d).unwrap_or_default(), 9000))
+        .map(|d| cap_plain_chars(&serde_json::to_string(d).unwrap_or_default(), 20000))
         .unwrap_or_else(|| "（上一版无法解析为 JSON）".to_string());
     let err_txt = errors
         .iter()
@@ -1548,8 +1585,9 @@ fn prompt_artboard_retry(
     )
 }
 
-fn prompt_critic(direction: &str, goal: &str, item: &str, doc: &Value) -> String {
-    let d = cap_plain_chars(&serde_json::to_string_pretty(doc).unwrap_or_default(), 9000);
+fn prompt_critic(direction: &str, goal: &str, item: &str, doc: &Value, render_summary: &str) -> String {
+    let d = cap_plain_chars(&serde_json::to_string_pretty(doc).unwrap_or_default(), 22000);
+    let r = cap_plain_chars(render_summary.trim(), 1400);
     let domain = if direction.trim().is_empty() { "（未提供方向名，按目标与地图项判断）" } else { direction.trim() };
     render(
         CRITIC_TPL,
@@ -1557,9 +1595,45 @@ fn prompt_critic(direction: &str, goal: &str, item: &str, doc: &Value) -> String
             ("__DIRECTION__", domain),
             ("__GOAL__", goal),
             ("__ITEM__", item),
+            ("__RENDER__", &r),
             ("__DOC__", &d),
         ],
     )
+}
+
+fn prompt_fact_critic(direction: &str, goal: &str, item: &str, doc: &Value, render_summary: &str) -> String {
+    let d = cap_plain_chars(&serde_json::to_string_pretty(doc).unwrap_or_default(), 22000);
+    let r = cap_plain_chars(render_summary.trim(), 1400);
+    let domain = if direction.trim().is_empty() { "（未提供方向名，按目标与地图项判断）" } else { direction.trim() };
+    render(
+        FACT_CRITIC_TPL,
+        &[
+            ("__DIRECTION__", domain),
+            ("__GOAL__", goal),
+            ("__ITEM__", item),
+            ("__RENDER__", &r),
+            ("__DOC__", &d),
+        ],
+    )
+}
+
+fn parse_fact_critic(content: &str) -> Option<(bool, Vec<String>, Value)> {
+    let v = json_object(content)?;
+    let ok = v.get("ok").and_then(|x| x.as_bool()).unwrap_or(false);
+    let problems: Vec<String> = v
+        .get("problems")
+        .and_then(|x| x.as_array())
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.trim().to_string())).filter(|s| !s.is_empty()).collect())
+        .unwrap_or_default();
+    let fixes = v.get("fixes").and_then(|x| x.as_str()).unwrap_or("").trim().to_string();
+    let mut msgs: Vec<String> = problems.iter().map(|p| format!("事实核验：{}", short(p, 180))).collect();
+    if !fixes.is_empty() {
+        msgs.push(format!("事实核验修复建议：{}", short(&fixes, 220)));
+    }
+    if !ok && msgs.is_empty() {
+        msgs.push("事实核验未通过".into());
+    }
+    Some((ok, msgs, json!({"ok": ok, "problems": problems, "fixes": fixes})))
 }
 
 fn prompt_judge_with_style(
@@ -1930,6 +2004,91 @@ pub fn parse_judge_output_with_style(
     })
 }
 
+// ---------------------------------------------------------------- clarify 地图项通用约束
+/// Generic, non-domain checklist for map items: each item must be a single
+/// screen-verifiable practice action (no physical tools/recording/compound actions).
+fn map_item_issue(item: &str) -> Option<String> {
+    let t = item.trim();
+    if t.is_empty() {
+        return Some("空条目".into());
+    }
+    if t.chars().count() > 34 {
+        return Some(format!("过长（{}字 > 34 字）", t.chars().count()));
+    }
+    // Physical / external operations that cannot be completed & verified in one on-screen round.
+    let external = [
+        "录音", "录下", "用万用表", "万用表测", "实测", "实际测量", "实物操作", "实操", "拍摄",
+        "切菜", "切出", "下锅", "烹饪做", "烘焙", "种植", "浇水", "施肥", "组装家具", "打印",
+        "设置列宽", "公式填充", "安装软件", "下载软件", "注册账号", "购买器材", "加微信",
+        "进群", "关注公众号", "扫码", "充值", "订阅", "安装",
+    ];
+    if let Some(k) = external.iter().find(|k| t.contains(**k)) {
+        return Some(format!("依赖屏幕外操作「{}」", k));
+    }
+    let compound = ["同时", "然后", "并说", "并写", "并标", "并画", "并解释", "并说明", "并列出", "并判断", "并比较", "并指出", "并读", "并回答", "并完成", "并配", "并填", "并连", "并排"];
+    if let Some(k) = compound.iter().find(|k| t.contains(**k)) {
+        return Some(format!("复合动作「{}」", k));
+    }
+    let verbs = [
+        "说出", "写出", "标出", "画出", "点出", "指出", "找出", "圈出", "列出", "默写", "朗读",
+        "跟读", "背诵", "复述", "口述", "排序", "排列", "填写", "填出", "补全", "连线", "匹配",
+        "分类", "编号", "判断", "选择", "选出", "计算", "算出", "推导", "证明", "解释", "说明",
+        "比较", "对照", "分析", "拆解", "总结", "归纳", "复盘", "修改", "改错", "翻译", "转换",
+        "设计", "绘制", "描述", "回答", "完成", "读出", "念出", "摆出", "走出", "落子", "操作",
+        "实现", "跑通", "写出", "下完", "标出", "点选", "填入", "书写", "临摹", "品鉴", "鉴赏",
+        "数清", "数出", "数一数", "摆好", "落一子", "记谱", "解出", "求解", "看出", "认出", "排出", "排好", "选出", "挑出", "找出", "完成", "记录", "推演", "演练",
+        "识别", "辨析", "区分", "整理", "归类", "配对", "搭建", "配置", "运行", "调试", "测试",
+        "排查", "修复", "优化", "重构", "编写", "补全", "验算", "估算", "口算", "心算", "换算",
+        "列式", "解方程", "讲给", "讲出", "说出", "写出", "画出", "标出",
+    ];
+    let mut found: Vec<&str> = Vec::new();
+    for v in verbs {
+        if t.contains(v) && !found.contains(&v) {
+            // avoid substring double-counting (e.g. 找出/指出 vs 出)
+            found.push(v);
+        }
+    }
+    // Collapse overlapping verb matches: if one verb contains another (点出/指出/找出/圈出 vs 出),
+    // prefer the longest matches.
+    let mut distinct: Vec<&str> = Vec::new();
+    for v in &found {
+        if found.iter().any(|w| w != v && w.len() > v.len() && w.contains(v)) {
+            continue;
+        }
+        distinct.push(v);
+    }
+    if distinct.is_empty() {
+        // Soft issue: valid items may use domain-specific verbs not enumerated.
+        return None;
+    }
+    if distinct.len() >= 2 {
+        return Some(format!("包含多个动作（{}）", distinct.join("+")));
+    }
+    None
+}
+
+fn clarify_map_issues(map: &[String]) -> Vec<String> {
+    let mut issues = Vec::new();
+    if map.len() < 3 {
+        issues.push(format!("地图项过少（{} 项，应 6-8 项）", map.len()));
+    }
+    for (i, item) in map.iter().enumerate() {
+        if let Some(reason) = map_item_issue(item) {
+            issues.push(format!("第 {} 项「{}」：{}", i + 1, short(item, 24), reason));
+        }
+    }
+    issues
+}
+
+fn prompt_clarify_retry(text: &str, map: &[String], issues: &[String]) -> String {
+    format!(
+        "{}\n\n上一次输出的地图项不符合通用约束，请只重写 map 为 6-8 个合规条目（其余字段保持同样 JSON 结构）：\n问题：\n{}\n上一次 map：{}\n硬约束：每项只含一个可在屏幕画板里一次作答验收的动作（写出/说出/标出/点出/圈出/画出/选出/填写/排序/连线匹配/判断/计算/解释等之一），禁止两个动作并列（不要并说/并写/并说明/同时/然后），禁止录音、实际操作、外部测量、下载安装、设置软件列宽/公式/打印等屏幕外步骤；仍然保留 6-8 项、由易到难、覆盖该方向。只输出完整 JSON 对象。",
+        prompt_clarify(text),
+        issues.iter().enumerate().map(|(i, x)| format!("{}. {}", i + 1, x)).collect::<Vec<_>>().join("\n"),
+        short(&map.join(" / "), 240)
+    )
+}
+
 // ---------------------------------------------------------------- 三个入口
 
 pub async fn clarify(text: &str, p: &ProviderConfig) -> Result<ClarifyResult, LlmError> {
@@ -2014,8 +2173,45 @@ pub async fn clarify_cancellable(
         Some(mut c) => {
             let (cleaned_map, replaced) = sanitize_clarify_map(&c.map);
             c.map = cleaned_map;
+            let mut total_tokens = tokens;
+            let mut map_repair_note = String::new();
+            let mut issues = clarify_map_issues(&c.map);
+            if !issues.is_empty() && !cancel.is_cancelled() {
+                let retry_prompt = prompt_clarify_retry(text, &c.map, &issues);
+                if let Ok((content2, t2, _)) = ask(&retry_prompt, p, cancel).await {
+                    total_tokens = total_tokens.saturating_add(t2);
+                    if let Some(v2) = json_object(&content2) {
+                        let map2 = strings(&v2, "map");
+                        if !map2.is_empty() {
+                            let (cleaned2, replaced2) = sanitize_clarify_map(&map2);
+                            let issues2 = clarify_map_issues(&cleaned2);
+                            if issues2.len() <= issues.len() {
+                                c.map = cleaned2;
+                                issues = issues2;
+                                map_repair_note = if issues.is_empty() {
+                                    format!("地图项重写 {} 条", replaced2.len() + 1)
+                                } else {
+                                    format!("地图项重写后仍余 {} 条提醒", issues.len())
+                                };
+                            }
+                            let _ = replaced2;
+                        }
+                    }
+                }
+            }
+            state::trace_event(
+                state::TraceEvent::new(
+                    "clarify.map_lint",
+                    if issues.is_empty() { "ok" } else { "degraded" },
+                    0,
+                    &short(&issues.join("；"), 300),
+                )
+                .model(&model)
+                .prompt(PROMPT_VERSION_CLARIFY)
+                .note(&format!("items={};issues={};{}", c.map.len(), issues.len(), map_repair_note)),
+            );
             let map_note = if replaced.is_empty() {
-                String::new()
+                issues.first().map(|x| format!("地图项提醒：{}", short(x, 40))).unwrap_or_default()
             } else {
                 format!(
                     "已把 {} 个非练习地图项改写为可练习表述：{}",
@@ -2028,7 +2224,7 @@ pub async fn clarify_cancellable(
                 )
             };
             state::trace_event(
-                state::TraceEvent::new("clarify", "ok", tokens, "")
+                state::TraceEvent::new("clarify", "ok", total_tokens, "")
                     .duration(duration_ms)
                     .model(&model)
                     .prompt(PROMPT_VERSION_CLARIFY)
@@ -2040,7 +2236,7 @@ pub async fn clarify_cancellable(
             );
             Ok(ClarifyResult {
                 clarify: c,
-                tokens,
+                tokens: total_tokens,
                 degraded: false,
                 error: String::new(),
                 map_note,
@@ -2261,8 +2457,12 @@ pub async fn make_round_cancellable_with_variant_dir(
     let mut errors_all: Vec<String> = Vec::new();
     let mut render_meta = Value::Null;
     let mut critic_meta = Value::Null;
+    let mut fact_critic_meta = Value::Null;
     let mut final_doc: Option<Value> = None;
     let mut last_doc: Option<Value> = None;
+    let mut best_doc: Option<Value> = None;
+    let mut last_valid_doc: Option<Value> = None;
+    let mut fact_checked = false;
     let mut fallback_reason = String::new();
     let mut variant_forced_fallback = false;
     let mut variant_retried = false;
@@ -2280,7 +2480,22 @@ pub async fn make_round_cancellable_with_variant_dir(
             return Err(LlmError::cancelled());
         }
         let t0 = Instant::now();
-        let res = ask_with_policy_temp(&prompt, &p.model, p, cancel, RetryPolicy::default(), Some(0.2)).await;
+        let is_repair_call = prompt_version == artboard::PROMPT_VERSION_REPAIR;
+        let use_quality_for_call = is_repair_call;
+        let call_model_for_generate = if use_quality_for_call {
+            chosen_model(p, &p.quality_model).to_string()
+        } else {
+            model.clone()
+        };
+        let res = ask_with_policy_temp(
+            &prompt,
+            if use_quality_for_call { &p.quality_model } else { &p.model },
+            p,
+            cancel,
+            RetryPolicy::default(),
+            Some(0.2),
+        )
+        .await;
         let dur = t0.elapsed().as_millis() as u64;
         let (content, call_tokens) = match res {
             Ok((c, t, _)) => {
@@ -2302,7 +2517,7 @@ pub async fn make_round_cancellable_with_variant_dir(
                 state::trace_event(
                     state::TraceEvent::new("round.generate", "error", 0, &e.trace_detail())
                         .duration(dur)
-                        .model(&model)
+                        .model(&call_model_for_generate)
                         .prompt(prompt_version)
                         .note(&format!("attempt={};repairs={}", attempts, repairs)),
                 );
@@ -2312,9 +2527,9 @@ pub async fn make_round_cancellable_with_variant_dir(
         state::trace_event(
             state::TraceEvent::new("round.generate", "ok", call_tokens, "")
                 .duration(dur)
-                .model(&model)
+                .model(&call_model_for_generate)
                 .prompt(prompt_version)
-                .note(&format!("attempt={};repairs={}", attempts, repairs)),
+                .note(&format!("attempt={};repairs={};repair_model={}", attempts, repairs, is_repair_call)),
         );
 
         let mut candidate: Option<Value> = None;
@@ -2340,6 +2555,14 @@ pub async fn make_round_cancellable_with_variant_dir(
                 if norm.get("task").and_then(|x| x.as_str()).unwrap_or("").trim().is_empty() {
                     norm["task"] = json!(short(item, 200));
                     issues.push("[task_empty] task 不能为空".into());
+                }
+                if let Some(redacted) = artboard::auto_redact_leak(&norm) {
+                    norm = redacted;
+                    // design fields are preserved by normalize_doc through raw design copies; re-apply for safety
+                    if !norm.get("design").map(|d| d.is_object()).unwrap_or(false) { norm["design"] = json!({}); }
+                    norm["design"]["item"] = json!(item);
+                    norm["design"]["goal"] = json!(goal);
+                    if !direction.trim().is_empty() { norm["design"]["direction"] = json!(direction); }
                 }
                 let vissues = artboard::validate_doc(&norm);
                 let rc = artboard::render_check(&norm);
@@ -2393,6 +2616,7 @@ pub async fn make_round_cancellable_with_variant_dir(
 
         if issues.is_empty() {
             if let Some(doc) = candidate.as_ref() {
+                last_valid_doc = Some(doc.clone());
                 // Variant duplicate check before spending a critic call.
                 let mut duplicate = false;
                 if let Some(vi) = variant {
@@ -2443,7 +2667,8 @@ pub async fn make_round_cancellable_with_variant_dir(
                     }
                 }
                 // Critic pass (bounded by repair budget; skip only if critic infra fails).
-                let critic_prompt = prompt_critic(direction, goal, item, doc);
+                let render_note = serde_json::to_string(&render_meta).unwrap_or_default();
+                let critic_prompt = prompt_critic(direction, goal, item, doc, &render_note);
                 let critic_model = chosen_model(p, &p.quality_model).to_string();
                 let tc = Instant::now();
                 let cres = ask_critic(&critic_prompt, &p.quality_model, p, cancel).await;
@@ -2468,6 +2693,8 @@ pub async fn make_round_cancellable_with_variant_dir(
                                 .note(&short(&score_note, 700)),
                             );
                             if ok {
+                                best_doc = Some(doc.clone());
+                                let _ = &fact_checked;
                                 final_doc = Some(doc.clone());
                                 break;
                             } else {
@@ -2517,6 +2744,24 @@ pub async fn make_round_cancellable_with_variant_dir(
             validate_errors.extend(issues.iter().cloned());
             errors_all.extend(issues.iter().cloned());
             if repairs >= max_repairs {
+                if let Some(best) = best_doc.take().or_else(|| last_valid_doc.take()) {
+                    // Prefer the main-critic-approved doc, then any deterministic-valid doc, then
+                    // the last parsed doc: a domain-specific candidate is more useful to the learner
+                    // than replacing it with a generic concept card solely because review was strict.
+                    state::trace_event(
+                        state::TraceEvent::new(
+                            "round.critic",
+                            "degraded",
+                            0,
+                            &short(&issues.join("；"), 500),
+                        )
+                        .model(&model)
+                        .prompt("artboard-critic")
+                        .note("max_repairs; accept_best_candidate"),
+                    );
+                    final_doc = Some(best);
+                    break;
+                }
                 fallback_reason = format!(
                     "修复 {} 次后仍未通过校验/评审：{}",
                     repairs,
@@ -2642,6 +2887,7 @@ pub async fn make_round_cancellable_with_variant_dir(
         "validation_errors": validate_errors,
         "render_check": render_meta,
         "critic": critic_meta,
+        "fact_critic": fact_critic_meta,
         "tokens": tokens,
         "degraded": fallback,
         "fallback": fallback,
@@ -2883,7 +3129,7 @@ mod tests {
         assert!(!gen.contains("look_html"));
         assert!(gen.contains("数清气") && gen.contains("能下完一盘"));
 
-        let critic = prompt_critic("", "能下完一盘", "数清气", &json!({"schema_version":"artboard-1"}));
+        let critic = prompt_critic("", "能下完一盘", "数清气", &json!({"schema_version":"artboard-1"}), "");
         assert!(critic.contains("content_score") && critic.contains("control_fit_score") && critic.contains("leakage_score"));
         let repair = prompt_repair("", "能下完一盘", "数清气", "", "", None, None, &["错误 A".into()]);
         assert!(repair.contains("错误 A") && repair.contains("artboard-1"));
@@ -3841,11 +4087,20 @@ mod tests {
     }
 
     #[test]
+    fn phasec_clarify_map_item_single_action_constraints() {
+        assert!(map_item_issue("数清一块棋的气").is_none());
+        assert!(map_item_issue("在棋盘上摆出三种吃子形状并说出气数").is_some());
+        assert!(map_item_issue("跟读五个元音并录下自评").is_some());
+        assert!(map_item_issue("在空白棋盘上标出双方底线与兵线").is_none());
+        assert!(clarify_map_issues(&["写出五个句子".into(), "判断并说明理由".into(), "用万用表测量电阻".into()]).len() >= 2);
+    }
+
+    #[test]
     fn clarify_prompt_and_local_cleaner_guard_non_practice_actions() {
         let prompt = prompt_clarify("想学围棋");
         assert!(prompt.contains("可练习、可验收"), "{}", prompt);
         assert!(prompt.contains("禁止") && prompt.contains("注册账号") && prompt.contains("下载/安装软件"));
-        assert!(prompt.contains("安装环境并跑通第一个示例"), "安装环境合理场景要保留说明");
+        assert!(prompt.contains("屏幕上可完成的示例分析或代码练习"), "需要说明可屏幕验收的替代写法");
 
         let (_g, d) = state::test_root("clarify-map-clean");
         let inner = json!({

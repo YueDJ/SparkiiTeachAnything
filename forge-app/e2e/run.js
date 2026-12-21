@@ -2318,6 +2318,18 @@ async function layerArtboardContract(browser) {
   check('speak primitive renders material/checklist and completion enables submit',
     spInfo.lines >= 2 && spInfo.checks >= 3 && spInfo.disabledBefore === true && spAfter.disabled === false && spAfter.rcOk,
     JSON.stringify({ spInfo, spAfter }));
+  // 8) Match primitive: per-item selects + local match-v1 verification.
+  await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&case=artboard-match&offline=1&offline_local=1`);
+  await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(350);
+  check('match primitive renders one select per left item', await page.locator('.ab-match-select').count() === 2, '2 selects');
+  await page.locator('.ab-match-select[data-match-left="HTTP"]').selectOption('应用层');
+  await page.locator('.ab-match-select[data-match-left="IP"]').selectOption('网络层');
+  await page.waitForTimeout(100);
+  await page.locator('#submitBtn').click();
+  await page.waitForTimeout(250);
+  const mfoot = await page.locator('.b-foot').innerText();
+  check('generic match verifier grades locally as match-v1', /配对正确/.test(mfoot) && /match-v1/.test(mfoot), mfoot.slice(0, 90));
   check('no JS errors in ArtboardDoc contract flows', errors.length === 0, errors.join(' | ').slice(0, 200));
   await page.close();
 }

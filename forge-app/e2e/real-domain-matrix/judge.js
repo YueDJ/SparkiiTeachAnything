@@ -67,9 +67,9 @@ function parseJsonObj(s) {
 const SCHEMA_PROMPT = `你是严格的教学产品 QA 评审。下面给你一个学习 App（Sparky Learn Anything）用真实 LLM 生成的一轮学习内容：方向、地图项、通用画板文档 ArtboardDoc（task + content 教学组件 + 共享 scene + interaction 作答交互 + answer_key 答案键），以及真实前端渲染后的 DOM / render_check 观测。
 请按下列维度打分（1-5，5 最好），只依据证据，不要客气：
 - visual_score：content 组件（markdown/callout/table/svg/board/regions/canvas）与 scene/interaction 的视觉呈现是否适合这个领域与这道题（棋盘应是该棋种的棋盘/棋子/颜色/规则；电路应是电路符号；五线谱应是五线谱；色环应是色环；不能把任何内容都画成围棋格；SVG 不应有默认黑色填充块）。
-- content_score：goal / 地图项 / content / task 是否在讲这个领域的正确知识、是否前后一致（例如国际象棋不应讲中国象棋的蹩马腿/塞象眼，look/content 说 19 路不应配 5 路 scene，题目与地图项应对得上，不能“驴唇不对马嘴”）。
-- control_fit_score：interaction 能否让用户完成题目要求（题要标出白棋气/落白子时 board 必须有黑白棋子颜色和可切换执子方/落子语义；题要画受力图/色环/乐谱时不能只有 text；题要写作却给无关棋盘是严重不匹配；选择题应有 options；区域题应有可点击 regions）。
-- leakage_triviality_score：5=无答案泄漏且题目非琐碎；1=content/题面直接泄露答案、正确选项、正确答案坐标、或题面无意义。
+- content_score：goal / 地图项 / content / task 是否在讲这个领域的正确知识、是否前后一致（内容必须真的提供题目要求的材料/数据/短文/图；只有空模板或泛泛提示算 content_mismatch）（例如国际象棋不应讲中国象棋的蹩马腿/塞象眼，look/content 说 19 路不应配 5 路 scene，题目与地图项应对得上，不能“驴唇不对马嘴”）。
+- control_fit_score：interaction 能否让用户完成题目要求（task 的动作、地图项动作与控件要一致；例如地图项要求标出 A 而 task 改成选择 B 属 control_mismatch/content_mismatch）（题要标出白棋气/落白子时 board 必须有黑白棋子颜色和可切换执子方/落子语义；题要画受力图/色环/乐谱时不能只有 text；题要写作却给无关棋盘是严重不匹配；选择题应有 options；区域题应有可点击 regions）。
+- leakage_triviality_score：5=无答案泄漏且题目非琐碎；1=content/题面直接泄露答案、正确选项、正确答案坐标、或题面无意义。注意：answer_key 是判分用的隐藏答案键，学生界面不会显示 answer_key 本身；不要因为 answer_key 中列出答案就判 answer_leakage。只有学生可见的 task/content/图上文字/标签/选项/占位/表格/题面直接给出答案或可照抄结论才判泄漏；answer_key 写错属于 content_wrong/content_mismatch。
 - layout_score：5=渲染干净；若 SVG 出现本应是线框却被默认黑色填充的黑块/乱画、严重溢出/破损，<3。
 - visual_expected：这个领域/这道题是否本应需要视觉或交互画板（true/false）。
 - interactive_expected：是否本应允许用户点击/摆子/圈选/画图/选择等交互（true/false）。
@@ -92,12 +92,6 @@ function buildPrompt(rec) {
   const ak = doc.answer_key || {};
   const items = Array.isArray(r.items) ? r.items : [];
   const itemText = rec.item_text || (items[r.item_index] ? items[r.item_index].text : '');
-  const llmSummary = (rec.llm_calls || []).map(x => ({
-    status: x.status, ms: x.ms, model: x.model,
-    prompt_head: String(x.prompt || '').slice(0, 120),
-    response_head: String(x.response_content || '').slice(0, 320)
-  }));
-  const gen = doc.generation || {};
   const summary = {
     domain: rec.name,
     category: rec.category,
@@ -118,14 +112,7 @@ function buildPrompt(rec) {
       interaction: inter,
       answer_key: ak,
       verifier: doc.verifier,
-      degraded: !!doc.degraded,
-      generation: {
-        attempts: gen.attempts, repairs: gen.repairs,
-        validation_errors: (gen.validation_errors || []).slice(0, 6),
-        critic: gen.critic || null,
-        fallback_reason: gen.fallback_reason || '',
-        tokens: gen.tokens
-      }
+      degraded: !!doc.degraded
     },
     rendered_observations: {
       control_type: c.control_type,
@@ -172,7 +159,6 @@ function buildPrompt(rec) {
       render_check_ok: c.render_check_ok,
       doc_present: c.doc_present
     },
-    llm_call_summary: llmSummary,
     degraded: { look: r.look_degraded, task: r.task_degraded, any: r.degraded, doc_fallback: c.doc_fallback }
   };
   return SCHEMA_PROMPT + '\n\n=== 待评样本（JSON）===\n' + JSON.stringify(summary, null, 2);

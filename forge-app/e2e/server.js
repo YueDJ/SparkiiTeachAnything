@@ -93,6 +93,7 @@ function makeState(params) {
     artOrder: params.get('case') === 'artboard-order',
     artSpeak: params.get('case') === 'artboard-speak',
     artTable: params.get('case') === 'artboard-table',
+    artMatch: params.get('case') === 'artboard-match',
     delay: Number(params.get('delay') || 0),
     fail: params.get('fail') || '',
     lookOverride: params.get('case') === 'image' ? F.IMAGE_HTML : null,
@@ -572,6 +573,7 @@ function roundData() {
   if (S.artOrder) { r.task = F.orderDoc().task; r.look_html = ''; r.doc = F.orderDoc(); r.control = { type: 'text' }; }
   if (S.artSpeak) { r.task = F.speakDoc().task; r.look_html = ''; r.doc = F.speakDoc(); r.control = { type: 'text' }; }
   if (S.artTable) { r.task = F.tableDoc().task; r.look_html = ''; r.doc = F.tableDoc(); r.control = { type: 'text' }; }
+  if (S.artMatch) { r.task = F.matchDoc().task; r.look_html = ''; r.doc = F.matchDoc(); r.control = { type: 'text' }; }
   if (S.degradedFlag) {
     r.look_degraded = true;
     r.task_degraded = true;
@@ -727,6 +729,15 @@ function mockVerifyDoc(doc, did) {
     const exp = String(ak.choice || '');
     const passed = String(did || '').trim() === exp;
     return { passed, verifier: doc.verifier || 'choice-v1', reason: passed ? ('选对了：' + exp) : ('选错了：应为 ' + exp) };
+  }
+  if (inter.type === 'match') {
+    let got = [];
+    try { got = JSON.parse(String(did || '{}')).pairs || []; } catch (e) {}
+    const exp = ak.pairs || [];
+    const norm = s => String(s || '').replace(/\s+/g, '').toLowerCase();
+    const missing = exp.filter(e => !got.some(g => norm(g.left) === norm(e.left) && norm(g.right) === norm(e.right)));
+    const passed = missing.length === 0 && got.length === exp.length;
+    return { passed, verifier: doc.verifier || 'match-v1', reason: passed ? ('配对正确（' + exp.length + ' 对）') : ('还差/配错 ' + missing.length + ' 对') };
   }
   if (inter.type === 'order') {
     const exp = (ak.order || []).map(String);

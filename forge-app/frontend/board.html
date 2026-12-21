@@ -2075,6 +2075,18 @@
   surface.addEventListener('pointercancel', endCanvasDrag);
   surface.addEventListener('pointerleave', function () { if (canvasDrag) endCanvasDrag(); });
 
+  surface.addEventListener('change', function (ev) {
+    var t = ev.target;
+    if (t && t.getAttribute && t.getAttribute('data-match-left') !== null) {
+      ensureArt();
+      if (!S.art.match) S.art.match = {};
+      var lv = t.getAttribute('data-match-left') || '';
+      if (t.value) S.art.match[lv] = t.value;
+      else delete S.art.match[lv];
+      syncArtDid();
+      syncSubmit();
+    }
+  });
   surface.addEventListener('input', function (ev) {
     var t = ev.target;
     if (t && t.getAttribute && t.getAttribute('data-table-cell')) {

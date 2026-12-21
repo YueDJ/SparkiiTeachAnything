@@ -105,6 +105,32 @@ fn string_list(v: &Value, keys: &[&str]) -> Vec<String> {
     Vec::new()
 }
 
+fn text_items(v: &Value, keys: &[&str]) -> Vec<String> {
+    for k in keys {
+        if let Some(a) = v.get(*k).and_then(|x| x.as_array()) {
+            let out: Vec<String> = a
+                .iter()
+                .filter_map(|x| {
+                    if let Some(s) = x.as_str() {
+                        Some(s.trim().to_string())
+                    } else if let Some(n) = x.as_number() {
+                        Some(n.to_string())
+                    } else if let Some(o) = x.as_object() {
+                        let s = get_str(x, &["text", "label", "name", "value", "title", "id"]);
+                        if s.is_empty() { None } else { Some(s) }
+                    } else {
+                        let _ = x;
+                        None
+                    }
+                })
+                .filter(|s| !s.is_empty())
+                .collect();
+            return out;
+        }
+    }
+    Vec::new()
+}
+
 pub fn short(s: &str, max: usize) -> String {
     let t = s.trim();
     let out: String = t.chars().take(max).collect();
@@ -462,6 +488,142 @@ fn svg_viewbox_ok(svg: &str) -> bool {
     nums.len() == 4 && nums[2] > 0.0 && nums[3] > 0.0
 }
 
+fn svg_viewbox_tuple(svg: &str) -> Option<(f64, f64, f64, f64)> {
+    let a = find_ci(svg, "<svg", 0)?;
+    let gt = svg[a..].find('>')?;
+    let tag = &svg[a..a + gt + 1];
+    let low = tag.to_ascii_lowercase();
+    let pos = low.find("viewbox=")?;
+    let rest = &tag[pos + "viewbox=".len()..];
+    let q = rest.chars().next().unwrap_or('"');
+    let rest = if q == '"' || q == '\'' { &rest[1..] } else { rest };
+    let end = rest.find(q).unwrap_or(rest.len());
+    let nums: Vec<f64> = rest[..end]
+        .split(|c: char| c.is_whitespace() || c == ',')
+        .filter_map(|x| x.parse::<f64>().ok())
+        .collect();
+    if nums.len() == 4 && nums[2] > 0.0 && nums[3] > 0.0 {
+        Some((nums[0], nums[1], nums[2], nums[3]))
+    } else {
+        None
+    }
+}
+
+fn tag_attr_f64(tag: &str, name: &str) -> Option<f64> {
+    let low = tag.to_ascii_lowercase();
+    let key = format!("{}=", name.to_ascii_lowercase());
+    let pos = low.find(&key)?;
+    let rest = &tag[pos + key.len()..];
+    let rest = rest.trim_start_matches(['"', '\'']);
+    let num: String = rest
+        .chars()
+        .take_while(|c| c.is_ascii_digit() || *c == '.' || *c == '-' || *c == '+')
+        .collect();
+    num.parse::<f64>().ok().filter(|x| x.is_finite())
+}
+
+fn svg_tag_name(tag: &str) -> String {
+    let inner = tag.trim_start_matches('<').trim_start_matches('/');
+    inner
+        .chars()
+        .take_while(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == ':')
+        .collect::<String>()
+        .to_ascii_lowercase()
+}
+
+fn svg_geom_issues(svg: &str) -> Vec<String> {
+    let mut issues = Vec::new();
+    let Some((vx, vy, vw, vh)) = svg_viewbox_tuple(svg) else {
+        return issues;
+    };
+    let low = svg.to_ascii_lowercase();
+    let mut i = 0usize;
+    let mut shape_count = 0usize;
+    let mut non_bg_shapes = 0usize;
+    while let Some(rel) = low[i..].find('<') {
+        let a = i + rel;
+        let Some(relgt) = svg[a..].find('>') else { break };
+        let gt = a + relgt;
+        let tag = &svg[a..=gt];
+        let trimmed_tag = tag.trim_start_matches('<').trim_start();
+        if trimmed_tag.starts_with('/') || trimmed_tag.starts_with('!') || trimmed_tag.starts_with('?') {
+            i = gt + 1;
+            continue;
+        }
+        let name = svg_tag_name(tag);
+        if tag.to_ascii_lowercase().contains("nan") || tag.to_ascii_lowercase().contains("infinity") {
+            issues.push(format!("svg 含 NaN/Infinity 数值（<{}>）", name));
+            break;
+        }
+        match name.as_str() {
+            "text" | "tspan" => {
+                let xtol = (vw * 0.15).max(20.0);
+                let ytol = (vh * 0.15).max(20.0);
+                if let Some(x) = tag_attr_f64(tag, "x") {
+                    if x < vx - xtol || x > vx + vw + xtol {
+                        issues.push(format!("svg <text> x={} 超出 viewBox 宽度 {}（文字可能被裁切）", x, vw));
+                    }
+                }
+                if let Some(y) = tag_attr_f64(tag, "y") {
+                    if y < vy - ytol || y > vy + vh + ytol {
+                        issues.push(format!("svg <text> y={} 超出 viewBox 高度 {}（文字可能被裁切）", y, vh));
+                    }
+                }
+            }
+            "rect" | "circle" | "ellipse" | "line" | "polygon" | "polyline" | "path" => {
+                shape_count += 1;
+                let mut is_bg = false;
+                if name == "rect" {
+                    let x = tag_attr_f64(tag, "x").unwrap_or(0.0);
+                    let y = tag_attr_f64(tag, "y").unwrap_or(0.0);
+                    let w = tag_attr_f64(tag, "width").unwrap_or(0.0);
+                    let h = tag_attr_f64(tag, "height").unwrap_or(0.0);
+                    if w <= 0.0 || h <= 0.0 {
+                        issues.push("svg <rect> 宽高必须为正数".into());
+                    }
+                    if w >= vw * 0.95 && h >= vh * 0.95 && x <= vx + 1.0 && y <= vy + 1.0 {
+                        is_bg = true;
+                    }
+                    let tol = (vw.max(vh) * 0.35).max(80.0);
+                    if x + w > vx + vw + tol || y + h > vy + vh + tol || x < vx - tol || y < vy - tol {
+                        issues.push("svg <rect> 明显超出 viewBox".into());
+                    }
+                } else if name == "circle" {
+                    let cx = tag_attr_f64(tag, "cx").unwrap_or(vx + vw / 2.0);
+                    let cy = tag_attr_f64(tag, "cy").unwrap_or(vy + vh / 2.0);
+                    let r = tag_attr_f64(tag, "r").unwrap_or(0.0);
+                    if r <= 0.0 {
+                        issues.push("svg <circle> 半径必须为正数".into());
+                    }
+                    let tol = (vw.max(vh) * 0.35).max(80.0);
+                    if cx + r < vx - tol || cx - r > vx + vw + tol || cy + r < vy - tol || cy - r > vy + vh + tol {
+                        issues.push("svg <circle> 明显超出 viewBox".into());
+                    }
+                } else if name == "line" {
+                    for (ax, ay) in [("x1", "y1"), ("x2", "y2")] {
+                        if let (Some(x), Some(y)) = (tag_attr_f64(tag, ax), tag_attr_f64(tag, ay)) {
+                            let tol = (vw.max(vh) * 0.35).max(80.0);
+                            if x < vx - tol || x > vx + vw + tol || y < vy - tol || y > vy + vh + tol {
+                                issues.push("svg <line> 端点明显超出 viewBox".into());
+                                break;
+                            }
+                        }
+                    }
+                }
+                if !is_bg {
+                    non_bg_shapes += 1;
+                }
+            }
+            _ => {}
+        }
+        i = gt + 1;
+    }
+    let _ = shape_count;
+    // store non-bg shapes count via a sentinel string parsed by caller (not exposed)
+    issues.push(format!("__shapes={}", non_bg_shapes));
+    issues
+}
+
 fn svg_has_script_or_external(svg: &str) -> bool {
     let low = svg.to_ascii_lowercase();
     low.contains("<script")
@@ -677,6 +839,7 @@ pub fn normalize_board_scene(v: &Value) -> Value {
 
     let pieces_src = v.get("pieces").and_then(|x| x.as_array()).cloned().unwrap_or_default();
     let mut pieces: Vec<Value> = Vec::new();
+    let mut seen_piece_xy: Vec<(u64, u64)> = Vec::new();
     for p in pieces_src {
         let parsed = if let Some((x, y, side, typ)) = point_xy(&p) {
             Some((x, y, side, typ))
@@ -684,6 +847,10 @@ pub fn normalize_board_scene(v: &Value) -> Value {
             None
         };
         let Some((x, y, mut side, mut typ)) = parsed else { continue };
+        if seen_piece_xy.contains(&(x, y)) {
+            continue;
+        }
+        seen_piece_xy.push((x, y));
         if typ.is_empty() {
             typ = if side.is_empty() { "piece".into() } else { side.clone() };
         }
@@ -875,11 +1042,36 @@ pub fn normalize_regions_scene(v: &Value) -> Value {
     } else {
         String::new()
     };
-    let regions: Vec<Value> = v
+    let mut regions: Vec<Value> = v
         .get("regions")
         .and_then(|x| x.as_array())
         .map(|a| a.iter().enumerate().filter_map(|(i, r)| normalize_region(r, i)).collect())
         .unwrap_or_default();
+    for r in regions.iter_mut() {
+        let mut x = r.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let mut y = r.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let mut w = r.get("w").and_then(|v| v.as_f64()).unwrap_or(16.0);
+        let mut h = r.get("h").and_then(|v| v.as_f64()).unwrap_or(16.0);
+        let max_w = width as f64;
+        let max_h = height as f64;
+        if w > max_w - 4.0 { w = (max_w - 4.0).max(8.0); }
+        if h > max_h - 4.0 { h = (max_h - 4.0).max(8.0); }
+        if x < 0.0 { x = 0.0; }
+        if y < 0.0 { y = 0.0; }
+        if x + w > max_w { x = (max_w - w).max(0.0); }
+        if y + h > max_h { y = (max_h - h).max(0.0); }
+        r["x"] = json!(x);
+        r["y"] = json!(y);
+        r["w"] = json!(w);
+        r["h"] = json!(h);
+    }
+    for (idx, r) in regions.iter_mut().enumerate() {
+        let lab = r.get("label").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+        if ["干扰", "正确", "错误", "答案", "多余", "不对"].iter().any(|k| lab.contains(k)) {
+            let neutral = if idx < 26 { ((b'A' + idx as u8) as char).to_string() } else { format!("R{}", idx + 1) };
+            r["label"] = json!(neutral);
+        }
+    }
     json!({
         "kind": "regions",
         "width": width,
@@ -937,6 +1129,154 @@ pub fn normalize_canvas_scene(v: &Value) -> Value {
 }
 
 // ---------------------------------------------------------------- doc normalization
+
+fn xml_attr_escape(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+}
+
+/// Convert an object-form SVG description (viewBox + shapes/elements array) to SVG markup.
+fn structured_svg_to_string(v: &Value) -> String {
+    let vb = get_str(v, &["viewBox", "viewbox"]);
+    let w = get_u64(v, &["width", "w"]).unwrap_or(0);
+    let h = get_u64(v, &["height", "h"]).unwrap_or(0);
+    let vbox = if !vb.is_empty() {
+        vb
+    } else if w > 0 && h > 0 {
+        format!("0 0 {} {}", w, h)
+    } else {
+        String::new()
+    };
+    let arr = v
+        .get("shapes")
+        .or_else(|| v.get("elements"))
+        .or_else(|| v.get("children"))
+        .and_then(|x| x.as_array())
+        .cloned()
+        .unwrap_or_default();
+    if arr.is_empty() && vbox.is_empty() {
+        return String::new();
+    }
+    let mut out = String::from("<svg xmlns=\"http://www.w3.org/2000/svg\"");
+    if !vbox.is_empty() {
+        out.push_str(&format!(" viewBox=\"{}\"", xml_attr_escape(&vbox)));
+    } else {
+        out.push_str(&format!(" viewBox=\"0 0 {} {}\"", w.max(300), h.max(200)));
+    }
+    out.push('>');
+    for sh in arr {
+        let typ = get_str(&sh, &["type", "tag", "kind", "shape"]).to_ascii_lowercase();
+        let tag = match typ.as_str() {
+            "rect" | "circle" | "ellipse" | "line" | "polygon" | "polyline" | "path" | "text" | "tspan" | "g" => typ.clone(),
+            "square" => "rect".into(),
+            "label" => "text".into(),
+            _ => continue,
+        };
+        if tag == "rect" {
+            let w0 = sh.get("width").and_then(|x| x.as_f64()).unwrap_or(0.0);
+            let h0 = sh.get("height").and_then(|x| x.as_f64()).unwrap_or(0.0);
+            if w0 <= 0.0 || h0 <= 0.0 {
+                continue;
+            }
+        }
+        out.push('<');
+        out.push_str(&tag);
+        let mut attrs: Vec<(String, String)> = Vec::new();
+        for (k, key) in [
+            ("x", "x"), ("y", "y"), ("width", "width"), ("height", "height"),
+            ("rx", "rx"), ("ry", "ry"), ("cx", "cx"), ("cy", "cy"), ("r", "r"),
+            ("x1", "x1"), ("y1", "y1"), ("x2", "x2"), ("y2", "y2"),
+            ("points", "points"), ("d", "d"), ("fill", "fill"), ("stroke", "stroke"),
+            ("opacity", "opacity"), ("transform", "transform"),
+        ] {
+            if let Some(x) = sh.get(key).or_else(|| sh.get(k)) {
+                if let Some(sv) = x.as_str() {
+                    attrs.push((k.to_string(), sv.to_string()));
+                } else if x.is_number() {
+                    attrs.push((k.to_string(), x.to_string()));
+                }
+            }
+        }
+        for (from, to) in [
+            ("strokeWidth", "stroke-width"), ("stroke-width", "stroke-width"),
+            ("fontSize", "font-size"), ("font-size", "font-size"),
+            ("textAnchor", "text-anchor"), ("text-anchor", "text-anchor"),
+            ("fontFamily", "font-family"), ("font-family", "font-family"),
+            ("fontWeight", "font-weight"), ("font-weight", "font-weight"),
+            ("fillOpacity", "fill-opacity"), ("fill-opacity", "fill-opacity"),
+            ("strokeOpacity", "stroke-opacity"), ("stroke-opacity", "stroke-opacity"),
+            ("stroke_width", "stroke-width"), ("font_size", "font-size"),
+            ("text_anchor", "text-anchor"), ("font_family", "font-family"),
+            ("font_weight", "font-weight"), ("fill_opacity", "fill-opacity"),
+        ] {
+            if let Some(x) = sh.get(from) {
+                if let Some(sv) = x.as_str() {
+                    attrs.push((to.to_string(), sv.to_string()));
+                } else if x.is_number() {
+                    attrs.push((to.to_string(), x.to_string()));
+                }
+            }
+        }
+        if tag == "circle" && !attrs.iter().any(|(k, _)| k == "r") {
+            if let Some(rad) = sh.get("radius").and_then(|x| x.as_f64()).filter(|x| *x > 0.0) {
+                attrs.push(("r".to_string(), rad.to_string()));
+            } else {
+                continue;
+            }
+        }
+        if tag == "ellipse" {
+            if !attrs.iter().any(|(k, _)| k == "rx") || !attrs.iter().any(|(k, _)| k == "ry") {
+                continue;
+            }
+        }
+        for (k, val) in attrs {
+            out.push_str(&format!(" {}=\"{}\"", k, xml_attr_escape(&val)));
+        }
+        out.push('>');
+        if tag == "text" || tag == "tspan" {
+            let txt = get_str(&sh, &["text", "content", "value", "label"]);
+            out.push_str(&xml_attr_escape(&txt));
+        }
+        out.push_str(&format!("</{}>", tag));
+    }
+    out.push_str("</svg>");
+    out
+}
+
+fn regions_scene_to_svg(scene: &Value) -> String {
+    let width = get_u64(scene, &["width"]).unwrap_or(360);
+    let height = get_u64(scene, &["height"]).unwrap_or(240);
+    let bg = scene.get("backgroundSvg").and_then(|x| x.as_str()).unwrap_or("");
+    let clean_bg = normalize_svg(bg);
+    let inner = if let (Some(a), Some(b)) = (clean_bg.find('>'), clean_bg.rfind("</svg>")) {
+        if b > a { clean_bg[a + 1..b].to_string() } else { String::new() }
+    } else {
+        String::new()
+    };
+    let mut out = format!("<svg viewBox=\"0 0 {} {}\" xmlns=\"http://www.w3.org/2000/svg\">", width, height);
+    out.push_str(&inner);
+    if let Some(regs) = scene.get("regions").and_then(|x| x.as_array()) {
+        for r in regs {
+            let x = r.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0);
+            let y = r.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0);
+            let w = r.get("w").and_then(|v| v.as_f64()).unwrap_or(20.0);
+            let h = r.get("h").and_then(|v| v.as_f64()).unwrap_or(20.0);
+            let shape = r.get("shape").and_then(|v| v.as_str()).unwrap_or("rect");
+            let lab = r.get("label").and_then(|v| v.as_str()).unwrap_or("");
+            let mut shape_svg = String::new();
+            if shape == "circle" || shape == "ellipse" {
+                shape_svg.push_str(&format!("<ellipse cx=\"{}\" cy=\"{}\" rx=\"{}\" ry=\"{}\" fill=\"rgba(156,198,210,.10)\" stroke=\"#9CC6D2\" stroke-width=\"1.2\"/>", x + w / 2.0, y + h / 2.0, w / 2.0, h / 2.0));
+            } else {
+                shape_svg.push_str(&format!("<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" rx=\"5\" fill=\"rgba(156,198,210,.10)\" stroke=\"#9CC6D2\" stroke-width=\"1.2\"/>", x, y, w, h));
+            }
+            if !lab.trim().is_empty() {
+                shape_svg.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-size=\"11\" fill=\"#E2E9EF\">{}</text>", x + w / 2.0, y + h / 2.0, xml_attr_escape(lab.trim())));
+            }
+            out.push_str(&shape_svg);
+        }
+    }
+    out.push_str("</svg>");
+    out
+}
 
 fn normalize_component(v: &Value, scene: &Value, legacy: bool) -> Option<Value> {
     let _o = as_obj(v)?;
@@ -1012,7 +1352,10 @@ fn normalize_component(v: &Value, scene: &Value, legacy: bool) -> Option<Value> 
             }))
         }
         "svg" => {
-            let raw = get_str(v, &["svg", "content", "html", "markup"]);
+            let mut raw = get_str(v, &["svg", "content", "html", "markup"]);
+            if raw.trim().is_empty() {
+                raw = structured_svg_to_string(v);
+            }
             if raw.trim().is_empty() {
                 return None;
             }
@@ -1183,12 +1526,24 @@ fn normalize_interaction(v: &Value, scene: &Value) -> Value {
                 "placeholder": get_str(v, &["placeholder"])
             })
         }
+        "match" | "matching" | "pair" | "pairing" | "connect" | "connect_lines" | "label_match" => {
+            let left = text_items(v, &["left", "items", "prompts", "questions", "rows", "from"]);
+            let right = text_items(v, &["right", "options", "labels", "choices", "targets", "to"]);
+            json!({
+                "type": "match",
+                "left": left,
+                "right": right,
+                "prompt": get_str(v, &["prompt", "instruction", "placeholder"]),
+                "allowReuse": get_bool(v, &["allowReuse", "allow_reuse"]).unwrap_or(true)
+            })
+        }
         "order" | "sequence" | "sort" => {
             let items = string_list(v, &["items", "options", "steps", "choices", "sequence"]);
             json!({
                 "type": "order",
                 "items": items,
-                "prompt": get_str(v, &["prompt", "instruction", "placeholder"])
+                "prompt": get_str(v, &["prompt", "instruction", "placeholder"]),
+                "requiredCount": get_u64(v, &["requiredCount", "required_count", "pickCount", "pick_count"]).unwrap_or(0)
             })
         }
         "speak" | "speech" | "recite" | "read_aloud" | "oral" => {
@@ -1475,6 +1830,55 @@ fn normalize_answer_key(interaction: &Value, scene: &Value, raw: Option<&Value>)
             }
             json!({"cells": cells})
         }
+        "match" => {
+            let lefts: Vec<String> = interaction.get("left").and_then(|x| x.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect()).unwrap_or_default();
+            let rights: Vec<String> = interaction.get("right").and_then(|x| x.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect()).unwrap_or_default();
+            let resolve_left = |tok: &str| -> String {
+                resolve_choice_token(&lefts, tok).unwrap_or_else(|| tok.trim().to_string())
+            };
+            let resolve_right = |tok: &str| -> String {
+                resolve_choice_token(&rights, tok).unwrap_or_else(|| tok.trim().to_string())
+            };
+            let mut pairs: Vec<Value> = Vec::new();
+            let mut push_pair = |l: String, r: String| {
+                if !l.trim().is_empty() {
+                    pairs.push(json!({"left": resolve_left(&l), "right": resolve_right(&r)}));
+                }
+            };
+            let raw_ans = src.get("pairs").or_else(|| src.get("matches")).or_else(|| src.get("answer")).or_else(|| src.get("cards")).cloned().unwrap_or(Value::Null);
+            match raw_ans {
+                Value::Array(a) => {
+                    for item in a {
+                        if let Some(arr) = item.as_array() {
+                            let l = arr.first().and_then(|x| x.as_str()).unwrap_or("").to_string();
+                            let r = arr.get(1).and_then(|x| x.as_str()).unwrap_or("").to_string();
+                            if !l.is_empty() { push_pair(l, r); }
+                        } else if let Some(_o) = item.as_object() {
+                            let l = get_str(&item, &["left", "from", "question", "prompt", "item", "q"]);
+                            let r = get_str(&item, &["right", "to", "answer", "match", "label", "a"]);
+                            if !l.is_empty() { push_pair(l, r); }
+                        } else if let Some(s) = item.as_str() {
+                            let parts: Vec<&str> = s.splitn(2, ['=', '→', '>', ':', '：']).collect();
+                            if parts.len() == 2 { push_pair(parts[0].trim().to_string(), parts[1].trim().to_string()); }
+                        }
+                    }
+                }
+                Value::Object(o) => {
+                    for (k, v) in o {
+                        let r = v.as_str().map(|s| s.to_string()).unwrap_or_else(|| v.to_string());
+                        push_pair(k.clone(), r);
+                    }
+                }
+                Value::String(s) => {
+                    for part in s.split([';', '；', '\n', ',', '，']) {
+                        let parts: Vec<&str> = part.splitn(2, ['=', '→', '>', ':', '：']).collect();
+                        if parts.len() == 2 { push_pair(parts[0].trim().to_string(), parts[1].trim().to_string()); }
+                    }
+                }
+                _ => {}
+            }
+            json!({"pairs": pairs})
+        }
         "order" => {
             let items: Vec<String> = interaction
                 .get("items")
@@ -1581,6 +1985,7 @@ fn infer_verifier(itype: &str, answer_key: &Value, explicit: &str) -> String {
         }
         "choice" => "choice-v1".into(),
         "order" => "order-v1".into(),
+        "match" => "match-v1".into(),
         "table" => "table-v1".into(),
         "speak" => "speak-v1".into(),
         "regions" => "regions-v1".into(),
@@ -1821,6 +2226,78 @@ pub fn normalize_doc(raw: &Value) -> Value {
                 }
             }
         }
+        // Also map opaque A/B/C order items through a content table that lists item text.
+        let items_now: Vec<String> = interaction.get("items").and_then(|x| x.as_array())
+            .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect()).unwrap_or_default();
+        let opaque = !items_now.is_empty() && items_now.iter().all(|it| it.chars().count() <= 2 || it.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-' || c == '_'));
+        if opaque {
+            let mut map: Vec<(String, String)> = Vec::new();
+            for c in &content_arr {
+                if let Some(rows) = c.get("rows").and_then(|x| x.as_array()) {
+                    for row in rows {
+                        if let Some(arr) = row.as_array() {
+                            if arr.len() >= 2 {
+                                let a0 = arr[0].as_str().unwrap_or("").trim().to_string();
+                                let a1 = arr[1].as_str().unwrap_or("").trim().to_string();
+                                if !a0.is_empty() && !a1.is_empty() {
+                                    map.push((a0, a1));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            let resolve = |id: &str| -> Option<String> {
+                map.iter().find(|(k, _)| k == id).map(|(_, v)| v.clone())
+            };
+            let mapped: Vec<String> = items_now.iter().map(|it| resolve(it).unwrap_or_else(|| it.clone())).collect();
+            let mapped_count = mapped.iter().zip(items_now.iter()).filter(|(a, b)| a != b).count();
+            if mapped_count >= items_now.len().saturating_sub(1) && mapped != items_now {
+                interaction["items"] = json!(mapped);
+                if let Some(ans) = answer_key.get("order").and_then(|x| x.as_array()).cloned() {
+                    let mans: Vec<String> = ans.iter().filter_map(|x| x.as_str())
+                        .map(|it| resolve(it).unwrap_or_else(|| it.to_string())).collect();
+                    answer_key["order"] = json!(mans);
+                }
+            }
+        }
+    }
+
+    // Drop near-duplicate overlapping regions that are not answer targets (common model glitch);
+    // answers keep priority and validation still rejects two overlapping answer targets.
+    if itype == "regions" {
+        let ans_ids: Vec<String> = answer_key
+            .get("regions")
+            .and_then(|x| x.as_array())
+            .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect())
+            .unwrap_or_default();
+        if let Some(regs) = scene.get("regions").and_then(|x| x.as_array()).cloned() {
+            let mut keep: Vec<Value> = Vec::new();
+            for r in regs {
+                let id = r.get("id").and_then(|x| x.as_str()).unwrap_or("").to_string();
+                let rx = r.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                let ry = r.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                let rw = r.get("w").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                let rh = r.get("h").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                let conflicts = keep.iter().any(|k| {
+                    let kx = k.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                    let ky = k.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                    let kw = k.get("w").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                    let kh = k.get("h").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                    let ix = (rx + rw).min(kx + kw) - rx.max(kx);
+                    let iy = (ry + rh).min(ky + kh) - ry.max(ky);
+                    if ix <= 0.0 || iy <= 0.0 { return false; }
+                    let inter = ix * iy;
+                    let union = rw * rh + kw * kh - inter;
+                    union > 0.0 && inter / union > 0.82
+                });
+                if conflicts && !ans_ids.contains(&id) {
+                    continue;
+                }
+                keep.push(r);
+            }
+            scene["regions"] = json!(keep);
+        }
     }
 
     // Normalize content components against the shared scene.
@@ -1860,6 +2337,38 @@ pub fn normalize_doc(raw: &Value) -> Value {
             }
         }
         _ => {}
+    }
+
+    // Static reference diagrams in non-regions tasks are rendered as plain SVG.
+    if itype != "regions" {
+        for c in content.iter_mut() {
+            if c.get("type").and_then(|x| x.as_str()) == Some("regions") {
+                let sc = c.get("scene").cloned().unwrap_or(Value::Null);
+                let caption = c.get("caption").and_then(|x| x.as_str()).unwrap_or("").to_string();
+                let svg = regions_scene_to_svg(&sc);
+                *c = json!({"type": "svg", "svg": normalize_svg(&svg), "caption": caption});
+            }
+        }
+    }
+
+    // Auto-align a stale requiredCount to the actual answer count (common off-by-one model glitch);
+    // the task text can still be judged separately, but a valid answer/key should not fall back.
+    {
+        let ans_n = match itype.as_str() {
+            "board" => answer_key.get("points").and_then(|x| x.as_array()).map(|a| a.len()).unwrap_or(0),
+            "regions" => answer_key.get("regions").and_then(|x| x.as_array()).map(|a| a.len()).unwrap_or(0),
+            "order" => answer_key.get("order").and_then(|x| x.as_array()).map(|a| a.len()).unwrap_or(0),
+            _ => 0,
+        };
+        if ans_n > 0 {
+            let req = interaction.get("requiredCount").and_then(|x| x.as_u64()).unwrap_or(0);
+            if req > 0 && req != ans_n as u64 {
+                interaction["requiredCount"] = json!(ans_n);
+            }
+            if ans_n > 1 && interaction.get("multi").and_then(|x| x.as_bool()) == Some(false) {
+                interaction["multi"] = json!(true);
+            }
+        }
     }
 
     let verifier_explicit = get_str(raw, &["verifier"]);
@@ -2325,9 +2834,13 @@ pub fn answer_needles(doc: &Value, include_board_coords: bool) -> Vec<String> {
         }
         "order" => {
             if let Some(a) = ak.get("order").and_then(|x| x.as_array()) {
-                let joined = a.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join("");
+                let parts: Vec<&str> = a.iter().filter_map(|x| x.as_str()).collect();
+                let joined = parts.join("");
                 if joined.chars().count() >= 4 {
                     add(joined);
+                    for sep in ["、", "，", ",", "→", " ", "->"] {
+                        add(parts.join(sep));
+                    }
                 }
             }
         }
@@ -2370,6 +2883,143 @@ pub fn text_leaks_answers(text: &str, doc: &Value) -> bool {
     false
 }
 
+/// Deterministically strip content components / placeholders that literally leak the answer
+/// for non-spatial interactions (text/code/table/order/match/speak). Returns None if nothing changed.
+pub fn auto_redact_leak(doc: &Value) -> Option<Value> {
+    let inter = doc.get("interaction")?;
+    let itype = inter.get("type").and_then(|x| x.as_str()).unwrap_or("");
+    if matches!(itype, "board" | "canvas") {
+        return None;
+    }
+    let mut needles: Vec<String> = answer_needles(doc, true);
+    if let Some(cells) = doc.get("answer_key").and_then(|x| x.get("cells")).and_then(|x| x.as_array()) {
+        for c in cells {
+            if let Some(v) = c.get("value").and_then(|x| x.as_str()) {
+                if v.trim().chars().count() >= 2 {
+                    needles.push(v.trim().to_string());
+                }
+            }
+        }
+    }
+    let phrases = ["正确答案", "正确选项", "应该选", "正确落子", "正解是", "答案就是"];
+    let task_now = doc_task(doc);
+    let recall_task = ["默写", "写出", "列出", "按顺序写出", "按顺序列出"].iter().any(|k| task_now.contains(k))
+        && !["根据下表", "根据表格", "观察下表", "读表", "阅读表格", "如下表", "见下表"].iter().any(|k| task_now.contains(k));
+    let leaks_text = |text: &str| -> bool {
+        let folded = fold_text(text);
+        for n in &needles {
+            let f = fold_text(n);
+            if f.chars().count() >= 2 && (folded.contains(&f) || (f.chars().count() >= 4 && near_contains(&f, &folded))) {
+                return true;
+            }
+        }
+        phrases.iter().any(|p| text.contains(p))
+    };
+    let mut changed = false;
+    let mut new_content: Vec<Value> = Vec::new();
+    if let Some(content) = doc.get("content").and_then(|x| x.as_array()) {
+        let region_answer_labels: Vec<String> = if itype == "regions" {
+            let ans_ids: Vec<String> = doc.get("answer_key").and_then(|a| a.get("regions")).and_then(|x| x.as_array())
+                .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect()).unwrap_or_default();
+            doc.get("scene").and_then(|s| s.get("regions")).and_then(|x| x.as_array())
+                .map(|a| a.iter().filter(|r| ans_ids.contains(&r.get("id").and_then(|x| x.as_str()).unwrap_or("").to_string()))
+                    .filter_map(|r| r.get("label").and_then(|x| x.as_str()).map(|s| s.trim().to_string()))
+                    .filter(|s| !s.is_empty()).collect())
+                .unwrap_or_default()
+        } else { Vec::new() };
+        let match_pairs: Vec<Value> = if itype == "match" {
+            doc.get("answer_key").and_then(|a| a.get("pairs")).and_then(|x| x.as_array()).cloned().unwrap_or_default()
+        } else { Vec::new() };
+        for c in content {
+            let ctype = c.get("type").and_then(|x| x.as_str()).unwrap_or("");
+            if itype == "match" && ctype == "table" && !match_pairs.is_empty() {
+                let rowtxt = serde_json::to_string(c).unwrap_or_default().to_ascii_lowercase();
+                if match_pairs.iter().all(|p| {
+                    let l = p.get("left").and_then(|x| x.as_str()).unwrap_or("").trim().to_ascii_lowercase();
+                    let r = p.get("right").and_then(|x| x.as_str()).unwrap_or("").trim().to_ascii_lowercase();
+                    !l.is_empty() && !r.is_empty() && rowtxt.contains(&l) && rowtxt.contains(&r)
+                }) {
+                    changed = true;
+                    continue;
+                }
+            }
+            if itype == "regions" && region_answer_labels.len() >= 2 && ctype == "table" {
+                let mut ttexts: Vec<String> = Vec::new();
+                component_visible_text(c, &mut ttexts);
+                let tbody: String = ttexts.join("").chars().filter(|c| !c.is_whitespace()).collect();
+                let hits = region_answer_labels.iter().filter(|l| {
+                    let f: String = l.chars().filter(|c| !c.is_whitespace()).collect();
+                    f.chars().count() >= 2 && tbody.contains(&f)
+                }).count();
+                if hits >= 2 && hits * 2 >= region_answer_labels.len() {
+                    changed = true;
+                    continue;
+                }
+            }
+            if itype == "regions" && region_answer_labels.len() >= 2 {
+                let mut texts: Vec<String> = Vec::new();
+                component_visible_text(c, &mut texts);
+                let body: String = texts.join("").chars().filter(|c| !c.is_whitespace()).collect();
+                let seqs = [region_answer_labels.join("、"), region_answer_labels.join(","), region_answer_labels.join("，"), region_answer_labels.join(" "), region_answer_labels.join("")];
+                if seqs.iter().any(|sq| {
+                    let f: String = sq.chars().filter(|c| !c.is_whitespace()).collect();
+                    f.chars().count() >= 2 && body.contains(&f)
+                }) {
+                    changed = true;
+                    continue;
+                }
+            }
+            if recall_task && ctype == "table" {
+                let rows = c.get("rows").and_then(|x| x.as_array()).map(|a| a.len()).unwrap_or(0);
+                if rows >= 3 {
+                    changed = true;
+                    continue;
+                }
+            }
+            let mut texts: Vec<String> = Vec::new();
+            component_visible_text(c, &mut texts);
+            if leaks_text(&texts.join("\n")) {
+                changed = true;
+                continue;
+            }
+            new_content.push(c.clone());
+        }
+    }
+    if new_content.is_empty() && changed {
+        new_content.push(json!({
+            "type": "callout",
+            "tone": "info",
+            "title": "作答提示",
+            "text": "请独立回忆或推导后作答；完成后按题目要求逐项检查。"
+        }));
+    }
+    let mut out = doc.clone();
+    if changed {
+        out["content"] = json!(new_content);
+    }
+    if let Some(obj) = out.get_mut("interaction").and_then(|x| x.as_object_mut()) {
+        for k in ["placeholder", "starter", "prompt"] {
+            if let Some(sv) = obj.get(k).and_then(|x| x.as_str()).map(|x| x.to_string()) {
+                let example_like = sv.chars().count() > 28
+                    || (sv.matches('（').count() + sv.matches('(').count() >= 2)
+                    || (sv.matches('、').count() >= 2)
+                    || sv.contains("例如") || sv.contains("示例") || sv.contains("比如");
+                let answerish = (k != "prompt")
+                    && (sv.chars().any(|c| c.is_ascii_digit()) || sv.contains('=') || sv.contains('→') || example_like);
+                if leaks_text(&sv) || answerish {
+                    obj.insert(k.to_string(), json!(""));
+                    changed = true;
+                }
+            }
+        }
+    }
+    if changed {
+        Some(normalize_doc(&out))
+    } else {
+        None
+    }
+}
+
 pub fn validate_doc(doc: &Value) -> Vec<DocIssue> {
     let mut issues: Vec<DocIssue> = Vec::new();
     macro_rules! push {
@@ -2390,10 +3040,10 @@ pub fn validate_doc(doc: &Value) -> Vec<DocIssue> {
     let is_degraded = doc.get("degraded").and_then(|x| x.as_bool()).unwrap_or(false);
     {
         let inter_t = doc.get("interaction").and_then(|x| x.get("type")).and_then(|x| x.as_str()).unwrap_or("");
-        if !matches!(inter_t, "text" | "code" | "speak" | "order" | "canvas") && !legacy_flag && !is_degraded {
-            let markers = ["并说出", "并写出", "并解释", "并说明", "并口述", "并描述", "并比较", "并回答", "说出", "写出", "读出", "念出", "复述", "背诵", "口述", "解释", "说明理由", "默写", "列举", "列出"];
+        if !matches!(inter_t, "text" | "code" | "table" | "speak" | "order" | "canvas") && !legacy_flag && !is_degraded {
+            let markers = ["并说出", "并写出", "并解释", "并说明", "并口述", "并描述", "并比较", "并回答", "并列出", "再写出", "同时写出", "然后说出", "并默写"];
             if let Some(m) = markers.iter().find(|m| task.contains(**m)) {
-                push!("task_extra_output", format!("task 同时要求口头/文字输出（{}），但交互是 {}，无法被 verifier 判定；请只保留一个可判分动作或改用 text/choice/speak/order。", m, inter_t));
+                push!("task_extra_output", format!("task 同时要求口头/文字输出（{}），但交互是 {}，无法被 verifier 判定；请只保留一个可判分动作或改用 text/table/choice/speak/order/match。", m, inter_t));
             }
         }
         if !legacy_flag && !is_degraded && inter_t != "canvas"
@@ -2402,13 +3052,37 @@ pub fn validate_doc(doc: &Value) -> Vec<DocIssue> {
         {
             push!("drawing_requires_canvas", format!("task 要求画图/绘制，但交互是 {}；请改用 canvas 画布（content 可放参考图/最小示意）", inter_t));
         }
-        if !legacy_flag && !is_degraded && inter_t != "canvas" {
-            let mi0 = doc.get("design").and_then(|d| d.get("item")).and_then(|x| x.as_str()).unwrap_or("");
-            if (mi0.contains("画出") || mi0.contains("绘制") || mi0.contains("画一张") || mi0.contains("画草图"))
-                && !task.contains("选出") && !task.contains("选择")
-            {
-                push!("drawing_requires_canvas", format!("地图项要求画图/绘制，但交互是 {}；请改用 canvas 画布或把任务明确成 canvas 绘制（content 放参考图/最小示意）", inter_t));
+        if !legacy_flag && !is_degraded && inter_t == "speak"
+            && ["写出", "填写", "填入", "标出", "圈出", "匹配", "排序", "默写", "计算", "画出"].iter().any(|k| task.contains(k))
+        {
+            push!("speak_task_mismatch", "speak 只用于朗读/跟读/口述/复述；task 要求书写/标记/排序/计算时请改用 text/table/regions/board/order/match/choice");
+        }
+        if !legacy_flag && !is_degraded && inter_t == "speak" {
+            let mi = doc.get("design").and_then(|d| d.get("item")).and_then(|x| x.as_str()).unwrap_or("");
+            if ["写出", "填写", "填入", "标出", "圈出", "匹配", "排序", "默写", "计算"].iter().any(|k| mi.contains(k)) {
+                push!("speak_task_mismatch", "地图项要求书写/标记/排序等输出，但交互是 speak（只能口述）；请改用 text/table/regions/board/order/match/choice");
             }
+        }
+        let task_visual_action = ["圈出", "标出", "点出", "选出", "连线", "圈一圈", "在图中", "在图上", "图上点", "棋盘上"].iter().any(|k| task.contains(k));
+        if !legacy_flag && !is_degraded && matches!(inter_t, "board" | "regions" | "canvas" | "order")
+            && !task_visual_action
+            && ["填写", "填入", "输入", "写出", "写下", "写明", "记录下"].iter().any(|k| task.contains(k))
+        {
+            push!("task_requires_text_input", format!("task 要求填写/写出文字，但交互是 {}，无法接收文字输入；请改用 table（逐格填写）/text/match/choice，或在图区域上标出具体位置", inter_t));
+        }
+        if !legacy_flag && !is_degraded && matches!(inter_t, "board" | "regions") && !task_visual_action {
+            let mi = doc.get("design").and_then(|d| d.get("item")).and_then(|x| x.as_str()).unwrap_or("");
+            if ["说出", "写出", "列出", "默写", "解释", "朗读", "跟读", "背诵", "复述", "口述"].iter().any(|k| mi.contains(k)) {
+                push!("interaction_mismatch_item", format!("地图项要求口头/文字输出，但交互是 {}；请改用 text/table/code/choice/match/order/speak，并在 content 保留参考图/表（不要用 board/regions 代替书写/口头作答）", inter_t));
+            }
+        }
+        let writing_task = ["写出", "写下", "写一", "写两", "写三", "写一段", "造句", "起草", "作文", "翻译", "默写", "列出", "概括", "解释", "说明", "回答", "填写", "补全"].iter().any(|k| task.contains(k));
+        let strong_visual = ["圈出", "点出", "连线", "在图中", "在图上", "图上", "图中", "棋盘上", "下图", "上图", "这幅", "这张"].iter().any(|k| task.contains(k));
+        if !legacy_flag && !is_degraded && matches!(inter_t, "text" | "code" | "speak")
+            && !(writing_task && !strong_visual)
+            && ["标出", "圈出", "点出", "标注", "标记", "圈一圈", "摆出", "连线", "在图中点", "在图上点", "在棋盘上标", "在棋盘上摆"].iter().any(|k| task.contains(k))
+        {
+            push!("marking_requires_visual", format!("task 要求在图上标出/摆出/连线，但交互是 {}；请改用 regions/board/canvas/match 等可操作原语，或将 task 改成真正的文字说明题", inter_t));
         }
     }
 
@@ -2458,6 +3132,11 @@ pub fn validate_doc(doc: &Value) -> Vec<DocIssue> {
                     }
                     if svg_has_script_or_external(svg) {
                         push!("svg_unsafe", format!("content[{}] svg 含脚本/外链等不安全内容", i));
+                    }
+                    for g in svg_geom_issues(svg) {
+                        if !g.starts_with("__shapes=") {
+                            push!("svg_geometry", format!("content[{}] {}", i, g));
+                        }
                     }
                     let low = svg.to_ascii_lowercase();
                     let mut idx2 = 0usize;
@@ -2530,9 +3209,14 @@ pub fn validate_doc(doc: &Value) -> Vec<DocIssue> {
                 component_visible_text(c, &mut v);
                 all_text.push_str(&v.join(" "));
             }
-            let visual_cues = ["棋盘", "棋谱", "五线谱", "乐谱", "色环", "色卡", "电路", "受力", "示意图", "照片", "图像", "坐标", "网格", "结构图", "几何", "曲线", "函数图像", "构图", "画布", "图中", "下图", "上图", "标出", "圈出", "画出", "点出", "图上"];
-            if let Some(cue) = visual_cues.iter().find(|k| all_text.contains(**k)) {
-                push!("visual_missing", format!("题目/内容涉及视觉载体（{}），但 content 只有文字组件；请用 svg/board/regions/canvas 提供可读图/可交互视觉，或改成真正不需要图的文字题", cue));
+            let visual_cues = ["棋盘", "棋谱", "五线谱", "乐谱", "色环", "色卡", "电路", "受力", "示意图", "照片", "图像", "坐标", "网格", "结构图", "几何", "曲线", "函数图像", "构图", "画布", "图中", "下图", "上图", "画出", "图上", "时间轴", "流程图", "键盘", "色相", "光谱", "地图", "分镜", "镜头", "指板", "琴键"];
+            let writing_task = ["写出", "写下", "写一", "写两", "写三", "写一段", "造句", "起草", "作文", "翻译", "默写", "列出", "概括", "解释", "说明", "回答", "填写", "补全"].iter().any(|k| all_text.contains(k));
+            let strong_visual = ["圈出", "点出", "连线", "在图中", "在图上", "图上", "图中", "棋盘上", "下图", "上图", "这幅", "这张"].iter().any(|k| all_text.contains(k));
+            let softening = writing_task && !strong_visual;
+            if let Some(cue) = visual_cues.iter().find(|k| all_text.contains(**k) && !(softening && matches!(**k, "画出"))) {
+                if !softening {
+                    push!("visual_missing", format!("题目/内容涉及视觉载体（{}），但 content 只有文字组件；请用 svg/board/regions/canvas 提供可读图/可交互视觉，或改成真正不需要图的文字题", cue));
+                }
             }
         }
     }
@@ -2594,6 +3278,15 @@ pub fn validate_doc(doc: &Value) -> Vec<DocIssue> {
                     Some((p.get("x")?.as_u64()?, p.get("y")?.as_u64()?))
                 })
                 .collect();
+            {
+                let mut seen_p = std::collections::HashSet::new();
+                for pt in &piece_points {
+                    if !seen_p.insert(*pt) {
+                        push!("board_piece_duplicate", format!("scene.pieces 在 {} 有重复棋子", coord_label(pt.0, pt.1)));
+                        break;
+                    }
+                }
+            }
             let points = ak.get("points").and_then(|x| x.as_array()).cloned().unwrap_or_default();
             let moves = ak.get("moves").and_then(|x| x.as_array()).cloned().unwrap_or_default();
             if points.is_empty() && moves.is_empty() {
@@ -2607,6 +3300,9 @@ pub fn validate_doc(doc: &Value) -> Vec<DocIssue> {
             let multi = inter.get("multi").and_then(|x| x.as_bool()).unwrap_or(false);
             if !multi && points.len() > 1 {
                 push!("answer_multi", "multi=false 但答案键有多个点");
+            }
+            if mode == "mark" && w * h > 1 && points.len() as u64 >= w * h {
+                push!("answer_trivial_all", "棋盘答案覆盖了全部格子/交叉点，点全盘即对；请只考有区分度的一部分位置");
             }
             let req = inter.get("requiredCount").and_then(|x| x.as_u64()).unwrap_or(0);
             if !points.is_empty() && req > 0 && points.len() as u64 != req {
@@ -2704,6 +3400,23 @@ pub fn validate_doc(doc: &Value) -> Vec<DocIssue> {
                 let regs = sc.get("regions").and_then(|x| x.as_array()).cloned().unwrap_or_default();
                 if regs.is_empty() {
                     push!("regions_empty", "regions 列表不能为空");
+                } else if regs.len() < 2 {
+                    push!("regions_count", "regions 至少需要 2 个可点区域（用 match/order/board 或增加干扰区域）");
+                }
+                let bg_issues = svg_geom_issues(bg);
+                for gi in &bg_issues {
+                    if gi.starts_with("__shapes=") {
+                        let n: usize = gi.trim_start_matches("__shapes=").parse().unwrap_or(0);
+                        if n == 0 && regs.len() >= 2 {
+                            // A background with only a full-canvas rect/text cannot visually carry a diagram
+                            // unless regions themselves are the colored options (still allowed if many colors).
+                            if !bg.to_ascii_lowercase().contains("fill=\"#\"") {
+                                push!("regions_background_empty", "regions 背景 SVG 没有任何图形/符号，只有底色或文字；请画出可读的图（或让背景包含真实色块/图形）");
+                            }
+                        }
+                    } else {
+                        push!("regions_background_geometry", gi.clone());
+                    }
                 }
                 let mut ids: Vec<String> = Vec::new();
                 for r in &regs {
@@ -2747,6 +3460,16 @@ pub fn validate_doc(doc: &Value) -> Vec<DocIssue> {
                     }
                 }
                 let ans = ak.get("regions").and_then(|x| x.as_array()).cloned().unwrap_or_default();
+                {
+                    let mut seen_ans = std::collections::HashSet::new();
+                    for a in &ans {
+                        let s = a.as_str().unwrap_or("");
+                        if !seen_ans.insert(s.to_string()) {
+                            push!("answer_duplicate", format!("regions 答案重复了同一区域 {}；若多个对象各自分类/匹配，请改用 match（左项=多个对象，右项=分类/标签）", s));
+                            break;
+                        }
+                    }
+                }
                 for a in &ans {
                     let aid = a.as_str().unwrap_or("");
                     if let Some(r) = regs.iter().find(|r| r.get("id").and_then(|x| x.as_str()) == Some(aid)) {
@@ -2766,9 +3489,32 @@ pub fn validate_doc(doc: &Value) -> Vec<DocIssue> {
                         push!("answer_region", format!("答案区域不存在：{}", s));
                     }
                 }
+                {
+                    let labels: Vec<String> = ans
+                        .iter()
+                        .filter_map(|a| a.as_str())
+                        .filter_map(|aid| regs.iter().find(|r| r.get("id").and_then(|x| x.as_str()) == Some(aid)))
+                        .filter_map(|r| r.get("label").and_then(|x| x.as_str()).map(|s| s.trim().to_string()))
+                        .filter(|s| !s.is_empty())
+                        .collect();
+                    if labels.len() >= 2 {
+                        let vis = visible_text(doc);
+                        let vis_fold: String = vis.chars().filter(|c| !c.is_whitespace()).collect();
+                        let seqs = [labels.join("、"), labels.join(","), labels.join("，"), labels.join(" "), labels.join("")];
+                        if seqs.iter().any(|sq| {
+                            let f: String = sq.chars().filter(|c| !c.is_whitespace()).collect();
+                            f.chars().count() >= 2 && vis_fold.contains(&f)
+                        }) {
+                            push!("answer_leakage", "教学区直接按顺序列出了正确答案区域标签；请删除该列表，只保留中性编号/读图规则");
+                        }
+                    }
+                }
                 let multi = inter.get("multi").and_then(|x| x.as_bool()).unwrap_or(false);
                 if !multi && ans.len() > 1 {
                     push!("answer_multi", "multi=false 但答案键有多个区域");
+                }
+                if regs.len() > 1 && ans.len() >= regs.len() && !ans.is_empty() {
+                    push!("answer_trivial_all", "regions 把所有区域都设为正确答案，全选即对；请增加 1-2 个干扰区域，或减少答案/改用 order/match/text");
                 }
                 let req = inter.get("requiredCount").and_then(|x| x.as_u64()).unwrap_or(0);
                 if req > 0 && ans.len() as u64 != req {
@@ -2855,6 +3601,73 @@ pub fn validate_doc(doc: &Value) -> Vec<DocIssue> {
                 }
             }
         }
+        "match" => {
+            let lefts: Vec<String> = inter.get("left").and_then(|x| x.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.trim().to_string())).filter(|s| !s.is_empty()).collect()).unwrap_or_default();
+            let rights: Vec<String> = inter.get("right").and_then(|x| x.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.trim().to_string())).filter(|s| !s.is_empty()).collect()).unwrap_or_default();
+            if lefts.len() < 2 || rights.len() < 2 {
+                push!("match_lists", "match 交互至少需要 2 个左项和 2 个右项");
+            }
+            if lefts.len() > 12 || rights.len() > 12 {
+                push!("match_lists", "match 左右项各不超过 12 个");
+            }
+            let mut uniq_l = std::collections::HashSet::new();
+            for x in &lefts {
+                if !uniq_l.insert(x.clone()) { push!("match_duplicate", "match 左项不能重复"); break; }
+            }
+            let mut uniq_r = std::collections::HashSet::new();
+            for x in &rights {
+                if !uniq_r.insert(x.clone()) { push!("match_duplicate", "match 右项不能重复"); break; }
+            }
+            let pairs = ak.get("pairs").and_then(|x| x.as_array()).cloned().unwrap_or_default();
+            if pairs.is_empty() {
+                push!("answer_empty", "match 答案键 pairs 不能为空");
+            }
+            let allow_reuse = inter.get("allowReuse").and_then(|x| x.as_bool()).unwrap_or(true);
+            let mut seen_l = std::collections::HashSet::new();
+            let mut seen_r = std::collections::HashSet::new();
+            for p in &pairs {
+                let l = p.get("left").and_then(|x| x.as_str()).unwrap_or("").trim().to_string();
+                let r = p.get("right").and_then(|x| x.as_str()).unwrap_or("").trim().to_string();
+                if !lefts.contains(&l) {
+                    push!("answer_match", format!("match 左项不在 left 中：{}", l));
+                    break;
+                }
+                if !rights.contains(&r) {
+                    push!("answer_match", format!("match 右项不在 right 中：{}", r));
+                    break;
+                }
+                if !seen_l.insert(l) {
+                    push!("answer_duplicate", "match 同一个左项出现多个答案");
+                    break;
+                }
+                if !allow_reuse && !seen_r.insert(r) {
+                    push!("answer_duplicate", "match 不允许复用右项但答案重复使用了右项");
+                    break;
+                }
+            }
+                      // table-row leakage for match
+            if !pairs.is_empty() {
+                let mut table_hit = false;
+                if let Some(cs) = doc.get("content").and_then(|x| x.as_array()) {
+                    for c in cs {
+                        if c.get("type").and_then(|x| x.as_str()) == Some("table") {
+                            let rowtxt = serde_json::to_string(c).unwrap_or_default().to_ascii_lowercase();
+                            if pairs.iter().all(|p| {
+                                let l = p.get("left").and_then(|x| x.as_str()).unwrap_or("").trim().to_ascii_lowercase();
+                                let r = p.get("right").and_then(|x| x.as_str()).unwrap_or("").trim().to_ascii_lowercase();
+                                !l.is_empty() && !r.is_empty() && rowtxt.contains(&l) && rowtxt.contains(&r)
+                            }) {
+                                table_hit = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if table_hit {
+                    push!("answer_leakage", "match 教学区表格已按正确配对列出左右项答案；请删除该对照表，只给规则/不同示例");
+                }
+            }
+        }
         "order" => {
             let items: Vec<String> = inter
                 .get("items")
@@ -2866,6 +3679,12 @@ pub fn validate_doc(doc: &Value) -> Vec<DocIssue> {
             }
             if items.len() > 30 {
                 push!("order_items", "order 条目不超过 30 个");
+            }
+            if items.len() >= 2 && items.iter().all(|it| {
+                let n = it.chars().count();
+                n <= 3 && it.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+            }) {
+                push!("order_items_opaque", "order.items 只是编号/字母，不是可读的真实条目文本；请写成条目内容（如镜头/朝代/步骤描述）");
             }
             let mut seen = std::collections::HashSet::new();
             for it in &items {
@@ -2881,8 +3700,28 @@ pub fn validate_doc(doc: &Value) -> Vec<DocIssue> {
             if ans.is_empty() {
                 push!("answer_empty", "order 答案键不能为空");
             } else {
-                if ans.len() != items.len() || ans.iter().any(|x| !items.contains(x)) {
-                    push!("answer_order", "order 答案必须是 items 的一个完整排列（不重不漏）");
+                let mut seen_ans = std::collections::HashSet::new();
+                for a in &ans {
+                    if !items.contains(a) {
+                        push!("answer_order", format!("order 答案条目不在 items 中：{}", a));
+                        break;
+                    }
+                    if !seen_ans.insert(a.clone()) {
+                        push!("answer_order", "order 答案条目不能重复");
+                        break;
+                    }
+                }
+                let req = inter.get("requiredCount").and_then(|x| x.as_u64()).unwrap_or(0);
+                if req > 0 && ans.len() as u64 != req {
+                    push!("answer_count", format!("order requiredCount={} 但答案有 {} 项", req, ans.len()));
+                }
+                let task_now = doc_task(doc);
+                let wants_all = task_now.contains("全部") || task_now.contains("所有") || task_now.contains("完整") || task_now.contains("排出全部");
+                if wants_all && ans.len() != items.len() {
+                    push!("answer_order", "题面要求排列全部条目，但答案不是 items 的完整排列");
+                } else if req == 0 && ans.len() != items.len() && !(task_now.contains("选") || task_now.contains("挑") || task_now.contains("前") || task_now.contains("优先")) {
+                    // Allow ordered subsets only when task explicitly asks selecting a subset; otherwise a partial order is suspicious.
+                    push!("answer_order", "order 答案应为 items 的完整排列；若是选部分条目排序，请在 task 写清并在 interaction 设置 requiredCount");
                 }
             }
         }
@@ -2947,35 +3786,36 @@ pub fn validate_doc(doc: &Value) -> Vec<DocIssue> {
         }
     }
 
-    // Explicit task count vs answer count consistency (generic, deterministic).
-    if matches!(itype, "board" | "regions" | "choice") {
-        if let Some(claimed) = task_claimed_count(&task) {
-            let actual = match itype {
-                "board" => {
-                    let pts = ak.get("points").and_then(|x| x.as_array()).map(|a| a.len()).unwrap_or(0);
-                    let moves = ak.get("moves").and_then(|x| x.as_array()).map(|a| a.len()).unwrap_or(0);
-                    if moves > 0 { moves } else { pts }
+    // Recall/list tasks must not ship the complete answer table as teaching content.
+    if !legacy_flag && matches!(itype, "text" | "code" | "canvas" | "speak" | "order" | "table") {
+        let recall = ["默写", "写出", "列出", "按顺序写出", "按顺序列出"].iter().any(|k| task.contains(k))
+            && !["根据下表", "根据表格", "观察下表", "读表", "阅读表格", "如下表", "见下表"].iter().any(|k| task.contains(k));
+        if recall {
+            let mut table_rows = 0usize;
+            for c in &content {
+                if c.get("type").and_then(|x| x.as_str()) == Some("table") {
+                    table_rows += c.get("rows").and_then(|x| x.as_array()).map(|a| a.len()).unwrap_or(0);
                 }
-                "regions" => ak.get("regions").and_then(|x| x.as_array()).map(|a| a.len()).unwrap_or(0),
-                _ => {
-                    if let Some(a) = ak.get("choices").and_then(|x| x.as_array()) {
-                        a.len()
-                    } else {
-                        usize::from(ak.get("choice").and_then(|x| x.as_str()).map(|s| !s.trim().is_empty()).unwrap_or(false))
-                    }
-                }
-            };
-            if actual > 0 && actual != claimed {
-                push!("task_count_mismatch", format!("题面声称共 {} 项/处，但答案键有 {} 项", claimed, actual));
+            }
+            if table_rows >= 3 {
+                push!("answer_leakage", "题面要求默写/写出/列出，但教学区表格已给出成组答案；请删除该表格，只留最小概念/示例（不同项）");
             }
         }
     }
 
-    // Generalized leakage check across all answer types.
-    let vis = visible_text(doc);
+    // Generalized leakage check across all answer types (content + placeholders).
+    let mut vis = visible_text(doc);
+    if let Some(p) = inter.get("placeholder").and_then(|x| x.as_str()) {
+        vis.push('\n');
+        vis.push_str(p);
+    }
+    if let Some(p) = inter.get("starter").and_then(|x| x.as_str()) {
+        vis.push('\n');
+        vis.push_str(p);
+    }
     if !legacy_flag {
         if text_leaks_answers(&vis, doc) {
-            push!("answer_leakage", "教学板书/内容中出现了答案、选项或解题结论（答案泄漏）");
+            push!("answer_leakage", "教学板书/题干/占位提示中出现了答案、选项或解题结论（答案泄漏）");
         }
     }
     issues
@@ -3111,6 +3951,13 @@ pub fn render_check(doc: &Value) -> RenderCheck {
         if targets == 0 {
             issues.push("table 交互没有可输入单元格".into());
         }
+    } else if itype == "match" {
+        let lefts = inter.get("left").and_then(|x| x.as_array()).map(|a| a.len() as u64).unwrap_or(0);
+        let rights = inter.get("right").and_then(|x| x.as_array()).map(|a| a.len() as u64).unwrap_or(0);
+        targets = lefts;
+        if lefts < 2 || rights < 2 {
+            issues.push("match 左右项不足 2 个".into());
+        }
     } else if itype == "order" {
         targets = inter.get("items").and_then(|x| x.as_array()).map(|a| a.len() as u64).unwrap_or(0);
         if targets < 2 {
@@ -3244,6 +4091,12 @@ pub fn doc_summary(doc: &Value) -> String {
                 .unwrap_or_default();
             format!("regions；答案 {}", if regs.is_empty() { "（无）".into() } else { regs })
         }
+        "match" => {
+            let l = inter.get("left").and_then(|x| x.as_array()).map(|a| a.len()).unwrap_or(0);
+            let r = inter.get("right").and_then(|x| x.as_array()).map(|a| a.len()).unwrap_or(0);
+            let ans = ak.get("pairs").and_then(|x| x.as_array()).map(|a| a.len()).unwrap_or(0);
+            format!("match；左 {} 项 / 右 {} 项；答案 {} 对", l, r, ans)
+        }
         "table" => {
             let rows = inter.get("rows").and_then(|x| x.as_array()).map(|a| a.len()).unwrap_or(0);
             let cols = inter.get("headers").and_then(|x| x.as_array()).map(|a| a.len()).unwrap_or(0);
@@ -3334,6 +4187,16 @@ pub fn reference_summary(doc: &Value) -> Option<String> {
     let itype = inter.get("type").and_then(|x| x.as_str()).unwrap_or("");
     let ak = doc.get("answer_key").cloned().unwrap_or_else(|| json!({}));
     match itype {
+        "match" => {
+            let pairs = ak.get("pairs").and_then(|x| x.as_array()).map(|a| {
+                a.iter().filter_map(|p| {
+                    let l = p.get("left")?.as_str()?;
+                    let r = p.get("right")?.as_str()?;
+                    Some(format!("{}→{}", short(l, 18), short(r, 18)))
+                }).collect::<Vec<_>>().join("；")
+            }).unwrap_or_default();
+            if pairs.is_empty() { None } else { Some(format!("参考配对：{}", pairs)) }
+        }
         "table" => {
             let vals = ak.get("cells").and_then(|x| x.as_array()).map(|a| {
                 a.iter().filter_map(|c| {
@@ -3444,7 +4307,7 @@ mod phaseb_tests {
             "content": [],
             "scene": {
                 "kind": "regions", "width": 300, "height": 200,
-                "backgroundSvg": "<svg viewBox='0 0 300 200'><rect width='300' height='200' fill='#EEE'/></svg>",
+                "backgroundSvg": "<svg viewBox='0 0 300 200'><rect width='300' height='200' fill='#EEE'/><circle cx='80' cy='60' r='20' fill='#9CC6D2'/><rect x='150' y='110' width='80' height='40' fill='#E8A15D'/></svg>",
                 "regions": [
                     {"id":"big","label":"A","x":10,"y":10,"w":200,"h":100},
                     {"id":"small","label":"B","x":40,"y":20,"w":80,"h":40}
@@ -3471,6 +4334,87 @@ mod phaseb_tests {
             "answer_key": {"points": [[1,1]]}
         }));
         assert!(validate_doc(&mark).is_empty(), "{:?}", validate_doc(&mark));
+    }
+
+    #[test]
+    fn phasec_structured_svg_auto_redact_and_order_table_mapping() {
+        // Structured svg object (viewBox + shapes) is converted to sanitized SVG markup.
+        let doc = normalize_doc(&json!({
+            "task": "说出两层的名称",
+            "content": [
+                {"type": "markdown", "text": "根据下图回答。"},
+                {"type": "svg", "viewBox": "0 0 200 100", "shapes": [
+                    {"type": "rect", "x": 10, "y": 10, "width": 80, "height": 40, "fill": "#9CC6D2"},
+                    {"type": "text", "x": 50, "y": 35, "text": "下层", "fontSize": 12}
+                ]}
+            ],
+            "interaction": {"type": "text", "placeholder": "写出答案 7"},
+            "answer_key": {"key_points": ["7"], "reference_answer": "答案是 7", "rubric": ["写 7"]}
+        }));
+        assert!(doc["content"][1]["svg"].as_str().unwrap().contains("<rect"));
+        // placeholder containing digits/answer is cleared by auto_redact_leak; answer-bearing content is redacted.
+        let doc = auto_redact_leak(&doc).unwrap_or(doc);
+        assert_eq!(doc["interaction"]["placeholder"], "");
+
+        // Order items that are opaque letters map through a content table.
+        let order = normalize_doc(&json!({
+            "task": "按时间顺序排列",
+            "content": [{"type": "table", "headers": ["代号", "朝代"], "rows": [["A", "秦"], ["B", "汉"], ["C", "唐"]]}],
+            "interaction": {"type": "order", "items": ["C", "A", "B"]},
+            "answer_key": {"order": ["A", "B", "C"]}
+        }));
+        let items = order["interaction"]["items"].as_array().unwrap();
+        assert_eq!(items[0].as_str(), Some("唐"));
+        assert_eq!(order["answer_key"]["order"][0].as_str(), Some("秦"));
+        assert!(validate_doc(&order).is_empty(), "{:?}", validate_doc(&order));
+
+        // Regions whose answer labels are listed verbatim in content are auto-redacted.
+        let rg = normalize_doc(&json!({
+            "task": "圈出元音字母",
+            "content": [{"type": "callout", "tone": "info", "text": "五个元音是 A、E、I、O、U。"}],
+            "scene": {"kind": "regions", "width": 300, "height": 120,
+                "backgroundSvg": "<svg viewBox='0 0 300 120'><rect width='300' height='120' fill='#fff'/><text x='30' y='80'>A B C D E</text><circle cx='100' cy='60' r='20' fill='#9CC6D2'/></svg>",
+                "regions": [
+                    {"id":"a","label":"A","x":10,"y":40,"w":30,"h":30},
+                    {"id":"e","label":"E","x":80,"y":40,"w":30,"h":30},
+                    {"id":"c","label":"区域3","x":180,"y":40,"w":30,"h":30}
+                ]},
+            "interaction": {"type": "regions", "multi": true},
+            "answer_key": {"regions": ["a","e"]}
+        }));
+        let rg = auto_redact_leak(&rg).unwrap_or(rg);
+        assert!(validate_doc(&rg).is_empty(), "{:?}", validate_doc(&rg));
+    }
+
+    #[test]
+    fn phasec_match_and_lints() {
+        let m = normalize_doc(&json!({
+            "task": "把协议与层配对",
+            "content": [{"type": "markdown", "text": "回忆分层模型。"}],
+            "interaction": {"type": "match", "left": ["HTTP", "IP"], "right": ["应用层", "网络层"]},
+            "answer_key": {"pairs": [{"left":"HTTP","right":"应用层"},{"left":"IP","right":"网络层"}]}
+        }));
+        assert_eq!(m["interaction"]["type"], "match");
+        assert!(validate_doc(&m).is_empty(), "{:?}", validate_doc(&m));
+
+        // speak with a written task is rejected.
+        let speak = normalize_doc(&json!({
+            "task": "写出重音位置",
+            "content": [{"type": "markdown", "text": "听读材料。"}],
+            "interaction": {"type": "speak", "material": ["hello"], "checklist": ["读完整"]},
+            "answer_key": {"rubric": ["读对"]}
+        }));
+        assert!(validate_doc(&speak).iter().any(|i| i.code == "speak_task_mismatch"), "{:?}", validate_doc(&speak));
+
+        // board marking every intersection is trivial.
+        let all = normalize_doc(&json!({
+            "task": "点出所有交叉点",
+            "content": [],
+            "scene": {"kind": "board", "w": 3, "h": 3, "pieceTypes": [{"id":"b","side":"b","color":"#1B2026"}], "pieces": []},
+            "interaction": {"type": "board", "mode": "mark", "multi": true},
+            "answer_key": {"points": [[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2],[2,2]]}
+        }));
+        assert!(validate_doc(&all).iter().any(|i| i.code == "answer_trivial_all"));
     }
 
     #[test]

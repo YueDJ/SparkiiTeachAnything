@@ -985,6 +985,63 @@ fn verify_doc_table(doc: &Value, did: &str) -> Option<Verdict> {
     Some(Verdict { passed, verifier: verifier_id, reason })
 }
 
+fn verify_doc_match(doc: &Value, did: &str) -> Option<Verdict> {
+    let ak = doc.get("answer_key")?;
+    let expected: Vec<(String, String)> = ak
+        .get("pairs")
+        .and_then(|x| x.as_array())
+        .map(|a| {
+            a.iter().filter_map(|p| Some((
+                p.get("left")?.as_str()?.trim().to_string(),
+                p.get("right")?.as_str()?.trim().to_string(),
+            ))).collect()
+        })
+        .unwrap_or_default();
+    if expected.is_empty() {
+        return None;
+    }
+    let verifier_id = doc.get("verifier").and_then(|x| x.as_str()).filter(|s| !s.is_empty()).unwrap_or("match-v1").to_string();
+    let got: Vec<(String, String)> = if did.trim().starts_with('{') {
+        serde_json::from_str::<Value>(did.trim()).ok()
+            .and_then(|v| v.get("pairs").and_then(|x| x.as_array()).cloned())
+            .map(|a| a.iter().filter_map(|p| Some((
+                p.get("left")?.as_str()?.trim().to_string(),
+                p.get("right")?.as_str()?.trim().to_string(),
+            ))).collect())
+            .unwrap_or_default()
+    } else {
+        did.split([';', '；', '\n'])
+            .filter_map(|part| {
+                let mut it = part.splitn(2, ['=', '→', '>', ':', '：']);
+                let l = it.next()?.trim();
+                let r = it.next()?.trim();
+                if l.is_empty() || r.is_empty() { None } else { Some((l.to_string(), r.to_string())) }
+            })
+            .collect()
+    };
+    if got.is_empty() {
+        return Some(Verdict { passed: false, verifier: verifier_id, reason: "还没有完成配对".into() });
+    }
+    let norm = |s: &str| s.chars().filter(|c| !c.is_whitespace()).map(|c| if c.is_ascii() { c.to_ascii_lowercase() } else { c }).collect::<String>();
+    let missing: Vec<&(String, String)> = expected.iter().filter(|(l, r)| !got.iter().any(|(gl, gr)| norm(gl) == norm(l) && norm(gr) == norm(r))).collect();
+    let extra: Vec<&(String, String)> = got.iter().filter(|(l, r)| !expected.iter().any(|(el, er)| norm(l) == norm(el) && norm(r) == norm(er))).collect();
+    let passed = missing.is_empty() && extra.is_empty();
+    let fmt = |p: &(String, String)| format!("{}→{}", coord_str(&p.0), coord_str(&p.1));
+    let reason = if passed {
+        format!("配对正确（{} 对）", expected.len())
+    } else {
+        let mut parts = Vec::new();
+        if !missing.is_empty() { parts.push(format!("漏配/配错：{}", missing.iter().map(|p| fmt(p)).collect::<Vec<_>>().join("；"))); }
+        if !extra.is_empty() { parts.push(format!("多配：{}", extra.iter().map(|p| fmt(p)).collect::<Vec<_>>().join("；"))); }
+        format!("未全对（{}）", parts.join("；"))
+    };
+    Some(Verdict { passed, verifier: verifier_id, reason })
+}
+
+fn coord_str(s: &str) -> String {
+    if s.chars().count() > 24 { format!("{}…", s.chars().take(24).collect::<String>()) } else { s.to_string() }
+}
+
 pub fn verify_doc(doc: &Value, did: &str) -> Option<Verdict> {
     let inter = doc.get("interaction")?;
     match inter.get("type").and_then(|x| x.as_str()) {
@@ -993,6 +1050,7 @@ pub fn verify_doc(doc: &Value, did: &str) -> Option<Verdict> {
         Some("choice") => verify_doc_choice(doc, did),
         Some("order") => verify_doc_order(doc, did),
         Some("table") => verify_doc_table(doc, did),
+        Some("match") => verify_doc_match(doc, did),
         _ => None,
     }
 }
@@ -1024,6 +1082,25 @@ mod phaseb_verifier_tests {
         assert!(good.passed && good.verifier == "table-v1", "{}", good.reason);
         let partial = verify_doc(&table, r#"{"cells":[{"r":0,"c":0,"value":"张明"}]}"#).unwrap();
         assert!(!partial.passed && partial.reason.contains("未填"));
+
+        let mat = artboard::normalize_doc(&json!({
+            "task": "把协议与所在层配对",
+            "content": [{"type":"markdown","text":"先回忆每层典型协议。"}],
+            "interaction": {"type":"match", "left": ["HTTP", "IP", "TCP"], "right": ["应用层", "网络层", "传输层"]},
+            "answer_key": {"pairs": [{"left":"HTTP","right":"应用层"},{"left":"IP","right":"网络层"},{"left":"TCP","right":"应用层"}]}
+        }));
+        // note: allowReuse=true; answer intentionally has all three distinct? adjust expected right for TCP below via normalized table
+        let _ = mat;
+        let mat2 = artboard::normalize_doc(&json!({
+            "task": "把协议与所在层配对",
+            "content": [{"type":"markdown","text":"先回忆每层典型协议。"}],
+            "interaction": {"type":"match", "left": ["HTTP", "IP", "TCP"], "right": ["应用层", "网络层", "传输层"]},
+            "answer_key": {"pairs": [{"left":"HTTP","right":"应用层"},{"left":"IP","right":"网络层"},{"left":"TCP","right":"传输层"}]}
+        }));
+        let good_m = verify_doc(&mat2, r#"{"pairs":[{"left":"HTTP","right":"应用层"},{"left":"IP","right":"网络层"},{"left":"TCP","right":"传输层"}]}"#).unwrap();
+        assert!(good_m.passed && good_m.verifier == "match-v1", "{}", good_m.reason);
+        let bad_m = verify_doc(&mat2, r#"{"pairs":[{"left":"HTTP","right":"应用层"},{"left":"IP","right":"网络层"}]}"#).unwrap();
+        assert!(!bad_m.passed && bad_m.reason.contains("未全对"));
     }
 }
 

@@ -1,0 +1,185 @@
+{
+  "name": "phaseC-runE",
+  "domains": 59,
+  "pass": 42,
+  "pass_pct": 71.2,
+  "fixture_pass": true,
+  "averages": {
+    "visual": 3.81,
+    "content": 4.15,
+    "control_fit": 4.25,
+    "leakage": 4.22,
+    "layout": 4.69
+  },
+  "clusters": {
+    "control_mismatch": 4,
+    "content_mismatch": 10,
+    "answer_leakage": 3
+  },
+  "issues": {
+    "control_mismatch": 10,
+    "content_mismatch": 13,
+    "visual_needed_but_text": 3,
+    "answer_leakage": 7,
+    "trivial": 2,
+    "content_wrong": 2
+  },
+  "fallback": 1,
+  "render_check_ok": "60/60",
+  "overflow": 0,
+  "default_black_svg": 0,
+  "interactions": {
+    "board": 7,
+    "regions": 25,
+    "text": 15,
+    "speak": 1,
+    "table": 4,
+    "match": 1,
+    "code": 3,
+    "order": 3
+  },
+  "calls_total": 250,
+  "calls_per_round": 4.17,
+  "tokens_total": 922969,
+  "tokens_per_round": 15383,
+  "ms_total": 708506,
+  "ms_per_round": 11808,
+  "failures": [
+    {
+      "id": "english-speaking",
+      "type": "speak",
+      "fallback": false,
+      "reps": 0,
+      "cluster": "control_mismatch",
+      "reason": "地图项为“点出单词中的目标音素”，但控件是speak朗读，无点击/选择目标音素的交互；task说6个单词实际只给4个，且material与task数量不一致。"
+    },
+    {
+      "id": "junior-math",
+      "type": "board",
+      "fallback": false,
+      "reps": 0,
+      "cluster": "control_mismatch",
+      "reason": "数轴被画成15×3的围棋网格，刻度标签间距不统一（-3到-1为2格，-1到0为1格），-1.5和3.5无法落在正确刻度上；answer_key坐标(5,1)对应-2而非-1.5，(9,1)对应2但2未标注，用户无法按数轴语义完成标点。"
+    },
+    {
+      "id": "mechanics",
+      "type": "table",
+      "fallback": false,
+      "reps": 0,
+      "cluster": "content_mismatch",
+      "reason": "题目要求填写“四个已知量”并写出位移表达式，但表格仅提供三个物理量（初速度、加速度、时间）的符号/单位/是否已知，缺少位移x的填写行，且无表达式输入控件，任务与控件不匹配。"
+    },
+    {
+      "id": "electromagnetism",
+      "type": "regions",
+      "fallback": false,
+      "reps": 0,
+      "cluster": "control_mismatch",
+      "reason": "任务要求点出方向箭头并判断吸引/排斥，但控件只有单选区域，无法提交“吸引/排斥”判断，缺少第二问的作答控件。"
+    },
+    {
+      "id": "electronic-circuit",
+      "type": "regions",
+      "fallback": false,
+      "reps": 1,
+      "cluster": "content_mismatch",
+      "reason": "地图项要求“圈出色环对应数字”，但task只让圈前三个色环，未要求写出数字；callout提示“对照上表写出数字”但无上表且交互为regions，无法写数字。"
+    },
+    {
+      "id": "algorithms",
+      "type": "text",
+      "fallback": true,
+      "reps": 2,
+      "cluster": "content_mismatch",
+      "reason": "题目要求写出数组查找返回规则，但内容降级为通用练习卡，未提供任何数组查找的具体材料或代码上下文，只有泛泛的作答提示；text控件无法验证代码或返回规则，属于内容与控件双重不匹配。"
+    },
+    {
+      "id": "negotiation",
+      "type": "text",
+      "fallback": false,
+      "reps": 0,
+      "cluster": "content_mismatch",
+      "reason": "题目要求读四句对方还价并分类，但内容只给出四类异议的定义，未提供A/B/C/D四句具体还价文本，学生无法完成分类任务；且callout直接列出四类定义，等于提前告知分类标准，降低题目难度。"
+    },
+    {
+      "id": "economics",
+      "type": "regions",
+      "fallback": false,
+      "reps": 0,
+      "cluster": "control_mismatch",
+      "reason": "短缺区间应为Pc水平线上需求量与供给量之间的横向缺口，即r2与r3之间的区域，但答案键只选r3，且r2/r3矩形覆盖过宽，未精确对应缺口区间。"
+    },
+    {
+      "id": "psychology",
+      "type": "regions",
+      "fallback": false,
+      "reps": 1,
+      "cluster": "content_mismatch",
+      "reason": "答案键要求6处，但实际可操作指标不止6处：A段“来回踱步”“反复看手表”均未列入答案，B段“3分钟内离开座位2次”被拆成两个区域，C段“每次按键后微笑”与“平均反应时420毫秒”均算，D段“主动发言4次”“每次约15秒”均算，共至少8处，与“共6处”矛盾；且r12与r13重叠同一文本片段，区域划分与答案不一致。"
+    },
+    {
+      "id": "philosophy",
+      "type": "text",
+      "fallback": false,
+      "reps": 0,
+      "cluster": "content_mismatch",
+      "reason": "task要求阅读四段文字并判断，但content只提供定义和提示，未给出A/B/C/D四段文字，学生无法完成题目；answer_key却引用四段具体内容，前后不一致。"
+    },
+    {
+      "id": "contract-law",
+      "type": "regions",
+      "fallback": false,
+      "reps": 0,
+      "cluster": "content_mismatch",
+      "reason": "task说共3处，但answer_key只列r1、r5两处；且callout/表格直接给出标的条款定义与判断标准，学生可照抄，构成答案泄漏。"
+    },
+    {
+      "id": "piano-theory",
+      "type": "regions",
+      "fallback": false,
+      "reps": 0,
+      "cluster": "answer_leakage",
+      "reason": "学生可见的callout直接写明“中央C位于高音谱表下方第一条加线上”，而r7正是该位置，答案被直接泄露，学生无需读谱即可照抄。"
+    },
+    {
+      "id": "sketch-perspective",
+      "type": "regions",
+      "fallback": false,
+      "reps": 2,
+      "cluster": "content_mismatch",
+      "reason": "SVG中橙色线从底部两角连到顶部两角，形成交叉斜线，但两点透视的消失线应从物体边向两个灭点汇聚，当前线条方向混乱且顶部横线连接两灭点，不符合两点透视室内素描的几何关系。"
+    },
+    {
+      "id": "color-theory",
+      "type": "regions",
+      "fallback": false,
+      "reps": 0,
+      "cluster": "answer_leakage",
+      "reason": "callout 直接写出“三原色是红、黄、蓝，彼此相隔120°”，学生可照抄答案；且色相环未填充实际色相，只有角度刻度，视觉上不是标准色相环。"
+    },
+    {
+      "id": "film-language",
+      "type": "order",
+      "fallback": false,
+      "reps": 1,
+      "cluster": "answer_leakage",
+      "reason": "学生可见的表格已按由远到近顺序列出全部景别及特征，与排序题答案完全一致，可直接照抄完成，构成答案泄漏。"
+    },
+    {
+      "id": "calligraphy",
+      "type": "regions",
+      "fallback": false,
+      "reps": 1,
+      "cluster": "content_mismatch",
+      "reason": "米字格中未绘制“永”字，仅显示空白格和编号圆圈，学生无法判断起笔点位置；8个答案区域全部为正确答案，仅2个干扰项，且无字形参照，题目近乎无意义。"
+    },
+    {
+      "id": "gardening",
+      "type": "regions",
+      "fallback": false,
+      "reps": 2,
+      "cluster": "content_mismatch",
+      "reason": "题目要求圈出花盆底部排水孔，但SVG画的是俯视花盆，5个深色圆点全部位于盆内土壤区域，并非底部排水孔；且答案键只选2个，与可见5个孔不一致，学生无法判断。"
+    }
+  ]
+}

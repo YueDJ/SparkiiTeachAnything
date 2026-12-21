@@ -1,0 +1,199 @@
+{
+  "generated_at": "2026-12-21T20:03:40.662Z",
+  "records_total": 60,
+  "domains_total": 59,
+  "note": "Phase B: universal ArtboardDoc contract (content + shared scene + interaction + answer_key) with validate -> render_check -> critic -> repair agent loop.",
+  "judge_model": "deepseek-v4-pro",
+  "headline": {
+    "domains_overall_pass_false": 17,
+    "domains_any_failure_flag": 18,
+    "domains_clean_pass": 41,
+    "domains_overall_pass_true": 42,
+    "records_overall_pass_false": 17,
+    "records_any_failure_flag": 18,
+    "fixture_overall_pass": true,
+    "fixture_primary_cluster": "none",
+    "fixture_issues": []
+  },
+  "primary_cluster_domains": {
+    "none": 41,
+    "control_mismatch": 4,
+    "content_mismatch": 10,
+    "answer_leakage": 4
+  },
+  "primary_cluster_all": {
+    "none": 42,
+    "control_mismatch": 4,
+    "content_mismatch": 10,
+    "answer_leakage": 4
+  },
+  "issue_counts_domains": {
+    "control_mismatch": 10,
+    "content_mismatch": 13,
+    "visual_needed_but_text": 3,
+    "answer_leakage": 7,
+    "trivial": 2,
+    "content_wrong": 2
+  },
+  "issue_counts_all": {
+    "control_mismatch": 10,
+    "content_mismatch": 13,
+    "visual_needed_but_text": 3,
+    "answer_leakage": 7,
+    "trivial": 2,
+    "content_wrong": 2
+  },
+  "scores_avg_domains": {
+    "visual": 3.81,
+    "content": 4.15,
+    "control_fit": 4.25,
+    "leakage_triviality": 4.22,
+    "layout": 4.69
+  },
+  "by_category": {
+    "board": {
+      "n": 6,
+      "pass": 6,
+      "fail_overall": 0,
+      "any_flag": 0,
+      "control_types": {
+        "board": 6
+      }
+    },
+    "language": {
+      "n": 8,
+      "pass": 7,
+      "fail_overall": 1,
+      "any_flag": 1,
+      "control_types": {
+        "regions": 4,
+        "text": 3,
+        "speak": 1
+      }
+    },
+    "stem": {
+      "n": 18,
+      "pass": 13,
+      "fail_overall": 5,
+      "any_flag": 5,
+      "control_types": {
+        "board": 1,
+        "text": 5,
+        "regions": 5,
+        "table": 3,
+        "match": 1,
+        "code": 3
+      }
+    },
+    "business": {
+      "n": 6,
+      "pass": 4,
+      "fail_overall": 2,
+      "any_flag": 3,
+      "control_types": {
+        "text": 4,
+        "regions": 2
+      }
+    },
+    "humanities": {
+      "n": 8,
+      "pass": 5,
+      "fail_overall": 3,
+      "any_flag": 3,
+      "control_types": {
+        "regions": 3,
+        "text": 3,
+        "order": 2
+      }
+    },
+    "arts": {
+      "n": 8,
+      "pass": 3,
+      "fail_overall": 5,
+      "any_flag": 5,
+      "control_types": {
+        "regions": 7,
+        "order": 1
+      }
+    },
+    "life": {
+      "n": 5,
+      "pass": 4,
+      "fail_overall": 1,
+      "any_flag": 1,
+      "control_types": {
+        "regions": 4,
+        "table": 1
+      }
+    }
+  },
+  "deterministic": {
+    "interaction_types": {
+      "board": 7,
+      "regions": 25,
+      "text": 15,
+      "speak": 1,
+      "table": 4,
+      "match": 1,
+      "code": 3,
+      "order": 3
+    },
+    "interaction_types_all": {
+      "board": 8,
+      "regions": 25,
+      "text": 15,
+      "speak": 1,
+      "table": 4,
+      "match": 1,
+      "code": 3,
+      "order": 3
+    },
+    "fallback_rounds": [
+      "algorithms"
+    ],
+    "fallback_count": 1,
+    "traces_validate_events": 82,
+    "traces_render_check_events": 82,
+    "traces_critic_events": 63,
+    "traces_repair_events": 24,
+    "repaired_rounds": 19,
+    "avg_generation_attempts": 1.4,
+    "avg_repairs": 0.4,
+    "render_check_ok": 60,
+    "render_check_fail": [],
+    "board_controls": 8,
+    "board_pieces_total": 84,
+    "board_piece_types_total": 27,
+    "board_rendered_white_total": 58,
+    "board_rendered_black_total": 25,
+    "board_with_side_buttons": 1,
+    "board_place_side_choice_available": 0,
+    "regions_controls": 25,
+    "canvas_controls": 0,
+    "speak_controls": 1,
+    "order_controls": 3,
+    "table_controls": 4,
+    "choice_controls": 0,
+    "text_code_controls": 18,
+    "look_svg_present": 45,
+    "look_diagram_present": 45,
+    "look_filled_paths_default_black_total": 0,
+    "sanitizer_removed_something": [],
+    "layout_overflow": [],
+    "interaction_failures": [
+      "networking"
+    ],
+    "look_contains_answer_or_options": [],
+    "forced_text_to_board_by_keyword_count": 0,
+    "degraded_rounds": [
+      "algorithms"
+    ]
+  },
+  "cost": {
+    "avg_llm_calls_per_record": 4.17,
+    "avg_tokens_per_record": 13176.15,
+    "total_tokens": 790569,
+    "avg_llm_ms_per_record": 11808.43,
+    "avg_round_ms": 12755.38
+  }
+}
