@@ -33,6 +33,7 @@ struct CoachRoundState {
     task: String,
     look_html: String,
     control: serde_json::Value,
+    doc: serde_json::Value,
     look_degraded: bool,
     task_degraded: bool,
     degraded: bool,
@@ -200,6 +201,7 @@ fn snapshot_pending(s: &CoachRoundState) -> state::PendingRound {
         task: s.task.clone(),
         look_html: s.look_html.clone(),
         control: s.control.clone(),
+        doc: s.doc.clone(),
         look_degraded: s.look_degraded,
         task_degraded: s.task_degraded,
         degraded: s.degraded,
@@ -255,16 +257,32 @@ fn state_from_pending(pr: &state::PendingRound) -> CoachRoundState {
         .map(|f| f.did.clone())
         .or_else(|| pr.judged.as_ref().map(|j| j.did.clone()))
         .unwrap_or_default();
+    let mut doc = if pr.doc.is_object() {
+        crate::artboard::normalize_doc(&pr.doc)
+    } else {
+        crate::artboard::from_legacy(
+            &pr.look_html,
+            &if pr.control.is_null() { serde_json::json!({"type":"text"}) } else { pr.control.clone() },
+        )
+    };
+    if doc.get("task").and_then(|x| x.as_str()).unwrap_or("").trim().is_empty() {
+        doc["task"] = serde_json::json!(pr.task.clone());
+    }
+    let mut ctrl = if pr.control.is_null() {
+        serde_json::json!({"type": "text"})
+    } else {
+        pr.control.clone()
+    };
+    if ctrl.is_object() {
+        ctrl["artboard_doc"] = doc.clone();
+    }
     CoachRoundState {
         direction: pr.direction.clone(),
         item_index: pr.item_index,
         task: pr.task.clone(),
         look_html: pr.look_html.clone(),
-        control: if pr.control.is_null() {
-            serde_json::json!({"type": "text"})
-        } else {
-            pr.control.clone()
-        },
+        control: ctrl,
+        doc,
         look_degraded: pr.look_degraded,
         task_degraded: pr.task_degraded,
         degraded: pr.degraded,
@@ -332,6 +350,7 @@ fn begin_coach_round(direction: &str, task: &str) {
         task: task.trim().to_string(),
         look_html: String::new(),
         control: serde_json::json!({"type": "text"}),
+        doc: serde_json::Value::Null,
         look_degraded: false,
         task_degraded: false,
         degraded: false,
@@ -359,6 +378,7 @@ fn begin_coach_round_from_view(direction: &str, item_index: usize, view: &RoundV
         task: view.task.trim().to_string(),
         look_html: view.look_html.clone(),
         control: view.control.clone(),
+        doc: view.doc.clone(),
         look_degraded: view.look_degraded,
         task_degraded: view.task_degraded,
         degraded: view.degraded,
@@ -511,6 +531,7 @@ fn mark_coach_judged(direction: &str, judged: coach::JudgedRound) {
                     task: judged.task.clone(),
                     look_html: s.look_html.clone(),
                     control: s.control.clone(),
+                    doc: s.doc.clone(),
                     look_degraded: s.look_degraded,
                     task_degraded: s.task_degraded,
                     degraded: s.degraded,
@@ -749,6 +770,7 @@ pub struct RoundView {
     pub active: String,
     pub goal: String,
     pub look_html: String,
+    pub doc: serde_json::Value,
     pub task: String,
     pub control: serde_json::Value,
     pub items: Vec<state::MapItem>,
@@ -1189,6 +1211,7 @@ async fn get_round_impl(token: &CancelToken, fresh: bool) -> Result<RoundView, S
         active: active.clone(),
         goal: log.goal.clone(),
         look_html: String::new(),
+        doc: serde_json::Value::Null,
         task: String::new(),
         control: serde_json::json!({"type":"text"}),
         items: log.items.clone(),
@@ -1264,16 +1287,29 @@ async fn get_round_impl(token: &CancelToken, fresh: bool) -> Result<RoundView, S
                 .or_else(|| pr.judged.as_ref().map(|j| j.did.clone()))
                 .unwrap_or_default();
             let resumed_review = pr.review.as_ref().map(|r| review_view(&review_from_pending(r)));
+            let restored_doc = {
+                let st_doc = coach_slot()
+                    .lock()
+                    .ok()
+                    .and_then(|g| g.as_ref().map(|x| x.doc.clone()))
+                    .unwrap_or(serde_json::Value::Null);
+                if st_doc.is_object() { st_doc } else { serde_json::Value::Null }
+            };
+            let mut restored_ctrl = if pr.control.is_null() {
+                serde_json::json!({"type":"text"})
+            } else {
+                pr.control.clone()
+            };
+            if restored_doc.is_object() && restored_ctrl.is_object() {
+                restored_ctrl["artboard_doc"] = restored_doc.clone();
+            }
             let out = RoundView {
                 active: active.clone(),
                 goal: log.goal.clone(),
                 look_html: pr.look_html.clone(),
+                doc: restored_doc,
                 task: pr.task.clone(),
-                control: if pr.control.is_null() {
-                    serde_json::json!({"type":"text"})
-                } else {
-                    pr.control.clone()
-                },
+                control: restored_ctrl,
                 items: log.items.clone(),
                 done,
                 total,
@@ -1345,7 +1381,8 @@ async fn get_round_impl(token: &CancelToken, fresh: bool) -> Result<RoundView, S
                 .unwrap_or_default(),
         })
     };
-    let r = llm::make_round_cancellable_with_variant(
+    let r = llm::make_round_cancellable_with_variant_dir(
+        &active,
         &log.goal,
         &item,
         &log.recent.join("\n"),
@@ -1370,6 +1407,7 @@ async fn get_round_impl(token: &CancelToken, fresh: bool) -> Result<RoundView, S
         active,
         goal: log.goal,
         look_html: r.spec.look_html,
+        doc: r.spec.doc.clone(),
         task: r.spec.task,
         control: r.spec.control,
         items: log.items,
@@ -1409,6 +1447,25 @@ async fn get_round_impl(token: &CancelToken, fresh: bool) -> Result<RoundView, S
     }
     Ok(view)
 }
+fn merge_doc_into_control(
+    control: Option<serde_json::Value>,
+    doc: Option<serde_json::Value>,
+) -> Option<serde_json::Value> {
+    match (control, doc) {
+        (Some(c), Some(d)) if d.is_object() => {
+            let mut c = if c.is_object() { c } else { serde_json::json!({"type":"text"}) };
+            c["artboard_doc"] = crate::artboard::normalize_doc(&d);
+            Some(c)
+        }
+        (None, Some(d)) if d.is_object() => {
+            let doc = crate::artboard::normalize_doc(&d);
+            Some(crate::artboard::legacy_control(&doc))
+        }
+        (Some(c), _) => Some(c),
+        (None, Some(_)) | (None, None) => None,
+    }
+}
+
 fn cached_control(active: &str, task: &str) -> Option<serde_json::Value> {
     if let Ok(g) = round_cache().lock() {
         if let Some((k, _, v)) = g.as_ref() {
@@ -1419,10 +1476,22 @@ fn cached_control(active: &str, task: &str) -> Option<serde_json::Value> {
     }
     if let Some(pr) = state::load_pending(active) {
         if !pr.control.is_null() && (task.trim().is_empty() || pr.task == task.trim()) {
-            return Some(pr.control);
+            let mut c = pr.control;
+            if pr.doc.is_object() && c.is_object() {
+                c["artboard_doc"] = pr.doc;
+            }
+            return Some(c);
         }
     }
     None
+}
+
+fn summary_for_control(control: &serde_json::Value) -> String {
+    if let Some(doc) = crate::artboard::doc_from_control(control) {
+        crate::artboard::doc_summary(&doc)
+    } else {
+        state::control_summary(control)
+    }
 }
 
 fn feedback_counts(items: &[state::MapItem]) -> (u32, u32, u32) {
@@ -1522,7 +1591,7 @@ async fn submit_core_inner(
         .unwrap_or_default();
     let control_summary = control
         .as_ref()
-        .map(state::control_summary)
+        .map(summary_for_control)
         .unwrap_or_default();
     let round_meta = || state::RoundMeta {
         item_index: next_idx,
@@ -1917,10 +1986,12 @@ pub async fn submit_round(
     did: String,
     self_note: String,
     control: Option<serde_json::Value>,
+    doc: Option<serde_json::Value>,
 ) -> Result<FeedbackView, String> {
     emit_phase(&app, "判定");
     let active = state::current_direction();
     let token = begin_request("submit_round");
+    let control = merge_doc_into_control(control, doc);
     let res = submit_core(&active, &task, &did, &self_note, control, &token).await;
     end_request(&token);
     emit_phase(&app, "");
@@ -1934,6 +2005,7 @@ pub async fn request_hint(
     level: u32,
     task: String,
     control: Option<serde_json::Value>,
+    doc: Option<serde_json::Value>,
 ) -> Result<HintView, String> {
     emit_phase(&app, "提示");
     let active = state::current_direction();
@@ -1968,9 +2040,11 @@ pub async fn request_hint(
     } else {
         task.trim().to_string()
     };
-    let control = control
-        .or_else(|| cached_control(&active, &task_use))
-        .unwrap_or_else(|| serde_json::json!({"type": "text"}));
+    let control = merge_doc_into_control(
+        control.or_else(|| cached_control(&active, &task_use)),
+        doc,
+    )
+    .unwrap_or_else(|| serde_json::json!({"type": "text"}));
     let s = state::settings();
     let p = effective_provider(&s);
     let token = begin_request("hint");

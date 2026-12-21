@@ -420,6 +420,9 @@ pub struct PendingRound {
     pub look_html: String,
     #[serde(default)]
     pub control: serde_json::Value,
+    /// Phase B：ArtboardDoc 权威快照（旧 pending 无此字段，读取时由 look_html/control 兼容转换）。
+    #[serde(default)]
+    pub doc: serde_json::Value,
     #[serde(default)]
     pub look_degraded: bool,
     #[serde(default)]
@@ -478,7 +481,7 @@ pub fn load_pending(name: &str) -> Option<PendingRound> {
     let path = pending_path(name)?;
     let text = read_text_recover(&path, valid_json_text)?;
     let pr: PendingRound = serde_json::from_str(&text).ok()?;
-    if pr.task.trim().is_empty() && pr.look_html.trim().is_empty() {
+    if pr.task.trim().is_empty() && pr.look_html.trim().is_empty() && pr.doc.is_null() {
         return None;
     }
     Some(pr)
@@ -3244,8 +3247,10 @@ mod tests {
         )
         .unwrap();
         assert!(!r.spec.task.is_empty());
-        assert!(!r.spec.look_html.is_empty());
-        assert_eq!(r.spec.control.get("type").and_then(|x| x.as_str()), Some("board"));
+        assert_eq!(r.spec.doc["schema_version"], "artboard-1");
+        assert_eq!(r.spec.doc["interaction"]["type"], "text");
+        assert!(r.spec.doc.get("scene").is_none());
+        assert!(crate::artboard::validate_doc(&r.spec.doc).is_empty());
         assert!(r.degraded());
         let j = tauri::async_runtime::block_on(
             crate::llm::judge(&c.clarify.goal, &r.spec.task, "C3", "", &p, None),
@@ -3899,6 +3904,7 @@ mod tests {
             task: "数气".into(),
             look_html: "<p>看这里</p>".into(),
             control: serde_json::json!({"type":"text"}),
+            doc: serde_json::Value::Null,
             look_degraded: false,
             task_degraded: false,
             degraded: false,

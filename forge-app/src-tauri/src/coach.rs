@@ -489,6 +489,9 @@ fn control_points(v: &Value) -> Vec<(u64, u64)> {
 
 /// 从 control 里提取可用于离线复盘 / 模型讲解的参考要点。
 pub fn reference_points(control: &Value) -> Option<String> {
+    if let Some(doc) = crate::artboard::doc_from_control(control) {
+        return crate::artboard::reference_summary(&doc);
+    }
     let kind = control.get("type").and_then(|x| x.as_str()).unwrap_or("");
     let answer = control.get("answer");
     match kind {
