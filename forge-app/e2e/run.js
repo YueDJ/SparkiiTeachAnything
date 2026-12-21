@@ -680,20 +680,36 @@ async function layerOnboardingProviders(browser) {
     base: document.querySelector('[data-field="p_base_url"]').value,
     key: document.querySelector('[data-field="p_key"]').value
   }));
-  check('local/Ollama preset fills localhost endpoint + placeholder key',
-    /11434/.test(localVals.base) && localVals.key === 'ollama', JSON.stringify(localVals));
+  check('local/Ollama preset fills localhost endpoint with empty key (no placeholder required)',
+    /11434/.test(localVals.base) && localVals.key === ''
+      && await prov.locator('[data-local-note]').count() === 1,
+    JSON.stringify(localVals));
   await prov.locator('[data-act="test-provider"]').click();
   await prov.waitForTimeout(350);
   const cp1 = await calls(prov);
   const t1 = cp1.calls.filter(x => x.cmd === 'test_connection').pop();
-  check('preset test connection uses unsaved local form values',
-    !!t1 && /11434/.test(t1.args.base_url) && t1.args.api_key === 'ollama',
-    t1 ? JSON.stringify(t1.args) : 'none');
+  const localHint = (await prov.locator('.pf-hint').last().textContent().catch(() => '')) || '';
+  check('local preset test connection succeeds without API key (no auth header requirement)',
+    !!t1 && /11434/.test(t1.args.base_url) && !t1.args.api_key && /已连通/.test(localHint),
+    t1 ? JSON.stringify(t1.args) + ' hint=' + localHint : 'none');
   await prov.locator('[data-act="save-provider"]').click();
   await prov.waitForTimeout(400);
-  check('adding a new provider appends it to the list and activates it',
+  const savedLocalRow = (await prov.locator('.prov-row.active').textContent().catch(() => '')) || '';
+  check('adding a local provider without key activates it as usable (not offline)',
     await prov.locator('.prov-row').count() === 3
-      && await prov.locator('.prov-row.active').count() === 1, 'list=3');
+      && await prov.locator('.prov-row.active').count() === 1
+      && /本地端点 · 无需密钥/.test(savedLocalRow)
+      && /本地/.test((await prov.locator('.mode-badge.online').textContent().catch(() => '')) || ''),
+    savedLocalRow.replace(/\s+/g, ' ').slice(0, 110));
+  const localId = await prov.locator('.prov-row.active [data-act="test-saved-provider"]').getAttribute('data-id');
+  await prov.locator('.prov-row.active [data-act="test-saved-provider"]').click();
+  await prov.waitForTimeout(350);
+  const cp1b = await calls(prov);
+  const t1b = cp1b.calls.filter(x => x.cmd === 'test_connection').pop();
+  check('saved local provider without key can be re-tested and reports connected',
+    !!t1b && t1b.args.provider_id === localId
+      && /已连通/.test((await prov.locator('.pf-hint').last().textContent().catch(() => '')) || ''),
+    t1b ? JSON.stringify(t1b.args) : 'none');
   // 编辑 p1
   await prov.locator('[data-act="edit-provider"][data-id="p1"]').click();
   await prov.waitForTimeout(150);
@@ -852,19 +868,66 @@ async function layerDirectionsAndLog(browser) {
       && /找出一件/.test((await logp.locator('.lg-item').nth(1).textContent()) || ''), 'map redrawn');
 
   await logp.locator('[data-act="export-data"]').click();
+  await logp.waitForTimeout(250);
+  const expDefault = await logp.locator('[data-field="export_path"]').inputValue().catch(() => '');
+  check('export opens a path form with timestamped default filename',
+    await logp.locator('[data-export-form]').count() === 1
+      && /sparky-export-\d{8}-\d{6}\.zip$/.test(expDefault)
+      && !/forge-export\.zip$/.test(expDefault)
+      && await logp.locator('[data-export-form]').textContent().then(t => /不含.*密钥|不包含.*密钥/.test(t)).catch(() => false),
+    expDefault);
+  const exportPath = 'C:\\Users\\YDJ\\Downloads\\my-sparky-export.zip';
+  await logp.locator('[data-field="export_path"]').fill(exportPath);
+  await logp.locator('[data-act="export-confirm"]').click();
   await logp.waitForTimeout(300);
   const cs5 = await calls(logp);
-  check('export all directions creates zip and reports path',
-    cs5.calls.some(x => x.cmd === 'export_data')
-      && /已导出 5 个方向/.test((await logp.locator('.lg-msg').textContent()) || ''), 'exported');
+  const expCall = cs5.calls.filter(x => x.cmd === 'export_data').pop();
+  const expMsg = (await logp.locator('.lg-msg').textContent()) || '';
+  check('export uses user-chosen location/name and reports full path',
+    !!expCall && expCall.args.path === exportPath
+      && /已导出 5 个方向/.test(expMsg) && expMsg.includes('my-sparky-export.zip'),
+    expMsg);
   await logp.locator('[data-act="skip-item"][data-i="1"]').click();
   await logp.waitForTimeout(250);
   await logp.locator('[data-act="import-data"]').click();
-  await logp.waitForTimeout(350);
+  await logp.waitForTimeout(250);
+  const importPre = await logp.locator('[data-field="import_path"]').inputValue().catch(() => '');
+  check('import form prefills the path chosen during this session',
+    importPre === exportPath && await logp.locator('[data-import-form]').count() === 1, importPre);
+  await logp.locator('[data-act="import-preview"]').click();
+  await logp.waitForTimeout(300);
+  const pvText = (await logp.locator('[data-import-preview]').textContent().catch(() => '')) || '';
+  check('import preview shows direction/round counts and replaced existing directions before confirm',
+    /将导入 5 个方向 \/ 6 轮记录/.test(pvText) && /将替换现有方向 5 个/.test(pvText)
+      && /确认前不会改动本地数据/.test(pvText) && /backups\//.test(pvText)
+      && await logp.locator('[data-act="import-confirm"]').count() === 1,
+    pvText.replace(/\s+/g, ' ').slice(0, 140));
+  // 取消导入：不改任何本地数据。
+  await logp.locator('[data-act="import-cancel"]').click();
+  await logp.waitForTimeout(200);
+  const csCancel = await calls(logp);
+  check('cancelling import changes nothing and never calls import_data',
+    !csCancel.calls.some(x => x.cmd === 'import_data')
+      && await logp.locator('[data-import-form]').count() === 0
+      && await logp.locator('.lg-item.skipped').count() === 1,
+    'cancel keeps local state');
+  await logp.locator('[data-act="import-data"]').click();
+  await logp.waitForTimeout(250);
+  await logp.locator('[data-act="import-preview"]').click();
+  await logp.waitForTimeout(300);
+  await logp.locator('[data-act="import-confirm"]').click();
+  await logp.waitForTimeout(450);
   const cs6 = await calls(logp);
-  check('import backup restores map/progress/history state',
-    cs6.calls.some(x => x.cmd === 'import_data') && await logp.locator('.lg-item.skipped').count() === 0
-      && await logp.locator('.lg-round').count() === 6, 'state restored');
+  const impCall = cs6.calls.filter(x => x.cmd === 'import_data').pop();
+  const impMsg = (await logp.locator('.lg-msg').textContent()) || '';
+  check('confirmed import restores map/progress/history and reports backup summary',
+    !!impCall && impCall.args.confirm === true && impCall.args.path === exportPath
+      && await logp.locator('.lg-item.skipped').count() === 0
+      && await logp.locator('.lg-round').count() === 6
+      && /已导入 5 个方向/.test(impMsg) && /替换现有方向/.test(impMsg)
+      && /已备份原日志到/.test(impMsg) && cs6.state.hasBackup === true
+      && !!cs6.state.backupPath,
+    impMsg.slice(0, 140));
 
   await logp.locator('[data-act="delete-start"]').click();
   await logp.waitForTimeout(100);
@@ -1204,12 +1267,18 @@ async function layerMisconception(browser) {
       && await page.locator('.lg-round').count() === 5,
     `text=${nbText2.replace(/\s+/g, ' ').slice(0, 90)}`);
   await page.locator('[data-act="export-data"]').click();
+  await page.waitForTimeout(250);
+  await page.locator('[data-act="export-confirm"]').click();
   await page.waitForTimeout(300);
   await page.locator('[data-act="nb-remove"][data-tag="边界漏看"]').click();
   await page.waitForTimeout(300);
   const nbEmpty = (await page.locator('[data-notebook]').textContent().catch(() => '')) || '';
   await page.locator('[data-act="import-data"]').click();
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(250);
+  await page.locator('[data-act="import-preview"]').click();
+  await page.waitForTimeout(300);
+  await page.locator('[data-act="import-confirm"]').click();
+  await page.waitForTimeout(450);
   const nbRestored = (await page.locator('[data-notebook]').textContent().catch(() => '')) || '';
   check('D2 export/import carries notebook edits',
     /还没有可统计/.test(nbEmpty) && /边界漏看/.test(nbRestored) && !/坐标顺序/.test(nbRestored),
@@ -1479,6 +1548,222 @@ async function layerReviewReport(browser) {
   await empty.close();
 }
 
+// ---------------------------------------------------------------- Layer 2q: batch 4a leftovers
+async function layerBatch4a(browser) {
+  // 1) D1 遗留：重启后同一未完成题保留提示预算/已给提示/提交状态/复盘
+  const p1 = await browser.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 1 });
+  const e1 = [];
+  p1.on('pageerror', e => e1.push(String(e)));
+  await p1.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&providers=1`);
+  await p1.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await p1.waitForTimeout(350);
+  const task0 = (await p1.locator('.task').textContent()) || '';
+  await p1.locator('[data-act="hint"]').click();
+  await p1.waitForTimeout(320);
+  const hint1Text = (await p1.locator('.hints').textContent().catch(() => '')) || '';
+  check('batch4a restart setup: first hint delivered with 1/2 left',
+    /先看清目标/.test(hint1Text) && /剩余 1\/2/.test((await p1.locator('[data-act="hint"]').textContent()) || ''),
+    (await p1.locator('[data-act="hint"]').textContent().catch(() => '')) || '');
+  await p1.reload({ waitUntil: 'networkidle' });
+  await p1.waitForTimeout(400);
+  const cReload1 = await calls(p1);
+  const taskReload1 = (await p1.locator('.task').textContent()) || '';
+  const hintsReload1 = await p1.locator('.hint-line').count();
+  const hintsReloadText = (await p1.locator('.hints').textContent().catch(() => '')) || '';
+  const btnReload1 = (await p1.locator('[data-act="hint"]').textContent().catch(() => '')) || '';
+  check('restart keeps the same unfinished question, delivered hint and remaining budget (1/2)',
+    taskReload1 === task0 && hintsReload1 === 1 && /先看清目标/.test(hintsReloadText)
+      && /剩余 1\/2/.test(btnReload1)
+      && cReload1.calls.filter(x => x.cmd === 'request_hint').length === 1,
+    `hints=${hintsReload1}, btn="${btnReload1}", calls=${cReload1.calls.filter(x => x.cmd === 'request_hint').length}`);
+
+  await p1.locator('[data-act="hint"]').click();
+  await p1.waitForTimeout(320);
+  check('second hint after restart consumes remaining budget to 0/2',
+    await p1.locator('.hint-line').count() === 2
+      && await p1.locator('[data-act="hint"]').isDisabled()
+      && /0\/2/.test((await p1.locator('[data-act="hint"]').textContent().catch(() => '')) || ''),
+    (await p1.locator('[data-act="hint"]').textContent().catch(() => '')) || '');
+  await p1.locator('[data-field="did"]').fill('重启前作答');
+  await p1.locator('#submitBtn').click();
+  await p1.waitForTimeout(380);
+  check('batch4a restart setup: submitted with hints and review available',
+    await p1.locator('.b-foot').count() === 1
+      && await p1.locator('[data-act="hint"]').count() === 0
+      && await p1.locator('[data-act="review"]').count() === 1, 'submitted');
+  await p1.reload({ waitUntil: 'networkidle' });
+  await p1.waitForTimeout(400);
+  const cReload2 = await calls(p1);
+  check('restart after submit keeps feedback/answer/hints blocked (hint stays blocked)',
+    await p1.locator('.b-foot').count() === 1
+      && await p1.locator('[data-act="hint"]').count() === 0
+      && await p1.locator('.hint-line').count() === 2
+      && await p1.locator('[data-field="did"]').inputValue() === '重启前作答'
+      && await p1.locator('[data-act="review"]').count() === 1
+      && cReload2.calls.filter(x => x.cmd === 'request_hint').length === 2,
+    'feedback + hints + blocked hint restored');
+  await p1.locator('[data-act="review"]').click();
+  await p1.waitForTimeout(380);
+  const revBefore = (await p1.locator('.review-text').textContent().catch(() => '')) || '';
+  check('review after restart uses the restored judged round',
+    /复盘/.test(revBefore) && (await calls(p1)).state.reviewCalls === 1, revBefore.slice(0, 80));
+  await p1.reload({ waitUntil: 'networkidle' });
+  await p1.waitForTimeout(400);
+  const revAfter = (await p1.locator('.review-text').textContent().catch(() => '')) || '';
+  check('restart also restores generated review state without regenerating',
+    revAfter === revBefore && await p1.locator('[data-act="hint"]').count() === 0
+      && (await calls(p1)).state.reviewCalls === 1,
+    `reviewCalls=${(await calls(p1)).state.reviewCalls}`);
+  await p1.locator('[data-act="next"]').click();
+  await p1.waitForTimeout(500);
+  const cNext = await calls(p1);
+  const nextGet = cNext.calls.filter(x => x.cmd === 'get_round').pop();
+  check('next question explicitly clears pending state and shows a fresh round',
+    !!nextGet && nextGet.args.fresh === true
+      && await p1.locator('.hint-line').count() === 0
+      && /剩余 2\/2/.test((await p1.locator('[data-act="hint"]').textContent().catch(() => '')) || '')
+      && await p1.locator('.b-foot').count() === 0
+      && (cNext.state.pending.hintUsed === 0 && cNext.state.pending.hintSubmitted === false),
+    `fresh=${nextGet ? nextGet.args.fresh : '-'}, pending=${JSON.stringify(cNext.state.pending)}`);
+  check('no JS errors in pending restart flow', e1.length === 0, e1.join(' | ').slice(0, 160));
+  await p1.screenshot({ path: path.join(OUT, 'batch4a-restart.png') });
+  await p1.close();
+
+  // 2) D1 遗留：重新生成复盘（loading / 成功替换 / 失败与离线保留上一版）
+  const reg = await browser.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 1 });
+  const e2 = [];
+  reg.on('pageerror', e => e2.push(String(e)));
+  await reg.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&providers=1&review_regen_delay=500`);
+  await reg.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await reg.waitForTimeout(350);
+  await reg.locator('[data-field="did"]').fill('原作答保留');
+  await reg.locator('#submitBtn').click();
+  await reg.waitForTimeout(380);
+  await reg.locator('[data-act="review"]').click();
+  await reg.waitForTimeout(380);
+  const firstRev = (await reg.locator('.review-text').textContent().catch(() => '')) || '';
+  await reg.locator('[data-act="review-regen"]').click();
+  await reg.waitForTimeout(120);
+  const regenBusy = await reg.locator('[data-review-regenerating]').count() === 1
+    && await reg.locator('[data-act="review-regen"]').isDisabled()
+    && (await reg.locator('.review-text').textContent().catch(() => '')) === firstRev;
+  await reg.waitForTimeout(650);
+  const secondRev = (await reg.locator('.review-text').textContent().catch(() => '')) || '';
+  const cReg = await calls(reg);
+  check('regenerate review shows busy state, replaces content, keeps answer/feedback intact',
+    regenBusy && secondRev !== firstRev && /重新生成第 2 版/.test(secondRev)
+      && cReg.calls.some(x => x.cmd === 'regenerate_review')
+      && await reg.locator('[data-field="did"]').inputValue() === '原作答保留'
+      && await reg.locator('.b-foot .say').count() === 1
+      && await reg.locator('[data-act="review-regen"]').isEnabled()
+      && await reg.locator('[data-review-error]').count() === 0,
+    `busy=${regenBusy}, second="${secondRev.slice(0, 60)}"`);
+  check('no JS errors in review regenerate success flow', e2.length === 0, e2.join(' | ').slice(0, 160));
+  await reg.close();
+
+  const regFail = await browser.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 1 });
+  const e3 = [];
+  regFail.on('pageerror', e => e3.push(String(e)));
+  await regFail.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&providers=1&review_regen_fail=1`);
+  await regFail.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await regFail.waitForTimeout(320);
+  await regFail.locator('[data-field="did"]').fill('作答');
+  await regFail.locator('#submitBtn').click();
+  await regFail.waitForTimeout(350);
+  await regFail.locator('[data-act="review"]').click();
+  await regFail.waitForTimeout(350);
+  const prevFail = (await regFail.locator('.review-text').textContent().catch(() => '')) || '';
+  await regFail.locator('[data-act="review-regen"]').click();
+  await regFail.waitForTimeout(350);
+  const failErr = (await regFail.locator('[data-review-error]').textContent().catch(() => '')) || '';
+  const afterFail = (await regFail.locator('.review-text').textContent().catch(() => '')) || '';
+  check('regenerate failure keeps the previous review and shows a clear error',
+    /重新生成复盘失败/.test(failErr) && /上一版/.test(failErr) && afterFail === prevFail
+      && await regFail.locator('.b-review').count() === 1,
+    failErr.slice(0, 90));
+  check('no JS errors in review regenerate failure flow', e3.length === 0, e3.join(' | ').slice(0, 160));
+  await regFail.close();
+
+  const regOff = await browser.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 1 });
+  const e4 = [];
+  regOff.on('pageerror', e => e4.push(String(e)));
+  await regOff.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&offline=1&degraded=1`);
+  await regOff.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await regOff.waitForTimeout(320);
+  await regOff.locator('[data-field="did"]').fill('离线作答');
+  await regOff.locator('#submitBtn').click();
+  await regOff.waitForTimeout(350);
+  await regOff.locator('[data-act="review"]').click();
+  await regOff.waitForTimeout(350);
+  const prevOff = (await regOff.locator('.review-text').textContent().catch(() => '')) || '';
+  await regOff.locator('[data-act="review-regen"]').click();
+  await regOff.waitForTimeout(350);
+  const offRegErr = (await regOff.locator('[data-review-error]').textContent().catch(() => '')) || '';
+  const afterOff = (await regOff.locator('.review-text').textContent().catch(() => '')) || '';
+  check('offline regenerate keeps the previous review and labels the attempt as not successful',
+    /未成功|保留上一版/.test(offRegErr) && afterOff === prevOff
+      && /离线复盘（未调用模型）/.test(afterOff),
+    offRegErr.slice(0, 90));
+  check('no JS errors in offline review regenerate flow', e4.length === 0, e4.join(' | ').slice(0, 160));
+  await regOff.close();
+
+  // 3) D2 遗留：已移除标签列表 + 恢复（合并链保持，重新进入聚合/当前错点/feed）
+  const rst = await browser.newPage({ viewport: { width: 920, height: 920 }, deviceScaleFactor: 1 });
+  const e5 = [];
+  rst.on('pageerror', e => e5.push(String(e)));
+  await rst.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&d2=1&history=5&providers=1`);
+  await rst.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await rst.waitForTimeout(350);
+  await rst.evaluate(() => window.__FORGE_EMIT('forge-view', 'log'));
+  await rst.waitForTimeout(400);
+  await rst.locator('[data-act="nb-rename-start"]').first().click();
+  await rst.waitForTimeout(120);
+  await rst.locator('[data-field="nb"]').fill('边界漏看');
+  await rst.locator('[data-act="nb-rename-save"]').click();
+  await rst.waitForTimeout(350);
+  await rst.locator('[data-act="nb-remove"][data-tag="边界漏看"]').click();
+  await rst.waitForTimeout(350);
+  const removedList = (await rst.locator('[data-removed-tags]').textContent().catch(() => '')) || '';
+  const sectionTitles = await rst.locator('.lg-section-title').allTextContents();
+  const cRm = await calls(rst);
+  check('removed misconception tag is listed with a restore action',
+    sectionTitles.some(t => /已移除标签/.test(t)) && /边界漏看/.test(removedList)
+      && await rst.locator('[data-act="nb-restore"][data-tag="边界漏看"]').count() === 1
+      && (cRm.state.notebook || []).every(x => x.tag !== '边界漏看'),
+    removedList.replace(/\s+/g, ' ').slice(0, 100));
+  await rst.locator('[data-act="nb-restore"][data-tag="边界漏看"]').click();
+  await rst.waitForTimeout(350);
+  const cRest = await calls(rst);
+  const nbAfterRestore = (await rst.locator('[data-notebook]').textContent().catch(() => '')) || '';
+  const pointsAfterRestore = (await rst.locator('[data-current-points]').textContent().catch(() => '')) || '';
+  check('restoring a removed tag brings it back into notebook, current points and feed',
+    cRest.calls.some(x => x.cmd === 'restore_misconception'
+      && x.args.tag === '边界漏看' && x.args.direction === '你好')
+      && /边界漏看/.test(nbAfterRestore) && /×3/.test(nbAfterRestore)
+      && /边界漏看/.test(pointsAfterRestore)
+      && cRest.state.feed.includes('边界漏看')
+      && await rst.locator('[data-removed-tags]').count() === 0
+      && (cRest.state.notebook || []).some(x => x.tag === '边界漏看' && x.count === 3),
+    nbAfterRestore.replace(/\s+/g, ' ').slice(0, 110));
+  // 恢复后再移除 + 恢复另一标签，确认合并链/聚合仍正常，刷新后持久。
+  await rst.locator('[data-act="nb-remove"][data-tag="坐标顺序"]').click();
+  await rst.waitForTimeout(300);
+  await rst.locator('[data-act="nb-restore"][data-tag="坐标顺序"]').click();
+  await rst.waitForTimeout(300);
+  await rst.reload({ waitUntil: 'networkidle' });
+  await rst.waitForTimeout(350);
+  await rst.evaluate(() => window.__FORGE_EMIT('forge-view', 'log'));
+  await rst.waitForTimeout(400);
+  const nbReload = (await rst.locator('[data-notebook]').textContent().catch(() => '')) || '';
+  check('restored tags/merge chain persist across reload with both tags aggregated',
+    /边界漏看/.test(nbReload) && /×3/.test(nbReload) && /坐标顺序/.test(nbReload) && /×1/.test(nbReload)
+      && await rst.locator('[data-removed-tags]').count() === 0,
+    nbReload.replace(/\s+/g, ' ').slice(0, 120));
+  check('no JS errors in removed tag restore flow', e5.length === 0, e5.join(' | ').slice(0, 160));
+  await rst.screenshot({ path: path.join(OUT, 'batch4a-restore-tag.png') });
+  await rst.close();
+}
+
 // ---------------------------------------------------------------- Layer 3: journey
 async function layerJourney(browser) {
   const page = await browser.newPage({ viewport: { width: 1000, height: 760 }, deviceScaleFactor: 1 });
@@ -1570,6 +1855,8 @@ async function layerJourney(browser) {
     await layerMisconception(browser);
     console.log('\n--- Layer 2p: D3 context + stage review report ---');
     await layerReviewReport(browser);
+    console.log('\n--- Layer 2q: batch 4a leftovers ---');
+    await layerBatch4a(browser);
     console.log('\n--- Layer 3: full offline journey ---');
     await layerJourney(browser);
   } finally {

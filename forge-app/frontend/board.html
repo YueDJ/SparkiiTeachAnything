@@ -228,6 +228,19 @@
   .nb-point { display:flex; flex-wrap:wrap; gap:8px; font-size:12px; color:var(--muted); line-height:1.6; }
   .nb-point .nb-pt { color:var(--muted); opacity:.75; flex:none; }
   .nb-input { flex:1; min-width:100px; }
+  .nb-removed { display:flex; flex-direction:column; gap:2px; margin:4px 0 8px; }
+  .nb-removed .nb-row { font-size:12px; opacity:.9; }
+  .data-box { border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin:8px 0 10px;
+    display:flex; flex-direction:column; gap:8px; background:rgba(226,240,250,.025); }
+  .data-title { font-size:12px; letter-spacing:.08em; color:var(--accent); }
+  .data-acts { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .data-preview { font-size:12px; line-height:1.65; color:var(--muted); overflow-wrap:anywhere; }
+  .data-preview b { color:var(--text); font-weight:500; }
+  .data-err { font-size:12px; color:var(--warm); line-height:1.6; overflow-wrap:anywhere; }
+  .review-acts { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .review-regen { font-size:12px; letter-spacing:.06em; color:var(--muted); cursor:pointer; }
+  .review-regen:hover { color:var(--accent); }
+  .review-regen:disabled { opacity:.4; cursor:default; }
   .dir-context { padding:8px 30px; border-bottom:1px solid var(--line);
     font-size:12px; color:var(--muted); line-height:1.6; overflow-wrap:anywhere; }
   .dir-context.empty { opacity:.85; }
@@ -311,9 +324,17 @@
     },
     local: {
       name: '本地 (Ollama)', base_url: 'http://127.0.0.1:11434/v1',
-      model: 'qwen2.5:7b', quality_model: 'qwen2.5:7b', api_key: 'ollama'
+      model: 'qwen2.5:7b', quality_model: 'qwen2.5:7b', api_key: ''
     }
   };
+
+  function isLocalBase(url) {
+    var b = String(url || '').trim().toLowerCase().replace(/^https?:\/\//, '');
+    var auth = b.split('/')[0].split('@').pop();
+    var host = auth.charAt(0) === '[' ? auth.slice(1).split(']')[0] : auth.split(':')[0];
+    return host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0' || host === '::1'
+      || host.indexOf('127.') === 0;
+  }
 
   var S = {
     view: 'loading', state: null, system: null, round: null, feedback: null,
@@ -328,7 +349,9 @@
     hintLoading: false, hintError: '', hintSubmitted: false,
     review: null, reviewLoading: false, reviewError: '',
     report: null, reportLoading: false, reportError: '',
-    nbEditing: '', nbVal: ''
+    nbEditing: '', nbVal: '',
+    exportOpen: false, exportPath: '', importOpen: false, importPath: '',
+    importPreview: null, dataError: '', dataBusy: false, lastExportPath: ''
   };
 
   function call(cmd, args) {
@@ -578,10 +601,21 @@
         : (r.degraded ? '复盘（降级）' : '模型讲解');
       var h = '<div class="b-review" data-review><div class="review-box">'
         + '<div class="review-head"><span class="review-tag">复盘</span>'
-        + '<span class="review-source' + (r.offline ? ' degrade-badge' : '') + '">' + F.esc(srcLabel) + '</span></div>'
+        + '<span class="review-source' + (r.offline ? ' degrade-badge' : '') + '">' + F.esc(srcLabel) + '</span>'
+        + '<span class="review-acts"><button type="button" class="link review-regen" data-act="review-regen"'
+        + (S.reviewLoading ? ' disabled' : '') + '>'
+        + (S.reviewLoading ? '重新生成中…' : '重新生成复盘') + '</button>'
+        + (S.reviewLoading ? '<span class="link" data-act="cancel" data-cancel-slot hidden>取消</span>' : '')
+        + '</span></div>'
         + '<div class="review-text">' + F.esc(r.text || '') + '</div>';
       if (r.offline && r.error && r.error !== '未配置模型') {
         h += '<div class="hint-note">' + F.esc(r.error) + '</div>';
+      }
+      if (S.reviewLoading) {
+        h += '<div class="hint-note" data-review-regenerating>正在重新生成复盘讲解…</div>';
+      }
+      if (S.reviewError) {
+        h += '<div class="review-error" data-review-error>' + F.esc(S.reviewError) + '</div>';
       }
       return h + '</div></div>';
     }
@@ -715,15 +749,17 @@
       + '<span class="pf-chip' + (preset === 'openai' ? ' on' : '') + '" data-act="preset" data-preset="openai">OpenAI 兼容</span>'
       + '<span class="pf-chip' + (preset === 'local' ? ' on' : '') + '" data-act="preset" data-preset="local">本地（Ollama）</span>'
       + '</div>';
+    var localForm = preset === 'local' || isLocalBase(pf.base_url);
+    var keyPh = localForm ? '本地端点可留空（无需密钥）' : (pf.has_key ? '已配置，留空不改' : 'sk-...');
     h += '<div class="pf-form">'
       + '<label class="pf-field">配置名称<input data-field="p_name" value="' + F.esc(pf.name || '') + '" placeholder="DeepSeek" spellcheck="false"></label>'
       + '<label class="pf-field">服务地址（base_url）<input data-field="p_base_url" value="' + F.esc(pf.base_url || '') + '" placeholder="https://api.deepseek.com" spellcheck="false"></label>'
       + '<label class="pf-field">主模型<input data-field="p_model" value="' + F.esc(pf.model || '') + '" placeholder="deepseek-flash" spellcheck="false"></label>'
       + '<label class="pf-field">点评模型（质量档，可选）<input data-field="p_quality_model" value="' + F.esc(pf.quality_model || '') + '" placeholder="deepseek-v4-pro" spellcheck="false"></label>'
       + '<label class="pf-field">API Key<input data-field="p_key" type="password" value="' + F.esc(pf.api_key || '') + '" placeholder="'
-      + F.esc(pf.has_key ? '已配置，留空不改' : 'sk-...') + '" autocomplete="off" spellcheck="false"></label>'
+      + F.esc(keyPh) + '" autocomplete="off" spellcheck="false"></label>'
       + (preset === 'deepseek' || !preset ? '<a class="ext-link" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noreferrer">如何获取 DeepSeek 密钥 → platform.deepseek.com/api_keys</a>' : '')
-      + (preset === 'local' ? '<div class="pf-hint">本地端点（Ollama 等）默认用占位密钥 ollama，可按需修改。</div>' : '')
+      + (localForm ? '<div class="pf-hint" data-local-note>本地端点（Ollama 等）无需 API Key，可留空；旧的占位密钥 ollama 仍兼容。保存/测试会真实请求本地服务，失败按正常错误处理。</div>' : '')
       + '</div>';
     h += '<div class="pf-acts">'
       + '<span class="link" data-act="test-provider">测试连接</span>'
@@ -760,10 +796,15 @@
     for (var i = 0; i < list.length; i++) {
       var p = list[i] || {};
       var on = p.active || p.id === v.active_provider_id;
+      var ploc = !!(p.local_endpoint || isLocalBase(p.base_url));
+      var usable = !!p.has_key || ploc;
+      var keyLabel = ploc
+        ? (p.has_key ? '本地端点 · 已配置密钥' : '本地端点 · 无需密钥')
+        : (p.has_key ? '已配置密钥' : '无密钥 / 离线');
       h += '<div class="prov-row' + (on ? ' active' : '') + '">'
         + '<div class="prov-head"><span class="prov-name">' + F.esc(p.name || p.provider || '配置') + '</span>'
         + (on ? '<span class="prov-tag">当前使用</span>' : '')
-        + '<span class="prov-tag ' + (p.has_key ? '' : 'off') + '">' + (p.has_key ? '已配置密钥' : '无密钥 / 离线') + '</span></div>'
+        + '<span class="prov-tag ' + (usable ? '' : 'off') + '">' + F.esc(keyLabel) + '</span></div>'
         + '<div class="prov-meta">' + F.esc(p.provider || '') + ' · ' + F.esc(p.base_url || '') + '</div>'
         + '<div class="prov-meta">主模型 ' + F.esc(p.model || '') + ' · 点评模型 ' + F.esc(p.quality_model || '') + '</div>'
         + '<div class="prov-acts">'
@@ -851,6 +892,52 @@
     return h + '</div>';
   }
 
+  function dataFormsHtml() {
+    var h = '';
+    if (!S.exportOpen && !S.importOpen) return h;
+    if (S.exportOpen) {
+      h += '<div class="data-box" data-export-form>'
+        + '<div class="data-title">导出全部 · 选择保存位置与文件名</div>'
+        + '<input class="lg-input data-input" data-field="export_path" value="' + F.esc(S.exportPath || '') + '" placeholder="例如 D:\\备份\\sparky-export.zip" spellcheck="false">'
+        + '<div class="pf-hint">默认文件名 sparky-export-YYYYMMDD-HHMMSS.zip；导出包不包含任何 API 密钥。</div>'
+        + (S.dataError ? '<div class="data-err" data-data-error>' + F.esc(S.dataError) + '</div>' : '')
+        + '<div class="data-acts"><button class="submit" data-act="export-confirm"' + (S.dataBusy ? ' disabled' : '') + '>'
+        + (S.dataBusy ? '导出中…' : '确认导出') + '</button>'
+        + '<span class="link" data-act="export-cancel">取消</span></div></div>';
+    }
+    if (S.importOpen) {
+      var pv = S.importPreview;
+      h += '<div class="data-box" data-import-form>'
+        + '<div class="data-title">导入备份 · 先预览再确认</div>'
+        + '<input class="lg-input data-input" data-field="import_path" value="' + F.esc(S.importPath || '') + '" placeholder="备份 zip 的完整路径" spellcheck="false">'
+        + '<div class="data-acts">'
+        + '<span class="link" data-act="import-preview">预览备份</span>'
+        + (pv ? '<button class="submit" data-act="import-confirm"' + (S.dataBusy ? ' disabled' : '') + '>'
+          + (S.dataBusy ? '导入中…' : '确认导入') + '</button>' : '')
+        + '<span class="link" data-act="import-cancel">取消</span></div>';
+      if (pv) {
+        var replaced = Array.isArray(pv.replace_directions) ? pv.replace_directions : [];
+        var added = Array.isArray(pv.new_directions) ? pv.new_directions : [];
+        var allDirs = Array.isArray(pv.directions) ? pv.directions : [];
+        h += '<div class="data-preview" data-import-preview>'
+          + '将导入 <b>' + F.esc(String(pv.direction_count || 0)) + '</b> 个方向 / <b>'
+          + F.esc(String(pv.round_count || 0)) + '</b> 轮记录'
+          + (pv.report_count ? ' / ' + F.esc(String(pv.report_count)) + ' 份阶段复盘' : '')
+          + '。方向：' + F.esc(allDirs.join('、') || '（无）') + '。<br>'
+          + '将<b>替换</b>现有方向 ' + F.esc(String(replaced.length)) + ' 个'
+          + (replaced.length ? '（' + F.esc(replaced.join('、')) + '）' : '')
+          + '；新增方向 ' + F.esc(String(added.length)) + ' 个'
+          + (added.length ? '（' + F.esc(added.join('、')) + '）' : '') + '。<br>'
+          + '确认前不会改动本地数据；确认后会先把当前日志/复盘/当前轮状态备份到配置目录 backups/ 再覆盖。</div>';
+      } else {
+        h += '<div class="pf-hint">先填写 zip 路径并点击「预览备份」，确认方向数、轮次数与将被替换的现有方向后再导入。</div>';
+      }
+      if (S.dataError) h += '<div class="data-err" data-data-error>' + F.esc(S.dataError) + '</div>';
+      h += '</div>';
+    }
+    return h;
+  }
+
   function logHtml() {
     var st = S.state || {};
     var active = st.active || '';
@@ -876,6 +963,7 @@
     h += '</div>';
     h += contextHtml(st);
     if (S.logMsg) h += '<div class="lg-msg">' + F.esc(S.logMsg) + '</div>';
+    h += dataFormsHtml();
     h += reportHtml();
     h += '<div class="lg-map">';
     for (var i = 0; i < items.length; i++) {
@@ -919,6 +1007,18 @@
       if (nb.length > 5) h += '<div class="nb-more">共 ' + nb.length + ' 类，显示前 5 类</div>';
     }
     h += '</div>';
+    var removedTags = Array.isArray(st.removed_misconceptions) ? st.removed_misconceptions : [];
+    if (removedTags.length) {
+      h += '<div class="lg-section-title">已移除标签 · 可恢复</div><div class="nb-removed" data-removed-tags>';
+      for (var rti = 0; rti < removedTags.length; rti++) {
+        var rtag = String(removedTags[rti] || '');
+        h += '<div class="nb-row" data-removed-tag="' + F.esc(rtag) + '">'
+          + '<span class="nb-tag">' + F.esc(rtag) + '</span>'
+          + '<span class="nb-acts"><span class="link" data-act="nb-restore" data-tag="' + F.esc(rtag)
+          + '" title="删除对应的移除记录；轮次日志不改，恢复后重新计入错因本/当前错点/带入提示">恢复</span></span></div>';
+      }
+      h += '</div>';
+    }
     var ceps = Array.isArray(st.current_error_points) ? st.current_error_points : [];
     if (ceps.length) {
       h += '<div class="lg-section-title">当前错点</div><div class="nb-points" data-current-points>';
@@ -1069,7 +1169,7 @@
 
   function invalidateRound() { ++S.gen; S.inflight = null; }
 
-  function loadRound() {
+  function loadRound(fresh) {
     if (S.inflight) return S.inflight;
     var g = ++S.gen;
     S.did = ''; S.note = ''; S.picks = []; S.feedback = null;
@@ -1082,7 +1182,7 @@
     startLongTimer();
     var job = (async function () {
       try {
-        var r = await call('get_round');
+        var r = await call('get_round', fresh ? { fresh: true } : {});
         if (g !== S.gen) return;
         S.round = r;
         S.hintMax = (typeof r.hint_max === 'number') ? r.hint_max : 2;
@@ -1098,6 +1198,18 @@
             degraded: !!x.degraded, error: x.error || ''
           };
         }) : [];
+        if (r.resumed_feedback) {
+          S.feedback = r.resumed_feedback;
+          S.did = r.resumed_did || '';
+          S.lastDid = r.resumed_did || '';
+          S.judged = !r.resumed_feedback.judge_failed;
+        } else {
+          S.feedback = null;
+          S.did = '';
+          S.lastDid = '';
+          S.judged = false;
+        }
+        S.review = r.resumed_review || null;
         S.view = r.no_more ? 'nomore' : 'round';
         clearLongTimer();
         paint();
@@ -1142,6 +1254,8 @@
     S.reportLoading = false; S.reportError = '';
     S.renaming = false; S.confirmDeleteDir = false;
     S.nbEditing = ''; S.nbVal = '';
+    S.exportOpen = false; S.importOpen = false; S.importPreview = null;
+    S.dataError = ''; S.dataBusy = false;
     S.view = 'log';
     paint();
   }
@@ -1329,7 +1443,10 @@
         paint();
       } else {
         if (S.hintLoading) { S.hintLoading = false; S.hintError = '已取消提示生成'; }
-        if (S.reviewLoading) { S.reviewLoading = false; S.reviewError = '已取消复盘生成'; }
+        if (S.reviewLoading) {
+          S.reviewLoading = false;
+          S.reviewError = S.review ? '已取消重新生成复盘，已保留上一版' : '已取消复盘生成';
+        }
         setMsg('已取消');
         paint();
       }
@@ -1464,6 +1581,38 @@
       });
       return;
     }
+    if (act === 'review-regen') {
+      if (S.reviewLoading) return;
+      if (!S.feedback || S.feedback.judge_failed || !S.judged) {
+        S.reviewError = '提交并判定后才能复盘';
+        paint();
+        return;
+      }
+      var rrg = S.gen;
+      S.reviewLoading = true; S.reviewError = '';
+      startLongTimer();
+      paint();
+      call('regenerate_review', { task: (S.round && S.round.task) || '' }).then(function (r) {
+        if (rrg !== S.gen) return;
+        S.reviewLoading = false;
+        clearLongTimer();
+        if (r && r.kept_previous) {
+          S.reviewError = r.regenerate_error || '重新生成未成功，已保留上一版复盘';
+        } else {
+          S.review = r || {};
+          S.reviewError = '';
+        }
+        paint();
+      }, function (e) {
+        if (rrg !== S.gen) return;
+        S.reviewLoading = false;
+        clearLongTimer();
+        if (isCancelled(e)) S.reviewError = '已取消重新生成复盘，已保留上一版';
+        else { S.reviewError = '重新生成复盘失败，已保留上一版：' + errText(e); reportError('regenerate_review', e); }
+        paint();
+      });
+      return;
+    }
     if (act === 'submit' || act === 'retryjudge') {
       if (act === 'submit' && !canSubmit()) return;
       guarded(async function () {
@@ -1503,7 +1652,7 @@
       paint();
       return;
     }
-    if (act === 'next') { invalidateRound(); guarded(loadRound); return; }
+    if (act === 'next') { invalidateRound(); guarded(function () { return loadRound(true); }); return; }
 
     if (act === 'open-providers') { openProviders(); return; }
     if (act === 'back-entry') {
@@ -1734,6 +1883,19 @@
       });
       return;
     }
+    if (act === 'nb-restore') {
+      guarded(async function () {
+        var rtag = el.getAttribute('data-tag') || '';
+        var res = await call('restore_misconception', {
+          direction: (S.state && S.state.active) || '',
+          tag: rtag
+        });
+        S.state = res;
+        S.logMsg = '已恢复错因标签：' + rtag + '（重新计入错因本与当前错点）';
+        paint();
+      });
+      return;
+    }
     if (act === 'generate-report') {
       if (S.reportLoading) return;
       var dg = S.gen;
@@ -1784,21 +1946,100 @@
       return;
     }
     if (act === 'export-data') {
-      guarded(async function () {
-        var r = await call('export_data', {});
-        S.logMsg = (r.message || '已导出') + (r.path ? ' · ' + r.path : '');
+      S.importOpen = false; S.importPreview = null;
+      S.dataError = ''; S.exportOpen = true;
+      S.exportPath = S.lastExportPath || '';
+      paint();
+      if (!S.exportPath) {
+        call('default_export_path').then(function (p) {
+          if (!S.exportOpen) return;
+          S.exportPath = String(p || '');
+          paint();
+        }, function () {});
+      }
+      return;
+    }
+    if (act === 'export-cancel') {
+      S.exportOpen = false; S.dataError = ''; S.dataBusy = false;
+      paint();
+      return;
+    }
+    if (act === 'export-confirm') {
+      if (S.dataBusy) return;
+      var xp = String(S.exportPath || '').trim();
+      if (!xp) { S.dataError = '请填写导出文件完整路径'; paint(); return; }
+      S.dataBusy = true; S.dataError = '';
+      paint();
+      call('export_data', { path: xp }).then(function (r) {
+        S.dataBusy = false;
+        S.exportOpen = false;
+        S.lastExportPath = (r && r.path) || xp;
+        S.logMsg = (r && r.message) || ('已导出：' + S.lastExportPath);
+        paint();
+      }, function (e) {
+        S.dataBusy = false;
+        S.dataError = isCancelled(e) ? '已取消导出' : ('导出失败：' + errText(e));
+        reportError('export_data', e);
         paint();
       });
       return;
     }
     if (act === 'import-data') {
-      guarded(async function () {
-        await call('import_data', {});
-        S.logMsg = '';
+      S.exportOpen = false; S.importPreview = null; S.dataError = '';
+      S.importOpen = true;
+      S.importPath = S.lastExportPath || '';
+      paint();
+      if (!S.importPath) {
+        call('default_import_path').then(function (p) {
+          if (!S.importOpen || S.importPath) return;
+          S.importPath = String(p || '');
+          paint();
+        }, function () {});
+      }
+      return;
+    }
+    if (act === 'import-cancel') {
+      S.importOpen = false; S.importPreview = null; S.dataError = ''; S.dataBusy = false;
+      paint();
+      return;
+    }
+    if (act === 'import-preview') {
+      if (S.dataBusy) return;
+      var ip = String(S.importPath || '').trim();
+      if (!ip) { S.dataError = '请填写备份 zip 的完整路径'; S.importPreview = null; paint(); return; }
+      S.dataBusy = true; S.dataError = ''; S.importPreview = null;
+      paint();
+      call('import_preview', { path: ip }).then(function (r) {
+        S.dataBusy = false;
+        S.importPreview = r || null;
+        paint();
+      }, function (e) {
+        S.dataBusy = false;
+        S.importPreview = null;
+        S.dataError = '预览失败：' + errText(e);
+        paint();
+      });
+      return;
+    }
+    if (act === 'import-confirm') {
+      if (S.dataBusy || !S.importPreview) return;
+      var cp = String(S.importPath || '').trim();
+      S.dataBusy = true; S.dataError = '';
+      paint();
+      call('import_data', { path: cp, confirm: true }).then(async function (r) {
+        S.dataBusy = false;
+        S.importOpen = false; S.importPreview = null;
+        S.state = r && r.has_direction !== undefined ? r : (r && r.state ? r.state : r);
+        S.logMsg = (r && r.message) || '导入完成';
         await refreshState();
         S.report = (S.state && S.state.report) || null;
         S.reportError = '';
         S.view = (S.state && S.state.has_direction) ? 'log' : 'entry';
+        paint();
+      }, function (e) {
+        S.dataBusy = false;
+        S.dataError = isCancelled(e) ? '已取消导入，未改动本地数据' : ('导入失败：' + errText(e));
+        reportError('import_data', e);
         paint();
       });
       return;
@@ -1815,6 +2056,8 @@
     else if (f === 'draft') S.draft[+t.getAttribute('data-i')] = t.value;
     else if (f === 'rename') S.renameVal = t.value;
     else if (f === 'nb') S.nbVal = t.value;
+    else if (f === 'export_path') { S.exportPath = t.value; S.dataError = ''; }
+    else if (f === 'import_path') { S.importPath = t.value; S.importPreview = null; S.dataError = ''; }
     else if (f.indexOf('p_') === 0) {
       ensurePf();
       var map = { p_name: 'name', p_base_url: 'base_url', p_model: 'model', p_quality_model: 'quality_model', p_key: 'api_key' };

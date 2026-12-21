@@ -151,7 +151,7 @@
       + '<div class="m-prov"><i class="' + (v.has_key ? 'on' : '') + '"></i>'
       + '<span class="pv-name">' + F.esc(v.provider || '自定义') + '</span>'
       + '<span class="model' + (editor ? ' on' : '') + '" data-act="edit">' + F.esc(v.model || '') + '</span>'
-      + '<span class="pv-state' + (v.has_key ? '' : ' off') + '">' + (v.has_key ? '已配置' : '离线 · 待填密钥') + '</span></div>';
+      + '<span class="pv-state' + (v.has_key ? '' : ' off') + '">' + (v.has_key ? (v.local_endpoint ? '本地端点 · 免密钥可用' : '已配置') : '离线 · 待填密钥') + '</span></div>';
     var providers = Array.isArray(v.providers) ? v.providers : [];
     if (providers.length > 1) {
       h += '<div class="m-provlist">';
@@ -159,7 +159,7 @@
         var pp = providers[pi] || {};
         h += '<div class="m-prow' + (pp.active ? ' on' : '') + '" data-act="use-provider" data-id="' + F.esc(pp.id) + '">'
           + '<span class="pnm">' + F.esc(pp.name || pp.provider || '') + ' · ' + F.esc(pp.model || '') + '</span>'
-          + '<span>' + (pp.active ? '当前' : (pp.has_key ? '可切换' : '无密钥')) + '</span></div>';
+          + '<span>' + (pp.active ? '当前' : ((pp.has_key || pp.local_endpoint) ? '可切换' : '无密钥')) + '</span></div>';
       }
       h += '</div>';
     }
@@ -171,7 +171,7 @@
         + '<label class="lab">模型<input data-field="model" value="' + F.esc(val('model', v.model))
         + '" placeholder="deepseek-flash" spellcheck="false"></label>'
         + '<label class="lab">密钥<input data-field="key" type="password" value="' + F.esc(val('key'))
-        + '" placeholder="' + (v.has_key ? '已配置，留空不改' : 'platform.deepseek.com 申请')
+        + '" placeholder="' + (v.local_endpoint ? '本地端点可留空（无需密钥）' : (v.has_key ? '已配置，留空不改' : 'platform.deepseek.com 申请'))
         + '" autocomplete="off" spellcheck="false"></label>'
         + '<label class="lab">点评模型（可选）<input data-field="quality_model" value="'
         + F.esc(val('quality_model', v.quality_model))

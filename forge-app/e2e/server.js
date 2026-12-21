@@ -49,6 +49,16 @@ function providerKind(base) {
 
 function clone(x) { return JSON.parse(JSON.stringify(x)); }
 
+function isLocalBase(url) {
+  const b = String(url || '').trim().toLowerCase().replace(/^https?:\/\//, '');
+  const auth = b.split('/')[0].split('@').pop();
+  const host = auth.charAt(0) === '[' ? auth.slice(1).split(']')[0] : auth.split(':')[0];
+  return host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0' || host === '::1' || host.indexOf('127.') === 0;
+}
+function providerOnline(p) {
+  return !!(p && (p.api_key || p.has_key || isLocalBase(p.base_url)));
+}
+
 function makeItems(n, states) {
   const out = [];
   for (let i = 0; i < n; i++) {
@@ -90,6 +100,10 @@ function makeState(params) {
     hintUsed: 0, hints: [], hintSubmitted: false, review: null, reviewCalls: 0,
     reviewDelay: Number(params.get('review_delay') || 0),
     reviewFail: params.get('review_fail') === '1',
+    reviewRegenFail: params.get('review_regen_fail') === '1',
+    reviewRegenOffline: params.get('review_regen_offline') === '1',
+    reviewRegenDelay: Number(params.get('review_regen_delay') || 0),
+    pendingMap: {}, backupPath: '', lastBackup: null,
     reportsMap: {}, reportCalls: 0,
     reportDelay: Number(params.get('report_delay') || 0),
     reportFail: params.get('report_fail') === '1',
@@ -135,8 +149,10 @@ function activeProvider() {
   }
   if (!S.onboardingDone) return null;
   return {
-    id: 'default', name: 'DeepSeek', base_url: S.baseUrl, model: S.model,
+    id: 'default', name: providerKind(S.baseUrl) === '本地' ? '本地 (Ollama)' : 'DeepSeek',
+    base_url: S.baseUrl, model: S.model,
     quality_model: S.qualityModel, api_key: S.key, provider: providerKind(S.baseUrl),
+    local_endpoint: isLocalBase(S.baseUrl),
     has_key: !!S.key
   };
 }
@@ -160,6 +176,43 @@ function listProviders() {
 function activeDir() {
   if (!S.hasDirection) return null;
   return S.dirs.find(d => d.active) || S.dirs[0] || null;
+}
+
+function pendingFor(name) {
+  if (!S.pendingMap[name]) {
+    S.pendingMap[name] = { hints: [], hintUsed: 0, hintSubmitted: false, review: null, feedback: null, did: '' };
+  }
+  return S.pendingMap[name];
+}
+function savePendingGlobals(name) {
+  if (!name) return;
+  const p = pendingFor(name);
+  p.hints = S.hints.map(h => ({ ...h }));
+  p.hintUsed = S.hintUsed;
+  p.hintSubmitted = S.hintSubmitted;
+  p.review = S.review ? clone(S.review) : null;
+}
+function loadPendingGlobals(name) {
+  const p = name ? S.pendingMap[name] : null;
+  if (!p) {
+    S.hints = []; S.hintUsed = 0; S.hintSubmitted = false; S.review = null;
+    return false;
+  }
+  S.hints = (p.hints || []).map(h => ({ ...h }));
+  S.hintUsed = p.hintUsed || 0;
+  S.hintSubmitted = !!p.hintSubmitted;
+  S.review = p.review ? clone(p.review) : null;
+  return true;
+}
+function snapshotState() {
+  return clone({
+    dirs: S.dirs, itemsMap: S.itemsMap, roundsMap: S.roundsMap, goalMap: S.goalMap,
+    mergesMap: S.mergesMap, removedMap: S.removedMap, reportsMap: S.reportsMap,
+    pendingMap: S.pendingMap,
+    hasDirection: S.hasDirection, activeProviderId: S.activeProviderId,
+    providers: S.providers, key: S.key, model: S.model, baseUrl: S.baseUrl,
+    qualityModel: S.qualityModel, onboardingDone: S.onboardingDone, offlineFlag: S.offlineFlag
+  });
 }
 
 function normTag(raw) {
@@ -305,7 +358,8 @@ function stateData() {
   const done = items.filter(i => i.state === 'x').length;
   const total = items.length;
   const p = activeProvider();
-  const hasKey = !!(p && (p.api_key || p.has_key));
+  const hasKey = providerOnline(p);
+  const localEndpoint = !!(p && isLocalBase(p.base_url));
   return {
     has_direction: !!a,
     active: a ? a.name : '',
@@ -315,6 +369,7 @@ function stateData() {
     recent: [],
     rounds,
     notebook: a ? deriveNotebook(a.name) : [],
+    removed_misconceptions: a ? (S.removedMap[a.name] || []).map(normTag).filter(Boolean) : [],
     current_error_points: a ? deriveCurrentPoints(a.name) : [],
     context: a ? directionContext(a.name) : { has_history: false, summary: '', last_stall: '', progress: '', current_item: '', done: 0, total: 0, last_round_ts: '' },
     report: a ? (S.reportsMap[a.name] || null) : null,
@@ -324,6 +379,7 @@ function stateData() {
     has_key: hasKey,
     offline: S.offlineFlag || !hasKey,
     provider_name: p ? (p.provider || p.name || 'DeepSeek') : 'DeepSeek',
+    local_endpoint: localEndpoint,
     needs_onboarding: !S.onboardingDone
   };
 }
@@ -332,6 +388,7 @@ function systemData() {
   const providers = listProviders().map(p => ({
     id: p.id, name: p.name, base_url: p.base_url, model: p.model,
     quality_model: p.quality_model, has_key: !!(p.api_key || p.has_key),
+    local_endpoint: isLocalBase(p.base_url),
     provider: p.provider || providerKind(p.base_url), active: p.id === S.activeProviderId
   }));
   const p = activeProvider();
@@ -339,10 +396,11 @@ function systemData() {
     providers.push({
       id: p.id, name: p.name, base_url: p.base_url, model: p.model,
       quality_model: p.quality_model, has_key: !!(p.api_key || p.has_key),
+      local_endpoint: isLocalBase(p.base_url),
       provider: p.provider || providerKind(p.base_url), active: true
     });
   }
-  const hasKey = !!(p && (p.api_key || p.has_key));
+  const hasKey = providerOnline(p);
   const model = p ? p.model : S.model;
   const baseUrl = p ? p.base_url : S.baseUrl;
   const quality = p ? (p.quality_model || p.model) : S.qualityModel;
@@ -359,7 +417,8 @@ function systemData() {
     providers,
     active_provider_id: p ? p.id : '',
     onboarding_done: S.onboardingDone,
-    offline: S.offlineFlag || !hasKey
+    offline: S.offlineFlag || !hasKey,
+    local_endpoint: !!(p && isLocalBase(p.base_url))
   };
 }
 
@@ -568,12 +627,28 @@ function handle(cmd, args) {
     case 'system': return { data: systemData() };
     case 'get_round': {
       if (!S.hasDirection) return { data: {}, error: 'no direction' };
-      S.hintUsed = 0; S.hints = []; S.hintSubmitted = false; S.review = null; S.reviewCalls = 0;
-      return { data: roundData(), delay: S.delay };
+      const a = activeDir();
+      const name = a ? a.name : '';
+      if (args.fresh && name) delete S.pendingMap[name];
+      if (!name || !loadPendingGlobals(name)) {
+        S.hintUsed = 0; S.hints = []; S.hintSubmitted = false; S.review = null;
+        if (name) savePendingGlobals(name);
+      }
+      const r = roundData();
+      const pend = name ? S.pendingMap[name] : null;
+      if (pend && pend.hintSubmitted && pend.feedback) {
+        r.resumed_feedback = {
+          ...pend.feedback, left: Math.max(0, (r.total || 0) - (r.done || 0)), done: r.done || 0,
+          total: r.total || 0, items: (r.items || []).map(x => ({ ...x }))
+        };
+        r.resumed_did = pend.did || '';
+        r.resumed_review = pend.review ? clone(pend.review) : null;
+      }
+      return { data: r, delay: S.delay };
     }
     case 'clarify': {
       const p = activeProvider();
-      const deg = !!S.offlineFlag || !(p && (p.api_key || p.has_key));
+      const deg = !!S.offlineFlag || !providerOnline(p);
       return { data: { ...F.clarify(args.text), degraded: deg, error: deg ? '未配置模型' : '' } };
     }
     case 'create_direction': {
@@ -587,38 +662,64 @@ function handle(cmd, args) {
       S.dirs.forEach(d => { d.active = d.name === name; });
       S.hasDirection = true;
       S.submitted = false;
+      delete S.pendingMap[name];
       S.hintUsed = 0; S.hints = []; S.hintSubmitted = false; S.review = null; S.reviewCalls = 0;
+      savePendingGlobals(name);
       return { data: stateData(), view: 'round' };
     }
     case 'submit_round': {
       if (S.fail === 'submit_round') return { error: 'command deserialization failed: self_note' };
       S.hintSubmitted = true; S.review = null; S.reviewCalls = 0;
+      const finishSubmit = (data) => {
+        const a = activeDir();
+        if (a) {
+          const pend = pendingFor(a.name);
+          pend.hints = S.hints.map(h => ({ ...h }));
+          pend.hintUsed = S.hintUsed;
+          pend.hintSubmitted = true;
+          pend.review = null;
+          pend.did = args.did || '';
+          pend.feedback = clone(data);
+          if (!data.judge_failed) {
+            pend.judged = {
+              task: args.task || '', did: args.did || '', feedback: data.feedback || '',
+              verdict: data.verdict || '', passed: !!data.passed, verifier: data.verifier || '',
+              control: args.control || { type: 'text' }, hint_count: S.hintUsed,
+              attribution: data.attribution || '', error_point: data.error_point || '',
+              misconception: data.misconception || '', next_focus: data.next_focus || ''
+            };
+          } else {
+            pend.judged = null;
+          }
+        }
+        return { data };
+      };
       const a = activeDir();
       const items = a ? (S.itemsMap[a.name] || []) : [];
       const done = items.filter(i => i.state === 'x').length;
       const total = items.length;
       const base = { left: total - done, done, total, items: items.map(x => ({ ...x })) };
       if (S.judgeFail) {
-        return { data: { ...base, feedback: '点评未生成，已保留你的作答', passed: false, status: 'judge_failed',
+        return finishSubmit({ ...base, feedback: '点评未生成，已保留你的作答', passed: false, status: 'judge_failed',
           degraded: false, verifier: '', verdict: '', judge_failed: true,
-          message: 'HTTP 401 · 鉴权失败：请检查 API key', error: 'HTTP 401' } };
+          message: 'HTTP 401 · 鉴权失败：请检查 API key', error: 'HTTP 401' });
       }
       if (S.offlineLocal) {
         const v = mockVerify(args.control, args.did);
         if (v) {
           const feedback = `离线本地判定（${v.verifier}）：${v.reason}`;
-          return { data: { ...base, feedback, passed: v.passed, status: 'offline', degraded: true,
+          return finishSubmit({ ...base, feedback, passed: v.passed, status: 'offline', degraded: true,
             verifier: v.verifier, verdict: `${v.passed ? '过' : '再练'}（离线本地判定 ${v.verifier}）`,
             judge_failed: false, message: '', error: '未配置模型',
-            attribution: 'offline', error_point: '', misconception: '', next_focus: '' } };
+            attribution: 'offline', error_point: '', misconception: '', next_focus: '' });
         }
       }
       if (S.offlineFlag) {
         const fb = args.self_note ? `离线自评（未调用模型）：${args.self_note}` : '离线模式：点评未生成，已保留你的作答（离线自评，未计入进度）';
-        return { data: { ...base, feedback: fb, passed: false, status: 'offline', degraded: true,
+        return finishSubmit({ ...base, feedback: fb, passed: false, status: 'offline', degraded: true,
           verifier: 'offline-self', verdict: '离线自评（未计入进度）', judge_failed: false,
           message: '离线自评，未计入进度', error: '未配置模型',
-          attribution: 'offline', error_point: '', misconception: '', next_focus: '' } };
+          attribution: 'offline', error_point: '', misconception: '', next_focus: '' });
       }
       S.submitted = true;
       if (S.unstructured) {
@@ -630,10 +731,10 @@ function handle(cmd, args) {
             error_point: '', misconception: '', next_focus: ''
           });
         }
-        return { data: { ...base, feedback: fb, passed: false,
+        return finishSubmit({ ...base, feedback: fb, passed: false,
           status: 'ok', degraded: false, verifier: 'llm-v1', verdict: '再练（模型判定）',
           judge_failed: false, message: '', error: '',
-          attribution: 'unavailable', error_point: '', misconception: '', next_focus: '' } };
+          attribution: 'unavailable', error_point: '', misconception: '', next_focus: '' });
       }
       if (S.d2) {
         const tag = '漏看边界';
@@ -647,14 +748,14 @@ function handle(cmd, args) {
             error_point: ep, misconception: tag, next_focus: nf
           });
         }
-        return { data: { ...base, feedback: fb, passed: false,
+        return finishSubmit({ ...base, feedback: fb, passed: false,
           status: 'ok', degraded: false, verifier: 'llm-v1', verdict: '再练（模型判定）',
           judge_failed: false, message: '', error: '',
-          attribution: 'structured', error_point: ep, misconception: tag, next_focus: nf } };
+          attribution: 'structured', error_point: ep, misconception: tag, next_focus: nf });
       }
-      return { data: { ...base, feedback: args.self_note || 'D4 不是星位，星位在四线交叉点。', passed: false,
+      return finishSubmit({ ...base, feedback: args.self_note || 'D4 不是星位，星位在四线交叉点。', passed: false,
         status: 'ok', degraded: false, verifier: 'llm-v1', verdict: '再练（模型判定）',
-        judge_failed: false, message: '', error: '' } };
+        judge_failed: false, message: '', error: '' });
     }
     case 'request_hint': {
       if (S.fail === 'request_hint') return { error: '提示生成失败（模拟）' };
@@ -667,7 +768,7 @@ function handle(cmd, args) {
       if (S.hintUsed >= 2) return { error: '提示次数已用完（每题最多 2 级）' };
       if (lvl !== S.hintUsed + 1) return { error: '提示等级不合法：当前应先请求 ' + (S.hintUsed + 1) + ' 级' };
       const p = activeProvider();
-      const offline = S.offlineFlag || !(p && (p.api_key || p.has_key));
+      const offline = S.offlineFlag || !providerOnline(p);
       const text = offline
         ? (lvl === 1 ? '先抓住题目要你交出的东西，再想第一步该确认哪一处。'
           : '对照题目要求逐项检查你的做法，优先核对最容易漏掉的条件。')
@@ -681,6 +782,8 @@ function handle(cmd, args) {
         error: offline ? '未配置模型' : ''
       };
       S.hints.push(entry);
+      const ha = activeDir();
+      if (ha) savePendingGlobals(ha.name);
       return { data: {
         ...entry, used: S.hintUsed, max: 2, remaining: Math.max(0, 2 - S.hintUsed),
         prompt_version: 'hint-v1'
@@ -694,7 +797,7 @@ function handle(cmd, args) {
         return { error: '找不到方向日志' };
       }
       const p = activeProvider();
-      const offline = S.offlineFlag || !(p && (p.api_key || p.has_key));
+      const offline = S.offlineFlag || !providerOnline(p);
       const polished = !offline && !S.reportPolishFail;
       const status = polished ? '已生成'
         : (offline ? '未生成（未配置模型）' : '未生成（模型调用失败：模拟失败）');
@@ -711,7 +814,7 @@ function handle(cmd, args) {
         return { data: S.review, delay: S.reviewDelay || undefined };
       }
       const p = activeProvider();
-      const offline = S.offlineFlag || !(p && (p.api_key || p.has_key));
+      const offline = S.offlineFlag || !providerOnline(p);
       const text = offline
         ? '离线复盘（未调用模型）：参考要点：先复述题目要求，再对照自己的作答找出漏掉的条件。'
         : '复盘：你这次在关键条件上漏看了一处，正确思路是先拆清目标与约束，再逐项核对。';
@@ -720,25 +823,65 @@ function handle(cmd, args) {
         source: offline ? 'offline' : 'model',
         offline, degraded: offline,
         error: offline ? '未配置模型' : '',
-        prompt_version: 'review-v1'
+        prompt_version: 'review-v1',
+        regenerated: false, kept_previous: false, regenerate_error: ''
       };
       S.review = data;
       S.reviewCalls++;
+      const ra = activeDir();
+      if (ra) savePendingGlobals(ra.name);
       return { data, delay: S.reviewDelay || undefined };
+    }
+    case 'regenerate_review': {
+      if (!S.hintSubmitted) return { error: '本题还未提交，不能复盘' };
+      if (S.reviewRegenFail) return { error: '重新生成复盘失败（模拟）' };
+      const p = activeProvider();
+      const offline = S.offlineFlag || S.reviewRegenOffline || !providerOnline(p);
+      if (offline && S.review) {
+        const prev = clone(S.review);
+        prev.kept_previous = true;
+        prev.regenerated = false;
+        prev.regenerate_error = '重新生成未成功，已保留上一版复盘：未配置模型';
+        return { data: prev, delay: S.reviewRegenDelay || S.reviewDelay || undefined };
+      }
+      S.reviewCalls++;
+      const text = offline
+        ? '离线复盘（未调用模型）：参考要点：重新生成的本地参考要点。'
+        : ('复盘（重新生成第 ' + S.reviewCalls + ' 版）：你这次在关键条件上漏看了一处，正确思路是先拆清目标与约束，再逐项核对。');
+      const data = {
+        text,
+        source: offline ? 'offline' : 'model',
+        offline, degraded: offline,
+        error: offline ? '未配置模型' : '',
+        prompt_version: 'review-v1',
+        regenerated: true, kept_previous: false, regenerate_error: ''
+      };
+      S.review = data;
+      const ra = activeDir();
+      if (ra) savePendingGlobals(ra.name);
+      return { data, delay: S.reviewRegenDelay || S.reviewDelay || undefined };
     }
     case 'resize_board': case 'resize_menu': return { data: {} };
     case 'switch_direction': {
       const name = String(args.name || '');
+      const prev = activeDir();
+      if (prev) savePendingGlobals(prev.name);
       const found = S.dirs.find(d => d.name === name);
       if (found) {
         S.dirs.forEach(d => { d.active = d.name === name; });
         S.hasDirection = true;
-        S.hintUsed = 0; S.hints = []; S.hintSubmitted = false; S.review = null; S.reviewCalls = 0;
+        if (!loadPendingGlobals(name)) {
+          S.hintUsed = 0; S.hints = []; S.hintSubmitted = false; S.review = null;
+          savePendingGlobals(name);
+        }
       }
       return { data: stateData() };
     }
     case 'new_direction': {
+      const prev = activeDir();
+      if (prev) delete S.pendingMap[prev.name];
       S.hasDirection = false;
+      S.hintUsed = 0; S.hints = []; S.hintSubmitted = false; S.review = null;
       S.dirs.forEach(d => { d.active = false; });
       return { data: stateData(), view: 'entry' };
     }
@@ -761,6 +904,16 @@ function handle(cmd, args) {
       return { data: systemData() };
     }
     case 'test_connection': {
+      let p = null;
+      if (args.provider_id) p = S.providers.find(x => x.id === args.provider_id) || null;
+      if (!p) p = activeProvider();
+      const base = args.base_url || (p && p.base_url) || S.baseUrl;
+      const key = (args.api_key !== undefined) ? args.api_key : ((p && p.api_key) || S.key || '');
+      if (!key && !isLocalBase(base)) {
+        const msg = '未配置 API Key：请填写密钥后再测试连接';
+        return { data: { ok: false, message: msg, ms: 0, main_ok: false, quality_ok: false,
+          main_message: msg, quality_message: msg } };
+      }
       return { data: { ok: true, message: '已连通 · 主模型 12ms · 质量模型 18ms', ms: 12,
         main_ok: true, quality_ok: true, main_message: '已连通 · 12ms', quality_message: '已连通 · 18ms' } };
     }
@@ -779,6 +932,7 @@ function handle(cmd, args) {
       if (args.clear_key) found.api_key = '';
       else if (args.api_key) found.api_key = args.api_key;
       found.provider = providerKind(found.base_url);
+      found.local_endpoint = isLocalBase(found.base_url);
       found.has_key = !!found.api_key;
       if (!found.name) found.name = found.provider;
       if (!found.quality_model) found.quality_model = found.model;
@@ -823,6 +977,9 @@ function handle(cmd, args) {
       S.roundsMap[newName] = S.roundsMap[oldName] || [];
       S.goalMap[newName] = S.goalMap[oldName] || d.goal;
       if (S.reportsMap[oldName]) S.reportsMap[newName] = S.reportsMap[oldName];
+      if (S.pendingMap[oldName]) { S.pendingMap[newName] = S.pendingMap[oldName]; delete S.pendingMap[oldName]; }
+      if (S.mergesMap[oldName]) { S.mergesMap[newName] = S.mergesMap[oldName]; delete S.mergesMap[oldName]; }
+      if (S.removedMap[oldName]) { S.removedMap[newName] = S.removedMap[oldName]; delete S.removedMap[oldName]; }
       delete S.itemsMap[oldName]; delete S.roundsMap[oldName]; delete S.goalMap[oldName];
       delete S.reportsMap[oldName];
       return { data: stateData() };
@@ -831,7 +988,8 @@ function handle(cmd, args) {
       const name = String(args.name || '');
       S.dirs = S.dirs.filter(d => d.name !== name);
       delete S.itemsMap[name]; delete S.roundsMap[name]; delete S.goalMap[name];
-      delete S.reportsMap[name];
+      delete S.reportsMap[name]; delete S.pendingMap[name];
+      delete S.mergesMap[name]; delete S.removedMap[name];
       S.hasDirection = false;
       return { data: stateData() };
     }
@@ -840,6 +998,7 @@ function handle(cmd, args) {
       const items = S.itemsMap[name] || [];
       const idx = Number(args.index);
       if (items[idx]) items[idx].state = String(args.state);
+      if (activeDir() && activeDir().name === name) delete S.pendingMap[name];
       const d = S.dirs.find(x => x.name === name);
       if (d) { d.done = items.filter(i => i.state === 'x').length; d.total = items.length; }
       return { data: stateData() };
@@ -876,38 +1035,94 @@ function handle(cmd, args) {
       S.removedMap[name] = removed;
       return { data: stateData() };
     }
+    case 'restore_misconception': {
+      const a = activeDir();
+      const name = args.direction || (a && a.name) || '';
+      const tag = normTag(args.tag);
+      if (!name) return { error: '还没有方向' };
+      if (!tag) return { error: '错因标签无效' };
+      const removed = S.removedMap[name] || [];
+      if (!removed.some(t => normTag(t) === tag)) return { error: '错因本中没有这个被移除的标签' };
+      S.removedMap[name] = removed.filter(t => normTag(t) !== tag);
+      return { data: stateData() };
+    }
     case 'redraw_map': {
       const name = String(args.name || (activeDir() && activeDir().name) || '');
       if (!name) return { error: '还没有方向' };
       S.itemsMap[name] = F.MAP.slice(0, 5).map((t, i) => ({ text: t, state: ' ' }));
+      delete S.pendingMap[name];
       const d = S.dirs.find(x => x.name === name);
       if (d) { d.total = 5; d.done = 0; }
       return { data: stateData() };
     }
+    case 'default_export_path': {
+      return { data: 'C:\\Users\\YDJ\\Downloads\\sparky-export-20261203-100000.zip' };
+    }
+    case 'default_import_path': {
+      return { data: 'C:\\Users\\YDJ\\AppData\\Roaming\\com.forge.desktop\\forge\\forge-export.zip' };
+    }
     case 'export_data': {
-      const snap = clone({
-        dirs: S.dirs, itemsMap: S.itemsMap, roundsMap: S.roundsMap, goalMap: S.goalMap,
-        mergesMap: S.mergesMap, removedMap: S.removedMap, reportsMap: S.reportsMap,
-        hasDirection: S.hasDirection, activeProviderId: S.activeProviderId,
-        providers: S.providers, key: S.key, model: S.model, baseUrl: S.baseUrl,
-        qualityModel: S.qualityModel, onboardingDone: S.onboardingDone, offlineFlag: S.offlineFlag
-      });
+      const snap = snapshotState();
       snap.providers.forEach(p => { p.api_key = ''; p.has_key = false; });
       snap.key = '';
       S.exported = snap;
-      return { data: { ok: true, path: 'C:\\backup\\forge-export.zip', message: `已导出 ${S.dirs.length} 个方向（不含密钥）` } };
+      const target = args.path || 'C:\\Users\\YDJ\\Downloads\\sparky-export-20261203-100000.zip';
+      S.lastExportPath = target;
+      return { data: { ok: true, path: target, message: `已导出 ${S.dirs.length} 个方向（不含密钥）：${target}` } };
+    }
+    case 'import_preview': {
+      if (!S.exported) return { error: '读不到导出包：找不到备份 zip' };
+      const e = S.exported;
+      const dirs = (e.dirs || []).map(d => d.name);
+      const existing = S.dirs.map(d => d.name);
+      const replace = dirs.filter(n => existing.includes(n));
+      const added = dirs.filter(n => !existing.includes(n));
+      const roundCount = dirs.reduce((n, name) => n + ((e.roundsMap[name] || []).length), 0);
+      const reportCount = Object.values(e.reportsMap || {}).filter(Boolean).length;
+      return { data: {
+        path: args.path || 'C:\\Users\\YDJ\\AppData\\Roaming\\com.forge.desktop\\forge\\forge-export.zip',
+        exported_at: '2026-12-03T10:00:00Z',
+        direction_count: dirs.length, round_count: roundCount,
+        report_count: reportCount, pending_count: Object.keys(e.pendingMap || {}).length,
+        directions: dirs, replace_directions: replace, new_directions: added,
+        will_replace_existing: replace.length > 0
+      } };
     }
     case 'import_data': {
+      if (args.confirm !== true) return { error: '导入需要先预览并确认；未确认时不会改动本地数据' };
       if (!S.exported) return { error: '找不到导出包' };
       const e = S.exported;
+      const before = snapshotState();
+      before.providers.forEach(p => { p.api_key = ''; p.has_key = false; });
+      before.key = '';
+      S.lastBackup = before;
+      S.backupPath = 'C:\\Users\\YDJ\\AppData\\Roaming\\com.forge.desktop\\forge\\backups\\sparky-import-backup-20261203-100001.zip';
+      const existing = S.dirs.map(d => d.name);
+      const dirs = (e.dirs || []).map(d => d.name);
+      const replaced = dirs.filter(n => existing.includes(n));
+      const added = dirs.filter(n => !existing.includes(n));
+      const roundCount = dirs.reduce((n, name) => n + ((e.roundsMap[name] || []).length), 0);
+      const reportCount = Object.values(e.reportsMap || {}).filter(Boolean).length;
       S.dirs = clone(e.dirs); S.itemsMap = clone(e.itemsMap); S.roundsMap = clone(e.roundsMap);
       S.goalMap = clone(e.goalMap); S.mergesMap = clone(e.mergesMap || {});
       S.removedMap = clone(e.removedMap || {}); S.reportsMap = clone(e.reportsMap || {});
+      S.pendingMap = clone(e.pendingMap || {});
       S.hasDirection = e.hasDirection;
       S.activeProviderId = e.activeProviderId; S.providers = clone(e.providers);
       S.key = e.key; S.model = e.model; S.baseUrl = e.baseUrl; S.qualityModel = e.qualityModel;
       S.onboardingDone = e.onboardingDone; S.offlineFlag = e.offlineFlag;
-      return { data: stateData() };
+      S.hintUsed = 0; S.hints = []; S.hintSubmitted = false; S.review = null;
+      const a = activeDir();
+      if (a) loadPendingGlobals(a.name);
+      let msg = `已导入 ${dirs.length} 个方向 / ${roundCount} 轮记录`;
+      if (replaced.length) msg += `；替换现有方向 ${replaced.length} 个（${replaced.join('、')}）`;
+      if (added.length) msg += `；新增方向 ${added.length} 个（${added.join('、')}）`;
+      msg += `；导入前已备份原日志到：${S.backupPath}`;
+      return { data: {
+        ...stateData(), backup_path: S.backupPath, message: msg,
+        direction_count: dirs.length, round_count: roundCount, report_count: reportCount,
+        replaced_directions: replaced, added_directions: added
+      } };
     }
     case 'cancel_request': { S.cancelCalls++; return { data: true }; }
     default: return { data: {} };
@@ -936,6 +1151,9 @@ const server = http.createServer((req, res) => {
         feed: activeDir() ? misconceptionFeed(activeDir().name) : '',
         reportCalls: S.reportCalls,
         report: activeDir() ? (S.reportsMap[activeDir().name] || null) : null,
+        backupPath: S.backupPath,
+        hasBackup: !!S.lastBackup,
+        pending: activeDir() ? clone(S.pendingMap[activeDir().name] || null) : null,
         context: activeDir() ? directionContext(activeDir().name) : null
       }
     }));

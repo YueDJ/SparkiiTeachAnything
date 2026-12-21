@@ -303,7 +303,7 @@ pub(crate) async fn ask_with_policy(
     cancel: &CancelToken,
     policy: RetryPolicy,
 ) -> Result<(String, u64, u64), LlmError> {
-    if p.api_key.trim().is_empty() {
+    if !p.configured() {
         return Err(LlmError::no_key());
     }
     if cancel.is_cancelled() {
@@ -390,7 +390,7 @@ pub async fn ping_model(
     model: &str,
     cancel: &CancelToken,
 ) -> Result<(u64, String), LlmError> {
-    if p.api_key.trim().is_empty() {
+    if !p.configured() {
         return Err(LlmError::no_key());
     }
     let started = Instant::now();
@@ -2212,4 +2212,57 @@ mod tests {
         let ro = block_on(make_round_with_context("能下完一盘", "数气", "", feed, &off)).unwrap();
         assert!(ro.degraded() && ro.tokens == 0);
     }
+
+    #[test]
+    fn local_endpoint_without_key_makes_real_request_and_omits_auth() {
+        let (_g, _d) = state::test_root("local-no-key-http");
+        let (base, rx) = mock_server(vec![(openai_ok("OK"), "200 OK".into())]);
+        let p = ProviderConfig {
+            id: "local".into(),
+            name: "Local".into(),
+            base_url: base,
+            model: "qwen2.5:7b".into(),
+            quality_model: "qwen2.5:7b".into(),
+            api_key: String::new(),
+        };
+        let (_, reply) = block_on(ping(&p)).unwrap();
+        assert_eq!(reply, "OK");
+        let req = rx.recv_timeout(Duration::from_secs(3)).unwrap();
+        assert!(
+            !req.to_ascii_lowercase().contains("authorization"),
+            "本地端点无 key 不应发送 Authorization 头: {}",
+            req
+        );
+
+        // 迁移兼容：旧的 ollama 占位密钥仍照常发送 Bearer（本地服务会忽略）。
+        let (base2, rx2) = mock_server(vec![(openai_ok("OK"), "200 OK".into())]);
+        let mut old = p.clone();
+        old.base_url = base2;
+        old.api_key = "ollama".into();
+        let _ = block_on(ping(&old)).unwrap();
+        let req2 = rx2.recv_timeout(Duration::from_secs(3)).unwrap();
+        assert!(
+            req2.to_ascii_lowercase().contains("authorization: bearer ollama"),
+            "占位密钥应继续可用: {}",
+            req2
+        );
+
+        // 远端空 key 仍然直接离线（不发请求）。
+        let remote = ProviderConfig {
+            base_url: "https://api.deepseek.com".into(),
+            api_key: String::new(),
+            ..p.clone()
+        };
+        let e = block_on(ping(&remote)).unwrap_err();
+        assert_eq!(e.kind, "no_key", "{}", e);
+
+        // 本地端点失败走正常 HTTP 错误，而不是 no_key/离线。
+        let (bad_base, _) = mock_server(vec![("{\"error\":\"bad\"}".into(), "400 Bad Request".into())]);
+        let mut bad = p.clone();
+        bad.base_url = bad_base;
+        let e = block_on(ping(&bad)).unwrap_err();
+        assert_ne!(e.kind, "no_key");
+        assert_eq!(e.kind, "http", "{}", e);
+    }
+
 }
