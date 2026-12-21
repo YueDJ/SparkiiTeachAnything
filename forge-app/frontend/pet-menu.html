@@ -107,6 +107,9 @@
   });
   window.addEventListener('focus', load);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+  if (F.listen) F.listen('forge-menu-refresh', function (label) {
+    if (!label || label === 'petMenu') load();
+  });
 
   load();
 })();

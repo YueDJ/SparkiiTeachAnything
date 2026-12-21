@@ -643,13 +643,18 @@ pub async fn generate_hint_with_policy(
         Ok(v) => v,
         Err(e) => {
             let res = if e.is_cancelled() { "cancelled" } else { "degraded" };
-            let msg = if e.is_cancelled() {
+            let trace_msg = if e.is_cancelled() {
+                "已取消".to_string()
+            } else {
+                e.trace_detail()
+            };
+            let user_msg = if e.is_cancelled() {
                 "已取消".to_string()
             } else {
                 e.summary()
             };
             state::trace_event(
-                state::TraceEvent::new("hint", res, 0, &msg)
+                state::TraceEvent::new("hint", res, 0, &trace_msg)
                     .duration(duration_ms)
                     .model(&model)
                     .prompt(llm::PROMPT_VERSION_HINT)
@@ -659,7 +664,7 @@ pub async fn generate_hint_with_policy(
                 return Err(e);
             }
             let mut out = offline_hint_outcome(goal, task, level, control);
-            out.error = msg;
+            out.error = user_msg;
             return Ok(out);
         }
     };
@@ -766,13 +771,18 @@ pub async fn generate_review(
         Ok(v) => v,
         Err(e) => {
             let res = if e.is_cancelled() { "cancelled" } else { "degraded" };
-            let msg = if e.is_cancelled() {
+            let trace_msg = if e.is_cancelled() {
+                "已取消".to_string()
+            } else {
+                e.trace_detail()
+            };
+            let user_msg = if e.is_cancelled() {
                 "已取消".to_string()
             } else {
                 e.summary()
             };
             state::trace_event(
-                state::TraceEvent::new("review", res, 0, &msg)
+                state::TraceEvent::new("review", res, 0, &trace_msg)
                     .duration(duration_ms)
                     .model(&model)
                     .prompt(llm::PROMPT_VERSION_REVIEW)
@@ -781,7 +791,7 @@ pub async fn generate_review(
             if e.is_cancelled() {
                 return Err(e);
             }
-            return Ok(offline_review_outcome(judged, Some(&msg)));
+            return Ok(offline_review_outcome(judged, Some(&user_msg)));
         }
     };
     match clean_review_text(&content) {

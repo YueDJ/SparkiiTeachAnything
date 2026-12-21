@@ -1,0 +1,89 @@
+{
+  "description": "Batch 5 real-model QA samples (sanitized: no API keys, no user data); offline regression fixtures for batch 6 P1 hardening.",
+  "variant_reskin_samples": [
+    {
+      "id": "batch5-deepseek-nine-openings",
+      "previous_task": "在空棋盘上标出九个常见开局点，每个点要说明它常在什么局面下使用。",
+      "previous_control_summary": "board 19 路；答案 D4 J4 P4 D10 J10 P10 D16 J16 P16；多选",
+      "new_task": "在黑盘上标出九个常见开局点，每个点写得清它常在哪种局面下用。",
+      "new_control": {
+        "type": "board",
+        "size": 19,
+        "answer": [[3, 3], [3, 9], [3, 15], [9, 3], [9, 9], [9, 15], [15, 3], [15, 9], [15, 15]],
+        "multi": true
+      }
+    }
+  ],
+  "clarify_non_practice_map_items": [
+    {
+      "id": "batch5-download-app",
+      "item": "下载打谱软件并安装到电脑",
+      "should_reject": true
+    },
+    {
+      "id": "batch5-register-account",
+      "item": "注册账号并绑定手机号",
+      "should_reject": true
+    },
+    {
+      "id": "batch5-buy-board",
+      "item": "购买一副围棋棋盘和棋子",
+      "should_reject": true
+    },
+    {
+      "id": "batch5-follow-wechat",
+      "item": "关注公众号并加微信领资料",
+      "should_reject": true
+    },
+    {
+      "id": "batch5-install-app",
+      "item": "安装打谱软件",
+      "should_reject": true
+    },
+    {
+      "id": "legit-install-env-run-code",
+      "item": "安装 Python 环境并运行第一行代码",
+      "should_reject": false
+    },
+    {
+      "id": "legit-install-env",
+      "item": "安装环境并跑通示例",
+      "should_reject": false
+    },
+    {
+      "id": "legit-practice-openings",
+      "item": "在棋盘上标出九个常见开局点",
+      "should_reject": false
+    }
+  ],
+  "judge_malformed_samples": [
+    {
+      "id": "batch5-repeated-symbols-and-chars",
+      "context": "围棋 · 棋盘",
+      "raw": {
+        "passed": "retry",
+        "feedback": "第 2 行把气数成 3 口！！！！！！黑黑黑黑盘漏了右边一路。",
+        "error_point": "漏数右边一路",
+        "misconception": "漏看气",
+        "next_focus": "先按四个方向逐点数气"
+      },
+      "expect_feedback_contains": ["第 2 行", "棋盘", "漏了右边一路"],
+      "expect_feedback_not_contains": ["！！！！！！", "黑黑黑黑", "黑盘"],
+      "expect_attribution": "structured"
+    },
+    {
+      "id": "empty-feedback-fallback",
+      "context": "围棋 · 棋盘",
+      "raw": {
+        "passed": "retry",
+        "feedback": "   ",
+        "error_point": "漏数右边一路",
+        "misconception": "漏看气",
+        "next_focus": "先按四个方向逐点数气"
+      },
+      "expect_feedback_contains": ["漏数右边一路"],
+      "expect_feedback_not_contains": ["{", "\"passed\""],
+      "expect_attribution": "structured"
+    }
+  ]
+}

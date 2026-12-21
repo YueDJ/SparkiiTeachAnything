@@ -740,6 +740,8 @@ pub struct ClarifyView {
     pub suggested_name: String,
     pub degraded: bool,
     pub error: String,
+    /// 本地校验改写非练习地图项时的说明
+    pub map_note: String,
 }
 
 #[derive(Serialize, Clone)]
@@ -1087,6 +1089,12 @@ fn emit_phase(app: &tauri::AppHandle, p: &str) {
     let _ = app.emit("forge-phase", p.to_string());
 }
 
+/// 菜单窗口 show 时主动推送刷新事件（不依赖 WebView focus/visibilitychange 的时序）。
+pub const MENU_REFRESH_EVENT: &str = "forge-menu-refresh";
+fn emit_menu_refresh(app: &tauri::AppHandle, label: &str) {
+    let _ = app.emit(MENU_REFRESH_EVENT, label.to_string());
+}
+
 #[tauri::command(rename_all = "snake_case")]
 pub fn get_state() -> StateView {
     state_view()
@@ -1127,6 +1135,7 @@ pub async fn clarify(app: tauri::AppHandle, text: String) -> Result<ClarifyView,
                 map: r.clarify.map,
                 degraded: r.degraded,
                 error: r.error,
+                map_note: r.map_note,
             })
         }
         Err(e) => Err(e.to_string()),
@@ -2268,17 +2277,17 @@ pub async fn test_connection(
     let quality_ok = quality_res.is_ok();
     let main_message = match &main_res {
         Ok((ms, reply)) => format!("已连通 · {}ms{}", ms, if reply.is_empty() { String::new() } else { format!(" · {}", reply) }),
-        Err(e) => e.to_string(),
+        Err(e) => e.summary(),
     };
     let quality_message = match &quality_res {
         Ok((ms, reply)) => format!("已连通 · {}ms{}", ms, if reply.is_empty() { String::new() } else { format!(" · {}", reply) }),
-        Err(e) => e.to_string(),
+        Err(e) => e.summary(),
     };
     let trace_ping = |stage: &str, model: &str, res: &Result<(u64, String), llm::LlmError>, dur: u64| {
         let (result, error) = match res {
             Ok(_) => ("ok", String::new()),
-            Err(e) if e.is_cancelled() => ("cancelled", e.summary()),
-            Err(e) => ("error", e.summary()),
+            Err(e) if e.is_cancelled() => ("cancelled", e.trace_detail()),
+            Err(e) => ("error", e.trace_detail()),
         };
         state::trace_event(
             state::TraceEvent::new(stage, result, 0, &error)
@@ -2793,6 +2802,7 @@ pub fn show_pet_menu(app: tauri::AppHandle) {
         let _ = w.show();
         let _ = w.set_focus();
     }
+    emit_menu_refresh(&app, "petMenu");
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -2810,6 +2820,7 @@ pub fn show_sys_menu(app: tauri::AppHandle) {
         let _ = w.show();
         let _ = w.set_focus();
     }
+    emit_menu_refresh(&app, "sysMenu");
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -4018,7 +4029,7 @@ mod tests {
         assert!(last.control_summary.contains("答案 C3"));
         let raw = std::fs::read_to_string(state::logs_dir().join("围棋.md")).unwrap();
         assert!(raw.contains("- 轮次：再练 · 变式"), "{}", raw);
-        assert!(raw.contains("- 变式：fallback · task-v4"), "{}", raw);
+        assert!(raw.contains(&format!("- 变式：fallback · {}", llm::PROMPT_VERSION_TASK)), "{}", raw);
         assert!(raw.contains("- 地图项：1 · 标星位"), "{}", raw);
     }
 
@@ -4235,6 +4246,98 @@ mod tests {
         let (_, used, remaining, maxb, _, pv) = coach_hint_view("围棋", "数气");
         assert_eq!((used, remaining, maxb), (0, 2, 2));
         assert_eq!(pv, "scaffold-v1");
+    }
+
+    #[test]
+    fn failed_requests_show_concise_reason_and_trace_detail_is_redacted_and_capped() {
+        let (_g, d) = state::test_root("error-presentation");
+        clear_round_cache();
+        reset_coach();
+        state::ensure_direction("围棋", "能下完一盘", &["数气".into()]).unwrap();
+        state::set_current("围棋");
+        let key = "sk-secret-test";
+        let body = format!(
+            "{{\"error\":{{\"message\":\"invalid key\",\"echo\":\"{}\",\"pad\":\"{}\"}}}}",
+            key,
+            "y".repeat(400)
+        );
+
+        // 普通请求失败路径（judge）：用户只看到归类后的中文原因 + 状态码。
+        let (base, _rx) = mock_http(vec![("401 Unauthorized", body.clone())]);
+        let s = state::upsert_provider(None, "Bad", &base, "m", "m", Some(key), false, true).unwrap();
+        let id = s.providers[0].id.clone();
+        let token = CancelToken::new();
+        let view = block_on(submit_core(
+            "围棋",
+            "数气",
+            "答案",
+            "",
+            Some(serde_json::json!({"type":"text"})),
+            &token,
+        ))
+        .unwrap();
+        assert!(view.judge_failed);
+        assert!(view.message.contains("HTTP 401"), "{}", view.message);
+        assert!(view.message.contains("密钥无效或未授权"), "{}", view.message);
+        assert!(!view.message.contains('{'), "raw json leaked: {}", view.message);
+        assert!(!view.message.contains("invalid key"), "{}", view.message);
+        assert!(!view.message.contains(key), "key leaked: {}", view.message);
+        let trace = std::fs::read_to_string(d.join("trace.jsonl")).unwrap();
+        let ev: serde_json::Value =
+            serde_json::from_str(trace.trim().lines().last().unwrap()).unwrap();
+        let err = ev["error"].as_str().unwrap_or("");
+        assert!(err.chars().count() <= 200, "len={}, err={}", err.chars().count(), err);
+        assert!(err.contains("HTTP 401"));
+        assert!(!err.contains(key), "trace leaked key: {}", err);
+        assert!(err.contains("[REDACTED]"), "trace should record redacted raw detail: {}", err);
+
+        // 测试连接路径：同样只显示简短原因，不把长 JSON 塞进 Toast/面板。
+        let (base2, _rx2) = mock_http(vec![("401 Unauthorized", body)]);
+        state::upsert_provider(
+            Some(&id), "Bad", &base2, "m", "m", Some(""), false, true,
+        )
+        .unwrap();
+        let pv = block_on(test_connection(None, None, None, None, Some(id)));
+        assert!(!pv.ok);
+        assert!(pv.message.contains("HTTP 401"), "{}", pv.message);
+        assert!(pv.message.contains("密钥无效或未授权"), "{}", pv.message);
+        assert!(!pv.message.contains('{'), "raw json leaked: {}", pv.message);
+        assert!(!pv.message.contains("invalid key"), "{}", pv.message);
+        assert!(!pv.message.contains(key), "key leaked: {}", pv.message);
+        assert!(pv.main_message.chars().count() < 120, "{}", pv.main_message);
+        let trace2 = std::fs::read_to_string(d.join("trace.jsonl")).unwrap();
+        let ping_ev = trace2
+            .trim()
+            .lines()
+            .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+            .rev()
+            .find(|v| v["stage"] == "ping.main")
+            .expect("ping.main trace");
+        let perr = ping_ev["error"].as_str().unwrap_or("");
+        assert!(perr.chars().count() <= 200, "len={}, err={}", perr.chars().count(), perr);
+        assert!(!perr.contains(key), "ping trace leaked key: {}", perr);
+        assert!(perr.contains("HTTP 401") && perr.contains("[REDACTED]"), "{}", perr);
+    }
+
+    #[test]
+    fn menus_refresh_on_show_and_quality_same_main_controls_exist() {
+        assert_eq!(MENU_REFRESH_EVENT, "forge-menu-refresh");
+        let src = include_str!("commands.rs");
+        assert!(src.contains("emit_menu_refresh(&app, \"sysMenu\")"));
+        assert!(src.contains("emit_menu_refresh(&app, \"petMenu\")"));
+        let panel = include_str!("../../frontend/panel.html");
+        let pet = include_str!("../../frontend/pet-menu.html");
+        let board = include_str!("../../frontend/board.html");
+        let common = include_str!("../../frontend/common.js");
+        assert!(common.contains("listen: function"));
+        assert!(panel.contains("forge-menu-refresh") && panel.contains("sysMenu"));
+        assert!(pet.contains("forge-menu-refresh") && pet.contains("petMenu"));
+        assert!(panel.contains("与主模型相同") && panel.contains("data-quality-hint"));
+        assert!(board.contains("与主模型相同") && board.contains("data-quality-hint"));
+        assert!(
+            board.contains("quality_model: 'deepseek-v4-pro'"),
+            "默认质量模型保持不变（不改变已有配置），只加清晰提示与一键同主模型"
+        );
     }
 
 }

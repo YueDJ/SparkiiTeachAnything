@@ -79,6 +79,9 @@
   .m-edit .lnk:hover, .m-edit .save:hover { opacity:.75; }
   .m-edit .hint { font-size:13px; color:var(--muted); line-height:1.6; overflow-wrap:anywhere; }
   .m-edit .hint.ok { color:var(--accent); }
+  .m-edit .q-tip { display:flex; align-items:flex-start; justify-content:space-between; gap:10px;
+    font-size:12px; color:var(--muted); line-height:1.55; }
+  .m-edit .q-tip .lnk { flex:none; font-size:12px; }
   .m-foot { display:flex; align-items:center; justify-content:space-between; padding:10px 16px 12px; }
   .link { font-size:13px; letter-spacing:.14em; color:var(--muted); cursor:pointer; transition:color .2s ease; }
   .link:hover { color:var(--accent); }
@@ -177,6 +180,8 @@
         + F.esc(val('quality_model', v.quality_model))
         + '" placeholder="' + F.esc(v.model || '') + ' / ' + F.esc(v.quality_model_hint || '')
         + '" spellcheck="false"></label>'
+        + '<div class="q-tip" data-quality-hint><span>质量档用于点评/复盘；更强模型延迟与费用更高，可一键沿用主模型。</span>'
+        + '<span class="lnk" data-act="quality-same-main">与主模型相同</span></div>'
         + '<div class="acts">'
         + (v.has_key ? '<span class="lnk danger" data-act="clear-key">清除密钥</span>' : '')
         + '<span class="lnk" data-act="test">测试</span>'
@@ -247,6 +252,15 @@
     if (!el || !menu.contains(el)) return;
     var act = el.getAttribute('data-act');
     if (act === 'edit') { editor = !editor; form = null; setHint(''); render(); return; }
+    if (act === 'quality-same-main') {
+      var mainEl = menu.querySelector('[data-field="model"]');
+      var qEl = menu.querySelector('[data-field="quality_model"]');
+      if (qEl) {
+        qEl.value = mainEl ? mainEl.value : '';
+        collect();
+      }
+      return;
+    }
     if (act === 'save') { await save(); return; }
     if (act === 'test') { await test(); return; }
     if (act === 'clear-key') {
@@ -310,6 +324,9 @@
   });
   window.addEventListener('focus', load);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+  if (F.listen) F.listen('forge-menu-refresh', function (label) {
+    if (!label || label === 'sysMenu') load();
+  });
 
   load();
 })();
