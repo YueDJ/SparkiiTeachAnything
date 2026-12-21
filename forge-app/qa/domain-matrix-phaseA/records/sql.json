@@ -1,0 +1,399 @@
+{
+  "id": "sql",
+  "category": "stem",
+  "name": "数据库SQL",
+  "ask": "我想学数据库SQL",
+  "started_at": "2026-12-21T13:58:23.949Z",
+  "clarify": {
+    "goal": "能用SQL从数据表查出指定结果并说明依据",
+    "reply": "最终能独立写SQL从表里查出指定结果，算做成；分数据查询、表设计、性能排查几块。",
+    "sections": [
+      "数据查询",
+      "表结构设计",
+      "数据修改",
+      "性能排查"
+    ],
+    "map": [
+      "写一条查询取出单表中符合条件的行",
+      "写出分组统计并解释结果字段的含义",
+      "画出两张表的关联关系图",
+      "写联表查询取出跨表匹配的记录",
+      "写出建表语句并说明字段与约束原因",
+      "执行插入、修改、删除并核对前后数据",
+      "对照执行计划标出慢查询耗费较大的位置",
+      "复述事务对并发写入数据的约束效果"
+    ],
+    "suggested_name": "SQL实操",
+    "degraded": false,
+    "error": "",
+    "map_note": ""
+  },
+  "direction": {
+    "name": "数据库SQL",
+    "goal": "能用SQL从数据表查出指定结果并说明依据"
+  },
+  "round": {
+    "active": "数据库SQL",
+    "goal": "能用SQL从数据表查出指定结果并说明依据",
+    "look_html": "<p>表：行是记录，列是字段。</p><p>WHERE 条件：逐行判断，条件为真的行留下。</p><p>AND 连接两个条件：两个都为真才留下。</p><svg viewBox=\"0 0 200 70\"><rect x=\"10\" y=\"10\" width=\"120\" height=\"50\" fill=\"#D8B98C\" stroke=\"#1B2026\"/><line x1=\"10\" y1=\"27\" x2=\"130\" y2=\"27\" stroke=\"#1B2026\"/><line x1=\"10\" y1=\"44\" x2=\"130\" y2=\"44\" stroke=\"#1B2026\"/><line x1=\"70\" y1=\"10\" x2=\"70\" y2=\"60\" stroke=\"#1B2026\"/><rect x=\"72\" y=\"28\" width=\"56\" height=\"15\" fill=\"#9CC6D2\"/><text x=\"140\" y=\"40\" fill=\"#1B2026\">条件为真</text></svg><p>结果：只含留下的行，列不变。</p>",
+    "task": "写一条 SQL，从成绩表更选出语文>=80且班级为\"二班\"的行，并说出两个条件如何起作用。",
+    "control": {
+      "type": "text"
+    },
+    "items": [
+      {
+        "text": "写一条查询取出单表中符合条件的行",
+        "state": " "
+      },
+      {
+        "text": "写出分组统计并解释结果字段的含义",
+        "state": " "
+      },
+      {
+        "text": "画出两张表的关联关系图",
+        "state": " "
+      },
+      {
+        "text": "写联表查询取出跨表匹配的记录",
+        "state": " "
+      },
+      {
+        "text": "写出建表语句并说明字段与约束原因",
+        "state": " "
+      },
+      {
+        "text": "执行插入、修改、删除并核对前后数据",
+        "state": " "
+      },
+      {
+        "text": "对照执行计划标出慢查询耗费较大的位置",
+        "state": " "
+      },
+      {
+        "text": "复述事务对并发写入数据的约束效果",
+        "state": " "
+      }
+    ],
+    "done": 0,
+    "total": 8,
+    "recent": [],
+    "no_more": false,
+    "look_degraded": false,
+    "task_degraded": false,
+    "degraded": false,
+    "error": "",
+    "hint_max": 2,
+    "hint_used": 0,
+    "hint_remaining": 2,
+    "hint_submitted": false,
+    "hints": [],
+    "policy_version": "scaffold-v1",
+    "item_state": " ",
+    "feedback_tier": "standard",
+    "misconception_feed": "",
+    "round_kind": "",
+    "variant": "",
+    "variant_note": "",
+    "variant_prompt": "",
+    "item_index": 0,
+    "resumed_feedback": null,
+    "resumed_did": "",
+    "resumed_review": null
+  },
+  "llm_calls": [
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 1243,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "有人只给了一句模糊的方向：「我想学数据库SQL」。\n请把它翻译成一句可验收的结果：学完能做成什么、拿什么算做成了。禁止用「入门/进阶/精通/了解/掌握」这类等级词，也不要写成知识点或章节名。\n顺带亮出这个方向常见的 3-5 个大分项（名词短语，不是任务）。\n再给 6-8 件动词开头、今天就能动手做的具体任务，由易到难，覆盖这些分项，作为草稿地图；不要编号、不要解释、不要给答案。\n地图项必须是可练习、可验收的能力动作（如说出/写出/标出/画出一张/复盘/对照找出），不能是账号或消费步骤：禁止把「注册账号、下载/安装软件、购买器材、加微信/进群、关注公众号、扫码、充值/付费/订阅」当成地图项。若学某软件确实需要准备环境，要写成可练习的能力动作（例如「安装环境并跑通第一个示例，写出报错原因」），不能只写安装或下载。\n长度硬约束：goal ≤30 字，reply ≤40 字，sections 每条 ≤8 字，map 每条 ≤24 字。只写结果，不写推理过程。\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"suggested_name\":\"2-6 字的方向名\",\"goal\":\"一句可验收结果\",\"reply\":\"一句自然的人话，把可验收结果和大分项说给他，让他点头或改；不追问、不讲课、不给等级\",\"sections\":[\"...\"],\"map\":[\"...\"]}",
+      "response_content": "```json\n{\n  \"suggested_name\": \"SQL实操\",\n  \"goal\": \"能用SQL从数据表查出指定结果并说明依据\",\n  \"reply\": \"最终能独立写SQL从表里查出指定结果，算做成；分数据查询、表设计、性能排查几块。\",\n  \"sections\": [\n    \"数据查询\",\n    \"表结构设计\",\n    \"数据修改\",\n    \"性能排查\"\n  ],\n  \"map\": [\n    \"写一条查询取出单表中符合条件的行\",\n    \"写出分组统计并解释结果字段的含义\",\n    \"画出两张表的关联关系图\",\n    \"写联表查询取出跨表匹配的记录\",\n    \"写出建表语句并说明字段与约束原因\",\n    \"执行插入、修改、删除并核对前后数据\",\n    \"对照执行计划标出慢查询耗费较大的位置\",\n    \"复述事务对并发写入数据的约束效果\"\n  ]\n}\n```",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 447,
+        "completion_tokens": 197,
+        "total_tokens": 644
+      },
+      "finish_reason": "stop",
+      "seq": 138,
+      "ts": "2026-12-21T13:58:25.200Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 422,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "他想练「能用SQL从数据表查出指定结果并说明依据」，今天轮到地图上的这一项：写一条查询取出单表中符合条件的行\n最近的记录：\n\n\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n合格题干样例（一句话、不讲解、不列清单）：\n落一子，把这一块连成两口气。\n只负责「今天这一件事 + 作答控件」这一段，不要产出板书。\n1. task：今天就能动手做的一件具体小事，一句话（≤50 字），比上次稍难一点；不讲解、不给答案、不列清单。\n2. control：只能从三种里挑最贴合该领域的：{\"type\":\"text\"}、{\"type\":\"board\",\"size\":5|9|13|19,\"stones\":[[r,c]],\"answer\":[[r,c],...],\"multi\":true|false}（棋盘类领域用，r/c 是 0 到 size-1 的行列下标，stones 是预置子，answer 是一个或多个点，multi 为 true 时可在棋盘上标多个点）、{\"type\":\"choice\",\"options\":[\"...\",\"...\",\"...\"],\"answer\":\"正确选项文本\"}（有明确答案时把正确选项写进 answer，供本地确定性判分；没有把握可省略）。围棋/棋类方向优先用 board。凡题目要求「标出/圈出/摆出」多个位置的，必须用 board 且 multi:true，并把这些点写进 answer；板书段不画可交互棋盘，交互一律由 control 承担。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"task\":\"...\",\"control\":{...}}",
+      "response_content": "{\"task\":\"写一条 SQL，从成绩表更选出语文>=80且班级为\\\"二班\\\"的行，并说出两个条件如何起作用。\",\"control\":{\"type\":\"text\"}}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 436,
+        "completion_tokens": 39,
+        "total_tokens": 475
+      },
+      "finish_reason": "stop",
+      "seq": 139,
+      "ts": "2026-12-21T13:58:25.665Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 1151,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "他想练「能用SQL从数据表查出指定结果并说明依据」，今天轮到地图上的这一项：写一条查询取出单表中符合条件的行\n知识点范围：只覆盖本题需要的最小概念、术语、示意和读图方式，不出这个范围；不讲判定期望、不讲对错结论。\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n合格板书样例（只给最小概念，不求好看，不含解法）：\n<p>气：紧邻棋子的空点。数气只看上下左右四口。</p><svg viewBox=\"0 0 120 40\"><text x=\"8\" y=\"24\">四口</text></svg>\n只负责「题前最小前置板书」这一段：产出 look_html，HTML 片段（可含 <p>/<svg>/<ul>，允许简单内联样式），只讲清本题需要的最小概念、术语、示意。板书是纯呈现，不要画需要用户点击/落子的棋盘，那由作答控件承担。可见文字 ≤200 字，只写结果不写推理。\n示意图形可用语义色（只给图形用，不改文字颜色）：木色 #D8B98C、墨 #1B2026、白 #F5F7F8、冷青 #9CC6D2、暖橙 #E8A15D；背景保持透明，别把画面画成一片灰。\n绝对不能包含本题的解法、正确落子点或选项内容，不要写「应该怎么做」「正确答案是」。丑没关系，讲对就行。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"look_html\":\"...\"}",
+      "response_content": "{\"look_html\":\"<p>表：行是记录，列是字段。</p><p>WHERE 条件：逐行判断，条件为真的行留下。</p><p>AND 连接两个条件：两个都为真才留下。</p><svg viewBox=\\\"0 0 200 70\\\"><rect x=\\\"10\\\" y=\\\"10\\\" width=\\\"120\\\" height=\\\"50\\\" fill=\\\"#D8B98C\\\" stroke=\\\"#1B2026\\\"/><line x1=\\\"10\\\" y1=\\\"27\\\" x2=\\\"130\\\" y2=\\\"27\\\" stroke=\\\"#1B2026\\\"/><line x1=\\\"10\\\" y1=\\\"44\\\" x2=\\\"130\\\" y2=\\\"44\\\" stroke=\\\"#1B2026\\\"/><line x1=\\\"70\\\" y1=\\\"10\\\" x2=\\\"70\\\" y2=\\\"60\\\" stroke=\\\"#1B2026\\\"/><rect x=\\\"72\\\" y=\\\"28\\\" width=\\\"56\\\" height=\\\"15\\\" fill=\\\"#9CC6D2\\\"/><text x=\\\"140\\\" y=\\\"40\\\" fill=\\\"#1B2026\\\">条件为真</text></svg><p>结果：只含留下的行，列不变。</p>\"}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 427,
+        "completion_tokens": 264,
+        "total_tokens": 691
+      },
+      "finish_reason": "stop",
+      "seq": 140,
+      "ts": "2026-12-21T13:58:26.395Z"
+    }
+  ],
+  "trace": [
+    {
+      "ts": "2026-12-21T13:58:25.204210500+00:00",
+      "stage": "clarify",
+      "duration_ms": 1247,
+      "tokens": 644,
+      "model": "deepseek-flash",
+      "prompt_version": "clarify-v2",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    },
+    {
+      "ts": "2026-12-21T13:58:26.397840700+00:00",
+      "stage": "round.look",
+      "duration_ms": 1155,
+      "tokens": 691,
+      "model": "deepseek-flash",
+      "prompt_version": "look-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    },
+    {
+      "ts": "2026-12-21T13:58:26.398760200+00:00",
+      "stage": "round.task",
+      "duration_ms": 424,
+      "tokens": 475,
+      "model": "deepseek-flash",
+      "prompt_version": "task-v5",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    }
+  ],
+  "dom": {
+    "viewport": {
+      "w": 818,
+      "h": 454
+    },
+    "surface": {
+      "x": 0,
+      "y": 0,
+      "w": 782,
+      "h": 416,
+      "scrollWidth": 782,
+      "clientWidth": 782,
+      "scrollHeight": 416,
+      "clientHeight": 416
+    },
+    "bodyScrollWidth": 818,
+    "look": {
+      "text": "表：行是记录，列是字段。\n\nWHERE 条件：逐行判断，条件为真的行留下。\n\nAND 连接两个条件：两个都为真才留下。\n\n条件为真\n\n结果：只含留下的行，列不变。",
+      "textLen": 81,
+      "htmlLen": 512,
+      "rect": {
+        "w": 303,
+        "h": 254
+      },
+      "svgCount": 1,
+      "imgCount": 0,
+      "svgHasViewBox": true,
+      "shapes": [
+        {
+          "tag": "rect",
+          "fill": "rgb(216, 185, 140)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": "#D8B98C",
+          "strokeAttr": "#1B2026",
+          "w": 182,
+          "h": 76
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 182,
+          "h": 0
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 182,
+          "h": 0
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 0,
+          "h": 76
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(156, 198, 210)",
+          "stroke": "none",
+          "fillAttr": "#9CC6D2",
+          "strokeAttr": null,
+          "w": 85,
+          "h": 23
+        }
+      ],
+      "filledPaths": 0,
+      "rawFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "renderedFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "overflowKids": []
+    },
+    "taskPresent": true,
+    "taskText": "写一条 SQL，从成绩表更选出语文>=80且班级为\"二班\"的行，并说出两个条件如何起作用。",
+    "control": {
+      "rawType": "text",
+      "boardDom": false,
+      "boardSvg": false,
+      "boardCells": 0,
+      "boardCircles": 0,
+      "circleStats": {},
+      "goCap": "",
+      "opts": 0,
+      "choiceOn": 0,
+      "tbox": true,
+      "submitDisabled": true
+    },
+    "hintsBtn": true,
+    "clickableActs": {
+      "dir": 28,
+      "log": 1,
+      "cancel": 1,
+      "hint": 1,
+      "submit": 1
+    },
+    "feedbackPresent": false,
+    "degradedBadge": "",
+    "contentTextPreview": "接上下文上次卡点：还没有记录（先完成第一轮） · 当前进度：进度 0/8 · 当前：写一条查询取出单表中符合条件的行\n\n表：行是记录，列是字段。\n\nWHERE 条件：逐行判断，条件为真的行留下。\n\nAND 连接两个条件：两个都为真才留下。\n\n条件为真\n\n结果：只含留下的行，列不变。\n\n写一条 SQL，从成绩表更选出语文>=80且班级为\"二班\"的行，并说出两个条件如何起作用。\n提示 · 剩余 2/2\n提交"
+  },
+  "screenshot": "screenshots/sql.png",
+  "interaction": {
+    "kind": "text",
+    "typed": true,
+    "before": {
+      "tbox": true
+    },
+    "after": {
+      "value": "QA 测试作答",
+      "submitDisabled": false
+    },
+    "ok": true
+  },
+  "checks": {
+    "clarify_ok": true,
+    "round_ok": true,
+    "control_type": "text",
+    "control_matches_dom": true,
+    "board_cells": 0,
+    "board_size": null,
+    "board_stones_total": 0,
+    "board_stones_with_color_field": 0,
+    "board_stones_colorless": 0,
+    "board_rendered_black": 0,
+    "board_rendered_white": 0,
+    "board_click_targets": 0,
+    "task_mentions_white_or_black": false,
+    "task_mentions_stone_color_but_colorless": false,
+    "look_filled_paths_default_black": 0,
+    "look_svg_count": 1,
+    "look_img_count": 0,
+    "look_text_len": 81,
+    "sanitizer_removed_something": false,
+    "look_raw_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "look_rendered_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "layout_overflow": false,
+    "look_contains_answer_or_options": false,
+    "look_mentions_answer_like_phrase": false,
+    "task_heuristic_needs_visual": false,
+    "control_is_text": true,
+    "visual_expected_but_text_control": false,
+    "interaction_ok": true,
+    "look_task_item_present": {
+      "goal": "能用SQL从数据表查出指定结果并说明依据",
+      "item_index": 0,
+      "item_text": "写一条查询取出单表中符合条件的行",
+      "task": "写一条 SQL，从成绩表更选出语文>=80且班级为\"二班\"的行，并说出两个条件如何起作用。"
+    },
+    "task_mentions_color": false,
+    "all_ok_basic": true
+  },
+  "item_text": "写一条查询取出单表中符合条件的行",
+  "duration_ms": 3262
+}

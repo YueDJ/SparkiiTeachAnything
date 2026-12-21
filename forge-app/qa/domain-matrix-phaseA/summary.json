@@ -1,0 +1,232 @@
+{
+  "generated_at": "2026-12-21T14:02:45.052Z",
+  "records_total": 60,
+  "domains_total": 59,
+  "note": "records_total includes go-owner-fixture (fixed owner Go direction/map, real model round); domains_total=59 diverse domains.",
+  "judge_model": {
+    "id": "go-owner-fixture",
+    "name": "围棋对弈",
+    "category": "board",
+    "judge_ok": true,
+    "judge_model": "deepseek-v4-pro",
+    "judge_usage": {
+      "prompt_tokens": 2782,
+      "completion_tokens": 165,
+      "total_tokens": 2947,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 2782
+    },
+    "visual_score": 1,
+    "content_score": 1,
+    "control_fit_score": 1,
+    "leakage_triviality_score": 2,
+    "layout_score": 2,
+    "visual_expected": true,
+    "interactive_expected": true,
+    "domain_appropriate": false,
+    "overall_pass": false,
+    "issues": [
+      "control_mismatch",
+      "content_mismatch",
+      "visual_needed_but_text",
+      "broken_layout",
+      "look_task_mismatch"
+    ],
+    "primary_cluster": "control_mismatch",
+    "reason": "look说19路棋盘但控件是5路；task要求标黑棋气但控件预置5个黑子且无颜色语义，用户只能点空点无法摆子；SVG示意仅一个黑子加三个空心圆，未画棋盘线，无法呈现气的位置。"
+  },
+  "headline": {
+    "domains_overall_pass_false": 44,
+    "domains_any_failure_flag": 45,
+    "domains_clean_pass": 14,
+    "records_overall_pass_false": 45,
+    "records_any_failure_flag": 46,
+    "fixture_overall_pass": false,
+    "fixture_primary_cluster": "control_mismatch",
+    "fixture_issues": [
+      "control_mismatch",
+      "content_mismatch",
+      "visual_needed_but_text",
+      "broken_layout",
+      "look_task_mismatch"
+    ]
+  },
+  "primary_cluster_domains": {
+    "control_mismatch": 36,
+    "content_mismatch": 4,
+    "content_wrong": 4,
+    "none": 14,
+    "rendering_broken": 1
+  },
+  "primary_cluster_all": {
+    "control_mismatch": 37,
+    "content_mismatch": 4,
+    "content_wrong": 4,
+    "none": 14,
+    "rendering_broken": 1
+  },
+  "issue_counts_domains": {
+    "control_mismatch": 43,
+    "content_wrong": 10,
+    "look_task_mismatch": 22,
+    "answer_leakage": 6,
+    "content_mismatch": 17,
+    "trivial": 4,
+    "broken_layout": 8,
+    "domain_bias": 3,
+    "malformed_ui": 7,
+    "visual_needed_but_text": 15,
+    "rendering_broken": 2
+  },
+  "issue_counts_all": {
+    "control_mismatch": 44,
+    "content_mismatch": 18,
+    "visual_needed_but_text": 16,
+    "broken_layout": 9,
+    "look_task_mismatch": 23,
+    "content_wrong": 10,
+    "answer_leakage": 6,
+    "trivial": 4,
+    "domain_bias": 3,
+    "malformed_ui": 7,
+    "rendering_broken": 2
+  },
+  "scores_avg_domains": {
+    "visual": 2.19,
+    "content": 3.07,
+    "control_fit": 2.1,
+    "leakage_triviality": 3.34,
+    "layout": 3.46
+  },
+  "by_category": {
+    "board": {
+      "n": 6,
+      "fail_overall": 6,
+      "any_flag": 6,
+      "control_types": {
+        "board": 6
+      }
+    },
+    "language": {
+      "n": 8,
+      "fail_overall": 8,
+      "any_flag": 8,
+      "control_types": {
+        "board": 6,
+        "text": 2
+      }
+    },
+    "stem": {
+      "n": 18,
+      "fail_overall": 15,
+      "any_flag": 15,
+      "control_types": {
+        "board": 6,
+        "text": 12
+      }
+    },
+    "business": {
+      "n": 6,
+      "fail_overall": 0,
+      "any_flag": 1,
+      "control_types": {
+        "text": 6
+      }
+    },
+    "humanities": {
+      "n": 8,
+      "fail_overall": 6,
+      "any_flag": 6,
+      "control_types": {
+        "text": 3,
+        "board": 5
+      }
+    },
+    "arts": {
+      "n": 8,
+      "fail_overall": 8,
+      "any_flag": 8,
+      "control_types": {
+        "board": 6,
+        "text": 2
+      }
+    },
+    "life": {
+      "n": 5,
+      "fail_overall": 1,
+      "any_flag": 1,
+      "control_types": {
+        "text": 5
+      }
+    }
+  },
+  "deterministic": {
+    "raw_model_control_types": {
+      "board": 16,
+      "text": 44
+    },
+    "normalized_control_types": {
+      "board": 30,
+      "text": 30
+    },
+    "choice_controls_normalized": 0,
+    "forced_text_to_board_by_keyword_count": 14,
+    "forced_text_to_board_by_keyword": [
+      "english-grammar",
+      "japanese-kana",
+      "french-pronunciation",
+      "korean-pronunciation",
+      "electronic-circuit",
+      "digital-logic",
+      "rust",
+      "machine-learning",
+      "philosophy",
+      "contract-law",
+      "critical-thinking",
+      "time-management",
+      "public-speaking",
+      "film-language"
+    ],
+    "board_controls": 30,
+    "board_stones_with_color_field": 0,
+    "board_rendered_white_total": 0,
+    "board_rendered_black_total": 46,
+    "board_answer_overlaps_preplaced_stones": [
+      "go",
+      "chinese-writing",
+      "networking"
+    ],
+    "board_answer_empty": [
+      "go-owner-fixture",
+      "shogi",
+      "english-grammar",
+      "japanese-kana",
+      "french-pronunciation",
+      "korean-pronunciation",
+      "electronic-circuit",
+      "digital-logic",
+      "rust",
+      "machine-learning",
+      "philosophy",
+      "contract-law",
+      "critical-thinking",
+      "time-management",
+      "public-speaking",
+      "film-language"
+    ],
+    "look_svg_present": 54,
+    "look_img_present": 0,
+    "look_text_max_len": 297,
+    "look_text_avg_len": 91.15,
+    "sanitizer_removed_something": [],
+    "layout_overflow": [],
+    "degraded_rounds": [
+      "paper-writing"
+    ],
+    "interaction_failures": [],
+    "board_probe_clicked_occupied_stone_accepted": 3
+  }
+}

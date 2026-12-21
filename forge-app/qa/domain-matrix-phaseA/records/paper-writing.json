@@ -1,0 +1,400 @@
+{
+  "id": "paper-writing",
+  "category": "humanities",
+  "name": "论文写作",
+  "ask": "我想学论文写作",
+  "started_at": "2026-12-21T13:59:21.977Z",
+  "clarify": {
+    "goal": "独立写出6000字初稿，标题摘要结构齐",
+    "reply": "学完你要能独立交出初稿，标题摘要结构都齐，大分项是选题、结构、论证、证据、修改。",
+    "sections": [
+      "选题聚焦",
+      "结构安排",
+      "论证推进",
+      "证据支撑",
+      "修改定稿"
+    ],
+    "map": [
+      "写出研究问题的一句话陈述",
+      "画出全文三级结构图并标出各节去向",
+      "写出三百字初稿骨架",
+      "对照范例标出自己段落的结构缺口",
+      "写出每段主题句句首要点",
+      "给三条主张各配一条证据",
+      "标出自起草稿中偷换概念的句子",
+      "读两遍改一遍，写出修改前后对比"
+    ],
+    "suggested_name": "论文写作",
+    "degraded": false,
+    "error": "",
+    "map_note": ""
+  },
+  "direction": {
+    "name": "论文写作",
+    "goal": "独立写出6000字初稿，标题摘要结构齐"
+  },
+  "round": {
+    "active": "论文写作",
+    "goal": "独立写出6000字初稿，标题摘要结构齐",
+    "look_html": "<p style=\"line-height:1.8\">动手前先分清三样东西：<b>目标</b>（交出什么才算做完）、<b>约束</b>（哪些条件不能变）、<b>判断依据</b>（拿什么说自己对了）。把题目里对应的词圈出来，比急着写答案更省时间。下图是这一轮的顺序，不是本题的解法。</p><svg viewBox=\"0 0 440 96\" width=\"100%\" height=\"96\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"6\" y=\"16\" width=\"120\" height=\"60\" rx=\"8\" fill=\"#1B222C\" stroke=\"#2A323D\"/><rect x=\"160\" y=\"16\" width=\"120\" height=\"60\" rx=\"8\" fill=\"#1B222C\" stroke=\"#2A323D\"/><rect x=\"314\" y=\"16\" width=\"120\" height=\"60\" rx=\"8\" fill=\"#1B222C\" stroke=\"#2A323D\"/><text x=\"66\" y=\"50\" fill=\"#E8EDF3\" font-size=\"13\" text-anchor=\"middle\">看清题目</text><text x=\"220\" y=\"50\" fill=\"#E8EDF3\" font-size=\"13\" text-anchor=\"middle\">做一版最小的</text><text x=\"374\" y=\"50\" fill=\"#E8EDF3\" font-size=\"13\" text-anchor=\"middle\">对照找一处</text><path d=\"M130 46 H156 M284 46 H310\" stroke=\"#E8A15D\" stroke-width=\"2\" fill=\"none\"/><path d=\"M156 46 l-7 -4 v8 z M310 46 l-7 -4 v8 z\" fill=\"#E8A15D\"/></svg><ul style=\"line-height:1.9\"><li>先用自己的话复述这道题要你交出什么；</li><li>只做一版最小的，别一次做完；</li><li>留一处明显能改的地方，方便下一轮对照。</li></ul>",
+    "task": "把你当前这项的研究对象、视角和要查清的事压进一句，只写这一句。",
+    "control": {
+      "type": "text"
+    },
+    "items": [
+      {
+        "text": "写出研究问题的一句话陈述",
+        "state": " "
+      },
+      {
+        "text": "画出全文三级结构图并标出各节去向",
+        "state": " "
+      },
+      {
+        "text": "写出三百字初稿骨架",
+        "state": " "
+      },
+      {
+        "text": "对照范例标出自己段落的结构缺口",
+        "state": " "
+      },
+      {
+        "text": "写出每段主题句句首要点",
+        "state": " "
+      },
+      {
+        "text": "给三条主张各配一条证据",
+        "state": " "
+      },
+      {
+        "text": "标出自起草稿中偷换概念的句子",
+        "state": " "
+      },
+      {
+        "text": "读两遍改一遍，写出修改前后对比",
+        "state": " "
+      }
+    ],
+    "done": 0,
+    "total": 8,
+    "recent": [],
+    "no_more": false,
+    "look_degraded": true,
+    "task_degraded": false,
+    "degraded": true,
+    "error": "板书段 JSON/schema 失败",
+    "hint_max": 2,
+    "hint_used": 0,
+    "hint_remaining": 2,
+    "hint_submitted": false,
+    "hints": [],
+    "policy_version": "scaffold-v1",
+    "item_state": " ",
+    "feedback_tier": "standard",
+    "misconception_feed": "",
+    "round_kind": "",
+    "variant": "",
+    "variant_note": "",
+    "variant_prompt": "",
+    "item_index": 0,
+    "resumed_feedback": null,
+    "resumed_did": "",
+    "resumed_review": null
+  },
+  "llm_calls": [
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 1097,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "有人只给了一句模糊的方向：「我想学论文写作」。\n请把它翻译成一句可验收的结果：学完能做成什么、拿什么算做成了。禁止用「入门/进阶/精通/了解/掌握」这类等级词，也不要写成知识点或章节名。\n顺带亮出这个方向常见的 3-5 个大分项（名词短语，不是任务）。\n再给 6-8 件动词开头、今天就能动手做的具体任务，由易到难，覆盖这些分项，作为草稿地图；不要编号、不要解释、不要给答案。\n地图项必须是可练习、可验收的能力动作（如说出/写出/标出/画出一张/复盘/对照找出），不能是账号或消费步骤：禁止把「注册账号、下载/安装软件、购买器材、加微信/进群、关注公众号、扫码、充值/付费/订阅」当成地图项。若学某软件确实需要准备环境，要写成可练习的能力动作（例如「安装环境并跑通第一个示例，写出报错原因」），不能只写安装或下载。\n长度硬约束：goal ≤30 字，reply ≤40 字，sections 每条 ≤8 字，map 每条 ≤24 字。只写结果，不写推理过程。\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"suggested_name\":\"2-6 字的方向名\",\"goal\":\"一句可验收结果\",\"reply\":\"一句自然的人话，把可验收结果和大分项说给他，让他点头或改；不追问、不讲课、不给等级\",\"sections\":[\"...\"],\"map\":[\"...\"]}",
+      "response_content": "{\n  \"suggested_name\": \"论文写作\",\n  \"goal\": \"独立写出6000字初稿，标题摘要结构齐\",\n  \"reply\": \"学完你要能独立交出初稿，标题摘要结构都齐，大分项是选题、结构、论证、证据、修改。\",\n  \"sections\": [\"选题聚焦\", \"结构安排\", \"论证推进\", \"证据支撑\", \"修改定稿\"],\n  \"map\": [\n    \"写出研究问题的一句话陈述\",\n    \"画出全文三级结构图并标出各节去向\",\n    \"写出三百字初稿骨架\",\n    \"对照范例标出自己段落的结构缺口\",\n    \"写出每段主题句句首要点\",\n    \"给三条主张各配一条证据\",\n    \"标出自起草稿中偷换概念的句子\",\n    \"读两遍改一遍，写出修改前后对比\"\n  ]\n}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 447,
+        "completion_tokens": 187,
+        "total_tokens": 634
+      },
+      "finish_reason": "stop",
+      "seq": 218,
+      "ts": "2026-12-21T13:59:23.080Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 491,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "他想练「独立写出6000字初稿，标题摘要结构齐」，今天轮到地图上的这一项：写出研究问题的一句话陈述\n最近的记录：\n\n\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n合格题干样例（一句话、不讲解、不列清单）：\n落一子，把这一块连成两口气。\n只负责「今天这一件事 + 作答控件」这一段，不要产出板书。\n1. task：今天就能动手做的一件具体小事，一句话（≤50 字），比上次稍难一点；不讲解、不给答案、不列清单。\n2. control：只能从三种里挑最贴合该领域的：{\"type\":\"text\"}、{\"type\":\"board\",\"size\":5|9|13|19,\"stones\":[[r,c]],\"answer\":[[r,c],...],\"multi\":true|false}（棋盘类领域用，r/c 是 0 到 size-1 的行列下标，stones 是预置子，answer 是一个或多个点，multi 为 true 时可在棋盘上标多个点）、{\"type\":\"choice\",\"options\":[\"...\",\"...\",\"...\"],\"answer\":\"正确选项文本\"}（有明确答案时把正确选项写进 answer，供本地确定性判分；没有把握可省略）。围棋/棋类方向优先用 board。凡题目要求「标出/圈出/摆出」多个位置的，必须用 board 且 multi:true，并把这些点写进 answer；板书段不画可交互棋盘，交互一律由 control 承担。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"task\":\"...\",\"control\":{...}}",
+      "response_content": "{\"task\":\"把你当前这项的研究对象、视角和要查清的事压进一句，只写这一句。\",\"control\":{\"type\":\"text\"}}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 434,
+        "completion_tokens": 32,
+        "total_tokens": 466
+      },
+      "finish_reason": "stop",
+      "seq": 219,
+      "ts": "2026-12-21T13:59:23.603Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 922,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "他想练「独立写出6000字初稿，标题摘要结构齐」，今天轮到地图上的这一项：写出研究问题的一句话陈述\n知识点范围：只覆盖本题需要的最小概念、术语、示意和读图方式，不出这个范围；不讲判定期望、不讲对错结论。\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n合格板书样例（只给最小概念，不求好看，不含解法）：\n<p>气：紧邻棋子的空点。数气只看上下左右四口。</p><svg viewBox=\"0 0 120 40\"><text x=\"8\" y=\"24\">四口</text></svg>\n只负责「题前最小前置板书」这一段：产出 look_html，HTML 片段（可含 <p>/<svg>/<ul>，允许简单内联样式），只讲清本题需要的最小概念、术语、示意。板书是纯呈现，不要画需要用户点击/落子的棋盘，那由作答控件承担。可见文字 ≤200 字，只写结果不写推理。\n示意图形可用语义色（只给图形用，不改文字颜色）：木色 #D8B98C、墨 #1B2026、白 #F5F7F8、冷青 #9CC6D2、暖橙 #E8A15D；背景保持透明，别把画面画成一片灰。\n绝对不能包含本题的解法、正确落子点或选项内容，不要写「应该怎么做」「正确答案是」。丑没关系，讲对就行。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"look_html\":\"...\"}",
+      "response_content": "<p>研究问题的一句话陈述：用一个问句或“本研究旨在……”式单句，写明对象、变量（或核心关系）、范围。</p>\n<p>示范结构：［范围］中，［对象］的［A］与［B］有何［关系/差异］？</p>\n<ul><li>只一句，一个问号。</li><li>对象、变量、范围都在句内出现。</li></ul>",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 425,
+        "completion_tokens": 92,
+        "total_tokens": 517
+      },
+      "finish_reason": "stop",
+      "seq": 220,
+      "ts": "2026-12-21T13:59:24.033Z"
+    }
+  ],
+  "trace": [
+    {
+      "ts": "2026-12-21T13:59:23.081512400+00:00",
+      "stage": "clarify",
+      "duration_ms": 1098,
+      "tokens": 634,
+      "model": "deepseek-flash",
+      "prompt_version": "clarify-v2",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    },
+    {
+      "ts": "2026-12-21T13:59:24.035118900+00:00",
+      "stage": "round.look",
+      "duration_ms": 924,
+      "tokens": 517,
+      "model": "deepseek-flash",
+      "prompt_version": "look-v1",
+      "result": "degraded",
+      "error": "JSON/schema 失败，本段降级",
+      "ok": false
+    },
+    {
+      "ts": "2026-12-21T13:59:24.035885200+00:00",
+      "stage": "round.task",
+      "duration_ms": 495,
+      "tokens": 466,
+      "model": "deepseek-flash",
+      "prompt_version": "task-v5",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    }
+  ],
+  "dom": {
+    "viewport": {
+      "w": 818,
+      "h": 477
+    },
+    "surface": {
+      "x": 0,
+      "y": 0,
+      "w": 782,
+      "h": 439,
+      "scrollWidth": 782,
+      "clientWidth": 782,
+      "scrollHeight": 439,
+      "clientHeight": 439
+    },
+    "bodyScrollWidth": 818,
+    "look": {
+      "text": "动手前先分清三样东西：目标（交出什么才算做完）、约束（哪些条件不能变）、判断依据（拿什么说自己对了）。把题目里对应的词圈出来，比急着写答案更省时间。下图是这一轮的顺序，不是本题的解法。\n\n看清题目\n做一版最小的\n对照找一处\n先用自己的话复述这道题要你交出什么；\n只做一版最小的，别一次做完；\n留一处明显能改的地方，方便下一轮对照。",
+      "textLen": 165,
+      "htmlLen": 1030,
+      "rect": {
+        "w": 303,
+        "h": 301
+      },
+      "svgCount": 1,
+      "imgCount": 0,
+      "svgHasViewBox": true,
+      "shapes": [
+        {
+          "tag": "rect",
+          "fill": "rgb(27, 34, 44)",
+          "stroke": "rgb(42, 50, 61)",
+          "fillAttr": "#1B222C",
+          "strokeAttr": "#2A323D",
+          "w": 83,
+          "h": 41
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(27, 34, 44)",
+          "stroke": "rgb(42, 50, 61)",
+          "fillAttr": "#1B222C",
+          "strokeAttr": "#2A323D",
+          "w": 83,
+          "h": 41
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(27, 34, 44)",
+          "stroke": "rgb(42, 50, 61)",
+          "fillAttr": "#1B222C",
+          "strokeAttr": "#2A323D",
+          "w": 83,
+          "h": 41
+        },
+        {
+          "tag": "path",
+          "fill": "none",
+          "stroke": "rgb(232, 161, 93)",
+          "fillAttr": "none",
+          "strokeAttr": "#E8A15D",
+          "w": 124,
+          "h": 0
+        },
+        {
+          "tag": "path",
+          "fill": "rgb(232, 161, 93)",
+          "stroke": "none",
+          "fillAttr": "#E8A15D",
+          "strokeAttr": null,
+          "w": 111,
+          "h": 6
+        }
+      ],
+      "filledPaths": 0,
+      "rawFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "renderedFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "overflowKids": []
+    },
+    "taskPresent": true,
+    "taskText": "把你当前这项的研究对象、视角和要查清的事压进一句，只写这一句。",
+    "control": {
+      "rawType": "text",
+      "boardDom": false,
+      "boardSvg": false,
+      "boardCells": 0,
+      "boardCircles": 0,
+      "circleStats": {},
+      "goCap": "",
+      "opts": 0,
+      "choiceOn": 0,
+      "tbox": true,
+      "submitDisabled": true
+    },
+    "hintsBtn": true,
+    "clickableActs": {
+      "dir": 44,
+      "log": 1,
+      "cancel": 1,
+      "hint": 1,
+      "submit": 1
+    },
+    "feedbackPresent": false,
+    "degradedBadge": "板书为离线模板",
+    "contentTextPreview": "接上下文上次卡点：还没有记录（先完成第一轮） · 当前进度：进度 0/8 · 当前：写出研究问题的一句话陈述\n\n动手前先分清三样东西：目标（交出什么才算做完）、约束（哪些条件不能变）、判断依据（拿什么说自己对了）。把题目里对应的词圈出来，比急着写答案更省时间。下图是这一轮的顺序，不是本题的解法。\n\n看清题目\n做一版最小的\n对照找一处\n先用自己的话复述这道题要你交出什么；\n只做一版最小的，别一次做完；\n留一处明显能改的地方，方便下一轮对照。\n板书为离线模板\n把你当前这项的研究对象、视角和要查清的事压进一句，只写这一句。\n提示 · 剩余 2/2\n提交"
+  },
+  "screenshot": "screenshots/paper-writing.png",
+  "interaction": {
+    "kind": "text",
+    "typed": true,
+    "before": {
+      "tbox": true
+    },
+    "after": {
+      "value": "QA 测试作答",
+      "submitDisabled": false
+    },
+    "ok": true
+  },
+  "checks": {
+    "clarify_ok": true,
+    "round_ok": false,
+    "control_type": "text",
+    "control_matches_dom": true,
+    "board_cells": 0,
+    "board_size": null,
+    "board_stones_total": 0,
+    "board_stones_with_color_field": 0,
+    "board_stones_colorless": 0,
+    "board_rendered_black": 0,
+    "board_rendered_white": 0,
+    "board_click_targets": 0,
+    "task_mentions_white_or_black": false,
+    "task_mentions_stone_color_but_colorless": false,
+    "look_filled_paths_default_black": 0,
+    "look_svg_count": 1,
+    "look_img_count": 0,
+    "look_text_len": 165,
+    "sanitizer_removed_something": false,
+    "look_raw_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "look_rendered_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "layout_overflow": false,
+    "look_contains_answer_or_options": false,
+    "look_mentions_answer_like_phrase": false,
+    "task_heuristic_needs_visual": false,
+    "control_is_text": true,
+    "visual_expected_but_text_control": false,
+    "interaction_ok": true,
+    "look_task_item_present": {
+      "goal": "独立写出6000字初稿，标题摘要结构齐",
+      "item_index": 0,
+      "item_text": "写出研究问题的一句话陈述",
+      "task": "把你当前这项的研究对象、视角和要查清的事压进一句，只写这一句。"
+    },
+    "task_mentions_color": false,
+    "all_ok_basic": false
+  },
+  "item_text": "写出研究问题的一句话陈述",
+  "duration_ms": 2874
+}

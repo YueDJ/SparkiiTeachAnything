@@ -1,0 +1,84 @@
+{
+  "source": "owner real data dir read-only pending/围棋对弈.json (2026-12-21)",
+  "direction": "围棋对弈",
+  "item_index": 0,
+  "task": "在棋盘上标出白棋这一块的4口气，其中两口气相邻在同一斜线上。",
+  "look_html": "<p>气：紧邻棋子的空点。数气只看上下左右四口。</p><svg viewBox=\"0 0 168 60\" width=\"168\" height=\"60\"><rect x=\"0\" y=\"0\" width=\"168\" height=\"60\" fill=\"#D8B98C\"/><g stroke=\"#1B2026\" stroke-width=\"1.2\"><path d=\"M16 10H32V26H48V10H64V26H80V10H96V26H112V10H128V26H144V10H160\"/><path d=\"M30 0V10M30 26V36M46 0V10M46 26V36M62 0V10M62 26V36M78 0V10M78 26V36M94 0V10M94 26V36M110 0V10M110 26V36M126 0V10M126 26V36M142 0V10M142 26V36\"/></g><circle cx=\"78\" cy=\"18\" r=\"8\" fill=\"#1B2026\"/><g fill=\"#9CC6D2\"><circle cx=\"78\" cy=\"4\" r=\"2.4\"/><circle cx=\"78\" cy=\"32\" r=\"2.4\"/><circle cx=\"64\" cy=\"18\" r=\"2.4\"/><circle cx=\"92\" cy=\"18\" r=\"2.4\"/></g><text x=\"8\" y=\"52\" fill=\"#1B2026\" font-size=\"10\">气＝上·下·左·右</text><text x=\"100\" y=\"52\" fill=\"#1B2026\" font-size=\"10\">青点＝气</text></svg><p>白眼＝白子；紧邻空点才算气，斜向不算。记谱、复盘另说。</p>",
+  "control": {
+    "answer": [
+      [
+        4,
+        5
+      ],
+      [
+        5,
+        4
+      ],
+      [
+        6,
+        3
+      ],
+      [
+        8,
+        5
+      ]
+    ],
+    "multi": true,
+    "size": 13,
+    "stones": [
+      [
+        5,
+        6
+      ],
+      [
+        6,
+        5
+      ],
+      [
+        7,
+        6
+      ],
+      [
+        5,
+        5
+      ],
+      [
+        6,
+        6
+      ],
+      [
+        4,
+        6
+      ],
+      [
+        6,
+        4
+      ],
+      [
+        7,
+        5
+      ],
+      [
+        7,
+        7
+      ],
+      [
+        5,
+        7
+      ],
+      [
+        8,
+        6
+      ]
+    ],
+    "type": "board"
+  },
+  "feedback": {
+    "feedback": "F5漏标了，这一口气没点出来。E9、E8、D8、D9这四处不在白棋的气上。你标出的H7也不是这块白棋的气。",
+    "passed": false,
+    "verifier": "board-v1",
+    "error_point": "漏标F5，多标E9、E8、D8、D9、H7",
+    "misconception": "漏看气并多点非气位"
+  },
+  "judged_did": "H7 F9 E9 E8 D8 D9"
+}

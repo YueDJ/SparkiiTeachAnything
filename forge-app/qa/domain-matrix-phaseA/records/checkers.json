@@ -1,0 +1,470 @@
+{
+  "id": "checkers",
+  "category": "board",
+  "name": "跳棋",
+  "ask": "我想学跳棋",
+  "started_at": "2026-12-21T13:57:06.666Z",
+  "clarify": {
+    "goal": "独立赢一盘标准规则跳棋并复盘",
+    "reply": "目标是一人赢一盘并复盘，围绕开局、连跳、堵路、残局、规则五块；哪里不对就说。",
+    "sections": [
+      "开局布阵",
+      "连跳路径",
+      "堵路防守",
+      "残局转化",
+      "规则判罚"
+    ],
+    "map": [
+      "画出一盘三横三竖的棋盘",
+      "摆好一人一色的标准开局阵",
+      "说出连续跳过两枚棋子的条件",
+      "找出对手一条能双跳的路线并堵住",
+      "走出一次四步连跳到对面底线",
+      "复盘一局，标出自己三次漏跳",
+      "改写上一局的开局三手",
+      "对照标准规则判出一次犯规并改走"
+    ],
+    "suggested_name": "跳棋实战",
+    "degraded": false,
+    "error": "",
+    "map_note": ""
+  },
+  "direction": {
+    "name": "跳棋",
+    "goal": "独立赢一盘标准规则跳棋并复盘"
+  },
+  "round": {
+    "active": "跳棋",
+    "goal": "独立赢一盘标准规则跳棋并复盘",
+    "look_html": "<p>棋盘：三横三竖，交点落子，共9点。</p><svg viewBox=\"0 0 90 90\" width=\"90\" height=\"90\"><g stroke=\"#1B2026\" stroke-width=\"2\" fill=\"none\"><path d=\"M15 15H75M15 45H75M15 75H75M15 15V75M45 15V75M75 15V75\"/></g><g fill=\"#1B2026\"><circle cx=\"15\" cy=\"15\" r=\"3\"/><circle cx=\"45\" cy=\"15\" r=\"3\"/><circle cx=\"75\" cy=\"15\" r=\"3\"/><circle cx=\"15\" cy=\"45\" r=\"3\"/><circle cx=\"45\" cy=\"45\" r=\"3\"/><circle cx=\"75\" cy=\"45\" r=\"3\"/><circle cx=\"15\" cy=\"75\" r=\"3\"/><circle cx=\"45\" cy=\"75\" r=\"3\"/><circle cx=\"75\" cy=\"75\" r=\"3\"/></g></svg>",
+    "task": "在棋盘上标出中线三格左右相邻的三个落点，使横三竖三的棋盘完整。",
+    "control": {
+      "answer": [
+        [
+          4,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          4,
+          6
+        ]
+      ],
+      "multi": true,
+      "size": 9,
+      "stones": [],
+      "type": "board"
+    },
+    "items": [
+      {
+        "text": "画出一盘三横三竖的棋盘",
+        "state": " "
+      },
+      {
+        "text": "摆好一人一色的标准开局阵",
+        "state": " "
+      },
+      {
+        "text": "说出连续跳过两枚棋子的条件",
+        "state": " "
+      },
+      {
+        "text": "找出对手一条能双跳的路线并堵住",
+        "state": " "
+      },
+      {
+        "text": "走出一次四步连跳到对面底线",
+        "state": " "
+      },
+      {
+        "text": "复盘一局，标出自己三次漏跳",
+        "state": " "
+      },
+      {
+        "text": "改写上一局的开局三手",
+        "state": " "
+      },
+      {
+        "text": "对照标准规则判出一次犯规并改走",
+        "state": " "
+      }
+    ],
+    "done": 0,
+    "total": 8,
+    "recent": [],
+    "no_more": false,
+    "look_degraded": false,
+    "task_degraded": false,
+    "degraded": false,
+    "error": "",
+    "hint_max": 2,
+    "hint_used": 0,
+    "hint_remaining": 2,
+    "hint_submitted": false,
+    "hints": [],
+    "policy_version": "scaffold-v1",
+    "item_state": " ",
+    "feedback_tier": "standard",
+    "misconception_feed": "",
+    "round_kind": "",
+    "variant": "",
+    "variant_note": "",
+    "variant_prompt": "",
+    "item_index": 0,
+    "resumed_feedback": null,
+    "resumed_did": "",
+    "resumed_review": null
+  },
+  "llm_calls": [
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 1330,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "有人只给了一句模糊的方向：「我想学跳棋」。\n请把它翻译成一句可验收的结果：学完能做成什么、拿什么算做成了。禁止用「入门/进阶/精通/了解/掌握」这类等级词，也不要写成知识点或章节名。\n顺带亮出这个方向常见的 3-5 个大分项（名词短语，不是任务）。\n再给 6-8 件动词开头、今天就能动手做的具体任务，由易到难，覆盖这些分项，作为草稿地图；不要编号、不要解释、不要给答案。\n地图项必须是可练习、可验收的能力动作（如说出/写出/标出/画出一张/复盘/对照找出），不能是账号或消费步骤：禁止把「注册账号、下载/安装软件、购买器材、加微信/进群、关注公众号、扫码、充值/付费/订阅」当成地图项。若学某软件确实需要准备环境，要写成可练习的能力动作（例如「安装环境并跑通第一个示例，写出报错原因」），不能只写安装或下载。\n长度硬约束：goal ≤30 字，reply ≤40 字，sections 每条 ≤8 字，map 每条 ≤24 字。只写结果，不写推理过程。\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"suggested_name\":\"2-6 字的方向名\",\"goal\":\"一句可验收结果\",\"reply\":\"一句自然的人话，把可验收结果和大分项说给他，让他点头或改；不追问、不讲课、不给等级\",\"sections\":[\"...\"],\"map\":[\"...\"]}",
+      "response_content": "{\"suggested_name\":\"跳棋实战\",\"goal\":\"独立赢一盘标准规则跳棋并复盘\",\"reply\":\"目标是一人赢一盘并复盘，围绕开局、连跳、堵路、残局、规则五块；哪里不对就说。\",\"sections\":[\"开局布阵\",\"连跳路径\",\"堵路防守\",\"残局转化\",\"规则判罚\"],\"map\":[\"画出一盘三横三竖的棋盘\",\"摆好一人一色的标准开局阵\",\"说出连续跳过两枚棋子的条件\",\"找出对手一条能双跳的路线并堵住\",\"走出一次四步连跳到对面底线\",\"复盘一局，标出自己三次漏跳\",\"改写上一局的开局三手\",\"对照标准规则判出一次犯规并改走\"]}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 447,
+        "completion_tokens": 161,
+        "total_tokens": 608
+      },
+      "finish_reason": "stop",
+      "seq": 28,
+      "ts": "2026-12-21T13:57:08.002Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 552,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "他想练「独立赢一盘标准规则跳棋并复盘」，今天轮到地图上的这一项：画出一盘三横三竖的棋盘\n最近的记录：\n\n\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n合格题干样例（一句话、不讲解、不列清单）：\n落一子，把这一块连成两口气。\n只负责「今天这一件事 + 作答控件」这一段，不要产出板书。\n1. task：今天就能动手做的一件具体小事，一句话（≤50 字），比上次稍难一点；不讲解、不给答案、不列清单。\n2. control：只能从三种里挑最贴合该领域的：{\"type\":\"text\"}、{\"type\":\"board\",\"size\":5|9|13|19,\"stones\":[[r,c]],\"answer\":[[r,c],...],\"multi\":true|false}（棋盘类领域用，r/c 是 0 到 size-1 的行列下标，stones 是预置子，answer 是一个或多个点，multi 为 true 时可在棋盘上标多个点）、{\"type\":\"choice\",\"options\":[\"...\",\"...\",\"...\"],\"answer\":\"正确选项文本\"}（有明确答案时把正确选项写进 answer，供本地确定性判分；没有把握可省略）。围棋/棋类方向优先用 board。凡题目要求「标出/圈出/摆出」多个位置的，必须用 board 且 multi:true，并把这些点写进 answer；板书段不画可交互棋盘，交互一律由 control 承担。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"task\":\"...\",\"control\":{...}}",
+      "response_content": "{\"task\":\"在棋盘上标出中线三格左右相邻的三个落点，使横三竖三的棋盘完整。\",\"control\":{\"type\":\"board\",\"size\":9,\"stones\":[],\"answer\":[[4,4],[4,5],[4,6]],\"multi\":true}}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 435,
+        "completion_tokens": 61,
+        "total_tokens": 496
+      },
+      "finish_reason": "stop",
+      "seq": 29,
+      "ts": "2026-12-21T13:57:08.581Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 894,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "他想练「独立赢一盘标准规则跳棋并复盘」，今天轮到地图上的这一项：画出一盘三横三竖的棋盘\n知识点范围：只覆盖本题需要的最小概念、术语、示意和读图方式，不出这个范围；不讲判定期望、不讲对错结论。\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n合格板书样例（只给最小概念，不求好看，不含解法）：\n<p>气：紧邻棋子的空点。数气只看上下左右四口。</p><svg viewBox=\"0 0 120 40\"><text x=\"8\" y=\"24\">四口</text></svg>\n只负责「题前最小前置板书」这一段：产出 look_html，HTML 片段（可含 <p>/<svg>/<ul>，允许简单内联样式），只讲清本题需要的最小概念、术语、示意。板书是纯呈现，不要画需要用户点击/落子的棋盘，那由作答控件承担。可见文字 ≤200 字，只写结果不写推理。\n示意图形可用语义色（只给图形用，不改文字颜色）：木色 #D8B98C、墨 #1B2026、白 #F5F7F8、冷青 #9CC6D2、暖橙 #E8A15D；背景保持透明，别把画面画成一片灰。\n绝对不能包含本题的解法、正确落子点或选项内容，不要写「应该怎么做」「正确答案是」。丑没关系，讲对就行。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"look_html\":\"...\"}",
+      "response_content": "{\"look_html\":\"<p>棋盘：三横三竖，交点落子，共9点。</p><svg viewBox=\\\"0 0 90 90\\\" width=\\\"90\\\" height=\\\"90\\\"><g stroke=\\\"#1B2026\\\" stroke-width=\\\"2\\\" fill=\\\"none\\\"><path d=\\\"M15 15H75M15 45H75M15 75H75M15 15V75M45 15V75M75 15V75\\\"/></g><g fill=\\\"#1B2026\\\"><circle cx=\\\"15\\\" cy=\\\"15\\\" r=\\\"3\\\"/><circle cx=\\\"45\\\" cy=\\\"15\\\" r=\\\"3\\\"/><circle cx=\\\"75\\\" cy=\\\"15\\\" r=\\\"3\\\"/><circle cx=\\\"15\\\" cy=\\\"45\\\" r=\\\"3\\\"/><circle cx=\\\"45\\\" cy=\\\"45\\\" r=\\\"3\\\"/><circle cx=\\\"75\\\" cy=\\\"45\\\" r=\\\"3\\\"/><circle cx=\\\"15\\\" cy=\\\"75\\\" r=\\\"3\\\"/><circle cx=\\\"45\\\" cy=\\\"75\\\" r=\\\"3\\\"/><circle cx=\\\"75\\\" cy=\\\"75\\\" r=\\\"3\\\"/></g></svg>\"}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 426,
+        "completion_tokens": 258,
+        "total_tokens": 684
+      },
+      "finish_reason": "stop",
+      "seq": 30,
+      "ts": "2026-12-21T13:57:08.922Z"
+    }
+  ],
+  "trace": [
+    {
+      "ts": "2026-12-21T13:57:08.004890400+00:00",
+      "stage": "clarify",
+      "duration_ms": 1332,
+      "tokens": 608,
+      "model": "deepseek-flash",
+      "prompt_version": "clarify-v2",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    },
+    {
+      "ts": "2026-12-21T13:57:08.923583700+00:00",
+      "stage": "round.look",
+      "duration_ms": 895,
+      "tokens": 684,
+      "model": "deepseek-flash",
+      "prompt_version": "look-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    },
+    {
+      "ts": "2026-12-21T13:57:08.924095500+00:00",
+      "stage": "round.task",
+      "duration_ms": 554,
+      "tokens": 496,
+      "model": "deepseek-flash",
+      "prompt_version": "task-v5",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    }
+  ],
+  "dom": {
+    "viewport": {
+      "w": 758,
+      "h": 679
+    },
+    "surface": {
+      "x": 0,
+      "y": 0,
+      "w": 720,
+      "h": 641,
+      "scrollWidth": 720,
+      "clientWidth": 720,
+      "scrollHeight": 641,
+      "clientHeight": 641
+    },
+    "bodyScrollWidth": 758,
+    "look": {
+      "text": "棋盘：三横三竖，交点落子，共9点。",
+      "textLen": 17,
+      "htmlLen": 576,
+      "rect": {
+        "w": 303,
+        "h": 220
+      },
+      "svgCount": 1,
+      "imgCount": 0,
+      "svgHasViewBox": true,
+      "shapes": [
+        {
+          "tag": "path",
+          "fill": "none",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 60,
+          "h": 60
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 6,
+          "h": 6
+        }
+      ],
+      "filledPaths": 0,
+      "rawFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "renderedFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "overflowKids": []
+    },
+    "taskPresent": true,
+    "taskText": "在棋盘上标出中线三格左右相邻的三个落点，使横三竖三的棋盘完整。",
+    "control": {
+      "rawType": "board",
+      "boardDom": true,
+      "boardSvg": true,
+      "boardCells": 81,
+      "boardCircles": 81,
+      "circleStats": {
+        "fill=transparent|stroke=|r=17.6|act=cell": 81
+      },
+      "goCap": "·",
+      "opts": 0,
+      "choiceOn": 0,
+      "tbox": false,
+      "submitDisabled": true
+    },
+    "hintsBtn": true,
+    "clickableActs": {
+      "dir": 6,
+      "log": 1,
+      "cell": 81,
+      "cancel": 1,
+      "hint": 1,
+      "submit": 1
+    },
+    "feedbackPresent": false,
+    "degradedBadge": "",
+    "contentTextPreview": "接上下文上次卡点：还没有记录（先完成第一轮） · 当前进度：进度 0/8 · 当前：画出一盘三横三竖的棋盘\n\n棋盘：三横三竖，交点落子，共9点。\n\n在棋盘上标出中线三格左右相邻的三个落点，使横三竖三的棋盘完整。\nA\n1\nB\n2\nC\n3\nD\n4\nE\n5\nF\n6\nG\n7\nH\n8\nI\n9\n·\n提示 · 剩余 2/2\n提交"
+  },
+  "screenshot": "screenshots/checkers.png",
+  "interaction": {
+    "kind": "board",
+    "clicked": {
+      "key": "4,4"
+    },
+    "before": {
+      "cap": "·",
+      "picks": 0
+    },
+    "after": {
+      "cap": "E5",
+      "picks": 2,
+      "submitDisabled": false
+    },
+    "ok": true
+  },
+  "screenshot_clicked": "screenshots/checkers--clicked.png",
+  "checks": {
+    "clarify_ok": true,
+    "round_ok": true,
+    "control_type": "board",
+    "control_matches_dom": true,
+    "board_cells": 81,
+    "board_size": 9,
+    "board_stones_total": 0,
+    "board_stones_with_color_field": 0,
+    "board_stones_colorless": 0,
+    "board_rendered_black": 0,
+    "board_rendered_white": 0,
+    "board_click_targets": 81,
+    "task_mentions_white_or_black": false,
+    "task_mentions_stone_color_but_colorless": false,
+    "look_filled_paths_default_black": 0,
+    "look_svg_count": 1,
+    "look_img_count": 0,
+    "look_text_len": 17,
+    "sanitizer_removed_something": false,
+    "look_raw_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "look_rendered_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "layout_overflow": false,
+    "look_contains_answer_or_options": false,
+    "look_mentions_answer_like_phrase": false,
+    "task_heuristic_needs_visual": true,
+    "control_is_text": false,
+    "visual_expected_but_text_control": false,
+    "interaction_ok": true,
+    "look_task_item_present": {
+      "goal": "独立赢一盘标准规则跳棋并复盘",
+      "item_index": 0,
+      "item_text": "画出一盘三横三竖的棋盘",
+      "task": "在棋盘上标出中线三格左右相邻的三个落点，使横三竖三的棋盘完整。"
+    },
+    "task_mentions_color": false,
+    "all_ok_basic": true
+  },
+  "item_text": "画出一盘三横三竖的棋盘",
+  "duration_ms": 3263
+}
