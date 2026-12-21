@@ -267,6 +267,10 @@ pub struct StateView {
     pub notebook: Vec<state::NotebookEntry>,
     /// 当前具体错点（最近 5 条）
     pub current_error_points: Vec<state::NotebookErrorPoint>,
+    /// D3 打开方向时的「上次卡点 + 当前进度」一句话（派生自真实 md 日志）
+    pub context: state::DirectionContext,
+    /// D3 已保存的阶段复盘（独立 reviews 文件；None 表示尚未生成）
+    pub report: Option<crate::report::ReportView>,
     pub done: u32,
     pub total: u32,
     pub last_note: String,
@@ -459,6 +463,8 @@ fn state_view() -> StateView {
             rounds: Vec::new(),
             notebook: Vec::new(),
             current_error_points: Vec::new(),
+            context: state::DirectionContext::default(),
+            report: None,
             done: 0,
             total: 0,
             last_note: String::new(),
@@ -472,6 +478,8 @@ fn state_view() -> StateView {
     let (done, total) = counts(&log.items);
     let notebook = state::notebook_entries(&active);
     let current_error_points = state::current_error_points(&active);
+    let context = state::direction_context(&active);
+    let report = crate::report::load_report(&active);
     StateView {
         has_direction: true,
         active,
@@ -482,6 +490,8 @@ fn state_view() -> StateView {
         rounds: log.rounds,
         notebook,
         current_error_points,
+        context,
+        report,
         done,
         total,
         last_note: log.last_note,
@@ -1281,6 +1291,42 @@ pub async fn request_review(
     }
 }
 
+/// D3 方向级阶段复盘/学习报告：本地统计版始终可用；有模型时额外润色，失败/离线/不合规自动回退并标注。
+/// 报告独立写入 logs/reviews/<方向>.md（覆盖为最新一份），不修改每轮 md 日志。
+#[tauri::command(rename_all = "snake_case")]
+pub async fn generate_report(
+    app: tauri::AppHandle,
+    direction: Option<String>,
+) -> Result<crate::report::ReportView, String> {
+    emit_phase(&app, "阶段复盘");
+    let target = match notebook_target(direction) {
+        Ok(t) => t,
+        Err(e) => {
+            emit_phase(&app, "");
+            return Err(e);
+        }
+    };
+    if !state::direction_exists(&target) {
+        emit_phase(&app, "");
+        return Err("找不到方向日志".into());
+    }
+    let s = state::settings();
+    let p = effective_provider(&s);
+    let token = begin_request("report");
+    let res = crate::report::generate_report(&target, &p, &token).await;
+    end_request(&token);
+    emit_phase(&app, "");
+    match res {
+        Err(e) => Err(e),
+        Ok(out) => {
+            if out.tokens > 0 {
+                state::add_usage(out.tokens);
+            }
+            Ok(out.view)
+        }
+    }
+}
+
 /// 配置界面里的「测试」：允许先用表单里尚未保存的值试连，不落盘。
 /// 同时验证主模型与质量模型是否可达。
 #[tauri::command(rename_all = "snake_case")]
@@ -1610,7 +1656,10 @@ async fn redraw_map_impl(name: &str, token: &CancelToken) -> Result<StateView, S
 #[tauri::command(rename_all = "snake_case")]
 pub fn export_data(path: Option<String>) -> Result<ExportView, String> {
     let entries = state::export_entries()?;
-    let count = entries.iter().filter(|(n, _)| n.starts_with("logs/")).count();
+    let count = entries
+        .iter()
+        .filter(|(n, _)| n.starts_with("logs/") && !n.starts_with("logs/reviews/"))
+        .count();
     let bytes = crate::zipmini::write_zip(&entries)?;
     let target = path
         .filter(|x| !x.trim().is_empty())
@@ -1927,6 +1976,8 @@ mod tests {
         for k in ["direction", "tag"] {
             assert!(rm.arguments.contains(&k), "remove_misconception 缺少 {}: {:?}", k, rm.arguments);
         }
+        let rep = tauri::command_metadata!(generate_report);
+        assert!(rep.arguments.contains(&"direction"), "generate_report 缺少 direction: {:?}", rep.arguments);
     }
 
     #[test]

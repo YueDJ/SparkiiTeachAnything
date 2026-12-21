@@ -278,6 +278,21 @@ pub fn logs_dir() -> std::path::PathBuf {
     root().join("logs")
 }
 
+/// D3 阶段复盘报告目录：独立于每轮 md 日志，导出/导入时随 logs/ 一起打包。
+pub fn reports_dir() -> std::path::PathBuf {
+    logs_dir().join("reviews")
+}
+
+/// 方向级阶段复盘报告路径：`logs/reviews/<方向>.md`（不会出现在方向列表里，也不改每轮日志）。
+pub fn report_path(name: &str) -> Option<PathBuf> {
+    let safe = safe_name(name);
+    if safe.is_empty() {
+        None
+    } else {
+        Some(reports_dir().join(format!("{}.md", safe)))
+    }
+}
+
 // ---------------------------------------------------------------- Provider 配置
 
 #[derive(Clone, serde::Serialize, serde::Deserialize, Debug, PartialEq)]
@@ -886,7 +901,7 @@ pub fn add_usage(tokens: u64) {
 
 // ---------------------------------------------------------------- 日志解析
 
-#[derive(Clone, serde::Serialize)]
+#[derive(Clone, Debug, serde::Serialize)]
 pub struct MapItem {
     pub text: String,
     pub state: String,
@@ -900,6 +915,19 @@ pub struct Direction {
     pub total: u32,
     pub last_note: String,
     pub active: bool,
+}
+
+/// 打开方向时显示的「上次卡点 + 当前进度」一句话（纯本地派生，不调用模型）。
+#[derive(Clone, serde::Serialize, Debug, Default, PartialEq)]
+pub struct DirectionContext {
+    pub has_history: bool,
+    pub summary: String,
+    pub last_stall: String,
+    pub progress: String,
+    pub current_item: String,
+    pub done: u32,
+    pub total: u32,
+    pub last_round_ts: String,
 }
 
 /// 一条已给过的提示（写入该轮 md 日志，旧日志没有这些行时为默认值）。
@@ -1263,6 +1291,93 @@ pub fn current_direction() -> String {
     match log_path(&active) {
         Some(p) if p.exists() => active,
         _ => String::new(),
+    }
+}
+
+pub fn direction_exists(name: &str) -> bool {
+    log_path(name).map(|p| p.exists()).unwrap_or(false)
+}
+
+/// 从真实 md 日志派生方向上下文：最近一轮的卡点/错因 + 地图进度/当前项。
+/// 无历史时给出诚实的空状态，不编造记录；重命名/切换/导入后自动反映。
+pub fn direction_context(name: &str) -> DirectionContext {
+    if name.trim().is_empty() {
+        return DirectionContext::default();
+    }
+    let log = parse_log(name);
+    let done = log.items.iter().filter(|i| i.state == "x").count() as u32;
+    let total = log.items.len() as u32;
+    let current_idx = log
+        .items
+        .iter()
+        .position(|i| i.state == " ")
+        .or_else(|| log.items.iter().position(|i| i.state == "·"));
+    let current_item = current_idx
+        .and_then(|i| log.items.get(i))
+        .map(|i| i.text.clone())
+        .unwrap_or_default();
+    let progress = if total == 0 {
+        "进度 0/0 · 暂无地图".to_string()
+    } else if !current_item.is_empty() {
+        format!(
+            "进度 {}/{} · 当前：{}",
+            done,
+            total,
+            cap_chars(&one_line(&current_item, " "), 28)
+        )
+    } else if done >= total {
+        format!("进度 {}/{} · 地图已完成", done, total)
+    } else {
+        format!("进度 {}/{} · 暂无可开始的地图项", done, total)
+    };
+
+    let mut last_stall = String::new();
+    let mut last_ts = String::new();
+    if let Some(r) = log.rounds.last() {
+        last_ts = r.ts.trim().to_string();
+        let tag = r.misconception.trim();
+        let ep = r.error_point.trim();
+        let raw = if !tag.is_empty() && !ep.is_empty() {
+            format!("[{}] {}", tag, ep)
+        } else if !tag.is_empty() {
+            tag.to_string()
+        } else if !ep.is_empty() {
+            ep.to_string()
+        } else if r.verdict.trim().starts_with('过') {
+            "本轮无明显卡点（判定：过）".to_string()
+        } else if !r.feedback.trim().is_empty() {
+            r.feedback.trim().to_string()
+        } else if !r.task.trim().is_empty() {
+            format!("最近练习：{}", r.task.trim())
+        } else {
+            String::new()
+        };
+        last_stall = cap_chars(&one_line(&raw, " "), 56);
+    } else if !log.last_note.trim().is_empty() {
+        last_stall = cap_chars(&one_line(&log.last_note, " "), 56);
+    }
+    let has_history = !log.rounds.is_empty() || !log.last_note.trim().is_empty();
+    let summary = if has_history {
+        format!(
+            "上次卡点：{} · 当前进度：{}",
+            if last_stall.is_empty() { "暂无记录" } else { &last_stall },
+            progress
+        )
+    } else {
+        format!(
+            "上次卡点：还没有记录（先完成第一轮） · 当前进度：{}",
+            progress
+        )
+    };
+    DirectionContext {
+        has_history,
+        summary: one_line(&summary, " "),
+        last_stall,
+        progress,
+        current_item,
+        done,
+        total,
+        last_round_ts: last_ts,
     }
 }
 
@@ -1683,6 +1798,30 @@ pub fn notebook_entries(name: &str) -> Vec<NotebookEntry> {
     entries
 }
 
+/// 错因本聚合标签对应的来源轮次（1-based，按日志顺序）；与 notebook_entries 使用同一套合并/移除覆盖。
+pub fn misconception_round_refs(name: &str) -> Vec<(String, Vec<usize>)> {
+    let log = parse_log(name);
+    let ov = parse_notebook_overrides(name);
+    let removed = notebook_removed(&ov);
+    let mut out: Vec<(String, Vec<usize>)> = Vec::new();
+    for (idx, r) in log.rounds.iter().enumerate() {
+        let raw = normalize_tag(&r.misconception);
+        if raw.is_empty() {
+            continue;
+        }
+        let tag = resolve_tag(&raw, &ov);
+        if tag.is_empty() || removed.iter().any(|x| x == &tag) {
+            continue;
+        }
+        if let Some((_, rounds)) = out.iter_mut().find(|(t, _)| t == &tag) {
+            rounds.push(idx + 1);
+        } else {
+            out.push((tag, vec![idx + 1]));
+        }
+    }
+    out
+}
+
 /// 当前错点：最近 5 条带具体错点的轮次（已应用错因本移除覆盖）。
 pub fn current_error_points(name: &str) -> Vec<NotebookErrorPoint> {
     let log = parse_log(name);
@@ -1944,6 +2083,17 @@ pub fn rename_direction(old_name: &str, new_name: &str) -> Result<String, String
     if old_bak.exists() {
         let _ = rename_replace(&old_bak, &new_bak);
     }
+    // 阶段复盘报告跟随方向重命名（独立文件，不改轮次日志）。
+    if let (Some(old_rep), Some(new_rep)) = (report_path(&old_safe), report_path(&new_safe)) {
+        if old_rep.exists() {
+            let _ = rename_replace(&old_rep, &new_rep);
+        }
+        let old_rep_bak = backup_path(&old_rep);
+        let new_rep_bak = backup_path(&new_rep);
+        if old_rep_bak.exists() {
+            let _ = rename_replace(&old_rep_bak, &new_rep_bak);
+        }
+    }
     let mut s = settings();
     if s.active == old_safe {
         s.active = new_safe.clone();
@@ -1966,6 +2116,17 @@ pub fn delete_direction(name: &str) -> Result<(), String> {
         let _ = std::fs::remove_file(&bak);
     }
     let _ = std::fs::remove_file(tmp_path(&path, "write"));
+    if let Some(rep) = report_path(&safe) {
+        if rep.exists() {
+            let _ = std::fs::remove_file(&rep);
+        }
+        let rep_bak = backup_path(&rep);
+        if rep_bak.exists() {
+            let _ = std::fs::remove_file(&rep_bak);
+        }
+        let _ = std::fs::remove_file(tmp_path(&rep, "write"));
+        let _ = std::fs::remove_file(tmp_path(&rep, "bak"));
+    }
     let mut s = settings();
     if s.active == safe {
         s.active.clear();
@@ -2018,6 +2179,23 @@ pub fn export_entries() -> Result<Vec<(String, Vec<u8>)>, String> {
             }
         }
     }
+    // 阶段复盘报告：logs/reviews/<方向>.md 一并导出（每轮日志原样保留）。
+    let rdir = reports_dir();
+    if let Ok(rd) = std::fs::read_dir(&rdir) {
+        let mut files: Vec<PathBuf> = rd
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.extension().and_then(|x| x.to_str()) == Some("md"))
+            .collect();
+        files.sort();
+        for p in files {
+            if let Some(name) = p.file_name().and_then(|x| x.to_str()) {
+                if let Ok(bytes) = std::fs::read(&p) {
+                    entries.push((format!("logs/reviews/{}", name), bytes));
+                }
+            }
+        }
+    }
     Ok(entries)
 }
 
@@ -2026,6 +2204,7 @@ pub fn import_entries(entries: &[(String, Vec<u8>)]) -> Result<(), String> {
     let mut settings_val: Option<serde_json::Value> = None;
     let mut usage_val: Option<serde_json::Value> = None;
     let mut logs: Vec<(String, Vec<u8>)> = Vec::new();
+    let mut reports: Vec<(String, Vec<u8>)> = Vec::new();
     for (name, bytes) in entries {
         let clean = name.replace('\\', "/");
         if clean.starts_with('/') || clean.contains("..") {
@@ -2042,7 +2221,11 @@ pub fn import_entries(entries: &[(String, Vec<u8>)]) -> Result<(), String> {
         } else if clean == "usage.json" {
             usage_val = serde_json::from_slice(bytes).ok();
         } else if let Some(rest) = clean.strip_prefix("logs/") {
-            if rest.ends_with(".md") && !rest.contains('/') && !rest.is_empty() {
+            if let Some(rname) = rest.strip_prefix("reviews/") {
+                if rname.ends_with(".md") && !rname.contains('/') && !rname.is_empty() {
+                    reports.push((rname.to_string(), bytes.clone()));
+                }
+            } else if rest.ends_with(".md") && !rest.contains('/') && !rest.is_empty() {
                 logs.push((rest.to_string(), bytes.clone()));
             }
         }
@@ -2065,6 +2248,22 @@ pub fn import_entries(entries: &[(String, Vec<u8>)]) -> Result<(), String> {
     for (fname, bytes) in logs {
         let path = dir.join(&fname);
         atomic_write(&path, &bytes).map_err(|e| format!("导入日志失败：{}", e))?;
+    }
+    // 导入覆盖报告目录：先把现有报告与备份清掉，再写入包内报告（旧包没有报告时自然为空）。
+    let rdir = reports_dir();
+    let _ = std::fs::create_dir_all(&rdir);
+    if let Ok(rd) = std::fs::read_dir(&rdir) {
+        for e in rd.flatten() {
+            let p = e.path();
+            let name = p.file_name().and_then(|x| x.to_str()).unwrap_or("");
+            if name.ends_with(".md") || name.ends_with(".md.bak") || name.contains(".tmp") {
+                let _ = std::fs::remove_file(&p);
+            }
+        }
+    }
+    for (fname, bytes) in reports {
+        let path = rdir.join(&fname);
+        atomic_write(&path, &bytes).map_err(|e| format!("导入阶段复盘失败：{}", e))?;
     }
     let mut imported_settings: Option<Settings> = None;
     if let Some(v) = settings_val {

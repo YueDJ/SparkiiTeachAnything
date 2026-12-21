@@ -228,6 +228,28 @@
   .nb-point { display:flex; flex-wrap:wrap; gap:8px; font-size:12px; color:var(--muted); line-height:1.6; }
   .nb-point .nb-pt { color:var(--muted); opacity:.75; flex:none; }
   .nb-input { flex:1; min-width:100px; }
+  .dir-context { padding:8px 30px; border-bottom:1px solid var(--line);
+    font-size:12px; color:var(--muted); line-height:1.6; overflow-wrap:anywhere; }
+  .dir-context.empty { opacity:.85; }
+  .ctx-k { color:var(--accent); letter-spacing:.08em; margin-right:8px; }
+  .b-report { border-top:1px solid var(--line); padding:14px 0 8px; margin-bottom:8px; }
+  .rp-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .rp-tag { font-size:12px; letter-spacing:.10em; color:var(--accent); border:1px solid rgba(156,198,210,.35);
+    border-radius:999px; padding:1px 9px; }
+  .rp-badge { font-size:11px; letter-spacing:.04em; color:var(--muted); border:1px solid var(--line-strong);
+    border-radius:999px; padding:1px 8px; }
+  .rp-badge.polished { color:var(--accent); border-color:rgba(156,198,210,.4); }
+  .rp-note { font-size:11px; color:var(--warm); }
+  .rp-gen { font-size:13px; letter-spacing:.08em; color:var(--accent); cursor:pointer; }
+  .rp-gen:disabled { opacity:.4; cursor:default; }
+  .rp-loading { font-size:12px; color:var(--muted); margin:8px 0 4px; }
+  .rp-panel { max-height:340px; overflow-y:auto; margin-top:8px; padding:12px 14px;
+    border:1px solid var(--line); border-radius:12px; background:rgba(226,240,250,.025); }
+  .rp-title { font-size:14px; color:var(--accent); margin:0 0 6px; letter-spacing:.04em; }
+  .rp-h { font-size:13px; color:var(--accent); margin:10px 0 4px; letter-spacing:.03em; }
+  .rp-p { font-size:13px; line-height:1.72; color:var(--text); margin:0 0 3px;
+    white-space:pre-wrap; overflow-wrap:anywhere; }
+  .rp-path { font-size:11px; color:var(--muted); margin-top:6px; line-height:1.55; overflow-wrap:anywhere; }
 
   .degrade-badge { display:inline-block; font-size:11px; letter-spacing:.06em; color:var(--warm);
     border:1px solid rgba(232,161,93,.4); border-radius:999px; padding:1px 8px; margin-bottom:10px; }
@@ -305,6 +327,7 @@
     hints: [], hintUsed: 0, hintMax: 2, hintRemaining: 2,
     hintLoading: false, hintError: '', hintSubmitted: false,
     review: null, reviewLoading: false, reviewError: '',
+    report: null, reportLoading: false, reportError: '',
     nbEditing: '', nbVal: ''
   };
 
@@ -661,7 +684,7 @@
           + '<span class="link" data-act="next">下一题</span></div></div>';
       }
     }
-    return '<div class="b-cols">' + left + right + '</div>' + foot + reviewHtml();
+    return contextHtml(S.state) + '<div class="b-cols">' + left + right + '</div>' + foot + reviewHtml();
   }
 
   function entryHtml() {
@@ -774,6 +797,60 @@
       + '<div class="e-act"><button class="submit" data-act="start">提交</button></div></div>';
   }
 
+  function contextHtml(st) {
+    st = st || S.state || {};
+    if (!st.has_direction) return '';
+    var c = st.context || {};
+    var summary = String(c.summary || '').trim();
+    if (!summary) summary = '上次卡点：暂无记录 · 当前进度：0/0';
+    return '<div class="dir-context' + (c.has_history ? '' : ' empty') + '" data-direction-context>'
+      + '<span class="ctx-k">接上下文</span><span class="ctx-text">' + F.esc(summary) + '</span></div>';
+  }
+
+  function reportActive() {
+    return S.report || ((S.state && S.state.report) || null);
+  }
+  function reportBodyHtml(md) {
+    var lines = String(md || '').split('\n');
+    var h = '';
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (!String(line).trim()) continue;
+      if (line.indexOf('## ') === 0) h += '<div class="rp-h">' + F.esc(line.slice(3)) + '</div>';
+      else if (line.indexOf('# ') === 0) h += '<div class="rp-title">' + F.esc(line.slice(2)) + '</div>';
+      else h += '<div class="rp-p">' + F.esc(line) + '</div>';
+    }
+    return h || '<div class="rp-p">（空）</div>';
+  }
+  function reportHtml() {
+    var r = reportActive();
+    var h = '<div class="b-report" data-report-section>';
+    h += '<div class="rp-head"><span class="rp-tag">阶段复盘 · 学习报告</span>';
+    if (r) {
+      var label = r.label || (r.polished ? '本地统计版 + 模型润色' : '本地统计版');
+      h += '<span class="rp-badge' + (r.polished ? ' polished' : '') + '" data-report-label="'
+        + (r.polished ? 'polished' : 'local') + '">' + F.esc(label) + '</span>';
+      if (!r.polished) {
+        var why = r.offline ? '离线：未调用模型，本地统计版' : '模型润色未生成，已回退本地统计版';
+        h += '<span class="rp-note" data-report-fallback>' + F.esc(why) + '</span>';
+      }
+    }
+    h += '<button type="button" class="link rp-gen" data-act="generate-report"'
+      + (S.reportLoading ? ' disabled' : '') + '>'
+      + (S.reportLoading ? '生成中…' : (r ? '重新生成' : '一键生成阶段复盘')) + '</button>';
+    if (r && !S.reportLoading) h += '<span class="link" data-act="copy-report">复制 Markdown</span>';
+    h += '</div>';
+    if (S.reportLoading) h += '<div class="rp-loading" data-report-loading>正在基于真实日志生成阶段复盘…</div>';
+    if (S.reportError) h += '<div class="hint-error" data-report-error>' + F.esc(S.reportError) + '</div>';
+    if (r) {
+      h += '<div class="rp-panel" data-report-panel>' + reportBodyHtml(r.markdown) + '</div>';
+      if (r.path) h += '<div class="rp-path">已保存：' + F.esc(r.path) + '（导出全部时一并打包；不改动每轮记录）</div>';
+    } else if (!S.reportLoading) {
+      h += '<div class="nb-empty" data-report-empty>本地统计版可离线生成：做过的项与进度、错因本聚合、判分变化、下一步建议，并标注来源轮次；配置模型后会额外尝试模型润色。</div>';
+    }
+    return h + '</div>';
+  }
+
   function logHtml() {
     var st = S.state || {};
     var active = st.active || '';
@@ -797,7 +874,9 @@
         + '</div>';
     }
     h += '</div>';
+    h += contextHtml(st);
     if (S.logMsg) h += '<div class="lg-msg">' + F.esc(S.logMsg) + '</div>';
+    h += reportHtml();
     h += '<div class="lg-map">';
     for (var i = 0; i < items.length; i++) {
       var s = String((items[i] || {}).state || ' ');
@@ -1059,6 +1138,8 @@
     S.hints = []; S.hintUsed = 0; S.hintMax = 2; S.hintRemaining = 2;
     S.hintLoading = false; S.hintError = ''; S.hintSubmitted = false;
     S.review = null; S.reviewLoading = false; S.reviewError = '';
+    S.report = (S.state && S.state.report) || null;
+    S.reportLoading = false; S.reportError = '';
     S.renaming = false; S.confirmDeleteDir = false;
     S.nbEditing = ''; S.nbVal = '';
     S.view = 'log';
@@ -1570,6 +1651,7 @@
         S.state = res;
         S.renaming = false;
         await refreshState();
+        S.report = (S.state && S.state.report) || null;
         paint();
       });
       return;
@@ -1652,6 +1734,55 @@
       });
       return;
     }
+    if (act === 'generate-report') {
+      if (S.reportLoading) return;
+      var dg = S.gen;
+      S.reportLoading = true; S.reportError = '';
+      paint();
+      call('generate_report', { direction: (S.state && S.state.active) || '' }).then(function (r) {
+        if (dg !== S.gen) return;
+        S.reportLoading = false;
+        S.report = r || null;
+        if (S.state) S.state.report = S.report;
+        S.logMsg = r && r.polished ? '阶段复盘已生成（本地统计版 + 模型润色）' : '阶段复盘已生成（本地统计版）';
+        paint();
+      }, function (e) {
+        if (dg !== S.gen) return;
+        S.reportLoading = false;
+        if (isCancelled(e)) S.reportError = '已取消生成阶段复盘';
+        else { S.reportError = '阶段复盘生成失败：' + errText(e); reportError('generate_report', e); }
+        paint();
+      });
+      return;
+    }
+    if (act === 'copy-report') {
+      var rr = reportActive() || {};
+      var md = String(rr.markdown || '');
+      if (!md) return;
+      var done = function (ok) {
+        S.logMsg = ok ? '已复制 Markdown 到剪贴板' : '复制失败，请手动选择文本';
+        paint();
+      };
+      var fallback = function () {
+        var ok = false;
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = md;
+          ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+          document.body.appendChild(ta);
+          ta.focus(); ta.select();
+          try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+          document.body.removeChild(ta);
+        } catch (e3) { ok = false; }
+        return ok;
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(md).then(function () { done(true); }, function () { done(fallback()); });
+      } else {
+        done(fallback());
+      }
+      return;
+    }
     if (act === 'export-data') {
       guarded(async function () {
         var r = await call('export_data', {});
@@ -1665,6 +1796,8 @@
         await call('import_data', {});
         S.logMsg = '';
         await refreshState();
+        S.report = (S.state && S.state.report) || null;
+        S.reportError = '';
         S.view = (S.state && S.state.has_direction) ? 'log' : 'entry';
         paint();
       });

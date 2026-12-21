@@ -5,6 +5,7 @@ mod coach;
 mod commands;
 mod llm;
 mod platform;
+mod report;
 mod state;
 mod verifier;
 mod zipmini;
@@ -169,6 +170,7 @@ fn main() {
             commands::submit_round,
             commands::request_hint,
             commands::request_review,
+            commands::generate_report,
             commands::switch_direction,
             commands::new_direction,
             commands::system,

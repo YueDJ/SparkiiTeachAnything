@@ -1294,6 +1294,191 @@ async function layerMisconception(browser) {
   await off.close();
 }
 
+// ---------------------------------------------------------------- Layer 2p: D3 context + stage review report
+async function layerReviewReport(browser) {
+  // 1) 在线：打开方向接上下文 + 生成阶段复盘（本地统计 + 模型润色）+ 重新生成 + 重载后保留
+  const page = await browser.newPage({ viewport: { width: 920, height: 900 }, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&d2=1&history=5&providers=1`);
+  await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(350);
+  const ctxRound = (await page.locator('[data-direction-context]').textContent().catch(() => '')) || '';
+  check('D3 opening a direction shows last stall + current progress from real log',
+    /上次卡点/.test(ctxRound) && /漏看气/.test(ctxRound) && /数气漏了右边一路/.test(ctxRound)
+      && /当前进度/.test(ctxRound) && /进度 0\/8/.test(ctxRound) && /当前：写出这个方向/.test(ctxRound),
+    ctxRound.replace(/\s+/g, ' ').slice(0, 130));
+
+  await page.evaluate(() => window.__FORGE_EMIT('forge-view', 'log'));
+  await page.waitForTimeout(400);
+  const ctxLog = (await page.locator('[data-direction-context]').textContent().catch(() => '')) || '';
+  check('D3 log view header repeats the context one-liner',
+    /上次卡点/.test(ctxLog) && /漏看气/.test(ctxLog) && /当前进度/.test(ctxLog),
+    ctxLog.replace(/\s+/g, ' ').slice(0, 120));
+  check('D3 report empty state offers one-click local report generation (no chat box)',
+    await page.locator('[data-act="generate-report"]').count() === 1
+      && /一键生成阶段复盘/.test((await page.locator('[data-act="generate-report"]').textContent()) || '')
+      && await page.locator('[data-report-panel]').count() === 0
+      && /本地统计版可离线生成/.test((await page.locator('[data-report-empty]').textContent().catch(() => '')) || '')
+      && await page.locator('[data-report-section] input, [data-report-section] textarea').count() === 0,
+    'report empty state');
+
+  await page.locator('[data-act="generate-report"]').click();
+  await page.waitForTimeout(450);
+  const repCall1 = (await calls(page)).calls.filter(x => x.cmd === 'generate_report').pop();
+  const panel1 = (await page.locator('[data-report-panel]').textContent().catch(() => '')) || '';
+  check('D3 generate_report is invoked for the active direction',
+    !!repCall1 && repCall1.args.direction === '你好', repCall1 ? JSON.stringify(repCall1.args) : 'none');
+  check('D3 local report shows progress, D2 notebook aggregation, trend and suggestions with round citations',
+    /做过的项与进度/.test(panel1) && /进度：0\/8/.test(panel1)
+      && /反复出现的错因/.test(panel1) && /「漏看气」×3/.test(panel1)
+      && /来源：第 1 轮、第 2 轮、第 5 轮/.test(panel1)
+      && /判分结果与变化/.test(panel1) && /判分变化：进步/.test(panel1)
+      && /下一步建议/.test(panel1) && /来源轮次（可核对）/.test(panel1)
+      && /第 5 轮 · 2026-12-01 10:20 · 题：再数右边一块棋的气/.test(panel1)
+      && /错因：\[漏看气\] 数气漏了右边一路/.test(panel1),
+    panel1.replace(/\s+/g, ' ').slice(0, 150));
+  check('D3 model polish is clearly labelled 模型润色 alongside local stats',
+    await page.locator('[data-report-label="polished"]').count() === 1
+      && /本地统计版 \+ 模型润色/.test((await page.locator('[data-report-label]').textContent().catch(() => '')) || '')
+      && /## |模型润色/.test(panel1) && /模型润色（模型补充，不改变以上统计与判定）/.test(panel1.replace(/\s+/g, ' '))
+      && await page.locator('[data-report-fallback]').count() === 0,
+    (await page.locator('[data-report-label]').textContent().catch(() => '')) || '');
+  const csRep1 = await calls(page);
+  check('D3 report is stored separately in logs/reviews and shown as saved path',
+    !!csRep1.state.report && csRep1.state.report.polished === true
+      && /reviews\\你好\.md/.test((await page.locator('.rp-path').textContent().catch(() => '')) || ''),
+    (await page.locator('.rp-path').textContent().catch(() => '')).slice(0, 100));
+
+  await page.locator('[data-act="copy-report"]').click();
+  await page.waitForTimeout(200);
+  const copyMsg = (await page.locator('.lg-msg').textContent().catch(() => '')) || '';
+  check('D3 report markdown can be copied from the panel',
+    /已复制 Markdown|复制失败/.test(copyMsg), copyMsg);
+
+  check('D3 report regenerate button is offered after first generation',
+    /重新生成/.test((await page.locator('[data-act="generate-report"]').textContent()) || ''), 'regenerate');
+  await page.locator('[data-act="generate-report"]').click();
+  await page.waitForTimeout(450);
+  const csRep2 = await calls(page);
+  check('D3 re-generate overwrites the stored latest report (single panel, no duplicates)',
+    csRep2.calls.filter(x => x.cmd === 'generate_report').length === 2
+      && csRep2.state.reportCalls === 2 && await page.locator('[data-report-panel]').count() === 1,
+    `reportCalls=${csRep2.state.reportCalls}`);
+
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(350);
+  await page.evaluate(() => window.__FORGE_EMIT('forge-view', 'log'));
+  await page.waitForTimeout(400);
+  const panelReload = (await page.locator('[data-report-panel]').textContent().catch(() => '')) || '';
+  check('D3 stored report survives reload and is shown without re-generating',
+    /漏看气/.test(panelReload) && /来源轮次（可核对）/.test(panelReload)
+      && await page.locator('[data-report-label="polished"]').count() === 1
+      && (await calls(page)).state.reportCalls === 2,
+    panelReload.replace(/\s+/g, ' ').slice(0, 100));
+  check('no JS errors in D3 online report flow', errors.length === 0, errors.join(' | ').slice(0, 160));
+  await page.screenshot({ path: path.join(OUT, 'd3-report-online.png') });
+  await page.close();
+
+  // 2) 离线：始终有本地统计版，明确标注未调用模型
+  const off = await browser.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 1 });
+  const oerr = [];
+  off.on('pageerror', e => oerr.push(String(e)));
+  await off.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&d2=1&history=5`);
+  await off.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await off.waitForTimeout(320);
+  await off.evaluate(() => window.__FORGE_EMIT('forge-view', 'log'));
+  await off.waitForTimeout(350);
+  await off.locator('[data-act="generate-report"]').click();
+  await off.waitForTimeout(420);
+  const offPanel = (await off.locator('[data-report-panel]').textContent().catch(() => '')) || '';
+  const offCs = await calls(off);
+  check('D3 offline report is the deterministic local template clearly labelled 本地统计版',
+    await off.locator('[data-report-label="local"]').count() === 1
+      && /本地统计版/.test((await off.locator('[data-report-label]').textContent().catch(() => '')) || '')
+      && /本地统计版/.test(offPanel) && /错因本聚合/.test(offPanel)
+      && /模型润色未生成（未生成（未配置模型））/.test(offPanel.replace(/\s+/g, ' ')),
+    offPanel.replace(/\s+/g, ' ').slice(0, 130));
+  check('D3 offline report marks model polish as not called (no fake model output)',
+    /离线：未调用模型，本地统计版/.test((await off.locator('[data-report-fallback]').textContent().catch(() => '')) || '')
+      && !!offCs.state.report && offCs.state.report.offline === true
+      && offCs.state.report.polished === false
+      && !/模型润色（模型补充/.test(offPanel.replace(/\s+/g, ' ')),
+    JSON.stringify({ offline: offCs.state.report && offCs.state.report.offline }));
+  check('no JS errors in D3 offline report flow', oerr.length === 0, oerr.join(' | ').slice(0, 160));
+  await off.screenshot({ path: path.join(OUT, 'd3-report-offline.png') });
+  await off.close();
+
+  // 3) 模型润色失败：回退本地统计版并标注
+  const pf = await browser.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 1 });
+  const perr = [];
+  pf.on('pageerror', e => perr.push(String(e)));
+  await pf.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&d2=1&history=5&providers=1&report_polish_fail=1`);
+  await pf.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await pf.waitForTimeout(320);
+  await pf.evaluate(() => window.__FORGE_EMIT('forge-view', 'log'));
+  await pf.waitForTimeout(350);
+  await pf.locator('[data-act="generate-report"]').click();
+  await pf.waitForTimeout(420);
+  const pfPanel = (await pf.locator('[data-report-panel]').textContent().catch(() => '')) || '';
+  const pfCs = await calls(pf);
+  check('D3 model polish failure falls back to labelled local统计版 (no fake model output)',
+    await pf.locator('[data-report-label="local"]').count() === 1
+      && /模型润色未生成，已回退本地统计版/.test((await pf.locator('[data-report-fallback]').textContent().catch(() => '')) || '')
+      && /模型调用失败：模拟失败/.test(pfPanel) && /本地统计版/.test(pfPanel)
+      && !!pfCs.state.report && pfCs.state.report.degraded === true && pfCs.state.report.polished === false,
+    pfPanel.replace(/\s+/g, ' ').slice(0, 130));
+  check('no JS errors in D3 report failure fallback flow', perr.length === 0, perr.join(' | ').slice(0, 160));
+  await pf.close();
+
+  // 4) 加载中 / 命令错误状态
+  const lp = await browser.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 1 });
+  await lp.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&d2=1&history=5&providers=1&report_delay=700`);
+  await lp.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await lp.waitForTimeout(320);
+  await lp.evaluate(() => window.__FORGE_EMIT('forge-view', 'log'));
+  await lp.waitForTimeout(350);
+  await lp.locator('[data-act="generate-report"]').click();
+  await lp.waitForTimeout(180);
+  const loadingShown = await lp.locator('[data-report-loading]').count() === 1
+    && /生成中/.test((await lp.locator('[data-act="generate-report"]').textContent().catch(() => '')) || '');
+  await lp.waitForTimeout(800);
+  check('D3 report shows loading state while generating then renders result',
+    loadingShown && await lp.locator('[data-report-panel]').count() === 1
+      && await lp.locator('[data-report-loading]').count() === 0, 'loading -> panel');
+  await lp.close();
+
+  const ep = await browser.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 1 });
+  const eerr = [];
+  ep.on('pageerror', e => eerr.push(String(e)));
+  await ep.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&d2=1&history=5&providers=1&report_fail=1`);
+  await ep.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await ep.waitForTimeout(320);
+  await ep.evaluate(() => window.__FORGE_EMIT('forge-view', 'log'));
+  await ep.waitForTimeout(350);
+  await ep.locator('[data-act="generate-report"]').click();
+  await ep.waitForTimeout(420);
+  const epErr = (await ep.locator('[data-report-error]').textContent().catch(() => '')) || '';
+  check('D3 report command error is surfaced without crashing or fake output',
+    /阶段复盘生成失败：阶段复盘生成失败（模拟）/.test(epErr)
+      && await ep.locator('[data-report-panel]').count() === 0
+      && await ep.locator('[data-act="generate-report"]').count() === 1,
+    epErr);
+  check('no JS errors in D3 report loading/error flow', eerr.length === 0, eerr.join(' | ').slice(0, 160));
+  await ep.close();
+
+  // 5) 无历史空状态
+  const empty = await browser.newPage({ viewport: { width: 880, height: 760 }, deviceScaleFactor: 1 });
+  await empty.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round`);
+  await empty.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await empty.waitForTimeout(320);
+  const ctxEmpty = (await empty.locator('[data-direction-context]').textContent().catch(() => '')) || '';
+  check('D3 no-history direction shows a sensible empty context state (no fabrication)',
+    /上次卡点：还没有记录（先完成第一轮）/.test(ctxEmpty) && /当前进度：进度 0\/8/.test(ctxEmpty),
+    ctxEmpty.replace(/\s+/g, ' ').slice(0, 120));
+  await empty.close();
+}
+
 // ---------------------------------------------------------------- Layer 3: journey
 async function layerJourney(browser) {
   const page = await browser.newPage({ viewport: { width: 1000, height: 760 }, deviceScaleFactor: 1 });
@@ -1383,6 +1568,8 @@ async function layerJourney(browser) {
     await layerCoachDepth(browser);
     console.log('\n--- Layer 2o: D2 misconception attribution + notebook + feed-forward ---');
     await layerMisconception(browser);
+    console.log('\n--- Layer 2p: D3 context + stage review report ---');
+    await layerReviewReport(browser);
     console.log('\n--- Layer 3: full offline journey ---');
     await layerJourney(browser);
   } finally {
