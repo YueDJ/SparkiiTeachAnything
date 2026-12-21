@@ -911,6 +911,70 @@ pub struct RoundHint {
     pub source: String,
 }
 
+/// 误解标签最大长度（归一化后）；短标签，便于聚合与带入下一轮提示。
+pub const MAX_TAG_CHARS: usize = 24;
+
+fn cap_chars(s: &str, max: usize) -> String {
+    let t = s.trim();
+    let count = t.chars().count();
+    if count <= max {
+        return t.to_string();
+    }
+    let mut out: String = t.chars().take(max.saturating_sub(1)).collect();
+    out.push('…');
+    out
+}
+
+/// 误解标签归一化：去空白/引号/方括号/句末标点；空泛词（无/没有/none…）视为空；
+/// 硬上限 MAX_TAG_CHARS。模型输出与手改标签都走这里，保证聚合键稳定。
+pub fn normalize_tag(raw: &str) -> String {
+    let t: String = raw
+        .chars()
+        .map(|c| if c.is_whitespace() { ' ' } else { c })
+        .collect();
+    let t = t.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut cleaned = t
+        .trim()
+        .trim_matches(|c: char| {
+            matches!(c, '"' | '\'' | '`' | '“' | '”' | '「' | '」' | '【' | '】' | '[' | ']' | '《' | '》')
+        })
+        .trim_end_matches(|c: char| matches!(c, '。' | '；' | ';' | '，' | ',' | '.' | '！' | '!' | '？' | '?'))
+        .trim()
+        .to_string();
+    // 去掉首尾方括号/引号（模型可能输出 [漏看气] 或 「漏看气」）。
+    loop {
+        let before = cleaned.clone();
+        cleaned = cleaned
+            .trim()
+            .trim_matches(|c: char| {
+                matches!(c, '"' | '\'' | '`' | '“' | '”' | '「' | '」' | '【' | '】' | '[' | ']' | '《' | '》')
+            })
+            .trim()
+            .to_string();
+        if cleaned == before {
+            break;
+        }
+    }
+    let lower = cleaned.to_ascii_lowercase();
+    if matches!(
+        lower.as_str(),
+        "" | "无" | "没有" | "无错因" | "无误解" | "none" | "n/a" | "na" | "null" | "-" | "—"
+    ) {
+        return String::new();
+    }
+    cap_chars(&cleaned, MAX_TAG_CHARS)
+}
+
+/// 一轮的结构化错因归因（写入 md 的可选行；缺失/旧格式为默认值）。
+#[derive(Clone, serde::Serialize, Debug, Default, PartialEq)]
+pub struct RoundAttribution {
+    /// structured / unavailable / offline / ""
+    pub status: String,
+    pub error_point: String,
+    pub misconception: String,
+    pub next_focus: String,
+}
+
 #[derive(Clone, serde::Serialize, Debug, Default)]
 pub struct RoundRecord {
     pub ts: String,
@@ -924,6 +988,41 @@ pub struct RoundRecord {
     pub hints: Vec<RoundHint>,
     /// 判后复盘（可选；旧日志无此行为空）。
     pub review: String,
+    /// 结构化归因状态：structured / unavailable / offline / ""（旧日志无此行）。
+    pub attribution: String,
+    /// 具体错在哪一步/哪一处（可选；空则未提供）。
+    pub error_point: String,
+    /// 误解标签（归一化后；pass 且无误解时为空字符串，不进入错因本）。
+    pub misconception: String,
+    /// 具体下一步（可选）。
+    pub next_focus: String,
+}
+
+/// 错因本条目：由该方向历史轮次聚合而来；`## 错因本` 段里的合并/移除覆盖不改轮次日志。
+#[derive(Clone, serde::Serialize, Debug, PartialEq)]
+pub struct NotebookEntry {
+    pub tag: String,
+    pub count: u32,
+    pub last_error_point: String,
+    /// 最近的具体错点（去重，最多 3 条，新的在前）。
+    pub error_points: Vec<String>,
+    pub last_seen: String,
+}
+
+/// 当前错点（日志视图用）：最近若干条带 error_point 的轮次。
+#[derive(Clone, serde::Serialize, Debug, PartialEq)]
+pub struct NotebookErrorPoint {
+    pub ts: String,
+    pub tag: String,
+    pub error_point: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct NotebookOverrides {
+    /// (old, new) 标签改名/合并
+    pub merges: Vec<(String, String)>,
+    /// 从错因本移除（不再展示/不再带入下一轮提示；轮次日志保留）
+    pub removed: Vec<String>,
 }
 
 pub struct Log {
@@ -991,7 +1090,7 @@ pub fn parse_log(name: &str) -> Log {
                 }
             }
             let title = title.trim();
-            if !title.starts_with("地图") {
+            if !title.starts_with("地图") && !title.starts_with("错因本") {
                 current = Some(RoundRecord {
                     ts: title.to_string(),
                     ..Default::default()
@@ -1019,6 +1118,45 @@ pub fn parse_log(name: &str) -> Log {
                 let txt = v.trim();
                 if !txt.is_empty() {
                     r.review = format!("离线复盘（未调用模型）：{}", txt);
+                }
+            } else if let Some(v) = t.strip_prefix("- 归因：") {
+                let v = v.trim();
+                r.attribution = if v.contains("离线") {
+                    "offline".into()
+                } else if v.contains("未结构化") {
+                    "unavailable".into()
+                } else if v.contains("结构化") {
+                    "structured".into()
+                } else {
+                    String::new()
+                };
+            } else if let Some(v) = t.strip_prefix("- 错因：") {
+                let v = v.trim();
+                if matches!(v, "" | "无" | "（无）" | "(无)") {
+                    // 空标签/无错因统一忽略，不进入错因本。
+                } else if let Some(rest) = v.strip_prefix('[') {
+                    if let Some(end) = rest.find(']') {
+                        let tag = normalize_tag(&rest[..end]);
+                        let ep = rest[end + 1..]
+                            .trim()
+                            .trim_start_matches([':', '：', '-', '·', ' ', '　'])
+                            .trim();
+                        r.misconception = tag;
+                        r.error_point = if matches!(ep, "无" | "（无）" | "(无)") {
+                            String::new()
+                        } else {
+                            ep.to_string()
+                        };
+                    } else {
+                        r.error_point = v.to_string();
+                    }
+                } else {
+                    r.error_point = v.to_string();
+                }
+            } else if let Some(v) = t.strip_prefix("- 下一步：") {
+                let v = v.trim();
+                if !matches!(v, "无" | "（无）" | "(无)") {
+                    r.next_focus = v.to_string();
                 }
             } else if let Some(v) = t.strip_prefix("- 提示：") {
                 let v = v.trim();
@@ -1210,6 +1348,7 @@ fn append_round_text(
     verdict: Option<&str>,
     verifier: Option<&str>,
     hints: &[RoundHint],
+    attribution: Option<&RoundAttribution>,
 ) -> Result<(), String> {
     let safe = safe_name(name);
     if safe.is_empty() {
@@ -1242,6 +1381,32 @@ fn append_round_text(
             block.push_str(&format!("- verifier：{}\n", one_line(v, " ")));
         }
     }
+    if let Some(a) = attribution {
+        match a.status.as_str() {
+            "structured" => {
+                block.push_str("- 归因：结构化\n");
+                let ep = one_line(&a.error_point, " ");
+                let tag = normalize_tag(&a.misconception);
+                if !tag.is_empty() {
+                    if ep.is_empty() {
+                        block.push_str(&format!("- 错因：[{}]\n", tag));
+                    } else {
+                        block.push_str(&format!("- 错因：[{}] {}\n", tag, ep));
+                    }
+                } else if !ep.is_empty() {
+                    // 没有标签时仍保留具体错点；错因本会忽略空标签，不伪造成误解。
+                    block.push_str(&format!("- 错因：{}\n", ep));
+                }
+                let nf = one_line(&a.next_focus, " ");
+                if !nf.is_empty() {
+                    block.push_str(&format!("- 下一步：{}\n", nf));
+                }
+            }
+            "unavailable" => block.push_str("- 归因：未结构化\n"),
+            "offline" => block.push_str("- 归因：离线未归因\n"),
+            _ => {}
+        }
+    }
     if hints.is_empty() {
         block.push_str("- 提示：无\n");
     } else {
@@ -1261,12 +1426,30 @@ fn append_round_text(
             ));
         }
     }
-    let combined = format!("{}{}", existing, block);
+    // `## 错因本` 段保持在日志末尾：新轮次插在它前面，手改/合并覆盖不会被轮次覆盖。
+    let nb_pos = existing.find("\n## 错因本").or_else(|| {
+        if existing.starts_with("## 错因本") { Some(0) } else { None }
+    });
+    let combined = match nb_pos {
+        Some(pos) => {
+            let mut head = existing[..pos].trim_end_matches('\n').to_string();
+            let tail = &existing[pos..];
+            if !head.is_empty() {
+                head.push('\n');
+            }
+            let mut blk = block;
+            if !blk.starts_with('\n') {
+                blk.insert(0, '\n');
+            }
+            format!("{}{}{}", head, blk, tail)
+        }
+        None => format!("{}{}", existing, block),
+    };
     atomic_write(&path, combined.as_bytes()).map_err(|e| format!("写日志失败：{}", e))
 }
 
 pub fn append_round(name: &str, task: &str, did: &str, feedback: &str) -> Result<(), String> {
-    append_round_text(name, task, did, feedback, None, None, &[])
+    append_round_text(name, task, did, feedback, None, None, &[], None)
 }
 
 pub fn append_round_meta(
@@ -1277,7 +1460,7 @@ pub fn append_round_meta(
     verdict: &str,
     verifier: &str,
 ) -> Result<(), String> {
-    append_round_text(name, task, did, feedback, Some(verdict), Some(verifier), &[])
+    append_round_text(name, task, did, feedback, Some(verdict), Some(verifier), &[], None)
 }
 
 /// 写入一轮并附带本轮用过的提示（写进同一个 `## 时间` 块，旧格式兼容）。
@@ -1298,6 +1481,30 @@ pub fn append_round_with_hints(
         Some(verdict),
         Some(verifier),
         hints,
+        None,
+    )
+}
+
+/// 写入一轮并附带结构化错因归因（可选行；旧格式/离线也有明确标记）。
+pub fn append_round_with_context(
+    name: &str,
+    task: &str,
+    did: &str,
+    feedback: &str,
+    verdict: &str,
+    verifier: &str,
+    hints: &[RoundHint],
+    attribution: Option<&RoundAttribution>,
+) -> Result<(), String> {
+    append_round_text(
+        name,
+        task,
+        did,
+        feedback,
+        Some(verdict),
+        Some(verifier),
+        hints,
+        attribution,
     )
 }
 
@@ -1315,7 +1522,7 @@ pub fn append_round_review(name: &str, review: &str) -> Result<(), String> {
         .iter()
         .rposition(|l| {
             let t = l.trim_start();
-            t.starts_with("## ") && !t.starts_with("## 地图")
+            t.starts_with("## ") && !t.starts_with("## 地图") && !t.starts_with("## 错因本")
         })
         .ok_or_else(|| "还没有可复盘的轮次".to_string())?;
     let block_end = (header + 1..lines.len())
@@ -1332,6 +1539,346 @@ pub fn append_round_review(name: &str, review: &str) -> Result<(), String> {
         lines.insert(ins, review_line);
     }
     atomic_write(&path, lines.join("\n").as_bytes()).map_err(|e| format!("写日志失败：{}", e))
+}
+
+// ---------------------------------------------------------------- 错因本（按方向聚合 + 手改覆盖）
+
+fn parse_bracket_tag(raw: &str) -> String {
+    let t = raw.trim();
+    let inner = if let Some(rest) = t.strip_prefix('[') {
+        rest.split(']').next().unwrap_or(rest)
+    } else if let Some(rest) = t.strip_prefix('【') {
+        rest.split('】').next().unwrap_or(rest)
+    } else {
+        t
+    };
+    normalize_tag(inner)
+}
+
+/// 读取 md 末尾 `## 错因本` 段里的合并/移除覆盖；只影响汇总与下一轮提示，不改轮次日志。
+pub fn parse_notebook_overrides(name: &str) -> NotebookOverrides {
+    let mut ov = NotebookOverrides::default();
+    let Some(text) = read_log_text(name) else {
+        return ov;
+    };
+    let mut in_notebook = false;
+    for line in text.split('\n') {
+        let t = line.trim_end_matches('\r').trim();
+        if let Some(title) = t.strip_prefix("## ") {
+            in_notebook = title.trim().starts_with("错因本");
+            continue;
+        }
+        if !in_notebook {
+            continue;
+        }
+        if let Some(v) = t
+            .strip_prefix("- 合并：")
+            .or_else(|| t.strip_prefix("- 改名："))
+        {
+            let parts = v
+                .split_once("=>")
+                .or_else(|| v.split_once('→'))
+                .or_else(|| v.split_once("->"));
+            if let Some((old, new)) = parts {
+                let old = parse_bracket_tag(old);
+                let new = parse_bracket_tag(new);
+                if !old.is_empty() && !new.is_empty() {
+                    ov.merges.push((old, new));
+                }
+            }
+        } else if let Some(v) = t
+            .strip_prefix("- 移除：")
+            .or_else(|| t.strip_prefix("- 删除："))
+            .or_else(|| t.strip_prefix("- 忽略："))
+        {
+            let tag = parse_bracket_tag(v);
+            if !tag.is_empty() {
+                ov.removed.push(tag);
+            }
+        }
+    }
+    ov
+}
+
+fn resolve_tag(tag: &str, ov: &NotebookOverrides) -> String {
+    let mut cur = normalize_tag(tag);
+    for _ in 0..16 {
+        let next = ov
+            .merges
+            .iter()
+            .rev()
+            .find(|(old, _)| old == &cur)
+            .map(|(_, new)| normalize_tag(new))
+            .unwrap_or_default();
+        if next.is_empty() || next == cur {
+            break;
+        }
+        cur = next;
+    }
+    cur
+}
+
+fn notebook_removed(ov: &NotebookOverrides) -> Vec<String> {
+    let mut out = Vec::new();
+    for r in &ov.removed {
+        let t = normalize_tag(r);
+        if !t.is_empty() && !out.contains(&t) {
+            out.push(t);
+        }
+    }
+    out
+}
+
+fn sort_notebook(entries: &mut [NotebookEntry]) {
+    entries.sort_by(|a, b| {
+        b.count
+            .cmp(&a.count)
+            .then_with(|| b.last_seen.cmp(&a.last_seen))
+            .then_with(|| a.tag.cmp(&b.tag))
+    });
+}
+
+/// 按方向聚合错因本：只统计非空误解标签，应用合并/移除覆盖；默认频率降序、最近优先、标签升序。
+pub fn notebook_entries(name: &str) -> Vec<NotebookEntry> {
+    let log = parse_log(name);
+    let ov = parse_notebook_overrides(name);
+    let removed = notebook_removed(&ov);
+    let mut entries: Vec<NotebookEntry> = Vec::new();
+    for r in &log.rounds {
+        let raw = normalize_tag(&r.misconception);
+        if raw.is_empty() {
+            continue;
+        }
+        let tag = resolve_tag(&raw, &ov);
+        if tag.is_empty() || removed.iter().any(|x| x == &tag) {
+            continue;
+        }
+        let ep = r.error_point.trim().to_string();
+        if let Some(e) = entries.iter_mut().find(|e| e.tag == tag) {
+            e.count = e.count.saturating_add(1);
+            if !r.ts.trim().is_empty() {
+                e.last_seen = r.ts.trim().to_string();
+            }
+            if !ep.is_empty() {
+                e.last_error_point = ep.clone();
+                e.error_points.retain(|x| x != &ep);
+                e.error_points.insert(0, ep);
+                e.error_points.truncate(3);
+            }
+        } else {
+            let mut error_points = Vec::new();
+            if !ep.is_empty() {
+                error_points.push(ep.clone());
+            }
+            entries.push(NotebookEntry {
+                tag,
+                count: 1,
+                last_error_point: ep,
+                error_points,
+                last_seen: r.ts.trim().to_string(),
+            });
+        }
+    }
+    sort_notebook(&mut entries);
+    entries
+}
+
+/// 当前错点：最近 5 条带具体错点的轮次（已应用错因本移除覆盖）。
+pub fn current_error_points(name: &str) -> Vec<NotebookErrorPoint> {
+    let log = parse_log(name);
+    let ov = parse_notebook_overrides(name);
+    let removed = notebook_removed(&ov);
+    let mut out = Vec::new();
+    for r in log.rounds.iter().rev() {
+        let ep = r.error_point.trim();
+        if ep.is_empty() {
+            continue;
+        }
+        let tag = if r.misconception.trim().is_empty() {
+            String::new()
+        } else {
+            resolve_tag(&r.misconception, &ov)
+        };
+        if !tag.is_empty() && removed.iter().any(|x| x == &tag) {
+            continue;
+        }
+        out.push(NotebookErrorPoint {
+            ts: r.ts.clone(),
+            tag,
+            error_point: ep.to_string(),
+        });
+        if out.len() >= 5 {
+            break;
+        }
+    }
+    out
+}
+
+pub const FEED_FORWARD_MAX_TAGS: usize = 3;
+pub const FEED_FORWARD_MAX_CHARS: usize = 180;
+
+/// 下一轮出题注入用的紧凑摘要：确定性选择（频率降序→最近优先→标签升序）、最多 3 个标签、总字数封顶。
+pub fn build_misconception_feed(entries: &[NotebookEntry]) -> String {
+    let mut sorted = entries.to_vec();
+    sort_notebook(&mut sorted);
+    let mut out = String::new();
+    let mut used = 0usize;
+    for e in sorted {
+        if used >= FEED_FORWARD_MAX_TAGS {
+            break;
+        }
+        let tag = normalize_tag(&e.tag);
+        if tag.is_empty() {
+            continue;
+        }
+        let mut line = format!("- {}（错 {} 次）", cap_chars(&tag, MAX_TAG_CHARS), e.count.max(1));
+        let ep = e.last_error_point.trim();
+        if !ep.is_empty() {
+            line.push_str(&format!("：{}", cap_chars(ep, 28)));
+        }
+        let current_len = out.chars().count();
+        let sep_len = if out.is_empty() { 0 } else { 1 };
+        let line_len = line.chars().count();
+        if current_len + sep_len + line_len > FEED_FORWARD_MAX_CHARS {
+            if out.is_empty() {
+                out.push_str(&cap_chars(&line, FEED_FORWARD_MAX_CHARS));
+            }
+            break;
+        }
+        if !out.is_empty() {
+            out.push('\n');
+        }
+        out.push_str(&line);
+        used += 1;
+    }
+    out
+}
+
+pub fn misconception_feed(name: &str) -> String {
+    build_misconception_feed(&notebook_entries(name))
+}
+
+fn bracket_tag(tag: &str) -> String {
+    format!("[{}]", normalize_tag(tag))
+}
+
+fn write_notebook_overrides(name: &str, ov: &NotebookOverrides) -> Result<(), String> {
+    let safe = safe_name(name);
+    if safe.is_empty() {
+        return Err("方向名不能为空".into());
+    }
+    let path = log_path(&safe).ok_or_else(|| "日志路径无效".to_string())?;
+    if !path.exists() {
+        ensure_direction(&safe, "", &[])?;
+    }
+    let text = read_text_recover(&path, looks_like_log).unwrap_or_default();
+    let lines: Vec<String> = text.split('\n').map(|s| s.to_string()).collect();
+    let mut section: Vec<String> = Vec::new();
+    let merges: Vec<(String, String)> = ov
+        .merges
+        .iter()
+        .filter_map(|(o, n)| {
+            let o = normalize_tag(o);
+            let n = normalize_tag(n);
+            if o.is_empty() || n.is_empty() || o == n {
+                None
+            } else {
+                Some((o, n))
+            }
+        })
+        .collect();
+    let removed = notebook_removed(ov);
+    if !merges.is_empty() || !removed.is_empty() {
+        section.push("## 错因本".to_string());
+        for (o, n) in merges {
+            section.push(format!("- 合并：{} => {}", bracket_tag(&o), bracket_tag(&n)));
+        }
+        for r in removed {
+            section.push(format!("- 移除：{}", bracket_tag(&r)));
+        }
+    }
+    let header = lines
+        .iter()
+        .position(|l| l.trim_start().starts_with("## 错因本"));
+    let new_lines = match header {
+        Some(i) => {
+            let end = (i + 1..lines.len())
+                .find(|&j| lines[j].trim_start().starts_with("## "))
+                .unwrap_or(lines.len());
+            let mut out: Vec<String> = Vec::new();
+            out.extend_from_slice(&lines[..i]);
+            if !section.is_empty() {
+                out.extend(section.clone());
+                if end < lines.len() {
+                    out.push(String::new());
+                }
+            }
+            out.extend_from_slice(&lines[end..]);
+            out
+        }
+        None => {
+            if section.is_empty() {
+                return Ok(());
+            }
+            let mut out: Vec<String> = lines.clone();
+            while out.last().map(|l| l.trim().is_empty()).unwrap_or(false) {
+                out.pop();
+            }
+            if !out.is_empty() {
+                out.push(String::new());
+            }
+            out.extend(section);
+            out.push(String::new());
+            out
+        }
+    };
+    atomic_write(&path, new_lines.join("\n").as_bytes())
+        .map_err(|e| format!("写日志失败：{}", e))
+}
+
+/// 手改/合并错因本标签：持久化为 md 的 `## 错因本` 覆盖行；轮次日志原样保留。
+pub fn rename_misconception(name: &str, old_tag: &str, new_tag: &str) -> Result<(), String> {
+    let old = normalize_tag(old_tag);
+    let new = normalize_tag(new_tag);
+    if old.is_empty() {
+        return Err("原错因标签无效".into());
+    }
+    if new.is_empty() {
+        return Err("新错因标签不能为空".into());
+    }
+    if old == new {
+        return Ok(());
+    }
+    let entries = notebook_entries(name);
+    if !entries.iter().any(|e| e.tag == old) {
+        return Err("错因本中没有这个标签".into());
+    }
+    let mut ov = parse_notebook_overrides(name);
+    if resolve_tag(&new, &ov) == old {
+        return Err("不能合并成循环".into());
+    }
+    ov.merges.retain(|(o, _)| normalize_tag(o) != old);
+    ov.removed
+        .retain(|t| normalize_tag(t) != new && normalize_tag(t) != old);
+    ov.merges.push((old, new));
+    write_notebook_overrides(name, &ov)
+}
+
+/// 从错因本移除标签：不再展示/不再带入下一轮提示；历史轮次日志保留不动。
+pub fn remove_misconception(name: &str, tag: &str) -> Result<(), String> {
+    let tag = normalize_tag(tag);
+    if tag.is_empty() {
+        return Err("错因标签无效".into());
+    }
+    let entries = notebook_entries(name);
+    if !entries.iter().any(|e| e.tag == tag) {
+        return Err("错因本中没有这个标签".into());
+    }
+    let mut ov = parse_notebook_overrides(name);
+    if !ov.removed.iter().any(|t| normalize_tag(t) == tag) {
+        ov.removed.push(tag);
+    }
+    write_notebook_overrides(name, &ov)
 }
 
 pub fn replace_map(name: &str, map: &[String]) -> Result<(), String> {
@@ -1586,6 +2133,7 @@ mod tests {
 
     #[test]
     fn offline_fallback_still_gives_a_round() {
+        let (_g, _d) = test_root("offline-fallback-round");
         let p = ProviderConfig {
             id: "t".into(),
             name: "test".into(),
@@ -1933,5 +2481,203 @@ mod tests {
         assert_eq!(s.providers.len(), 1);
         assert_eq!(s.providers[0].api_key, "", "导入后密钥必须为空");
         assert_eq!(s.active_provider_id, s.providers[0].id);
+    }
+
+    #[test]
+    fn attribution_lines_parse_and_old_logs_stay_readable() {
+        let (_g, _d) = test_root("attr-lines");
+        ensure_direction("围棋", "能下完一盘", &["数气".into()]).unwrap();
+        let a1 = RoundAttribution {
+            status: "structured".into(),
+            error_point: "漏了右边一路".into(),
+            misconception: "[漏看气]".into(),
+            next_focus: "先按四方向逐点数气".into(),
+        };
+        append_round_with_context("围棋", "数气", "3 口", "漏了右边", "再练", "board-v1", &[], Some(&a1)).unwrap();
+        let a2 = RoundAttribution {
+            status: "structured".into(),
+            error_point: String::new(),
+            misconception: "无".into(),
+            next_focus: "保持逐项数气".into(),
+        };
+        append_round_with_context("围棋", "再数气", "4 口", "这次对了", "过", "board-v1", &[], Some(&a2)).unwrap();
+        let a3 = RoundAttribution { status: "unavailable".into(), ..Default::default() };
+        append_round_with_context("围棋", "旧格式", "答", "纯文本点评", "再练", "llm-v1", &[], Some(&a3)).unwrap();
+        let a4 = RoundAttribution { status: "offline".into(), ..Default::default() };
+        append_round_with_context("围棋", "离线题", "答", "离线点评", "离线自评", "offline-self", &[], Some(&a4)).unwrap();
+
+        let raw = std::fs::read_to_string(log_path("围棋").unwrap()).unwrap();
+        assert!(raw.contains("- 归因：结构化"), "{}", raw);
+        assert!(raw.contains("- 错因：[漏看气] 漏了右边一路"), "{}", raw);
+        assert!(raw.contains("- 下一步：先按四方向逐点数气"), "{}", raw);
+        assert!(raw.contains("- 归因：未结构化"), "{}", raw);
+        assert!(raw.contains("- 归因：离线未归因"), "{}", raw);
+        // pass 且无误解不写错因行，跳过空标签。
+        assert_eq!(raw.matches("- 错因：").count(), 1, "{}", raw);
+
+        let log = parse_log("围棋");
+        assert_eq!(log.rounds.len(), 4);
+        assert_eq!(log.rounds[0].attribution, "structured");
+        assert_eq!(log.rounds[0].misconception, "漏看气");
+        assert_eq!(log.rounds[0].error_point, "漏了右边一路");
+        assert_eq!(log.rounds[0].next_focus, "先按四方向逐点数气");
+        assert_eq!(log.rounds[1].attribution, "structured");
+        assert_eq!(log.rounds[1].misconception, "");
+        assert_eq!(log.rounds[1].next_focus, "保持逐项数气");
+        assert_eq!(log.rounds[2].attribution, "unavailable");
+        assert_eq!(log.rounds[3].attribution, "offline");
+
+        // 旧日志没有归因/错因行仍完整可读。
+        let p = log_path("旧归因").unwrap();
+        atomic_write(
+            &p,
+            "# forge - 旧归因\n\n目标：旧目标\n\n## 地图（草稿，随时改）\n- [ ] 旧题\n\n## 2026-01-01 10:00\n- 练的：旧题\n- 我做的：旧答\n- 哪里不对：旧评\n".as_bytes(),
+        )
+        .unwrap();
+        let old = parse_log("旧归因");
+        assert_eq!(old.rounds.len(), 1);
+        assert_eq!(old.rounds[0].feedback, "旧评");
+        assert_eq!(old.rounds[0].attribution, "");
+        assert!(old.rounds[0].misconception.is_empty());
+        assert!(notebook_entries("旧归因").is_empty());
+    }
+
+    fn append_attr(dir: &str, n: usize, tag: &str, ep: &str) {
+        let a = RoundAttribution {
+            status: "structured".into(),
+            error_point: ep.into(),
+            misconception: tag.into(),
+            next_focus: format!("下一步{}", n),
+        };
+        append_round_with_context(
+            dir,
+            &format!("题{}", n),
+            "答",
+            &format!("点评{}", n),
+            "再练",
+            "llm-v1",
+            &[],
+            Some(&a),
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn notebook_aggregates_sorts_edits_removes_and_export_import_roundtrip() {
+        let (_g, _d) = test_root("notebook-src");
+        ensure_direction("围棋", "能下完一盘", &["数气".into()]).unwrap();
+        append_attr("围棋", 1, "漏看气", "把第 2 行气数成 3 口");
+        append_attr("围棋", 2, "坐标顺序", "把行列写反了");
+        append_attr("围棋", 3, "漏看气", "漏数右边一路");
+        append_attr("围棋", 4, "忽略边界", "边界少看一行");
+        append_attr("围棋", 5, "漏看气", "漏数右边一路");
+        // pass 无误解 + 未结构化不进入错因本。
+        let pass = RoundAttribution {
+            status: "structured".into(),
+            error_point: String::new(),
+            misconception: "".into(),
+            next_focus: "继续保持".into(),
+        };
+        append_round_with_context("围棋", "通过题", "对", "对了", "过", "board-v1", &[], Some(&pass)).unwrap();
+        let un = RoundAttribution { status: "unavailable".into(), ..Default::default() };
+        append_round_with_context("围棋", "旧格式", "答", "纯文本", "再练", "llm-v1", &[], Some(&un)).unwrap();
+
+        let nb = notebook_entries("围棋");
+        assert_eq!(nb.len(), 3);
+        assert_eq!((nb[0].tag.as_str(), nb[0].count), ("漏看气", 3));
+        assert_eq!((nb[1].tag.as_str(), nb[1].count), ("坐标顺序", 1));
+        assert_eq!(nb[2].tag, "忽略边界");
+        assert_eq!(nb[0].last_error_point, "漏数右边一路");
+        assert_eq!(nb[0].error_points[0], "漏数右边一路");
+        assert!(nb[0].error_points.contains(&"把第 2 行气数成 3 口".to_string()));
+        assert_eq!(nb[0].error_points.len(), 2);
+        let points = current_error_points("围棋");
+        assert_eq!(points.len(), 5);
+        assert_eq!(points[0].error_point, "漏数右边一路");
+
+        // 改名/合并：旧日志标签不变，错因本聚合合并计数。
+        rename_misconception("围棋", "漏看气", "边界漏看").unwrap();
+        rename_misconception("围棋", "坐标顺序", "边界漏看").unwrap();
+        let nb2 = notebook_entries("围棋");
+        assert_eq!(nb2.len(), 2);
+        assert_eq!((nb2[0].tag.as_str(), nb2[0].count), ("边界漏看", 4));
+        // 移除标签：错因本与当前错点不再展示，但轮次日志保留原标签。
+        remove_misconception("围棋", "忽略边界").unwrap();
+        let nb3 = notebook_entries("围棋");
+        assert_eq!(nb3.len(), 1);
+        assert_eq!(nb3[0].tag, "边界漏看");
+        assert_eq!(nb3[0].count, 4);
+        assert!(current_error_points("围棋").iter().all(|p| p.error_point != "边界少看一行"));
+        let log = parse_log("围棋");
+        assert_eq!(log.rounds.len(), 7);
+        assert_eq!(log.rounds[0].misconception, "漏看气");
+        assert_eq!(log.rounds[3].misconception, "忽略边界");
+        let raw = std::fs::read_to_string(log_path("围棋").unwrap()).unwrap();
+        assert!(raw.contains("## 错因本"), "{}", raw);
+        assert!(raw.contains("- 合并：[漏看气] => [边界漏看]"), "{}", raw);
+        assert!(raw.contains("- 移除：[忽略边界]"), "{}", raw);
+        // 错因本段在末尾时，新轮次插在它前面，复盘仍写入正确轮次。
+        append_attr("围棋", 6, "边界漏看", "又一次看不到边界");
+        append_round_review("围棋", "复盘保留").unwrap();
+        let log2 = parse_log("围棋");
+        assert_eq!(log2.rounds.len(), 8);
+        assert_eq!(log2.rounds[7].review, "复盘保留");
+        assert_eq!(log2.rounds[7].misconception, "边界漏看");
+        assert!(std::fs::read_to_string(log_path("围棋").unwrap())
+            .unwrap()
+            .contains("## 错因本"));
+        assert_eq!(notebook_entries("围棋")[0].count, 5);
+
+        // 导出/导入携带错因本覆盖（在 md 内）与轮次日志。
+        let entries = export_entries().unwrap();
+        let bytes = crate::zipmini::write_zip(&entries).unwrap();
+        let _d_b = set_root_for_test("notebook-dst");
+        let parsed = crate::zipmini::read_zip(&bytes).unwrap();
+        import_entries(&parsed).unwrap();
+        let nb_imported = notebook_entries("围棋");
+        assert_eq!(nb_imported.len(), 1);
+        assert_eq!((nb_imported[0].tag.as_str(), nb_imported[0].count), ("边界漏看", 5));
+        assert!(parse_log("围棋").rounds.iter().any(|r| r.misconception == "忽略边界"));
+        assert!(parse_notebook_overrides("围棋").removed.contains(&"忽略边界".to_string()));
+    }
+
+    #[test]
+    fn misconception_feed_selection_order_cap_and_empty_cases() {
+        let e = |tag: &str, count: u32, last: &str, ep: &str| NotebookEntry {
+            tag: tag.into(),
+            count,
+            last_error_point: ep.into(),
+            error_points: if ep.is_empty() { vec![] } else { vec![ep.into()] },
+            last_seen: last.into(),
+        };
+        assert_eq!(build_misconception_feed(&[]), "");
+        let feed = build_misconception_feed(&[
+            e("低频", 1, "2026-12-01 10:00", "x"),
+            e("高频", 5, "2026-12-01 09:00", "漏了右边一路"),
+            e("并列较新", 2, "2026-12-02 10:00", "y"),
+            e("并列较旧", 2, "2026-12-01 10:00", "z"),
+            e("", 9, "2026-12-03 10:00", "z"),
+        ]);
+        let lines: Vec<&str> = feed.lines().collect();
+        assert_eq!(lines.len(), 3, "最多 3 个标签: {}", feed);
+        assert!(lines[0].contains("高频") && lines[0].contains("错 5 次") && lines[0].contains("漏了右边一路"));
+        assert!(lines[1].contains("并列较新"));
+        assert!(lines[2].contains("并列较旧"));
+        assert!(!feed.contains("低频"));
+        // 空标签被跳过（即使 count 很高）。
+        assert!(!feed.contains("空标签"));
+        assert!(feed.chars().count() <= FEED_FORWARD_MAX_CHARS);
+
+        // 超长错误点/总长度封顶。
+        let long = "很长的错点".repeat(30);
+        let big = build_misconception_feed(&[e("标签一", 3, "2026-12-01", &long), e("标签二", 2, "2026-12-01", &long), e("标签三", 1, "2026-12-01", &long)]);
+        assert!(big.chars().count() <= FEED_FORWARD_MAX_CHARS, "len={}", big.chars().count());
+        assert!(big.contains("标签一"));
+
+        // 空错因本方向不注入。
+        let (_g, _d) = test_root("feed-empty");
+        ensure_direction("无错因", "目标", &["题".into()]).unwrap();
+        append_round_meta("无错因", "题", "答", "旧点评", "再练", "llm-v1").unwrap();
+        assert_eq!(misconception_feed("无错因"), "");
     }
 }

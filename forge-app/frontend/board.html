@@ -209,6 +209,25 @@
   .lg-entry { display:flex; flex-direction:column; gap:4px; padding:10px 0; border-top:1px solid var(--line); }
   .lg-entry p { margin:0; font-size:14px; line-height:1.7; }
   .lg-verifier { color:var(--muted); font-size:11px; }
+  .lg-attr { color:var(--muted); font-size:12px; font-style:normal; }
+  .attr-box { border-top:1px solid var(--line); margin-top:8px; padding-top:8px; display:flex; flex-direction:column; gap:4px; width:100%; }
+  .attr-row { font-size:12px; color:var(--muted); line-height:1.6; display:flex; flex-wrap:wrap; gap:6px; align-items:baseline; overflow-wrap:anywhere; }
+  .attr-k { letter-spacing:.08em; flex:none; }
+  .attr-tag { color:var(--accent); border:1px solid rgba(156,198,210,.35); border-radius:999px; padding:0 7px; font-size:11px; }
+  .attr-note { font-size:11px; color:var(--warm); margin-top:8px; line-height:1.6; }
+  .coach-feed { font-size:11px; color:var(--muted); margin-bottom:10px; line-height:1.6; overflow-wrap:anywhere; }
+  .nb-list { display:flex; flex-direction:column; gap:2px; margin-bottom:8px; }
+  .nb-row { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px; padding:6px 0; border-bottom:1px solid var(--line); font-size:13px; }
+  .nb-row.editing { align-items:center; }
+  .nb-tag { color:var(--accent); }
+  .nb-count { color:var(--muted); font-size:12px; }
+  .nb-ep { color:var(--muted); font-size:12px; flex:1; min-width:120px; overflow-wrap:anywhere; }
+  .nb-acts { display:flex; gap:10px; font-size:12px; flex:none; }
+  .nb-empty, .nb-more { color:var(--muted); font-size:12px; line-height:1.6; }
+  .nb-points { display:flex; flex-direction:column; gap:4px; margin-bottom:8px; }
+  .nb-point { display:flex; flex-wrap:wrap; gap:8px; font-size:12px; color:var(--muted); line-height:1.6; }
+  .nb-point .nb-pt { color:var(--muted); opacity:.75; flex:none; }
+  .nb-input { flex:1; min-width:100px; }
 
   .degrade-badge { display:inline-block; font-size:11px; letter-spacing:.06em; color:var(--warm);
     border:1px solid rgba(232,161,93,.4); border-radius:999px; padding:1px 8px; margin-bottom:10px; }
@@ -285,7 +304,8 @@
     cancellable: false, longTimer: null,
     hints: [], hintUsed: 0, hintMax: 2, hintRemaining: 2,
     hintLoading: false, hintError: '', hintSubmitted: false,
-    review: null, reviewLoading: false, reviewError: ''
+    review: null, reviewLoading: false, reviewError: '',
+    nbEditing: '', nbVal: ''
   };
 
   function call(cmd, args) {
@@ -556,6 +576,32 @@
     return '';
   }
 
+  function attributionHtml(f) {
+    if (!f || f.judge_failed) return '';
+    var a = String(f.attribution || '');
+    if (a === 'structured') {
+      var tag = String(f.misconception || '').trim();
+      var ep = String(f.error_point || '').trim();
+      var nf = String(f.next_focus || '').trim();
+      var h = '<div class="attr-box" data-attribution="structured">';
+      if (tag || ep) {
+        h += '<div class="attr-row"><span class="attr-k">错因</span>'
+          + (tag ? '<span class="attr-tag">' + F.esc(tag) + '</span>' : '')
+          + (ep ? '<span class="attr-ep">' + F.esc(ep) + '</span>' : '') + '</div>';
+      }
+      if (nf) h += '<div class="attr-row"><span class="attr-k">下一步</span><span>' + F.esc(nf) + '</span></div>';
+      if (!tag && !ep && !nf) h += '<div class="attr-row"><span class="attr-k">归因</span><span>未发现明显误解</span></div>';
+      return h + '</div>';
+    }
+    if (a === 'offline') {
+      return '<div class="attr-note" data-attribution="offline">离线未归因：未调用模型，不生成误解标签与错因统计</div>';
+    }
+    if (a === 'unavailable') {
+      return '<div class="attr-note" data-attribution="unavailable">未结构化归因：模型返回旧格式或字段不完整，已降级为纯文本点评</div>';
+    }
+    return '';
+  }
+
   function roundHtml() {
     var r = S.round || {};
     var left = '<div class="b-col left"><div class="look">' + lookHtml(r.look_html) + '</div></div>';
@@ -565,7 +611,10 @@
         : (r.look_degraded ? '板书为离线模板' : '题目为离线模板');
       degrade = '<div class="round-degrade"><span class="degrade-badge">' + F.esc(label) + '</span></div>';
     }
-    var right = '<div class="b-col">' + degrade + '<div class="task">' + F.esc(r.task || '') + '</div>'
+    var feed = String(r.misconception_feed || '').trim();
+    var feedNote = feed ? '<div class="coach-feed" data-coach-feed>已带入近期错因：'
+      + F.esc(cut(feed.replace(/\n/g, ' · '), 80)) + '</div>' : '';
+    var right = '<div class="b-col">' + degrade + feedNote + '<div class="task">' + F.esc(r.task || '') + '</div>'
       + '<div class="ctrl">' + controlHtml(r.control) + '</div>'
       + hintsHtml()
       + '<input class="note" data-field="note" value="' + F.esc(S.note) + '" spellcheck="false">'
@@ -596,7 +645,7 @@
         foot = '<div class="b-foot offline-foot">'
           + verdictHtml
           + '<div class="say"><div class="degraded-label">' + F.esc(label) + '</div>'
-          + F.esc(f.feedback || '') + '</div>'
+          + F.esc(f.feedback || '') + attributionHtml(f) + '</div>'
           + '<div class="foot-act">'
           + reviewButtonHtml()
           + (isLocal ? '' : '<span class="link" data-act="retry" title="清空这一版，重做本题">修改后再试</span>')
@@ -607,7 +656,7 @@
           + (f.passed ? '<span>过</span>'
             : '<span class="link" data-act="retry" title="清空这一版，重做本题">再练</span>')
           + '</div>'
-          + '<div class="say">' + F.esc(f.feedback || '') + '</div>'
+          + '<div class="say">' + F.esc(f.feedback || '') + attributionHtml(f) + '</div>'
           + '<div class="foot-act">' + reviewButtonHtml()
           + '<span class="link" data-act="next">下一题</span></div></div>';
       }
@@ -762,6 +811,46 @@
         + '</div>';
     }
     h += '</div>';
+    var nb = Array.isArray(st.notebook) ? st.notebook : [];
+    h += '<div class="lg-section-title">错因本 · 高频误解</div><div class="nb-list" data-notebook>';
+    if (!nb.length) {
+      h += '<div class="nb-empty">还没有可统计的错因（通过或未结构化归因不会进入错因本）</div>';
+    } else {
+      var topNb = nb.slice(0, 5);
+      for (var ni = 0; ni < topNb.length; ni++) {
+        var ne = topNb[ni] || {};
+        var ntag = String(ne.tag || '');
+        var ncnt = Number(ne.count || 0);
+        var nep = String(ne.last_error_point || '');
+        if (S.nbEditing && S.nbEditing === ntag) {
+          h += '<div class="nb-row editing"><span class="nb-tag">' + F.esc(ntag) + '</span>'
+            + '<input class="lg-input nb-input" data-field="nb" value="' + F.esc(S.nbVal) + '" spellcheck="false">'
+            + '<span class="link" data-act="nb-rename-save" data-tag="' + F.esc(ntag) + '">保存</span>'
+            + '<span class="link" data-act="nb-rename-cancel">取消</span></div>';
+        } else {
+          h += '<div class="nb-row" data-nb-tag="' + F.esc(ntag) + '">'
+            + '<span class="nb-tag">' + F.esc(ntag) + '</span>'
+            + '<span class="nb-count">×' + F.esc(String(ncnt)) + '</span>'
+            + (nep ? '<span class="nb-ep">' + F.esc(nep) + '</span>' : '')
+            + '<span class="nb-acts"><span class="link" data-act="nb-rename-start" data-tag="' + F.esc(ntag) + '">改名/合并</span>'
+            + '<span class="link danger" data-act="nb-remove" data-tag="' + F.esc(ntag)
+              + '" title="不再展示与带入下一轮提示；历史轮次保留">移除</span></span></div>';
+        }
+      }
+      if (nb.length > 5) h += '<div class="nb-more">共 ' + nb.length + ' 类，显示前 5 类</div>';
+    }
+    h += '</div>';
+    var ceps = Array.isArray(st.current_error_points) ? st.current_error_points : [];
+    if (ceps.length) {
+      h += '<div class="lg-section-title">当前错点</div><div class="nb-points" data-current-points>';
+      for (var pi = 0; pi < ceps.length; pi++) {
+        var pe = ceps[pi] || {};
+        h += '<div class="nb-point"><span class="nb-pt">' + F.esc(pe.ts || '') + '</span>'
+          + (pe.tag ? '<span class="nb-tag">' + F.esc(pe.tag) + '</span>' : '')
+          + '<span>' + F.esc(pe.error_point || '') + '</span></div>';
+      }
+      h += '</div>';
+    }
     var rounds = Array.isArray(st.rounds) ? st.rounds : [];
     if (rounds.length) {
       h += '<div class="lg-section-title">全部记录 · ' + rounds.length + ' 条</div><div class="lg-history">';
@@ -774,6 +863,21 @@
           + '<p><b>练的：</b>' + F.esc(r.task || '') + '</p>'
           + '<p><b>我做的：</b>' + F.esc(r.did || '') + '</p>'
           + '<p><b>哪里不对：</b>' + F.esc(r.feedback || '') + '</p>'
+          + (function () {
+            var attr = String(r.attribution || '');
+            var tag = String(r.misconception || '').trim();
+            var ep = String(r.error_point || '').trim();
+            var nf = String(r.next_focus || '').trim();
+            if (attr === 'structured') {
+              var ah = (tag || ep)
+                ? '<p><b>错因：</b>' + (tag ? '<span class="attr-tag">' + F.esc(tag) + '</span> ' : '') + F.esc(ep) + '</p>'
+                : '<p><b>归因：</b>未发现明显误解</p>';
+              if (nf) ah += '<p><b>下一步：</b>' + F.esc(nf) + '</p>';
+              return ah;
+            }
+            if (attr === 'offline') return '<p class="lg-attr" data-attr-degraded="offline">离线未归因</p>';
+            return '<p class="lg-attr" data-attr-degraded="unstructured">未结构化归因</p>';
+          })()
           + (r.hint_count ? '<p><b>提示：</b>' + F.esc(String(r.hint_count) + ' 级')
             + (Array.isArray(r.hints) && r.hints.length
               ? ' · ' + F.esc(r.hints.map(function (x) { return (x && x.text) || ''; }).filter(Boolean).join(' / '))
@@ -956,6 +1060,7 @@
     S.hintLoading = false; S.hintError = ''; S.hintSubmitted = false;
     S.review = null; S.reviewLoading = false; S.reviewError = '';
     S.renaming = false; S.confirmDeleteDir = false;
+    S.nbEditing = ''; S.nbVal = '';
     S.view = 'log';
     paint();
   }
@@ -1506,6 +1611,47 @@
       });
       return;
     }
+    if (act === 'nb-rename-start') {
+      S.nbEditing = el.getAttribute('data-tag') || '';
+      S.nbVal = S.nbEditing;
+      paint();
+      return;
+    }
+    if (act === 'nb-rename-cancel') {
+      S.nbEditing = ''; S.nbVal = '';
+      paint();
+      return;
+    }
+    if (act === 'nb-rename-save') {
+      guarded(async function () {
+        var oldTag = el.getAttribute('data-tag') || '';
+        var newTag = String(S.nbVal || '').trim();
+        if (!newTag) { S.logMsg = '新标签不能为空'; paint(); return; }
+        var res = await call('rename_misconception', {
+          direction: (S.state && S.state.active) || '',
+          old_tag: oldTag,
+          new_tag: newTag
+        });
+        S.state = res;
+        S.nbEditing = ''; S.nbVal = '';
+        S.logMsg = '已更新错因本标签：' + oldTag + ' → ' + newTag;
+        paint();
+      });
+      return;
+    }
+    if (act === 'nb-remove') {
+      guarded(async function () {
+        var tag = el.getAttribute('data-tag') || '';
+        var res = await call('remove_misconception', {
+          direction: (S.state && S.state.active) || '',
+          tag: tag
+        });
+        S.state = res;
+        S.logMsg = '已从错因本移除：' + tag + '（历史轮次保留）';
+        paint();
+      });
+      return;
+    }
     if (act === 'export-data') {
       guarded(async function () {
         var r = await call('export_data', {});
@@ -1535,6 +1681,7 @@
     else if (f === 'ask') S.ask = t.value;
     else if (f === 'draft') S.draft[+t.getAttribute('data-i')] = t.value;
     else if (f === 'rename') S.renameVal = t.value;
+    else if (f === 'nb') S.nbVal = t.value;
     else if (f.indexOf('p_') === 0) {
       ensurePf();
       var map = { p_name: 'name', p_base_url: 'base_url', p_model: 'model', p_quality_model: 'quality_model', p_key: 'api_key' };

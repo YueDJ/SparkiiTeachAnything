@@ -263,6 +263,10 @@ pub struct StateView {
     pub items: Vec<state::MapItem>,
     pub recent: Vec<String>,
     pub rounds: Vec<state::RoundRecord>,
+    /// 该方向错因本（聚合 + 手改覆盖）
+    pub notebook: Vec<state::NotebookEntry>,
+    /// 当前具体错点（最近 5 条）
+    pub current_error_points: Vec<state::NotebookErrorPoint>,
     pub done: u32,
     pub total: u32,
     pub last_note: String,
@@ -305,6 +309,8 @@ pub struct RoundView {
     pub hint_remaining: u32,
     pub hint_submitted: bool,
     pub hints: Vec<coach::HintEntry>,
+    /// 本轮出题已带入的方向错因摘要（feed-forward；空表示无）。
+    pub misconception_feed: String,
 }
 
 #[derive(Serialize)]
@@ -350,6 +356,11 @@ pub struct FeedbackView {
     pub judge_failed: bool,
     pub message: String,
     pub error: String,
+    /// structured / unavailable / offline / ""
+    pub attribution: String,
+    pub error_point: String,
+    pub misconception: String,
+    pub next_focus: String,
 }
 
 #[derive(Serialize, Clone)]
@@ -415,6 +426,18 @@ fn counts(items: &[state::MapItem]) -> (u32, u32) {
     )
 }
 
+fn notebook_target(direction: Option<String>) -> Result<String, String> {
+    let name = direction
+        .map(|x| x.trim().to_string())
+        .filter(|x| !x.is_empty())
+        .unwrap_or_else(state::current_direction);
+    if name.is_empty() {
+        Err("还没有方向".into())
+    } else {
+        Ok(name)
+    }
+}
+
 fn state_view() -> StateView {
     let active = state::current_direction();
     let directions = state::list_directions();
@@ -434,6 +457,8 @@ fn state_view() -> StateView {
             items: Vec::new(),
             recent: Vec::new(),
             rounds: Vec::new(),
+            notebook: Vec::new(),
+            current_error_points: Vec::new(),
             done: 0,
             total: 0,
             last_note: String::new(),
@@ -445,6 +470,8 @@ fn state_view() -> StateView {
     }
     let log = state::parse_log(&active);
     let (done, total) = counts(&log.items);
+    let notebook = state::notebook_entries(&active);
+    let current_error_points = state::current_error_points(&active);
     StateView {
         has_direction: true,
         active,
@@ -453,6 +480,8 @@ fn state_view() -> StateView {
         items: log.items,
         recent: log.recent,
         rounds: log.rounds,
+        notebook,
+        current_error_points,
         done,
         total,
         last_note: log.last_note,
@@ -630,6 +659,7 @@ async fn get_round_impl(token: &CancelToken) -> Result<RoundView, String> {
         hint_remaining: 0,
         hint_submitted: true,
         hints: Vec::new(),
+        misconception_feed: String::new(),
     };
     let (idx, item) = match state::next_item(&active) {
         Some(v) => v,
@@ -652,9 +682,17 @@ async fn get_round_impl(token: &CancelToken) -> Result<RoundView, String> {
     }
     let s = state::settings();
     let p = effective_provider(&s);
-    let r = llm::make_round_cancellable(&log.goal, &item, &log.recent.join("\n"), &p, token)
-        .await
-        .map_err(|e| e.to_string())?;
+    let feed = state::misconception_feed(&active);
+    let r = llm::make_round_cancellable_with_context(
+        &log.goal,
+        &item,
+        &log.recent.join("\n"),
+        &feed,
+        &p,
+        token,
+    )
+    .await
+    .map_err(|e| e.to_string())?;
     if r.tokens > 0 {
         state::add_usage(r.tokens);
     }
@@ -680,6 +718,7 @@ async fn get_round_impl(token: &CancelToken) -> Result<RoundView, String> {
         hint_remaining: coach::MAX_HINT_LEVELS,
         hint_submitted: false,
         hints: Vec::new(),
+        misconception_feed: feed,
     };
     if let Ok(mut g) = round_cache().lock() {
         *g = Some((key, Instant::now(), view.clone()));
@@ -701,6 +740,37 @@ fn cached_control(active: &str, task: &str) -> Option<serde_json::Value> {
 fn feedback_counts(items: &[state::MapItem]) -> (u32, u32, u32) {
     let (done, total) = counts(items);
     (total.saturating_sub(done), done, total)
+}
+
+fn attr_from_judge(j: &llm::Judge) -> state::RoundAttribution {
+    if j.attribution == llm::ATTRIBUTION_STRUCTURED {
+        state::RoundAttribution {
+            status: "structured".into(),
+            error_point: j.error_point.clone(),
+            misconception: j.misconception.clone(),
+            next_focus: j.next_focus.clone(),
+        }
+    } else {
+        state::RoundAttribution {
+            status: "unavailable".into(),
+            ..Default::default()
+        }
+    }
+}
+
+fn offline_attribution() -> state::RoundAttribution {
+    state::RoundAttribution {
+        status: "offline".into(),
+        ..Default::default()
+    }
+}
+
+fn finish_feedback(mut view: FeedbackView, attr: &state::RoundAttribution) -> FeedbackView {
+    view.attribution = attr.status.clone();
+    view.error_point = attr.error_point.clone();
+    view.misconception = attr.misconception.clone();
+    view.next_focus = attr.next_focus.clone();
+    view
 }
 
 async fn submit_core(
@@ -743,6 +813,10 @@ async fn submit_core(
         judge_failed: true,
         message: msg,
         error: err,
+        attribution: String::new(),
+        error_point: String::new(),
+        misconception: String::new(),
+        next_focus: String::new(),
     };
 
     // 1) 本地确定性判定（棋盘 / 带答案键的选择题）
@@ -763,7 +837,8 @@ async fn submit_core(
             if let Some(idx) = next_idx {
                 state::mark_item(active, idx, v.passed);
             }
-            state::append_round_with_hints(
+            let attr = offline_attribution();
+            state::append_round_with_context(
                 active,
                 task,
                 did,
@@ -771,6 +846,7 @@ async fn submit_core(
                 &verdict,
                 &v.verifier,
                 &hints_state,
+                Some(&attr),
             )?;
             mark_coach_judged(
                 active,
@@ -796,29 +872,48 @@ async fn submit_core(
             );
             let after = state::parse_log(active);
             let (left, done, total) = feedback_counts(&after.items);
-            return Ok(FeedbackView {
-                feedback,
-                passed: v.passed,
-                left,
-                done,
-                total,
-                items: after.items,
-                status: "offline".into(),
-                degraded: true,
-                verifier: v.verifier,
-                verdict,
-                judge_failed: false,
-                message: String::new(),
-                error: "未配置模型".into(),
-            });
+            return Ok(finish_feedback(
+                FeedbackView {
+                    feedback,
+                    passed: v.passed,
+                    left,
+                    done,
+                    total,
+                    items: after.items,
+                    status: "offline".into(),
+                    degraded: true,
+                    verifier: v.verifier,
+                    verdict,
+                    judge_failed: false,
+                    message: String::new(),
+                    error: "未配置模型".into(),
+                    attribution: String::new(),
+                    error_point: String::new(),
+                    misconception: String::new(),
+                    next_focus: String::new(),
+                },
+                &attr,
+            ));
         }
         let p = provider.expect("online implies provider");
-        match llm::judge_cancellable(&log.goal, task, did, &log.recent.join("\n"), &p, Some(&hint), token).await {
+        match llm::judge_cancellable(
+            &log.goal,
+            task,
+            did,
+            &log.recent.join("\n"),
+            &p,
+            Some(&hint),
+            token,
+        )
+        .await
+        {
             Ok(jr) => {
                 if jr.tokens > 0 {
                     state::add_usage(jr.tokens);
                 }
+                // 本地 verifier 永远优先于模型 passed。
                 let passed = v.passed;
+                let attr = attr_from_judge(&jr.judge);
                 let feedback = if jr.judge.feedback.trim().is_empty() {
                     format!("本地判定（{}）：{}", v.verifier, v.reason)
                 } else {
@@ -832,7 +927,7 @@ async fn submit_core(
                 if let Some(idx) = next_idx {
                     state::mark_item(active, idx, passed);
                 }
-                state::append_round_with_hints(
+                state::append_round_with_context(
                     active,
                     task,
                     did,
@@ -840,6 +935,7 @@ async fn submit_core(
                     &verdict,
                     &v.verifier,
                     &hints_state,
+                    Some(&attr),
                 )?;
                 mark_coach_judged(
                     active,
@@ -859,21 +955,28 @@ async fn submit_core(
                 clear_round_cache();
                 let after = state::parse_log(active);
                 let (left, done, total) = feedback_counts(&after.items);
-                Ok(FeedbackView {
-                    feedback,
-                    passed,
-                    left,
-                    done,
-                    total,
-                    items: after.items,
-                    status: "ok".into(),
-                    degraded: false,
-                    verifier: v.verifier,
-                    verdict,
-                    judge_failed: false,
-                    message: String::new(),
-                    error: String::new(),
-                })
+                Ok(finish_feedback(
+                    FeedbackView {
+                        feedback,
+                        passed,
+                        left,
+                        done,
+                        total,
+                        items: after.items,
+                        status: "ok".into(),
+                        degraded: false,
+                        verifier: v.verifier,
+                        verdict,
+                        judge_failed: false,
+                        message: String::new(),
+                        error: String::new(),
+                        attribution: String::new(),
+                        error_point: String::new(),
+                        misconception: String::new(),
+                        next_focus: String::new(),
+                    },
+                    &attr,
+                ))
             }
             Err(e) => {
                 if e.is_cancelled() {
@@ -893,7 +996,8 @@ async fn submit_core(
                 format!("离线自评（未调用模型）：{}", self_note.trim())
             };
             let verdict = "离线自评（未计入进度）".to_string();
-            state::append_round_with_hints(
+            let attr = offline_attribution();
+            state::append_round_with_context(
                 active,
                 task,
                 did,
@@ -901,6 +1005,7 @@ async fn submit_core(
                 &verdict,
                 "offline-self",
                 &hints_state,
+                Some(&attr),
             )?;
             mark_coach_judged(
                 active,
@@ -926,35 +1031,53 @@ async fn submit_core(
             );
             let after = state::parse_log(active);
             let (left, done, total) = feedback_counts(&after.items);
-            return Ok(FeedbackView {
-                feedback,
-                passed: false,
-                left,
-                done,
-                total,
-                items: after.items,
-                status: "offline".into(),
-                degraded: true,
-                verifier: "offline-self".into(),
-                verdict,
-                judge_failed: false,
-                message: "离线自评，未计入进度".into(),
-                error: "未配置模型".into(),
-            });
+            return Ok(finish_feedback(
+                FeedbackView {
+                    feedback,
+                    passed: false,
+                    left,
+                    done,
+                    total,
+                    items: after.items,
+                    status: "offline".into(),
+                    degraded: true,
+                    verifier: "offline-self".into(),
+                    verdict,
+                    judge_failed: false,
+                    message: "离线自评，未计入进度".into(),
+                    error: "未配置模型".into(),
+                    attribution: String::new(),
+                    error_point: String::new(),
+                    misconception: String::new(),
+                    next_focus: String::new(),
+                },
+                &attr,
+            ));
         }
         let p = provider.expect("online implies provider");
-        match llm::judge_cancellable(&log.goal, task, did, &log.recent.join("\n"), &p, None, token).await {
+        match llm::judge_cancellable(
+            &log.goal,
+            task,
+            did,
+            &log.recent.join("\n"),
+            &p,
+            None,
+            token,
+        )
+        .await
+        {
             Ok(jr) => {
                 if jr.tokens > 0 {
                     state::add_usage(jr.tokens);
                 }
                 let passed = jr.judge.passed;
+                let attr = attr_from_judge(&jr.judge);
                 let feedback = jr.judge.feedback;
                 let verdict = format!("{}（模型判定）", if passed { "过" } else { "再练" });
                 if let Some(idx) = next_idx {
                     state::mark_item(active, idx, passed);
                 }
-                state::append_round_with_hints(
+                state::append_round_with_context(
                     active,
                     task,
                     did,
@@ -962,6 +1085,7 @@ async fn submit_core(
                     &verdict,
                     "llm-v1",
                     &hints_state,
+                    Some(&attr),
                 )?;
                 mark_coach_judged(
                     active,
@@ -981,21 +1105,28 @@ async fn submit_core(
                 clear_round_cache();
                 let after = state::parse_log(active);
                 let (left, done, total) = feedback_counts(&after.items);
-                Ok(FeedbackView {
-                    feedback,
-                    passed,
-                    left,
-                    done,
-                    total,
-                    items: after.items,
-                    status: "ok".into(),
-                    degraded: false,
-                    verifier: "llm-v1".into(),
-                    verdict,
-                    judge_failed: false,
-                    message: String::new(),
-                    error: String::new(),
-                })
+                Ok(finish_feedback(
+                    FeedbackView {
+                        feedback,
+                        passed,
+                        left,
+                        done,
+                        total,
+                        items: after.items,
+                        status: "ok".into(),
+                        degraded: false,
+                        verifier: "llm-v1".into(),
+                        verdict,
+                        judge_failed: false,
+                        message: String::new(),
+                        error: String::new(),
+                        attribution: String::new(),
+                        error_point: String::new(),
+                        misconception: String::new(),
+                        next_focus: String::new(),
+                    },
+                    &attr,
+                ))
             }
             Err(e) => {
                 if e.is_cancelled() {
@@ -1416,6 +1547,29 @@ pub fn set_item_state(name: String, index: usize, state: String) -> Result<State
 }
 
 #[tauri::command(rename_all = "snake_case")]
+pub fn rename_misconception(
+    direction: Option<String>,
+    old_tag: String,
+    new_tag: String,
+) -> Result<StateView, String> {
+    let target = notebook_target(direction)?;
+    state::rename_misconception(&target, &old_tag, &new_tag)?;
+    clear_round_cache();
+    Ok(state_view())
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn remove_misconception(
+    direction: Option<String>,
+    tag: String,
+) -> Result<StateView, String> {
+    let target = notebook_target(direction)?;
+    state::remove_misconception(&target, &tag)?;
+    clear_round_cache();
+    Ok(state_view())
+}
+
+#[tauri::command(rename_all = "snake_case")]
 pub async fn redraw_map(app: tauri::AppHandle, name: Option<String>) -> Result<StateView, String> {
     emit_phase(&app, "重画地图");
     let token = begin_request("redraw_map");
@@ -1765,6 +1919,14 @@ mod tests {
         }
         let review = tauri::command_metadata!(request_review);
         assert!(review.arguments.contains(&"task"), "request_review 缺少 task: {:?}", review.arguments);
+        let ren = tauri::command_metadata!(rename_misconception);
+        for k in ["direction", "old_tag", "new_tag"] {
+            assert!(ren.arguments.contains(&k), "rename_misconception 缺少 {}: {:?}", k, ren.arguments);
+        }
+        let rm = tauri::command_metadata!(remove_misconception);
+        for k in ["direction", "tag"] {
+            assert!(rm.arguments.contains(&k), "remove_misconception 缺少 {}: {:?}", k, rm.arguments);
+        }
     }
 
     #[test]
@@ -2121,5 +2283,164 @@ mod tests {
         assert!(cancel_inflight());
         assert!(t2.is_cancelled());
         assert!(!cancel_inflight());
+    }
+
+    #[test]
+    fn structured_judge_persists_attribution_notebook_and_feed_forward() {
+        let (_g, _d) = state::test_root("d2-structured");
+        clear_round_cache();
+        reset_coach();
+        state::ensure_direction("写作", "写完一段", &["写开头".into()]).unwrap();
+        state::set_current("写作");
+        let content = serde_json::json!({
+            "passed": "retry",
+            "feedback": "开头没有抓住要写的那件事，先写具体动作。",
+            "error_point": "开头第一句写成了抽象评价",
+            "misconception": "空泛开头",
+            "next_focus": "第一句直接写一个具体动作"
+        })
+        .to_string();
+        let (base, _rx) = mock_http(vec![("200 OK", ok_body(&content))]);
+        state::upsert_provider(None, "Mock", &base, "m", "q", Some("sk-x"), false, true).unwrap();
+        let view = block_on(submit_core(
+            "写作",
+            "写开头",
+            "我觉得这件事很重要",
+            "",
+            Some(serde_json::json!({"type":"text"})),
+            &CancelToken::new(),
+        ))
+        .unwrap();
+        assert_eq!(view.status, "ok");
+        assert!(!view.passed);
+        assert_eq!(view.attribution, "structured");
+        assert_eq!(view.misconception, "空泛开头");
+        assert_eq!(view.error_point, "开头第一句写成了抽象评价");
+        assert_eq!(view.next_focus, "第一句直接写一个具体动作");
+        let log = state::parse_log("写作");
+        assert_eq!(log.rounds.len(), 1);
+        assert_eq!(log.rounds[0].misconception, "空泛开头");
+        assert_eq!(log.rounds[0].attribution, "structured");
+        let raw = std::fs::read_to_string(state::logs_dir().join("写作.md")).unwrap();
+        assert!(raw.contains("- 归因：结构化"), "{}", raw);
+        assert!(raw.contains("- 错因：[空泛开头] 开头第一句写成了抽象评价"), "{}", raw);
+        assert!(raw.contains("- 下一步：第一句直接写一个具体动作"), "{}", raw);
+        let nb = state::notebook_entries("写作");
+        assert_eq!(nb.len(), 1);
+        assert_eq!((nb[0].tag.as_str(), nb[0].count), ("空泛开头", 1));
+        assert!(state::misconception_feed("写作").contains("空泛开头"));
+
+        // 命令层改名/移除返回更新后的 StateView，错因本与 feed 同步变化。
+        let sv1 = rename_misconception(Some("写作".into()), "空泛开头".into(), "抽象开头".into()).unwrap();
+        assert_eq!(sv1.notebook.len(), 1);
+        assert_eq!(sv1.notebook[0].tag, "抽象开头");
+        assert_eq!(sv1.notebook[0].count, 1);
+        assert!(state::misconception_feed("写作").contains("抽象开头"));
+        let sv2 = remove_misconception(Some("写作".into()), "抽象开头".into()).unwrap();
+        assert!(sv2.notebook.is_empty());
+        assert_eq!(state::misconception_feed("写作"), "");
+        // 轮次日志仍保留原始标签。
+        assert_eq!(state::parse_log("写作").rounds[0].misconception, "空泛开头");
+    }
+
+    #[test]
+    fn local_verifier_verdict_precedes_conflicting_llm_json_verdict() {
+        let (_g, _d) = state::test_root("d2-verdict-precedence");
+        clear_round_cache();
+        reset_coach();
+        // 1) 本地判错，模型说 pass -> passed 仍是 false。
+        let pass_json = serde_json::json!({
+            "passed": "pass",
+            "feedback": "看起来标对了。",
+            "error_point": "漏标 C3",
+            "misconception": "坐标错",
+            "next_focus": "看清坐标再标"
+        })
+        .to_string();
+        let (base, _rx) = mock_http(vec![("200 OK", ok_body(&pass_json))]);
+        state::upsert_provider(None, "Mock", &base, "m", "q", Some("sk-x"), false, true).unwrap();
+        state::ensure_direction("围棋", "能下完一盘", &["标星位".into()]).unwrap();
+        state::set_current("围棋");
+        let board = serde_json::json!({"type":"board","size":5,"stones":[],"answer":[[2,2]],"multi":false});
+        let wrong = block_on(submit_core("围棋", "标星位", "A1", "", Some(board), &CancelToken::new())).unwrap();
+        assert!(!wrong.passed, "本地 verifier 判错，LLM pass 不得覆盖");
+        assert_eq!(wrong.verifier, "board-v1");
+        assert_eq!(wrong.attribution, "structured");
+        assert_eq!(wrong.misconception, "坐标错");
+        let log = state::parse_log("围棋");
+        assert!(log.rounds[0].verdict.contains("再练"));
+        assert_eq!(log.items[0].state, "·");
+
+        // 2) 本地判对，模型说 retry -> passed 仍是 true。
+        let retry_json = serde_json::json!({
+            "passed": "retry",
+            "feedback": "选得不够稳。",
+            "error_point": "",
+            "misconception": "",
+            "next_focus": "保持"
+        })
+        .to_string();
+        let (base2, _rx2) = mock_http(vec![("200 OK", ok_body(&retry_json))]);
+        state::upsert_provider(None, "Mock2", &base2, "m", "q", Some("sk-x"), false, true).unwrap();
+        state::ensure_direction("围棋二", "能选对一手", &["选一手".into()]).unwrap();
+        state::set_current("围棋二");
+        let choice = serde_json::json!({"type":"choice","options":["甲","乙"],"answer":"乙"});
+        let right = block_on(submit_core("围棋二", "选一手", "乙", "", Some(choice), &CancelToken::new())).unwrap();
+        assert!(right.passed, "本地 verifier 判对，LLM retry 不得覆盖");
+        assert_eq!(right.verifier, "choice-v1");
+        let log2 = state::parse_log("围棋二");
+        assert!(log2.rounds[0].verdict.contains("过"));
+        assert_eq!(log2.items[0].state, "x");
+        // 通过且空误解：不进入错因本。
+        assert!(state::notebook_entries("围棋二").is_empty());
+    }
+
+    #[test]
+    fn unstructured_and_offline_judge_are_labelled_without_fake_misconception() {
+        let (_g, _d) = state::test_root("d2-degrade");
+        clear_round_cache();
+        reset_coach();
+        state::ensure_direction("表达", "说清一件事", &["说开头".into()]).unwrap();
+        state::set_current("表达");
+        let (base, _rx) = mock_http(vec![("200 OK", ok_body("第 1 句太抽象，没写具体动作。\n再练"))]);
+        state::upsert_provider(None, "Mock", &base, "m", "q", Some("sk-x"), false, true).unwrap();
+        let v = block_on(submit_core(
+            "表达",
+            "说开头",
+            "我写了一段",
+            "",
+            Some(serde_json::json!({"type":"text"})),
+            &CancelToken::new(),
+        ))
+        .unwrap();
+        assert_eq!(v.status, "ok");
+        assert_eq!(v.attribution, "unavailable");
+        assert!(v.misconception.is_empty() && v.error_point.is_empty() && v.next_focus.is_empty());
+        assert!(v.feedback.contains("第 1 句太抽象"));
+        assert!(state::notebook_entries("表达").is_empty());
+        let raw = std::fs::read_to_string(state::logs_dir().join("表达.md")).unwrap();
+        assert!(raw.contains("- 归因：未结构化"), "{}", raw);
+
+        // 离线下线（本地判定/离线自评）只写离线标记，不生成误解标签。
+        state::ensure_direction("离线二", "目标", &["题".into()]).unwrap();
+        state::set_current("离线二");
+        let s = state::settings();
+        let id = s.active_provider_id.clone();
+        state::clear_provider_key(&id).unwrap();
+        let off = block_on(submit_core(
+            "离线二",
+            "题",
+            "我的答案",
+            "",
+            Some(serde_json::json!({"type":"text"})),
+            &CancelToken::new(),
+        ))
+        .unwrap();
+        assert_eq!(off.status, "offline");
+        assert_eq!(off.attribution, "offline");
+        assert!(off.misconception.is_empty());
+        assert!(state::notebook_entries("离线二").is_empty());
+        let raw2 = std::fs::read_to_string(state::logs_dir().join("离线二.md")).unwrap();
+        assert!(raw2.contains("- 归因：离线未归因"), "{}", raw2);
     }
 }

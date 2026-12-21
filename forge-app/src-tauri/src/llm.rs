@@ -11,8 +11,8 @@ use crate::state::{self, ProviderConfig};
 
 pub const PROMPT_VERSION_CLARIFY: &str = "clarify-v1";
 pub const PROMPT_VERSION_LOOK: &str = "look-v1";
-pub const PROMPT_VERSION_TASK: &str = "task-v2";
-pub const PROMPT_VERSION_JUDGE: &str = "judge-v2";
+pub const PROMPT_VERSION_TASK: &str = "task-v3";
+pub const PROMPT_VERSION_JUDGE: &str = "judge-v3";
 pub const PROMPT_VERSION_HINT: &str = "hint-v1";
 pub const PROMPT_VERSION_REVIEW: &str = "review-v1";
 
@@ -51,9 +51,21 @@ impl RoundResult {
     }
 }
 
+pub const ATTRIBUTION_STRUCTURED: &str = "structured";
+pub const ATTRIBUTION_UNAVAILABLE: &str = "unavailable";
+pub const MAX_FEEDBACK_CHARS: usize = 240;
+pub const MAX_ERROR_POINT_CHARS: usize = 80;
+pub const MAX_NEXT_FOCUS_CHARS: usize = 80;
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct Judge {
     pub feedback: String,
     pub passed: bool,
+    pub error_point: String,
+    pub misconception: String,
+    pub next_focus: String,
+    /// structured / unavailable（模型旧格式、非 JSON、字段不完整时降级为纯文本）
+    pub attribution: String,
 }
 
 pub struct JudgeResult {
@@ -861,7 +873,7 @@ __BOARD_EXAMPLE__
 const TASK_TPL: &str = "他想练「__GOAL__」，今天轮到地图上的这一项：__ITEM__
 最近的记录：
 __RECENT__
-
+__MISCONCEPTION_BLOCK__
 __PERSONA__
 __TASK_EXAMPLE__
 只负责「今天这一件事 + 作答控件」这一段，不要产出板书。
@@ -878,8 +890,14 @@ __RECENT__
 
 __PERSONA__
 __FEEDBACK_EXAMPLE__
-请只说三句：哪里不对（具体到他写的某一处）、下次注意什么（一句）、和上次比（一句）。
-最后单独一行只写「过」或「再练」。__LOCAL_HINT__";
+请严格按下面字段给出结构化点评（JSON，供程序记录错因与错因本；仍保持三句以内、不夸奖、不改写他的作答）：
+- feedback：≤3 句，具体到他写的某一处哪里不对/为什么对；若未通过，说清具体错在哪一步/哪一处；若本地判定已给出，只解释，不得改变判定。
+- error_point：短句，具体错在哪一步/哪一处（≤40 字；通过且无问题时可为空字符串）。
+- misconception：误解标签/短句（≤16 字，如「漏看气」「坐标顺序」）；通过且无问题时必须为空字符串，不要编造；同一类错误尽量用同一个标签。
+- next_focus：一句具体下一步（≤30 字）。
+- passed：只能是 \"pass\" 或 \"retry\"；若本地判定已给出，必须与本地判定一致。__LOCAL_HINT__
+只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字，不要输出 JSON 以外的「过/再练」：
+{\"passed\":\"pass|retry\",\"feedback\":\"...\",\"error_point\":\"...\",\"misconception\":\"...\",\"next_focus\":\"...\"}";
 
 fn prompt_clarify(t: &str) -> String {
     render(CLARIFY_TPL, &[("__TEXT__", t)])
@@ -898,12 +916,31 @@ fn prompt_look(goal: &str, item: &str) -> String {
 }
 
 fn prompt_task(goal: &str, item: &str, recent: &str) -> String {
+    prompt_task_with_misconceptions(goal, item, recent, "")
+}
+
+fn prompt_task_with_misconceptions(
+    goal: &str,
+    item: &str,
+    recent: &str,
+    misconceptions: &str,
+) -> String {
+    let feed = misconceptions.trim();
+    let block = if feed.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "\n本方向近期高频/最近错因（只用于针对这些点设计新题，不要直接写出错因标签、答案或把题变重复）：\n{}\n",
+            feed
+        )
+    };
     render(
         TASK_TPL,
         &[
             ("__GOAL__", goal),
             ("__ITEM__", item),
             ("__RECENT__", recent),
+            ("__MISCONCEPTION_BLOCK__", &block),
             ("__TASK_EXAMPLE__", EXAMPLE_TASK),
         ],
     )
@@ -918,11 +955,11 @@ fn prompt_judge(
 ) -> String {
     let hint = match local {
         Some(h) if h.passed => format!(
-            "\n本地确定性判定（{}）：过。原因：{}。你只解释为什么对/好在哪里，不要改变判定，最后一行仍写「过」。",
+            "\n本地确定性判定（{}）：过。原因：{}。你只解释为什么对/好在哪里，不要改变判定，passed 必须是 \"pass\"。",
             h.verifier, h.reason
         ),
         Some(h) => format!(
-            "\n本地确定性判定（{}）：未通过。原因：{}。你只解释哪里不对，不要改变判定，最后一行仍写「再练」。",
+            "\n本地确定性判定（{}）：未通过。原因：{}。你只解释哪里不对，不要改变判定，passed 必须是 \"retry\"。",
             h.verifier, h.reason
         ),
         None => String::new(),
@@ -938,6 +975,185 @@ fn prompt_judge(
             ("__LOCAL_HINT__", &hint),
         ],
     )
+}
+
+// ---------------------------------------------------------------- 结构化点评解析 / 归一化 / 降级
+
+fn cap_plain_chars(s: &str, max: usize) -> String {
+    let t = s.trim();
+    if t.chars().count() <= max {
+        return t.to_string();
+    }
+    let mut out: String = t.chars().take(max.saturating_sub(1)).collect();
+    out.push('…');
+    out
+}
+
+fn take_sentences_plain(s: &str, max_sentences: usize) -> String {
+    let mut out = String::new();
+    let mut count = 0usize;
+    for ch in s.chars() {
+        out.push(ch);
+        if matches!(ch, '。' | '！' | '？' | '!' | '?' | '；' | ';') {
+            count += 1;
+            if count >= max_sentences {
+                break;
+            }
+        }
+    }
+    out.trim().to_string()
+}
+
+fn normalize_feedback(raw: &str) -> String {
+    let flat = raw
+        .replace("```", " ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let trimmed = flat
+        .trim()
+        .trim_matches(|c: char| matches!(c, '"' | '\'' | '`' | '“' | '”'))
+        .trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    let three = take_sentences_plain(trimmed, 3);
+    cap_plain_chars(&three, MAX_FEEDBACK_CHARS)
+}
+
+fn clean_attr_field(raw: &str, max: usize) -> String {
+    let flat = raw
+        .replace(['\r', '\n', '\t'], " ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let trimmed = flat
+        .trim()
+        .trim_matches(|c: char| matches!(c, '"' | '\'' | '`' | '“' | '”' | '[' | ']'))
+        .trim();
+    if matches!(trimmed, "无" | "（无）" | "(无)" | "none" | "N/A" | "n/a" | "-" | "—") {
+        return String::new();
+    }
+    cap_plain_chars(trimmed, max)
+}
+
+/// 旧纯文本格式：从末行提取「过/再练」判定并去掉该行。
+fn strip_trailing_verdict(raw: &str) -> (String, Option<bool>) {
+    let mut lines: Vec<&str> = raw.lines().collect();
+    let mut passed = None;
+    if let Some(last) = lines.last() {
+        let t = last.trim();
+        if t == "过" || t == "再练" {
+            passed = Some(t == "过");
+            lines.pop();
+        } else if t.ends_with("过") && !t.ends_with("再练") {
+            passed = Some(true);
+        }
+    }
+    (lines.join("\n").trim().to_string(), passed)
+}
+
+/// JSON 字符串字段：缺键 -> Ok(None)；null -> Ok(Some(""))；非字符串 -> Err(())（视为部分字段/不合规）。
+fn json_str_field(v: &Value, key: &str) -> Result<Option<String>, ()> {
+    match v.get(key) {
+        None => Ok(None),
+        Some(Value::String(s)) => Ok(Some(s.clone())),
+        Some(Value::Null) => Ok(Some(String::new())),
+        _ => Err(()),
+    }
+}
+
+fn parse_passed_value(v: &Value) -> Option<bool> {
+    match v {
+        Value::Bool(b) => Some(*b),
+        Value::String(s) => {
+            let t = s.trim().to_ascii_lowercase();
+            match t.as_str() {
+                "pass" | "passed" | "过" | "true" | "ok" | "yes" => Some(true),
+                "retry" | "fail" | "failed" | "再练" | "false" | "no" | "未通过" => Some(false),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+/// 解析判分输出：结构化 JSON 正常归一化；旧格式/非 JSON/部分字段 -> 不报错，降级纯文本点评，
+/// attribution=unavailable。本地确定性判定（local）永远优先，模型不得覆盖 passed。
+pub fn parse_judge_output(
+    content: &str,
+    local: Option<&LocalVerdictHint>,
+) -> Result<Judge, LlmError> {
+    let trimmed = content.trim();
+    if trimmed.is_empty() {
+        return Err(LlmError::parse("模型返回空点评"));
+    }
+    if let Some(v) = json_object(trimmed) {
+        let fb_field = json_str_field(&v, "feedback");
+        if let Ok(Some(fb_raw)) = fb_field {
+            let feedback = normalize_feedback(&fb_raw);
+            if !feedback.is_empty() {
+                let ep = json_str_field(&v, "error_point");
+                let mc = json_str_field(&v, "misconception");
+                let nf = json_str_field(&v, "next_focus");
+                let passed_field = v.get("passed").and_then(parse_passed_value);
+                let all_present = matches!(&ep, Ok(Some(_)))
+                    && matches!(&mc, Ok(Some(_)))
+                    && matches!(&nf, Ok(Some(_)));
+                let structured = all_present && passed_field.is_some();
+                let (error_point, misconception, next_focus, attribution) = if structured {
+                    let ep_s = clean_attr_field(&ep.unwrap().unwrap_or_default(), MAX_ERROR_POINT_CHARS);
+                    let mc_s = crate::state::normalize_tag(&mc.unwrap().unwrap_or_default());
+                    let nf_s = clean_attr_field(&nf.unwrap().unwrap_or_default(), MAX_NEXT_FOCUS_CHARS);
+                    (
+                        ep_s,
+                        mc_s,
+                        nf_s,
+                        ATTRIBUTION_STRUCTURED.to_string(),
+                    )
+                } else {
+                    (
+                        String::new(),
+                        String::new(),
+                        String::new(),
+                        ATTRIBUTION_UNAVAILABLE.to_string(),
+                    )
+                };
+                let mut passed = passed_field.unwrap_or_else(|| {
+                    strip_trailing_verdict(&fb_raw).1.unwrap_or(false)
+                });
+                if let Some(l) = local {
+                    passed = l.passed;
+                }
+                return Ok(Judge {
+                    feedback,
+                    passed,
+                    error_point,
+                    misconception,
+                    next_focus,
+                    attribution,
+                });
+            }
+        }
+    }
+    // 旧纯文本格式 / 非 JSON / JSON 不完整：降级为纯文本点评，不报错。
+    let (rest, verdict) = strip_trailing_verdict(trimmed);
+    let feedback = normalize_feedback(&rest);
+    if feedback.is_empty() {
+        return Err(LlmError::parse("点评为空"));
+    }
+    let mut passed = verdict.unwrap_or(false);
+    if let Some(l) = local {
+        passed = l.passed;
+    }
+    Ok(Judge {
+        feedback,
+        passed,
+        error_point: String::new(),
+        misconception: String::new(),
+        next_focus: String::new(),
+        attribution: ATTRIBUTION_UNAVAILABLE.to_string(),
+    })
 }
 
 // ---------------------------------------------------------------- 三个入口
@@ -1067,6 +1283,29 @@ pub async fn make_round_cancellable(
     p: &ProviderConfig,
     cancel: &CancelToken,
 ) -> Result<RoundResult, LlmError> {
+    make_round_cancellable_with_context(goal, item, recent, "", p, cancel).await
+}
+
+/// 带方向错因摘要（feed-forward）的出题入口；离线/无 key 时仍走原降级模板。
+pub async fn make_round_with_context(
+    goal: &str,
+    item: &str,
+    recent: &str,
+    misconceptions: &str,
+    p: &ProviderConfig,
+) -> Result<RoundResult, LlmError> {
+    let cancel = CancelToken::new();
+    make_round_cancellable_with_context(goal, item, recent, misconceptions, p, &cancel).await
+}
+
+pub async fn make_round_cancellable_with_context(
+    goal: &str,
+    item: &str,
+    recent: &str,
+    misconceptions: &str,
+    p: &ProviderConfig,
+    cancel: &CancelToken,
+) -> Result<RoundResult, LlmError> {
     let model = chosen_model(p, &p.model).to_string();
     if !p.configured() {
         let t = |stage: &str| {
@@ -1091,7 +1330,7 @@ pub async fn make_round_cancellable(
     // 板书段与题目段本就互不传参（板书段看不到答案）：并发请求，
     // 共享同一个取消令牌；慢的一段决定整体耗时。
     let look_prompt = prompt_look(goal, item);
-    let task_prompt = prompt_task(goal, item, recent);
+    let task_prompt = prompt_task_with_misconceptions(goal, item, recent, misconceptions);
     let ((look_res, look_dur), (task_res, task_dur)) = tokio::join!(
         async {
             let t0 = Instant::now();
@@ -1303,59 +1542,31 @@ pub async fn judge_cancellable(
         return Err(e);
     }
 
-    // 少数模型会自作主张返回 JSON，也收一下。
-    let body = json_object(&content)
-        .and_then(|v| {
-            let fb = get_str(&v, "feedback");
-            if fb.is_empty() {
-                return None;
-            }
-            let passed = v.get("passed").and_then(|x| x.as_bool()).unwrap_or_else(|| {
-                let last = fb.lines().last().unwrap_or("").trim();
-                last == "过" || (last.ends_with("过") && !last.ends_with("再练"))
-            });
-            Some((fb, passed))
-        })
-        .unwrap_or((content.clone(), false));
-
-    let (raw, mut passed) = body;
-    let mut lines: Vec<&str> = raw.lines().collect();
-    if let Some(last) = lines.last() {
-        let last = last.trim();
-        if last == "过" || last == "再练" {
-            passed = last == "过";
-            lines.pop();
-        } else if last.ends_with("过") && !last.ends_with("再练") {
-            passed = true;
+    // 结构化 JSON / 旧纯文本格式 / 部分字段都在 parse_judge_output 里归一化；
+    // 本地确定性判定优先，模型不得覆盖 passed。
+    let judge = match parse_judge_output(&content, local) {
+        Ok(j) => j,
+        Err(e) => {
+            state::trace_event(
+                state::TraceEvent::new("judge", "error", tokens, &e.summary())
+                    .duration(duration_ms)
+                    .model(&model)
+                    .prompt(PROMPT_VERSION_JUDGE)
+                    .verifier(local.map(|l| l.verifier.as_str()).unwrap_or("llm-v1")),
+            );
+            return Err(e);
         }
-    }
-    let feedback = lines.join("\n").trim().to_string();
-    if feedback.is_empty() {
-        let e = LlmError::parse("点评为空");
-        state::trace_event(
-            state::TraceEvent::new("judge", "error", tokens, &e.summary())
-                .duration(duration_ms)
-                .model(&model)
-                .prompt(PROMPT_VERSION_JUDGE)
-                .verifier(local.map(|l| l.verifier.as_str()).unwrap_or("llm-v1")),
-        );
-        return Err(e);
-    }
-    // 有本地确定性判定时，LLM 只解释，不改判定。
-    if let Some(l) = local {
-        passed = l.passed;
-    }
+    };
+    let note = format!("attribution={}", judge.attribution);
     state::trace_event(
         state::TraceEvent::new("judge", "ok", tokens, "")
             .duration(duration_ms)
             .model(&model)
             .prompt(PROMPT_VERSION_JUDGE)
-            .verifier(local.map(|l| l.verifier.as_str()).unwrap_or("llm-v1")),
+            .verifier(local.map(|l| l.verifier.as_str()).unwrap_or("llm-v1"))
+            .note(&note),
     );
-    Ok(JudgeResult {
-        judge: Judge { feedback, passed },
-        tokens,
-    })
+    Ok(JudgeResult { judge, tokens })
 }
 
 // ---------------------------------------------------------------- golden set 回归评测
@@ -1552,6 +1763,7 @@ mod tests {
 
     #[test]
     fn deepseek_contract_is_a_real_http_call() {
+        let (_g, _d) = state::test_root("llm-contract-http");
         let inner = json!({
             "suggested_name": "围棋",
             "goal": "能独立下完一盘棋并说清依据",
@@ -1576,6 +1788,7 @@ mod tests {
 
     #[test]
     fn deepseek_ping_and_failure_matrix() {
+        let (_g, _d) = state::test_root("llm-ping-failure");
         let response = openai_ok("OK");
         let (base, rx) = mock_server(vec![(response, "200 OK".into())]);
         let s = online_provider(base);
@@ -1708,6 +1921,7 @@ mod tests {
 
     #[test]
     fn judge_failure_returns_error_not_fake_verdict() {
+        let (_g, _d) = state::test_root("llm-judge-failure");
         // 500 + 重试耗尽 => Err，不返回 passed 假结果
         let (base, _) = mock_server(vec![
             ("{\"error\":\"e1\"}".into(), "500 Internal Server Error".into()),
@@ -1781,6 +1995,7 @@ mod tests {
 
     #[test]
     fn golden_offline_fallbacks_are_usable_and_labelled() {
+        let (_g, _d) = state::test_root("llm-offline-fallback");
         let s = provider();
         let r = block_on(clarify("想学围棋", &s)).unwrap();
         assert_eq!(r.tokens, 0);
@@ -1801,5 +2016,199 @@ mod tests {
         // judge 失败明确返回错误，不再伪装成降级自评
         let j = block_on(judge(&r.clarify.goal, &rr.spec.task, "C3", "", &s, None));
         assert!(j.is_err());
+    }
+
+    #[test]
+    fn structured_judge_json_normalizes_caps_and_empty_pass() {
+        let long_fb = "第一句错在这里。第二句说原因。第三句说下一步。第四句不该保留。第五句也不该保留。";
+        let long_ep = "错点".repeat(80);
+        let long_nf = "下一步".repeat(60);
+        let long_tag = "误解标签".repeat(20);
+        let raw = json!({
+            "passed": "retry",
+            "feedback": long_fb,
+            "error_point": long_ep,
+            "misconception": format!("  [{}]。 ", long_tag),
+            "next_focus": long_nf
+        })
+        .to_string();
+        let j = parse_judge_output(&raw, None).unwrap();
+        assert_eq!(j.attribution, ATTRIBUTION_STRUCTURED);
+        assert!(!j.passed);
+        assert!(j.feedback.chars().count() <= MAX_FEEDBACK_CHARS);
+        assert!(!j.feedback.contains("第四句"));
+        assert!(j.error_point.chars().count() <= MAX_ERROR_POINT_CHARS);
+        assert!(j.next_focus.chars().count() <= MAX_NEXT_FOCUS_CHARS);
+        assert!(j.misconception.chars().count() <= crate::state::MAX_TAG_CHARS);
+        assert!(!j.misconception.contains('['));
+
+        // pass 且无问题：空误解标签合法，保持 structured 可用但不产生错因。
+        let pass = json!({
+            "passed": "pass",
+            "feedback": "这次四个方向都点到了。",
+            "error_point": "",
+            "misconception": "无",
+            "next_focus": "保持逐项数气"
+        })
+        .to_string();
+        let p = parse_judge_output(&pass, None).unwrap();
+        assert!(p.passed);
+        assert_eq!(p.attribution, ATTRIBUTION_STRUCTURED);
+        assert!(p.misconception.is_empty());
+        assert!(p.error_point.is_empty());
+        assert_eq!(p.next_focus, "保持逐项数气");
+
+        // 兼容 bool passed 与字符串标签归一化。
+        let bool_pass = json!({
+            "passed": true,
+            "feedback": "对了。",
+            "error_point": "",
+            "misconception": "「漏看气」",
+            "next_focus": ""
+        })
+        .to_string();
+        let bp = parse_judge_output(&bool_pass, None).unwrap();
+        assert!(bp.passed && bp.attribution == ATTRIBUTION_STRUCTURED);
+        assert_eq!(bp.misconception, "漏看气");
+    }
+
+    #[test]
+    fn judge_degrades_old_invalid_and_partial_output_without_error() {
+        let old = parse_judge_output("这里写错了。\n再练", None).unwrap();
+        assert_eq!(old.attribution, ATTRIBUTION_UNAVAILABLE);
+        assert!(!old.passed);
+        assert!(old.feedback.contains("这里写错了"));
+        assert!(old.misconception.is_empty() && old.error_point.is_empty() && old.next_focus.is_empty());
+
+        let old_pass = parse_judge_output("做对了。\n过", None).unwrap();
+        assert!(old_pass.passed && old_pass.attribution == ATTRIBUTION_UNAVAILABLE);
+
+        // 非法 JSON / 截断 JSON：不报错，当纯文本降级。
+        let broken = parse_judge_output("{\"feedback\":\"这里漏了一步\",\"passed\":", None).unwrap();
+        assert_eq!(broken.attribution, ATTRIBUTION_UNAVAILABLE);
+        assert!(broken.feedback.contains("这里漏了一步"));
+        assert!(broken.misconception.is_empty());
+
+        // 部分字段（缺 error_point/next_focus）：反馈可用，但归因标记为未结构化且不写半截字段。
+        let partial = json!({
+            "feedback": "漏了一步",
+            "passed": "retry",
+            "misconception": "漏看气"
+        })
+        .to_string();
+        let pp = parse_judge_output(&partial, None).unwrap();
+        assert_eq!(pp.attribution, ATTRIBUTION_UNAVAILABLE);
+        assert!(!pp.passed);
+        assert_eq!(pp.feedback, "漏了一步");
+        assert!(pp.misconception.is_empty() && pp.error_point.is_empty() && pp.next_focus.is_empty());
+
+        // 字段类型不对也视为部分/不合规，降级不报错。
+        let bad_type = json!({
+            "feedback": "漏了一步",
+            "passed": true,
+            "error_point": "x",
+            "misconception": 42,
+            "next_focus": "y"
+        })
+        .to_string();
+        let bt = parse_judge_output(&bad_type, None).unwrap();
+        assert_eq!(bt.attribution, ATTRIBUTION_UNAVAILABLE);
+        assert!(bt.misconception.is_empty());
+
+        // 完全空/只有判定行仍然报错（不写假轮次）。
+        assert!(parse_judge_output("再练", None).is_err());
+        assert!(parse_judge_output("   ", None).is_err());
+
+        // 本地确定性判定永远优先（LLM 说 pass/retry 都不能改）。
+        let local_fail = LocalVerdictHint { passed: false, reason: "漏标".into(), verifier: "board-v1".into() };
+        let pass_json = json!({
+            "passed": "pass", "feedback": "看起来对", "error_point": "",
+            "misconception": "", "next_focus": ""
+        }).to_string();
+        let j1 = parse_judge_output(&pass_json, Some(&local_fail)).unwrap();
+        assert!(!j1.passed, "本地判失败时模型 pass 不得覆盖");
+        let local_pass = LocalVerdictHint { passed: true, reason: "对了".into(), verifier: "choice-v1".into() };
+        let retry_json = json!({
+            "passed": "retry", "feedback": "看起来错", "error_point": "x",
+            "misconception": "漏看气", "next_focus": "y"
+        }).to_string();
+        let j2 = parse_judge_output(&retry_json, Some(&local_pass)).unwrap();
+        assert!(j2.passed, "本地判通过时模型 retry 不得覆盖");
+        assert_eq!(j2.attribution, ATTRIBUTION_STRUCTURED);
+    }
+
+    #[test]
+    fn judge_http_structured_and_legacy_formats_logged() {
+        let (_g, d) = crate::state::test_root("judge-structured-http");
+        let structured = json!({
+            "passed": "retry",
+            "feedback": "第 2 行把气数成 3 口，漏了右边一路。",
+            "error_point": "漏数右边一路",
+            "misconception": "漏看气",
+            "next_focus": "先按四个方向逐点数气"
+        })
+        .to_string();
+        let legacy = "第 3 行漏了一步。\n再练".to_string();
+        let (base, rx) = mock_server(vec![(openai_ok(&structured), "200 OK".into()), (openai_ok(&legacy), "200 OK".into())]);
+        let p = online_provider(base);
+        let r1 = block_on(judge("能下完一盘", "数气", "3 口", "", &p, None)).unwrap();
+        assert_eq!(r1.judge.attribution, ATTRIBUTION_STRUCTURED);
+        assert_eq!(r1.judge.misconception, "漏看气");
+        assert_eq!(r1.judge.error_point, "漏数右边一路");
+        let r2 = block_on(judge("能下完一盘", "数气", "3 口", "", &p, None)).unwrap();
+        assert_eq!(r2.judge.attribution, ATTRIBUTION_UNAVAILABLE);
+        assert!(r2.judge.feedback.contains("第 3 行漏了一步"));
+        assert!(r2.judge.misconception.is_empty());
+        let _ = rx.recv_timeout(Duration::from_secs(2));
+        let _ = rx.recv_timeout(Duration::from_secs(2));
+        let trace = std::fs::read_to_string(d.join("trace.jsonl")).unwrap();
+        let events: Vec<Value> = trace
+            .trim()
+            .lines()
+            .filter_map(|l| serde_json::from_str::<Value>(l).ok())
+            .collect();
+        let un = events
+            .iter()
+            .rev()
+            .find(|e| e["stage"] == "judge"
+                && e["note"].as_str().unwrap_or("").contains("attribution=unavailable"))
+            .expect("应有降级 judge trace");
+        assert_eq!(un["result"], "ok");
+        assert!(un["prompt_version"].as_str().unwrap_or("").contains("judge-v3"));
+        assert!(events.iter().any(|e| e["stage"] == "judge"
+            && e["note"].as_str().unwrap_or("").contains("attribution=structured")));
+    }
+
+    #[test]
+    fn task_prompt_and_make_round_inject_misconceptions_capped() {
+        let plain = prompt_task("能下完一盘", "数气", "");
+        assert!(!plain.contains("近期高频/最近错因"));
+        let feed = "- 漏看气（错 3 次）：漏了右边一路";
+        let with_feed = prompt_task_with_misconceptions("能下完一盘", "数气", "", feed);
+        assert!(with_feed.contains("近期高频/最近错因") && with_feed.contains("漏看气"));
+        assert_eq!(prompt_task_with_misconceptions("能下完一盘", "数气", "", "  "), plain);
+
+        let (_g, _d) = crate::state::test_root("round-feed-http");
+        let body = json!({
+            "look_html": "<p>最小概念示意</p>",
+            "task": "针对漏看气的新题",
+            "control": {"type": "text"}
+        })
+        .to_string();
+        let (base, rx) = mock_server(vec![(openai_ok(&body), "200 OK".into()), (openai_ok(&body), "200 OK".into())]);
+        let p = online_provider(base);
+        let rr = block_on(make_round_with_context("能下完一盘", "数气", "", feed, &p)).unwrap();
+        assert_eq!(rr.spec.task, "针对漏看气的新题");
+        let r1 = rx.recv_timeout(Duration::from_secs(3)).unwrap();
+        let r2 = rx.recv_timeout(Duration::from_secs(3)).unwrap();
+        let bodies = format!("{} {}", r1, r2);
+        let with_feed_count = [&r1, &r2].iter().filter(|r| r.contains("漏看气")).count();
+        assert_eq!(with_feed_count, 1, "只有题目 prompt 带错因摘要，板书段不带: {}", bodies);
+        assert!(bodies.contains("近期高频/最近错因"));
+
+        // 离线/无 key：不注入、不调用模型，仍降级。
+        let off = provider();
+        let ro = block_on(make_round_with_context("能下完一盘", "数气", "", feed, &off)).unwrap();
+        assert!(ro.degraded() && ro.tokens == 0);
     }
 }

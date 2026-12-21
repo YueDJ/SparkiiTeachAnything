@@ -1147,6 +1147,153 @@ async function layerCoachDepth(browser) {
   await sw.close();
 }
 
+// ---------------------------------------------------------------- Layer 2o: D2 misconception attribution + notebook + feed-forward
+async function layerMisconception(browser) {
+  // 1) 错因本聚合 / 改名合并 / 移除 / reload 持久 / export-import
+  const page = await browser.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&d2=1&history=5&providers=1`);
+  await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(350);
+  await page.evaluate(() => window.__FORGE_EMIT('forge-view', 'log'));
+  await page.waitForTimeout(400);
+  const nbText0 = (await page.locator('[data-notebook]').textContent().catch(() => '')) || '';
+  const nbRows0 = await page.locator('[data-notebook] .nb-row').count();
+  const pointsText = (await page.locator('[data-current-points]').textContent().catch(() => '')) || '';
+  check('D2 log view shows notebook with frequent misconceptions + counts',
+    nbRows0 >= 2 && /漏看气/.test(nbText0) && /×3/.test(nbText0) && /坐标顺序/.test(nbText0) && /×1/.test(nbText0),
+    `rows=${nbRows0}, text=${nbText0.replace(/\s+/g, ' ').slice(0, 120)}`);
+  check('D2 log view lists current error points from recent rounds',
+    await page.locator('[data-current-points] .nb-point').count() >= 2
+      && /右边一路|第 2 行/.test(pointsText) && /行列/.test(pointsText),
+    pointsText.replace(/\s+/g, ' ').slice(0, 110));
+  const roundDetail = (await page.locator('.lg-round').last().textContent().catch(() => '')) || '';
+  check('D2 log rounds show structured error attribution lines',
+    /错因/.test(roundDetail) && /漏看气/.test(roundDetail) && /下一步/.test(roundDetail),
+    roundDetail.replace(/\s+/g, ' ').slice(0, 120));
+
+  await page.locator('[data-act="nb-rename-start"]').first().click();
+  await page.waitForTimeout(120);
+  await page.locator('[data-field="nb"]').fill('边界漏看');
+  await page.locator('[data-act="nb-rename-save"]').click();
+  await page.waitForTimeout(350);
+  let c = await calls(page);
+  const ren = c.calls.filter(x => x.cmd === 'rename_misconception').pop();
+  const nbText1 = (await page.locator('[data-notebook]').textContent().catch(() => '')) || '';
+  check('D2 notebook rename/merge persists and merges counts',
+    !!ren && ren.args.old_tag === '漏看气' && ren.args.new_tag === '边界漏看'
+      && /边界漏看/.test(nbText1) && /×3/.test(nbText1) && !/漏看气/.test(nbText1),
+    `text=${nbText1.replace(/\s+/g, ' ').slice(0, 100)}`);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(300);
+  await page.evaluate(() => window.__FORGE_EMIT('forge-view', 'log'));
+  await page.waitForTimeout(350);
+  const nbReload = (await page.locator('[data-notebook]').textContent().catch(() => '')) || '';
+  check('D2 notebook edits survive reload (round logs untouched)',
+    /边界漏看/.test(nbReload) && /×3/.test(nbReload),
+    nbReload.replace(/\s+/g, ' ').slice(0, 90));
+
+  await page.locator('[data-act="nb-remove"][data-tag="坐标顺序"]').click();
+  await page.waitForTimeout(350);
+  c = await calls(page);
+  const rm = c.calls.filter(x => x.cmd === 'remove_misconception').pop();
+  const nbText2 = (await page.locator('[data-notebook]').textContent().catch(() => '')) || '';
+  check('D2 notebook remove drops tag from notebook without touching round history',
+    !!rm && rm.args.tag === '坐标顺序' && !/坐标顺序/.test(nbText2)
+      && await page.locator('.lg-round').count() === 5,
+    `text=${nbText2.replace(/\s+/g, ' ').slice(0, 90)}`);
+  await page.locator('[data-act="export-data"]').click();
+  await page.waitForTimeout(300);
+  await page.locator('[data-act="nb-remove"][data-tag="边界漏看"]').click();
+  await page.waitForTimeout(300);
+  const nbEmpty = (await page.locator('[data-notebook]').textContent().catch(() => '')) || '';
+  await page.locator('[data-act="import-data"]').click();
+  await page.waitForTimeout(350);
+  const nbRestored = (await page.locator('[data-notebook]').textContent().catch(() => '')) || '';
+  check('D2 export/import carries notebook edits',
+    /还没有可统计/.test(nbEmpty) && /边界漏看/.test(nbRestored) && !/坐标顺序/.test(nbRestored),
+    `restored=${nbRestored.replace(/\s+/g, ' ').slice(0, 100)}`);
+  check('no JS errors in D2 notebook flow', errors.length === 0, errors.join(' | ').slice(0, 160));
+  await page.screenshot({ path: path.join(OUT, 'd2-notebook.png') });
+  await page.close();
+
+  // 2) 提交后展示结构化归因 + 下一轮出题带入近期错因
+  const round = await browser.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 1 });
+  const rerr = [];
+  round.on('pageerror', e => rerr.push(String(e)));
+  await round.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&d2=1&history=5&providers=1`);
+  await round.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await round.waitForTimeout(350);
+  const feed0 = (await round.locator('[data-coach-feed]').textContent().catch(() => '')) || '';
+  check('D2 next-round prompt context carries repeated misconceptions (capped summary)',
+    /已带入近期错因/.test(feed0) && /漏看气/.test(feed0) && /错 3 次/.test(feed0),
+    feed0.replace(/\s+/g, ' ').slice(0, 110));
+  await round.locator('[data-field="did"]').fill('我的这次作答');
+  await round.locator('#submitBtn').click();
+  await round.waitForTimeout(380);
+  const attr = (await round.locator('[data-attribution="structured"]').textContent().catch(() => '')) || '';
+  const foot = (await round.locator('.b-foot').textContent().catch(() => '')) || '';
+  check('D2 structured attribution shows error point, misconception tag and next focus after submit',
+    /错因/.test(attr) && /漏看边界/.test(attr) && /第 3 行漏掉了/.test(attr) && /下一步/.test(attr)
+      && /先圈出边界再检查/.test(attr),
+    attr.replace(/\s+/g, ' ').slice(0, 120));
+  check('D2 submit feedback remains concrete and no chat box was added',
+    /第 3 行漏掉了/.test(foot) && await round.locator('.b-foot input, .b-foot textarea').count() === 0,
+    foot.replace(/\s+/g, ' ').slice(0, 90));
+  await round.locator('[data-act="next"]').click();
+  await round.waitForTimeout(500);
+  const feed1 = (await round.locator('[data-coach-feed]').textContent().catch(() => '')) || '';
+  const c2 = await calls(round);
+  check('D2 next round after a new error regenerates feed including the new misconception',
+    c2.calls.filter(x => x.cmd === 'get_round').length >= 2
+      && /漏看气/.test(feed1) && /漏看边界/.test(feed1),
+    `feed=${feed1.replace(/\s+/g, ' ').slice(0, 110)}`);
+  check('no JS errors in D2 submit/feed flow', rerr.length === 0, rerr.join(' | ').slice(0, 160));
+  await round.screenshot({ path: path.join(OUT, 'd2-attribution-feed.png') });
+  await round.close();
+
+  // 3) 旧格式/缺字段归因降级 + 离线不伪造标签
+  const legacy = await browser.newPage({ viewport: { width: 860, height: 820 }, deviceScaleFactor: 1 });
+  const lerr = [];
+  legacy.on('pageerror', e => lerr.push(String(e)));
+  await legacy.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&history=2&unstructured=1&providers=1`);
+  await legacy.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await legacy.waitForTimeout(320);
+  await legacy.locator('[data-field="did"]').fill('旧格式作答');
+  await legacy.locator('#submitBtn').click();
+  await legacy.waitForTimeout(380);
+  const unattr = (await legacy.locator('[data-attribution="unavailable"]').textContent().catch(() => '')) || '';
+  check('D2 old/unstructured judge output degrades to plain feedback labelled 未结构化归因',
+    /未结构化归因/.test(unattr) && /旧格式|字段不完整/.test(unattr)
+      && await legacy.locator('[data-attribution="structured"]').count() === 0,
+    unattr.slice(0, 90));
+  const lc = await calls(legacy);
+  check('D2 degraded attribution creates no fake misconception entry',
+    (lc.state.notebook || []).length === 0, JSON.stringify(lc.state.notebook || []));
+  await legacy.evaluate(() => window.__FORGE_EMIT('forge-view', 'log'));
+  await legacy.waitForTimeout(350);
+  const legacyRound = (await legacy.locator('.lg-round').first().textContent().catch(() => '')) || '';
+  check('D2 old log rounds without attribution lines still render gracefully',
+    /未结构化归因/.test(legacyRound) && /第 1 条具体点评/.test(legacyRound),
+    legacyRound.replace(/\s+/g, ' ').slice(0, 100));
+  check('no JS errors in D2 legacy/degraded flow', lerr.length === 0, lerr.join(' | ').slice(0, 160));
+  await legacy.close();
+
+  const off = await browser.newPage({ viewport: { width: 820, height: 720 }, deviceScaleFactor: 1 });
+  await off.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&offline=1&degraded=1`);
+  await off.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await off.waitForTimeout(320);
+  await off.locator('[data-field="did"]').fill('离线作答');
+  await off.locator('#submitBtn').click();
+  await off.waitForTimeout(350);
+  const offAttr = (await off.locator('[data-attribution="offline"]').textContent().catch(() => '')) || '';
+  check('D2 offline judgement is labelled offline and invents no misconception tag',
+    /离线未归因/.test(offAttr) && await off.locator('[data-attribution="structured"]').count() === 0,
+    offAttr.slice(0, 80));
+  await off.close();
+}
+
 // ---------------------------------------------------------------- Layer 3: journey
 async function layerJourney(browser) {
   const page = await browser.newPage({ viewport: { width: 1000, height: 760 }, deviceScaleFactor: 1 });
@@ -1234,6 +1381,8 @@ async function layerJourney(browser) {
     await layerReliability(browser);
     console.log('\n--- Layer 2n: D1 hints + review ---');
     await layerCoachDepth(browser);
+    console.log('\n--- Layer 2o: D2 misconception attribution + notebook + feed-forward ---');
+    await layerMisconception(browser);
     console.log('\n--- Layer 3: full offline journey ---');
     await layerJourney(browser);
   } finally {
