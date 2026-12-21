@@ -9,11 +9,127 @@ use crate::cancel::CancelToken;
 use crate::llm::{self, LlmError};
 use crate::state::{self, ProviderConfig};
 
+/// D5 脚手架渐隐策略版本：所有预算/反馈简洁度都由本地 Rust 规则硬控，模型无权修改。
+pub const SCAFFOLD_POLICY_VERSION: &str = "scaffold-v1";
+/// 兼容旧常量：未学习/在学项默认 2 级提示上限（实际预算看 ScaffoldPolicy）。
 pub const MAX_HINT_LEVELS: u32 = 2;
+pub const DEFAULT_HINT_BUDGET: u32 = 2;
+pub const PASSED_HINT_BUDGET: u32 = 1;
 pub const MAX_HINT_CHARS: usize = 80;
 pub const MAX_REVIEW_CHARS: usize = 320;
 
-/// 本地策略：每轮/每题最多 2 级提示，且只能按 1 → 2 逐级请求、提交后禁用。
+/// D5 反馈简洁度分档：已通过项（预算 ≤1）使用更严格的简明点评上限。
+pub const FEEDBACK_TIER_STANDARD: &str = "standard";
+pub const FEEDBACK_TIER_CONCISE: &str = "concise";
+pub const STANDARD_FEEDBACK_SENTENCES: usize = 3;
+pub const STANDARD_FEEDBACK_CHARS: usize = 240;
+pub const CONCISE_FEEDBACK_SENTENCES: usize = 2;
+pub const CONCISE_FEEDBACK_CHARS: usize = 160;
+
+/// D5 版本化脚手架策略：按地图项状态映射提示预算与反馈简洁度。
+/// `[ ]`（未学习）→ 2 级、`[·]`（在学）→ 2 级、`[x]`（已通过）→ 1 级（巩固轮仍允许 1 次提示）。
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub struct ScaffoldPolicy {
+    pub version: String,
+    pub item_state: String,
+    pub hint_budget: u32,
+    pub feedback_tier: String,
+    pub feedback_max_sentences: usize,
+    pub feedback_max_chars: usize,
+}
+
+impl ScaffoldPolicy {
+    pub fn is_concise(&self) -> bool {
+        self.feedback_tier == FEEDBACK_TIER_CONCISE
+    }
+    pub fn feedback_style(&self) -> llm::FeedbackStyle {
+        llm::FeedbackStyle {
+            tier: if self.is_concise() {
+                FEEDBACK_TIER_CONCISE
+            } else {
+                FEEDBACK_TIER_STANDARD
+            },
+            max_sentences: self.feedback_max_sentences,
+            max_chars: self.feedback_max_chars,
+            policy_version: SCAFFOLD_POLICY_VERSION,
+        }
+    }
+}
+
+pub fn policy_for_state(item_state: &str) -> ScaffoldPolicy {
+    let st = item_state.trim();
+    let passed = st == "x";
+    let normalized_state = match st {
+        "x" | "·" | "s" => st,
+        _ => " ",
+    };
+    ScaffoldPolicy {
+        version: SCAFFOLD_POLICY_VERSION.to_string(),
+        item_state: normalized_state.to_string(),
+        hint_budget: if passed {
+            PASSED_HINT_BUDGET
+        } else {
+            DEFAULT_HINT_BUDGET
+        },
+        feedback_tier: if passed {
+            FEEDBACK_TIER_CONCISE
+        } else {
+            FEEDBACK_TIER_STANDARD
+        }
+        .to_string(),
+        feedback_max_sentences: if passed {
+            CONCISE_FEEDBACK_SENTENCES
+        } else {
+            STANDARD_FEEDBACK_SENTENCES
+        },
+        feedback_max_chars: if passed {
+            CONCISE_FEEDBACK_CHARS
+        } else {
+            STANDARD_FEEDBACK_CHARS
+        },
+    }
+}
+
+/// 从 pending 持久化的策略字段恢复；旧 pending 没有版本/预算时按地图项状态（默认未学过=2 级）。
+pub fn policy_from_persisted(version: &str, hint_budget: u32, item_state: &str) -> ScaffoldPolicy {
+    if version.trim().is_empty() || hint_budget == 0 {
+        return policy_for_state(item_state);
+    }
+    let mut p = policy_for_state(item_state);
+    p.version = version.trim().to_string();
+    let budget = hint_budget.min(DEFAULT_HINT_BUDGET);
+    p.hint_budget = budget;
+    let concise = budget <= PASSED_HINT_BUDGET;
+    p.feedback_tier = if concise {
+        FEEDBACK_TIER_CONCISE
+    } else {
+        FEEDBACK_TIER_STANDARD
+    }
+    .to_string();
+    p.feedback_max_sentences = if concise {
+        CONCISE_FEEDBACK_SENTENCES
+    } else {
+        STANDARD_FEEDBACK_SENTENCES
+    };
+    p.feedback_max_chars = if concise {
+        CONCISE_FEEDBACK_CHARS
+    } else {
+        STANDARD_FEEDBACK_CHARS
+    };
+    p
+}
+
+/// 按策略截断/归一化点评 feedback 字段（不改变结构化归因字段）。
+pub fn cap_feedback_for_policy(policy: &ScaffoldPolicy, raw: &str) -> String {
+    let flat = flatten_ws(raw);
+    if flat.is_empty() {
+        return String::new();
+    }
+    let capped = take_sentences(&flat, policy.feedback_max_sentences);
+    cap_chars(&capped, policy.feedback_max_chars)
+}
+
+/// 本地策略：每轮/每题按当前地图项策略给出提示预算，只能按 1 → 2 逐级请求、提交后禁用。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HintBudget {
     pub max: u32,
@@ -21,26 +137,35 @@ pub struct HintBudget {
     pub remaining: u32,
     pub next_level: Option<u32>,
     pub can_hint: bool,
+    pub policy_version: String,
+    pub feedback_tier: String,
 }
 
 pub fn hint_budget(used: u32, submitted: bool) -> HintBudget {
-    let used = used.min(MAX_HINT_LEVELS);
+    hint_budget_for(&policy_for_state(" "), used, submitted)
+}
+
+pub fn hint_budget_for(policy: &ScaffoldPolicy, used: u32, submitted: bool) -> HintBudget {
+    let max = policy.hint_budget;
+    let used = used.min(max);
     let remaining = if submitted {
         0
     } else {
-        MAX_HINT_LEVELS.saturating_sub(used)
+        max.saturating_sub(used)
     };
-    let next_level = if !submitted && used < MAX_HINT_LEVELS {
+    let next_level = if !submitted && used < max {
         Some(used + 1)
     } else {
         None
     };
     HintBudget {
-        max: MAX_HINT_LEVELS,
+        max,
         used,
         remaining,
         next_level,
         can_hint: next_level.is_some(),
+        policy_version: policy.version.clone(),
+        feedback_tier: policy.feedback_tier.clone(),
     }
 }
 
@@ -54,8 +179,18 @@ pub struct HintEntry {
     pub leak_filtered: bool,
 }
 
-/// 请求提示前的硬校验：已提交、超预算、跳级/重复级都直接拒绝。
+/// 请求提示前的硬校验（默认未学习项 2 级策略；保留旧调用兼容）。
 pub fn validate_hint_request(
+    level: u32,
+    delivered: &[HintEntry],
+    submitted: bool,
+) -> Result<(), String> {
+    validate_hint_request_for(&policy_for_state(" "), level, delivered, submitted)
+}
+
+/// 请求提示前的硬校验：已提交、超当前项预算、跳级/重复级都直接拒绝；模型与 UI 无权改预算。
+pub fn validate_hint_request_for(
+    policy: &ScaffoldPolicy,
     level: u32,
     delivered: &[HintEntry],
     submitted: bool,
@@ -63,14 +198,27 @@ pub fn validate_hint_request(
     if submitted {
         return Err("本题已提交，不能再要提示".into());
     }
-    if level == 0 || level > MAX_HINT_LEVELS {
-        if level > MAX_HINT_LEVELS || delivered.len() as u32 >= MAX_HINT_LEVELS {
-            return Err(format!("提示次数已用完（每题最多 {} 级）", MAX_HINT_LEVELS));
-        }
-        return Err(format!("提示等级不合法：应为 1 或 2（收到 {}）", level));
+    let max = policy.hint_budget;
+    if level == 0 {
+        return Err(format!("提示等级不合法：应为 1 到 {}（收到 {}）", max, level));
     }
-    if delivered.len() as u32 >= MAX_HINT_LEVELS {
-        return Err(format!("提示次数已用完（每题最多 {} 级）", MAX_HINT_LEVELS));
+    if level > max {
+        if max <= PASSED_HINT_BUDGET && policy.item_state == "x" {
+            return Err(format!(
+                "已通过的地图项提示上限为 {} 级（策略 {}），不能请求第 {} 级提示",
+                max, policy.version, level
+            ));
+        }
+        return Err(format!(
+            "提示次数已用完（当前项最多 {} 级，策略 {}），不能请求第 {} 级提示",
+            max, policy.version, level
+        ));
+    }
+    if delivered.len() as u32 >= max {
+        return Err(format!(
+            "提示次数已用完（当前项最多 {} 级，策略 {}）",
+            max, policy.version
+        ));
     }
     let expected = delivered.len() as u32 + 1;
     if level != expected {
@@ -421,7 +569,7 @@ fn offline_hint_outcome(goal: &str, task: &str, level: u32, control: &Value) -> 
     }
 }
 
-/// 生成一级提示：cheap 模型档；离线/失败给静态离线提示；命中答案自动替换。
+/// 生成一级提示（默认未学习项策略；保留旧调用兼容）。
 pub async fn generate_hint(
     goal: &str,
     task: &str,
@@ -430,9 +578,26 @@ pub async fn generate_hint(
     p: &ProviderConfig,
     cancel: &CancelToken,
 ) -> Result<HintOutcome, LlmError> {
+    let policy = policy_for_state(" ");
+    generate_hint_with_policy(goal, task, level, control, p, cancel, &policy).await
+}
+
+/// 生成一级提示：cheap 模型档；离线/失败给静态离线提示；命中答案自动替换；trace 记录策略版本与预算。
+pub async fn generate_hint_with_policy(
+    goal: &str,
+    task: &str,
+    level: u32,
+    control: &Value,
+    p: &ProviderConfig,
+    cancel: &CancelToken,
+    policy: &ScaffoldPolicy,
+) -> Result<HintOutcome, LlmError> {
     let started = Instant::now();
     let model = llm::chosen_model(p, &p.model).to_string();
-    let note = format!("level={}", level);
+    let note = format!(
+        "level={};state={};budget={};policy={}",
+        level, policy.item_state, policy.hint_budget, policy.version
+    );
     if !p.configured() {
         state::trace_event(
             state::TraceEvent::new("hint", "degraded", 0, "未配置模型，使用离线提示")
@@ -1000,5 +1165,133 @@ mod tests {
         assert!(pr.contains("不要覆盖或改写学生原作答"));
         assert!(pr.contains("D4 J10"));
         assert!(pr.contains("参考要点"));
+    }
+
+    #[test]
+    fn d5_policy_maps_item_states_to_budget_and_feedback_tier() {
+        let un = policy_for_state(" ");
+        assert_eq!(un.version, SCAFFOLD_POLICY_VERSION);
+        assert_eq!((un.hint_budget, un.feedback_tier.as_str()), (2, "standard"));
+        assert_eq!(un.feedback_max_sentences, 3);
+        assert_eq!(un.feedback_max_chars, 240);
+
+        let doing = policy_for_state("·");
+        assert_eq!((doing.hint_budget, doing.feedback_tier.as_str()), (2, "standard"));
+
+        let passed = policy_for_state("x");
+        assert_eq!(passed.version, "scaffold-v1");
+        assert_eq!((passed.hint_budget, passed.feedback_tier.as_str()), (1, "concise"));
+        assert_eq!(passed.feedback_max_sentences, 2);
+        assert_eq!(passed.feedback_max_chars, 160);
+
+        // 其他状态/空状态按未完成处理（2 级）。
+        assert_eq!(policy_for_state("s").hint_budget, 2);
+        assert_eq!(policy_for_state("").hint_budget, 2);
+
+        // 预算边界：passed=1 只能 1 级；未完成=2 级。
+        let b0 = hint_budget_for(&un, 0, false);
+        assert_eq!((b0.max, b0.used, b0.remaining), (2, 0, 2));
+        assert_eq!(b0.next_level, Some(1));
+        let b1 = hint_budget_for(&un, 1, false);
+        assert_eq!((b1.remaining, b1.next_level), (1, Some(2)));
+        let b2 = hint_budget_for(&un, 2, false);
+        assert_eq!((b2.remaining, b2.next_level, b2.can_hint), (0, None, false));
+
+        let p0 = hint_budget_for(&passed, 0, false);
+        assert_eq!((p0.max, p0.used, p0.remaining), (1, 0, 1));
+        assert_eq!(p0.next_level, Some(1));
+        assert!(p0.can_hint);
+        assert_eq!(p0.policy_version, "scaffold-v1");
+        let p1 = hint_budget_for(&passed, 1, false);
+        assert_eq!((p1.max, p1.used, p1.remaining, p1.next_level), (1, 1, 0, None));
+        assert!(!p1.can_hint);
+        let ps = hint_budget_for(&passed, 0, true);
+        assert_eq!((ps.max, ps.remaining, ps.can_hint), (1, 0, false));
+
+        // 持久化策略与旧数据兼容。
+        let restored = policy_from_persisted("scaffold-v1", 1, "x");
+        assert_eq!((restored.hint_budget, restored.feedback_tier.as_str()), (1, "concise"));
+        let legacy_un = policy_from_persisted("", 0, " ");
+        assert_eq!((legacy_un.hint_budget, legacy_un.feedback_tier.as_str()), (2, "standard"));
+        let legacy_passed = policy_from_persisted("", 0, "x");
+        assert_eq!(legacy_passed.hint_budget, 1);
+    }
+
+    #[test]
+    fn d5_passed_item_hard_rejects_level2_exhaustion_and_after_submit() {
+        let passed = policy_for_state("x");
+        let e2 = validate_hint_request_for(&passed, 2, &[], false).unwrap_err();
+        assert!(e2.contains("已通过") && e2.contains("上限为 1 级") && e2.contains("scaffold-v1"), "{}", e2);
+        assert!(validate_hint_request_for(&passed, 1, &[], false).is_ok());
+
+        let one = vec![HintEntry {
+            level: 1,
+            text: "方向提示".into(),
+            source: "model".into(),
+            offline: false,
+            leak_filtered: false,
+        }];
+        let exh = validate_hint_request_for(&passed, 2, &one, false).unwrap_err();
+        assert!(exh.contains("已通过") || exh.contains("用完"), "{}", exh);
+        let dup = validate_hint_request_for(&passed, 1, &one, false).unwrap_err();
+        assert!(dup.contains("已经给过") || dup.contains("用完"), "{}", dup);
+        let sub = validate_hint_request_for(&passed, 1, &[], true).unwrap_err();
+        assert!(sub.contains("已提交"), "{}", sub);
+
+        // 未完成项：3 级与用完后的请求硬拒。
+        let un = policy_for_state(" ");
+        let two = vec![
+            HintEntry { level: 1, text: "a".into(), source: "model".into(), offline: false, leak_filtered: false },
+            HintEntry { level: 2, text: "b".into(), source: "model".into(), offline: false, leak_filtered: false },
+        ];
+        let e3 = validate_hint_request_for(&un, 3, &two, false).unwrap_err();
+        assert!(e3.contains("用完") && e3.contains("最多 2 级"), "{}", e3);
+        let e3b = validate_hint_request_for(&un, 3, &[], false).unwrap_err();
+        assert!(e3b.contains("用完") || e3b.contains("最多 2 级"), "{}", e3b);
+        assert!(validate_hint_request_for(&un, 2, &[], false).is_err());
+        assert!(validate_hint_request_for(&un, 0, &[], false).is_err());
+    }
+
+    #[test]
+    fn d5_feedback_cap_hint_leak_check_and_trace_policy() {
+        let passed = policy_for_state("x");
+        let long = format!("{}。{}。{}。", "甲".repeat(90), "乙".repeat(90), "丙".repeat(40));
+        let capped = cap_feedback_for_policy(&passed, &long);
+        assert!(capped.chars().count() <= 160, "{}", capped);
+        assert!(capped.matches('。').count() <= 2);
+        assert!(!capped.contains('丙'));
+
+        let un = policy_for_state(" ");
+        let four = "一。二。三。四。";
+        let std_cap = cap_feedback_for_policy(&un, four);
+        assert_eq!(std_cap, "一。二。三。");
+
+        // 提示正文即使模型给出完整答案也必须被过滤。
+        let choice = json!({"type":"choice","options":["一路扳","二路爬","脱先"],"answer":"二路爬"});
+        let leak = sanitize_hint_output("正确答案是二路爬，照着选。", 1, "围棋", "选一手", &choice, None);
+        assert!(leak.leak_filtered);
+        assert!(!leak.text.contains("二路爬"), "{}", leak.text);
+        assert!(leak.text.chars().count() <= MAX_HINT_CHARS);
+        let text_ctl = json!({"type":"text","answer":"完整答案内容"});
+        let leak2 = sanitize_hint_output("完整答案内容就是它。", 1, "写作", "写结尾", &text_ctl, None);
+        assert!(leak2.leak_filtered);
+        assert!(!leak2.text.contains("完整答案内容"), "{}", leak2.text);
+
+        // trace 记录策略版本与预算（提示生成走离线分支也记录）。
+        let (_g, d) = state::test_root("d5-hint-trace");
+        let p = offline_provider();
+        let cancel = CancelToken::new();
+        let h = block_on(generate_hint_with_policy(
+            "围棋", "选一手", 1, &choice, &p, &cancel, &passed,
+        ))
+        .unwrap();
+        assert!(h.offline && h.text.chars().count() <= MAX_HINT_CHARS);
+        let trace = std::fs::read_to_string(d.join("trace.jsonl")).unwrap();
+        let ev: Value = serde_json::from_str(trace.trim().lines().last().unwrap()).unwrap();
+        let note = ev["note"].as_str().unwrap_or("");
+        assert!(note.contains("level=1"), "{}", note);
+        assert!(note.contains("policy=scaffold-v1"), "{}", note);
+        assert!(note.contains("budget=1"), "{}", note);
+        assert!(note.contains("state=x"), "{}", note);
     }
 }

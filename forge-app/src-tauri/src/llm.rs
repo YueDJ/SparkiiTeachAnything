@@ -12,7 +12,7 @@ use crate::state::{self, ProviderConfig};
 pub const PROMPT_VERSION_CLARIFY: &str = "clarify-v1";
 pub const PROMPT_VERSION_LOOK: &str = "look-v1";
 pub const PROMPT_VERSION_TASK: &str = "task-v4";
-pub const PROMPT_VERSION_JUDGE: &str = "judge-v3";
+pub const PROMPT_VERSION_JUDGE: &str = "judge-v4";
 pub const PROMPT_VERSION_HINT: &str = "hint-v1";
 pub const PROMPT_VERSION_REVIEW: &str = "review-v1";
 pub const PROMPT_VERSION_REPORT: &str = "report-v1";
@@ -74,8 +74,39 @@ impl RoundResult {
 pub const ATTRIBUTION_STRUCTURED: &str = "structured";
 pub const ATTRIBUTION_UNAVAILABLE: &str = "unavailable";
 pub const MAX_FEEDBACK_CHARS: usize = 240;
+pub const MAX_FEEDBACK_SENTENCES_STANDARD: usize = 3;
+pub const MAX_FEEDBACK_CHARS_CONCISE: usize = 160;
+pub const MAX_FEEDBACK_SENTENCES_CONCISE: usize = 2;
 pub const MAX_ERROR_POINT_CHARS: usize = 80;
 pub const MAX_NEXT_FOCUS_CHARS: usize = 80;
+
+/// D5 点评简洁度分档：由本地脚手架策略根据地图项状态选择（standard / concise）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FeedbackStyle {
+    pub tier: &'static str,
+    pub max_sentences: usize,
+    pub max_chars: usize,
+    pub policy_version: &'static str,
+}
+
+impl FeedbackStyle {
+    pub fn standard() -> Self {
+        FeedbackStyle {
+            tier: "standard",
+            max_sentences: MAX_FEEDBACK_SENTENCES_STANDARD,
+            max_chars: MAX_FEEDBACK_CHARS,
+            policy_version: "scaffold-v1",
+        }
+    }
+    pub fn concise() -> Self {
+        FeedbackStyle {
+            tier: "concise",
+            max_sentences: MAX_FEEDBACK_SENTENCES_CONCISE,
+            max_chars: MAX_FEEDBACK_CHARS_CONCISE,
+            policy_version: "scaffold-v1",
+        }
+    }
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Judge {
@@ -1100,8 +1131,8 @@ __RECENT__
 
 __PERSONA__
 __FEEDBACK_EXAMPLE__
-请严格按下面字段给出结构化点评（JSON，供程序记录错因与错因本；仍保持三句以内、不夸奖、不改写他的作答）：
-- feedback：≤3 句，具体到他写的某一处哪里不对/为什么对；若未通过，说清具体错在哪一步/哪一处；若本地判定已给出，只解释，不得改变判定。
+请严格按下面字段给出结构化点评（JSON，供程序记录错因与错因本；__STYLE_BRIEF__、不夸奖、不改写他的作答）：
+- feedback：__FEEDBACK_RULE__ 具体到他写的某一处哪里不对/为什么对；若未通过，说清具体错在哪一步/哪一处；若本地判定已给出，只解释，不得改变判定。
 - error_point：短句，具体错在哪一步/哪一处（≤40 字；通过且无问题时可为空字符串）。
 - misconception：误解标签/短句（≤16 字，如「漏看气」「坐标顺序」）；通过且无问题时必须为空字符串，不要编造；同一类错误尽量用同一个标签。
 - next_focus：一句具体下一步（≤30 字）。
@@ -1196,12 +1227,13 @@ fn prompt_task_full(
     )
 }
 
-fn prompt_judge(
+fn prompt_judge_with_style(
     goal: &str,
     task: &str,
     did: &str,
     recent: &str,
     local: Option<&LocalVerdictHint>,
+    style: FeedbackStyle,
 ) -> String {
     let hint = match local {
         Some(h) if h.passed => format!(
@@ -1214,6 +1246,26 @@ fn prompt_judge(
         ),
         None => String::new(),
     };
+    let (style_brief, feedback_rule) = if style.tier == "concise" {
+        (
+            format!(
+                "本次是已通过项的简明点评，最多 {} 句且不超过 {} 字",
+                style.max_sentences, style.max_chars
+            ),
+            format!(
+                "≤{} 句、总计不超过 {} 字，更简洁直接、不展开举例，",
+                style.max_sentences, style.max_chars
+            ),
+        )
+    } else {
+        (
+            format!("仍保持 {} 句以内", style.max_sentences),
+            format!(
+                "≤{} 句（总计不超过 {} 字），",
+                style.max_sentences, style.max_chars
+            ),
+        )
+    };
     render(
         JUDGE_TPL,
         &[
@@ -1223,8 +1275,20 @@ fn prompt_judge(
             ("__RECENT__", recent),
             ("__FEEDBACK_EXAMPLE__", EXAMPLE_FEEDBACK),
             ("__LOCAL_HINT__", &hint),
+            ("__STYLE_BRIEF__", &style_brief),
+            ("__FEEDBACK_RULE__", &feedback_rule),
         ],
     )
+}
+
+fn prompt_judge(
+    goal: &str,
+    task: &str,
+    did: &str,
+    recent: &str,
+    local: Option<&LocalVerdictHint>,
+) -> String {
+    prompt_judge_with_style(goal, task, did, recent, local, FeedbackStyle::standard())
 }
 
 // ---------------------------------------------------------------- 结构化点评解析 / 归一化 / 降级
@@ -1254,7 +1318,7 @@ fn take_sentences_plain(s: &str, max_sentences: usize) -> String {
     out.trim().to_string()
 }
 
-fn normalize_feedback(raw: &str) -> String {
+fn normalize_feedback_with_style(raw: &str, style: FeedbackStyle) -> String {
     let flat = raw
         .replace("```", " ")
         .split_whitespace()
@@ -1267,9 +1331,10 @@ fn normalize_feedback(raw: &str) -> String {
     if trimmed.is_empty() {
         return String::new();
     }
-    let three = take_sentences_plain(trimmed, 3);
-    cap_plain_chars(&three, MAX_FEEDBACK_CHARS)
+    let capped = take_sentences_plain(trimmed, style.max_sentences);
+    cap_plain_chars(&capped, style.max_chars)
 }
+
 
 fn clean_attr_field(raw: &str, max: usize) -> String {
     let flat = raw
@@ -1334,6 +1399,15 @@ pub fn parse_judge_output(
     content: &str,
     local: Option<&LocalVerdictHint>,
 ) -> Result<Judge, LlmError> {
+    parse_judge_output_with_style(content, local, FeedbackStyle::standard())
+}
+
+/// 按本地反馈简洁度分档解析点评：只截断/归一化 feedback 字段，结构化归因字段仍照常解析。
+pub fn parse_judge_output_with_style(
+    content: &str,
+    local: Option<&LocalVerdictHint>,
+    style: FeedbackStyle,
+) -> Result<Judge, LlmError> {
     let trimmed = content.trim();
     if trimmed.is_empty() {
         return Err(LlmError::parse("模型返回空点评"));
@@ -1341,7 +1415,7 @@ pub fn parse_judge_output(
     if let Some(v) = json_object(trimmed) {
         let fb_field = json_str_field(&v, "feedback");
         if let Ok(Some(fb_raw)) = fb_field {
-            let feedback = normalize_feedback(&fb_raw);
+            let feedback = normalize_feedback_with_style(&fb_raw, style);
             if !feedback.is_empty() {
                 let ep = json_str_field(&v, "error_point");
                 let mc = json_str_field(&v, "misconception");
@@ -1388,7 +1462,7 @@ pub fn parse_judge_output(
     }
     // 旧纯文本格式 / 非 JSON / JSON 不完整：降级为纯文本点评，不报错。
     let (rest, verdict) = strip_trailing_verdict(trimmed);
-    let feedback = normalize_feedback(&rest);
+    let feedback = normalize_feedback_with_style(&rest, style);
     if feedback.is_empty() {
         return Err(LlmError::parse("点评为空"));
     }
@@ -1955,13 +2029,26 @@ pub async fn judge_cancellable(
     local: Option<&LocalVerdictHint>,
     cancel: &CancelToken,
 ) -> Result<JudgeResult, LlmError> {
+    judge_cancellable_with_style(goal, task, did, recent, p, local, FeedbackStyle::standard(), cancel).await
+}
+
+pub async fn judge_cancellable_with_style(
+    goal: &str,
+    task: &str,
+    did: &str,
+    recent: &str,
+    p: &ProviderConfig,
+    local: Option<&LocalVerdictHint>,
+    style: FeedbackStyle,
+    cancel: &CancelToken,
+) -> Result<JudgeResult, LlmError> {
     let started = Instant::now();
     let model = chosen_model(p, &p.quality_model).to_string();
     if !p.configured() {
         return Err(LlmError::no_key());
     }
     let res = ask_model(
-        &prompt_judge(goal, task, did, recent, local),
+        &prompt_judge_with_style(goal, task, did, recent, local, style),
         &p.quality_model,
         p,
         cancel,
@@ -1994,9 +2081,9 @@ pub async fn judge_cancellable(
         return Err(e);
     }
 
-    // 结构化 JSON / 旧纯文本格式 / 部分字段都在 parse_judge_output 里归一化；
-    // 本地确定性判定优先，模型不得覆盖 passed。
-    let judge = match parse_judge_output(&content, local) {
+    // 结构化 JSON / 旧纯文本格式 / 部分字段都在 parse_judge_output_with_style 里归一化；
+    // 本地确定性判定优先，模型不得覆盖 passed；反馈简洁度按本地策略截断。
+    let judge = match parse_judge_output_with_style(&content, local, style) {
         Ok(j) => j,
         Err(e) => {
             state::trace_event(
@@ -2009,7 +2096,10 @@ pub async fn judge_cancellable(
             return Err(e);
         }
     };
-    let note = format!("attribution={}", judge.attribution);
+    let note = format!(
+        "attribution={};tier={};policy={}",
+        judge.attribution, style.tier, style.policy_version
+    );
     state::trace_event(
         state::TraceEvent::new("judge", "ok", tokens, "")
             .duration(duration_ms)
@@ -2626,7 +2716,7 @@ mod tests {
                 && e["note"].as_str().unwrap_or("").contains("attribution=unavailable"))
             .expect("应有降级 judge trace");
         assert_eq!(un["result"], "ok");
-        assert!(un["prompt_version"].as_str().unwrap_or("").contains("judge-v3"));
+        assert!(un["prompt_version"].as_str().unwrap_or("").contains("judge-v4"));
         assert!(events.iter().any(|e| e["stage"] == "judge"
             && e["note"].as_str().unwrap_or("").contains("attribution=structured")));
     }
@@ -2907,4 +2997,96 @@ mod tests {
         assert!(!leak_check(&ro.spec.look_html, &ro.spec.control));
     }
 
+    #[test]
+    fn d5_concise_feedback_style_caps_structured_and_plain_fallback() {
+        let long_fb = format!(
+            "{}。{}。{}。",
+            "第一句错了".repeat(12),
+            "第二句是原因".repeat(12),
+            "第三句不该保留".repeat(12)
+        );
+        let structured = json!({
+            "passed": "retry",
+            "feedback": long_fb,
+            "error_point": "漏数右边一路",
+            "misconception": "漏看气",
+            "next_focus": "先按四个方向逐点数"
+        })
+        .to_string();
+        let j = parse_judge_output_with_style(&structured, None, FeedbackStyle::concise()).unwrap();
+        assert_eq!(j.attribution, ATTRIBUTION_STRUCTURED);
+        assert!(j.feedback.chars().count() <= MAX_FEEDBACK_CHARS_CONCISE, "{}", j.feedback);
+        assert!(j.feedback.matches('。').count() <= MAX_FEEDBACK_SENTENCES_CONCISE);
+        assert!(!j.feedback.contains("第三句"), "{}", j.feedback);
+        // 结构化归因字段不受简洁度截断影响。
+        assert_eq!(j.error_point, "漏数右边一路");
+        assert_eq!(j.misconception, "漏看气");
+        assert_eq!(j.next_focus, "先按四个方向逐点数");
+
+        let plain = format!(
+            "{}。{}。{}。\n再练",
+            "第一句说明".repeat(14),
+            "第二句原因".repeat(14),
+            "第三句多余".repeat(14)
+        );
+        let pj = parse_judge_output_with_style(&plain, None, FeedbackStyle::concise()).unwrap();
+        assert_eq!(pj.attribution, ATTRIBUTION_UNAVAILABLE);
+        assert!(!pj.passed);
+        assert!(pj.feedback.chars().count() <= MAX_FEEDBACK_CHARS_CONCISE, "{}", pj.feedback);
+        assert!(pj.feedback.matches('。').count() <= MAX_FEEDBACK_SENTENCES_CONCISE);
+        assert!(!pj.feedback.contains("第三句"), "{}", pj.feedback);
+
+        // 常规档仍允许 3 句 / 240 字。
+        let std_j = parse_judge_output_with_style(&structured, None, FeedbackStyle::standard()).unwrap();
+        assert!(std_j.feedback.chars().count() <= MAX_FEEDBACK_CHARS);
+        assert!(std_j.feedback.chars().count() > 0);
+    }
+
+    #[test]
+    fn d5_concise_judge_prompt_and_trace_record_policy() {
+        let (_g, d) = crate::state::test_root("d5-concise-judge");
+        let concise_prompt = prompt_judge_with_style(
+            "能下完一盘", "选一手", "C3", "", None, FeedbackStyle::concise(),
+        );
+        assert!(concise_prompt.contains("2 句") && concise_prompt.contains("160"), "{}", concise_prompt);
+        assert!(concise_prompt.contains("简明"), "{}", concise_prompt);
+        let std_prompt = prompt_judge("能下完一盘", "选一手", "C3", "", None);
+        assert!(std_prompt.contains("3 句") && std_prompt.contains("240"));
+
+        let structured = json!({
+            "passed": "pass",
+            "feedback": "这次对了。仍要继续检查边界。",
+            "error_point": "",
+            "misconception": "",
+            "next_focus": "保持逐项核对"
+        })
+        .to_string();
+        let (base, rx) = mock_server(vec![(openai_ok(&structured), "200 OK".into())]);
+        let p = online_provider(base);
+        let out = block_on(judge_cancellable_with_style(
+            "能下完一盘",
+            "选一手",
+            "C3",
+            "",
+            &p,
+            None,
+            FeedbackStyle::concise(),
+            &CancelToken::new(),
+        ))
+        .unwrap();
+        assert!(out.judge.passed);
+        assert_eq!(out.judge.attribution, ATTRIBUTION_STRUCTURED);
+        assert!(out.judge.feedback.chars().count() <= MAX_FEEDBACK_CHARS_CONCISE);
+        let req = rx.recv_timeout(Duration::from_secs(3)).unwrap();
+        assert!(req.contains("160"), "提示词应带简明明细: {}", req);
+        let trace = std::fs::read_to_string(d.join("trace.jsonl")).unwrap();
+        let last: Value = serde_json::from_str(trace.trim().lines().last().unwrap()).unwrap();
+        assert_eq!(last["stage"], "judge");
+        assert_eq!(last["prompt_version"], PROMPT_VERSION_JUDGE);
+        assert_eq!(last["prompt_version"], "judge-v4");
+        let note = last["note"].as_str().unwrap_or("");
+        assert!(note.contains("attribution=structured"), "{}", note);
+        assert!(note.contains("tier=concise"), "{}", note);
+        assert!(note.contains("policy=scaffold-v1"), "{}", note);
+    }
 }
