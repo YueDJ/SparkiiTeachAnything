@@ -1,11 +1,18 @@
 //! 三段提示词 + 一个 OpenAI 兼容的 chat/completions 客户端。
-//! 没有 key、网络失败、模型返回不合规 JSON 时，一律走本地降级，绝不把错误抛给 UI。
+//! HTTP 层支持 429/5xx/网络错误指数退避重试、可取消、类型化错误。
+//! 降级只用于 clarify / 出题段；judge 失败返回错误，由上层决定不记轮次。
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-use crate::state;
+use crate::cancel::CancelToken;
+use crate::state::{self, ProviderConfig};
+
+pub const PROMPT_VERSION_CLARIFY: &str = "clarify-v1";
+pub const PROMPT_VERSION_LOOK: &str = "look-v1";
+pub const PROMPT_VERSION_TASK: &str = "task-v2";
+pub const PROMPT_VERSION_JUDGE: &str = "judge-v2";
 
 pub struct Clarify {
     pub goal: String,
@@ -15,10 +22,31 @@ pub struct Clarify {
     pub suggested_name: String,
 }
 
+pub struct ClarifyResult {
+    pub clarify: Clarify,
+    pub tokens: u64,
+    pub degraded: bool,
+    pub error: String,
+}
+
 pub struct RoundSpec {
     pub look_html: String,
     pub task: String,
     pub control: serde_json::Value,
+}
+
+pub struct RoundResult {
+    pub spec: RoundSpec,
+    pub tokens: u64,
+    pub look_degraded: bool,
+    pub task_degraded: bool,
+    pub error: String,
+}
+
+impl RoundResult {
+    pub fn degraded(&self) -> bool {
+        self.look_degraded || self.task_degraded
+    }
 }
 
 pub struct Judge {
@@ -26,8 +54,134 @@ pub struct Judge {
     pub passed: bool,
 }
 
-pub fn enabled() -> bool {
-    !state::settings().api_key.is_empty()
+pub struct JudgeResult {
+    pub judge: Judge,
+    pub tokens: u64,
+}
+
+pub struct LocalVerdictHint {
+    pub passed: bool,
+    pub reason: String,
+    pub verifier: String,
+}
+
+
+// ---------------------------------------------------------------- 类型化错误
+
+#[derive(Clone, Debug)]
+pub struct LlmError {
+    /// cancelled / no_key / http / network / timeout / parse
+    pub kind: &'static str,
+    pub status: Option<u16>,
+    pub retryable: bool,
+    pub message: String,
+}
+
+impl LlmError {
+    pub fn cancelled() -> Self {
+        LlmError {
+            kind: "cancelled",
+            status: None,
+            retryable: false,
+            message: "已取消".into(),
+        }
+    }
+    pub fn no_key() -> Self {
+        LlmError {
+            kind: "no_key",
+            status: None,
+            retryable: false,
+            message: "还没填密钥".into(),
+        }
+    }
+    pub fn parse(message: impl Into<String>) -> Self {
+        LlmError {
+            kind: "parse",
+            status: None,
+            retryable: false,
+            message: message.into(),
+        }
+    }
+    pub fn is_cancelled(&self) -> bool {
+        self.kind == "cancelled"
+    }
+    pub fn summary(&self) -> String {
+        short(&self.message, 180)
+    }
+}
+
+impl std::fmt::Display for LlmError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.message)
+    }
+}
+impl std::error::Error for LlmError {}
+
+#[derive(Clone, Copy)]
+pub(crate) struct RetryPolicy {
+    pub max_retries: u32,
+    pub base_delay: Duration,
+    pub max_total: Duration,
+    pub request_timeout: Duration,
+}
+
+impl Default for RetryPolicy {
+    fn default() -> Self {
+        RetryPolicy {
+            max_retries: 2,
+            base_delay: Duration::from_millis(300),
+            max_total: Duration::from_secs(50),
+            request_timeout: Duration::from_secs(45),
+        }
+    }
+}
+
+fn ping_policy() -> RetryPolicy {
+    RetryPolicy {
+        max_retries: 2,
+        base_delay: Duration::from_millis(200),
+        max_total: Duration::from_secs(16),
+        request_timeout: Duration::from_secs(10),
+    }
+}
+
+fn http_error(status: u16, body_snip: &str) -> LlmError {
+    let (what, retryable) = match status {
+        401 | 403 => ("鉴权失败：请检查 API key 是否正确、是否有效或有权限", false),
+        402 => ("余额不足或额度用尽：请检查账户余额", false),
+        400 => ("请求被拒绝：请检查模型名和参数", false),
+        404 => ("接口或模型不存在：请检查服务地址和模型名", false),
+        429 => ("服务限流：请稍后再试", true),
+        500..=599 => ("模型服务暂时不可用", true),
+        _ => ("请求失败", false),
+    };
+    let mut msg = format!("HTTP {} · {}", status, what);
+    if !body_snip.trim().is_empty() {
+        msg.push_str(&format!(" · {}", body_snip.trim()));
+    }
+    LlmError {
+        kind: "http",
+        status: Some(status),
+        retryable,
+        message: msg,
+    }
+}
+
+fn classify_reqwest(e: reqwest::Error, timeout: Duration) -> LlmError {
+    if e.is_timeout() {
+        return LlmError {
+            kind: "timeout",
+            status: None,
+            retryable: true,
+            message: format!("请求超时（{}s）", timeout.as_secs().max(1)),
+        };
+    }
+    LlmError {
+        kind: "network",
+        status: None,
+        retryable: true,
+        message: format!("网络错误：{}", short(&e.to_string(), 140)),
+    }
 }
 
 // ---------------------------------------------------------------- 教练特征资产
@@ -68,54 +222,49 @@ fn render(tpl: &str, pairs: &[(&str, &str)]) -> String {
     out
 }
 
-// ---------------------------------------------------------------- HTTP
+// ---------------------------------------------------------------- HTTP（重试 / 取消）
 
-/// 便宜档：clarify / make_round 走 s.model。
-/// 返回 (choices[0].message.content, usage.total_tokens)。
-async fn ask(prompt: &str, s: &state::Settings) -> Result<(String, u64), String> {
-    ask_with_model(prompt, &s.model, s).await
+fn chosen_model<'a>(p: &'a ProviderConfig, model: &'a str) -> &'a str {
+    let m = model.trim();
+    if !m.is_empty() {
+        return m;
+    }
+    let fallback = p.model.trim();
+    if fallback.is_empty() {
+        state::DEFAULT_MODEL
+    } else {
+        fallback
+    }
 }
 
-/// 模型覆盖版：judge 走 s.quality_model（质量档），其他调用点仍用 ask。
-async fn ask_with_model(
-    prompt: &str,
-    model: &str,
-    s: &state::Settings,
-) -> Result<(String, u64), String> {
-    if s.api_key.is_empty() {
-        return Err("未设置 API key".into());
-    }
-    let url = format!("{}/chat/completions", s.base_url.trim_end_matches('/'));
-    let chosen = if model.trim().is_empty() {
-        s.model.as_str()
-    } else {
-        model.trim()
-    };
-    let mut body = json!({
-        "model": chosen,
-        "messages": [{"role": "user", "content": prompt}]
-    });
-    // DeepSeek V4 默认带思考开销；教练三段都是短结构化输出，显式关掉思考换延迟。
-    if s.base_url.contains("deepseek") {
-        body["thinking"] = json!({"type": "disabled"});
-    }
+async fn do_once(
+    url: &str,
+    body: &Value,
+    api_key: &str,
+    timeout: Duration,
+) -> Result<(String, u64), LlmError> {
     let client = reqwest::Client::builder()
-        // 给单次生成封顶：超时立刻走本地降级，不让 UI 无限等。
-        // 45s 是实测留出的余量（曾压到 20s，把 27s 的真实调用误判成失败）。
-        .timeout(Duration::from_secs(45))
+        .timeout(timeout)
         .build()
-        .map_err(|e| e.to_string())?;
-    let resp = client
-        .post(url.as_str())
-        .bearer_auth(&s.api_key)
-        .json(&body)
+        .map_err(|e| LlmError::parse(format!("HTTP 客户端初始化失败：{}", e)))?;
+    let mut req = client.post(url).json(body);
+    if !api_key.trim().is_empty() {
+        req = req.bearer_auth(api_key.trim());
+    }
+    let resp = req
         .send()
         .await
-        .map_err(|e| e.to_string())?;
-    if !resp.status().is_success() {
-        return Err(format!("模型返回 HTTP {}", resp.status()));
+        .map_err(|e| classify_reqwest(e, timeout))?;
+    let status = resp.status();
+    let text = resp
+        .text()
+        .await
+        .map_err(|e| classify_reqwest(e, timeout))?;
+    if !status.is_success() {
+        return Err(http_error(status.as_u16(), &short(&text, 160)));
     }
-    let v: Value = resp.json().await.map_err(|e| e.to_string())?;
+    let v: Value = serde_json::from_str(&text)
+        .map_err(|e| LlmError::parse(format!("响应不是合法 JSON：{}", short(&e.to_string(), 80))))?;
     let tokens = v
         .pointer("/usage/total_tokens")
         .and_then(|x| x.as_u64())
@@ -127,54 +276,124 @@ async fn ask_with_model(
         .trim()
         .to_string();
     if content.is_empty() {
-        return Err("模型返回空内容".into());
+        return Err(LlmError::parse("模型返回空内容"));
     }
     Ok((content, tokens))
 }
 
-/// 连接自检：发一条极短的非流式请求，验证 base_url / key / model 真的可用。
-/// 只带 OpenAI 兼容的最小契约（model + messages + stream），不依赖各家扩展参数。
-pub async fn ping(s: &state::Settings) -> Result<(u64, String), String> {
-    if s.api_key.is_empty() {
-        return Err("还没填密钥".into());
+pub(crate) async fn ask_with_policy(
+    prompt: &str,
+    model: &str,
+    p: &ProviderConfig,
+    cancel: &CancelToken,
+    policy: RetryPolicy,
+) -> Result<(String, u64, u64), LlmError> {
+    if p.api_key.trim().is_empty() {
+        return Err(LlmError::no_key());
     }
-    let url = format!("{}/chat/completions", s.base_url.trim_end_matches('/'));
-    let model = if s.model.trim().is_empty() {
-        state::DEFAULT_MODEL
-    } else {
-        s.model.trim()
-    };
-    let body = json!({
-        "model": model,
-        "messages": [{"role": "user", "content": "只回复 OK，不要别的。"}],
+    if cancel.is_cancelled() {
+        return Err(LlmError::cancelled());
+    }
+    let chosen = chosen_model(p, model);
+    let url = format!("{}/chat/completions", p.base_url.trim_end_matches('/'));
+    let mut body = json!({
+        "model": chosen,
+        "messages": [{"role": "user", "content": prompt}],
         "stream": false
     });
-    let started = std::time::Instant::now();
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(15))
-        .build()
-        .map_err(|e| e.to_string())?;
-    let resp = client
-        .post(url.as_str())
-        .bearer_auth(&s.api_key)
-        .json(&body)
-        .send()
-        .await
-        .map_err(|e| format!("连不上：{}", e))?;
-    let ms = started.elapsed().as_millis() as u64;
-    let status = resp.status();
-    if !status.is_success() {
-        let text = resp.text().await.unwrap_or_default();
-        return Err(format!("HTTP {} · {}", status.as_u16(), short(text.trim(), 100)));
+    // DeepSeek V4 默认带思考开销；教练三段都是短结构化输出，显式关掉思考换延迟。
+    if p.base_url.contains("deepseek") {
+        body["thinking"] = json!({"type": "disabled"});
     }
-    let v: Value = resp.json().await.map_err(|e| e.to_string())?;
-    let reply = v
-        .pointer("/choices/0/message/content")
-        .and_then(|x| x.as_str())
-        .unwrap_or("")
-        .trim()
-        .to_string();
-    Ok((ms, short(&reply, 30)))
+    let started = Instant::now();
+    let mut attempt = 0u32;
+    loop {
+        if cancel.is_cancelled() {
+            return Err(LlmError::cancelled());
+        }
+        let elapsed = started.elapsed();
+        if elapsed >= policy.max_total {
+            return Err(LlmError {
+                kind: "timeout",
+                status: None,
+                retryable: false,
+                message: format!("请求总时长超过 {}s 上限", policy.max_total.as_secs()),
+            });
+        }
+        let remaining = policy.max_total - elapsed;
+        let timeout = policy.request_timeout.min(remaining);
+        let attempt_fut = do_once(&url, &body, &p.api_key, timeout);
+        let res = tokio::select! {
+            biased;
+            _ = cancel.cancelled() => return Err(LlmError::cancelled()),
+            r = attempt_fut => r,
+        };
+        match res {
+            Ok((content, tokens)) => {
+                let ms = started.elapsed().as_millis() as u64;
+                return Ok((content, tokens, ms));
+            }
+            Err(e) => {
+                if e.is_cancelled() {
+                    return Err(e);
+                }
+                let can_retry = e.retryable && attempt < policy.max_retries;
+                if can_retry {
+                    let delay = policy.base_delay.saturating_mul(1u32 << attempt.min(6));
+                    if started.elapsed() + delay < policy.max_total {
+                        tokio::select! {
+                            biased;
+                            _ = cancel.cancelled() => return Err(LlmError::cancelled()),
+                            _ = tokio::time::sleep(delay) => {}
+                        }
+                        attempt += 1;
+                        continue;
+                    }
+                }
+                return Err(e);
+            }
+        }
+    }
+}
+
+async fn ask(prompt: &str, p: &ProviderConfig, cancel: &CancelToken) -> Result<(String, u64, u64), LlmError> {
+    ask_with_policy(prompt, &p.model, p, cancel, RetryPolicy::default()).await
+}
+
+async fn ask_model(
+    prompt: &str,
+    model: &str,
+    p: &ProviderConfig,
+    cancel: &CancelToken,
+) -> Result<(String, u64, u64), LlmError> {
+    ask_with_policy(prompt, model, p, cancel, RetryPolicy::default()).await
+}
+
+/// 连接自检主模型：发一条极短请求，验证 base_url / key / model 真的可用。
+pub async fn ping_model(
+    p: &ProviderConfig,
+    model: &str,
+    cancel: &CancelToken,
+) -> Result<(u64, String), LlmError> {
+    if p.api_key.trim().is_empty() {
+        return Err(LlmError::no_key());
+    }
+    let started = Instant::now();
+    let (content, _, _) = ask_with_policy(
+        "只回复 OK，不要别的。",
+        model,
+        p,
+        cancel,
+        ping_policy(),
+    )
+    .await?;
+    Ok((started.elapsed().as_millis() as u64, short(&content, 30)))
+}
+
+/// 兼容旧调用：只测当前主模型。
+pub async fn ping(p: &ProviderConfig) -> Result<(u64, String), LlmError> {
+    let token = CancelToken::new();
+    ping_model(p, &p.model, &token).await
 }
 
 /// 模型爱套 markdown 代码块、爱加前后废话：截取第一个 { 到最后一个 }。
@@ -479,7 +698,22 @@ fn normalize_control(v: Value, item: &str, goal: &str) -> Value {
             if options.is_empty() || marking_task(item, goal) {
                 fallback_control(item, goal)
             } else {
-                json!({"type": "choice", "options": options})
+                let mut out = json!({"type": "choice", "options": options});
+                // 显式答案键：交给确定性判定；无法解析的答案键不保留（回退 LLM）。
+                if let Some(raw) = v.get("answer") {
+                    if let Some(ans) = crate::verifier::resolve_choice_answer(
+                        out.get("options").and_then(|x| x.as_array()).map(|a| {
+                            a.iter()
+                                .filter_map(|x| x.as_str())
+                                .map(|x| x.to_string())
+                                .collect::<Vec<_>>()
+                        }).unwrap_or_default().as_slice(),
+                        raw,
+                    ) {
+                        out["answer"] = json!(ans);
+                    }
+                }
+                out
             }
         }
         "board" => {
@@ -543,13 +777,6 @@ fn fallback_round(goal: &str, item: &str) -> RoundSpec {
     }
 }
 
-fn fallback_judge() -> Judge {
-    Judge {
-        feedback: String::new(),
-        passed: false,
-    }
-}
-
 // ---------------------------------------------------------------- 提示词
 
 const CLARIFY_TPL: &str = "有人只给了一句模糊的方向：「__TEXT__」。
@@ -581,7 +808,7 @@ __PERSONA__
 __TASK_EXAMPLE__
 只负责「今天这一件事 + 作答控件」这一段，不要产出板书。
 1. task：今天就能动手做的一件具体小事，一句话（≤50 字），比上次稍难一点；不讲解、不给答案、不列清单。
-2. control：只能从三种里挑最贴合该领域的：{\"type\":\"text\"}、{\"type\":\"board\",\"size\":5|9|13|19,\"stones\":[[r,c]],\"answer\":[[r,c],...],\"multi\":true|false}（棋盘类领域用，r/c 是 0 到 size-1 的行列下标，stones 是预置子，answer 是一个或多个点，multi 为 true 时可在棋盘上标多个点）、{\"type\":\"choice\",\"options\":[\"...\",\"...\",\"...\"]}。围棋/棋类方向优先用 board。凡题目要求「标出/圈出/摆出」多个位置的，必须用 board 且 multi:true，并把这些点写进 answer；板书段不画可交互棋盘，交互一律由 control 承担。
+2. control：只能从三种里挑最贴合该领域的：{\"type\":\"text\"}、{\"type\":\"board\",\"size\":5|9|13|19,\"stones\":[[r,c]],\"answer\":[[r,c],...],\"multi\":true|false}（棋盘类领域用，r/c 是 0 到 size-1 的行列下标，stones 是预置子，answer 是一个或多个点，multi 为 true 时可在棋盘上标多个点）、{\"type\":\"choice\",\"options\":[\"...\",\"...\",\"...\"],\"answer\":\"正确选项文本\"}（有明确答案时把正确选项写进 answer，供本地确定性判分；没有把握可省略）。围棋/棋类方向优先用 board。凡题目要求「标出/圈出/摆出」多个位置的，必须用 board 且 multi:true，并把这些点写进 answer；板书段不画可交互棋盘，交互一律由 control 承担。
 只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：
 {\"task\":\"...\",\"control\":{...}}";
 
@@ -594,7 +821,7 @@ __RECENT__
 __PERSONA__
 __FEEDBACK_EXAMPLE__
 请只说三句：哪里不对（具体到他写的某一处）、下次注意什么（一句）、和上次比（一句）。
-最后单独一行只写「过」或「再练」。";
+最后单独一行只写「过」或「再练」。__LOCAL_HINT__";
 
 fn prompt_clarify(t: &str) -> String {
     render(CLARIFY_TPL, &[("__TEXT__", t)])
@@ -624,7 +851,24 @@ fn prompt_task(goal: &str, item: &str, recent: &str) -> String {
     )
 }
 
-fn prompt_judge(goal: &str, task: &str, did: &str, recent: &str) -> String {
+fn prompt_judge(
+    goal: &str,
+    task: &str,
+    did: &str,
+    recent: &str,
+    local: Option<&LocalVerdictHint>,
+) -> String {
+    let hint = match local {
+        Some(h) if h.passed => format!(
+            "\n本地确定性判定（{}）：过。原因：{}。你只解释为什么对/好在哪里，不要改变判定，最后一行仍写「过」。",
+            h.verifier, h.reason
+        ),
+        Some(h) => format!(
+            "\n本地确定性判定（{}）：未通过。原因：{}。你只解释哪里不对，不要改变判定，最后一行仍写「再练」。",
+            h.verifier, h.reason
+        ),
+        None => String::new(),
+    };
     render(
         JUDGE_TPL,
         &[
@@ -633,21 +877,64 @@ fn prompt_judge(goal: &str, task: &str, did: &str, recent: &str) -> String {
             ("__DID__", did),
             ("__RECENT__", recent),
             ("__FEEDBACK_EXAMPLE__", EXAMPLE_FEEDBACK),
+            ("__LOCAL_HINT__", &hint),
         ],
     )
 }
 
 // ---------------------------------------------------------------- 三个入口
 
-pub async fn clarify(text: &str, s: &state::Settings) -> Result<(Clarify, u64), String> {
-    let (content, tokens) = match ask(&prompt_clarify(text), s).await {
-        Ok(v) => {
-            state::trace("clarify", true, v.1, "真实调用成功（便宜档）");
-            v
-        }
+pub async fn clarify(text: &str, p: &ProviderConfig) -> Result<ClarifyResult, LlmError> {
+    let cancel = CancelToken::new();
+    clarify_cancellable(text, p, &cancel).await
+}
+
+pub async fn clarify_cancellable(
+    text: &str,
+    p: &ProviderConfig,
+    cancel: &CancelToken,
+) -> Result<ClarifyResult, LlmError> {
+    let started = Instant::now();
+    let model = chosen_model(p, &p.model).to_string();
+    if !p.configured() {
+        state::trace_event(
+            state::TraceEvent::new("clarify", "degraded", 0, "未配置模型，使用离线译文")
+                .model(&model)
+                .prompt(PROMPT_VERSION_CLARIFY),
+        );
+        return Ok(ClarifyResult {
+            clarify: fallback_clarify(text),
+            tokens: 0,
+            degraded: true,
+            error: "未配置模型".into(),
+        });
+    }
+    let res = ask(&prompt_clarify(text), p, cancel).await;
+    let duration_ms = started.elapsed().as_millis() as u64;
+    let (content, tokens) = match res {
+        Ok((content, tokens, _)) => (content, tokens),
         Err(e) => {
-            state::trace("clarify", false, 0, &format!("降级：{}", e));
-            return Ok((fallback_clarify(text), 0));
+            if e.is_cancelled() {
+                state::trace_event(
+                    state::TraceEvent::new("clarify", "cancelled", 0, "已取消")
+                        .duration(duration_ms)
+                        .model(&model)
+                        .prompt(PROMPT_VERSION_CLARIFY),
+                );
+                return Err(e);
+            }
+            state::trace_event(
+                state::TraceEvent::new("clarify", "degraded", 0, &e.summary())
+                    .duration(duration_ms)
+                    .model(&model)
+                    .prompt(PROMPT_VERSION_CLARIFY),
+            );
+            return Ok(ClarifyResult {
+                clarify: fallback_clarify(text),
+                tokens: 0,
+                degraded: true,
+                error: e.summary(),
+            });
         }
     };
     let c = json_object(&content).and_then(|v| {
@@ -673,28 +960,117 @@ pub async fn clarify(text: &str, s: &state::Settings) -> Result<(Clarify, u64), 
             })
         }
     });
-    if c.is_none() {
-        state::trace("clarify", false, tokens, "模型 JSON/schema 失败，降级");
+    match c {
+        Some(c) => {
+            state::trace_event(
+                state::TraceEvent::new("clarify", "ok", tokens, "")
+                    .duration(duration_ms)
+                    .model(&model)
+                    .prompt(PROMPT_VERSION_CLARIFY),
+            );
+            Ok(ClarifyResult {
+                clarify: c,
+                tokens,
+                degraded: false,
+                error: String::new(),
+            })
+        }
+        None => {
+            state::trace_event(
+                state::TraceEvent::new("clarify", "degraded", tokens, "模型 JSON/schema 不合规，降级")
+                    .duration(duration_ms)
+                    .model(&model)
+                    .prompt(PROMPT_VERSION_CLARIFY),
+            );
+            Ok(ClarifyResult {
+                clarify: fallback_clarify(text),
+                tokens,
+                degraded: true,
+                error: "模型 JSON/schema 不合规".into(),
+            })
+        }
     }
-    Ok((c.unwrap_or_else(|| fallback_clarify(text)), tokens))
 }
 
 pub async fn make_round(
     goal: &str,
     item: &str,
     recent: &str,
-    s: &state::Settings,
-) -> Result<(RoundSpec, u64), String> {
-    let mut tokens = 0u64;
+    p: &ProviderConfig,
+) -> Result<RoundResult, LlmError> {
+    let cancel = CancelToken::new();
+    make_round_cancellable(goal, item, recent, p, &cancel).await
+}
 
-    // 板书段与题目段本就互不传参（板书段看不到答案）：既然没有依赖就并发，
-    // 不串行等两次 5-10 秒的 HTTP。慢的一段决定整体耗时，另一段免费搭车。
+pub async fn make_round_cancellable(
+    goal: &str,
+    item: &str,
+    recent: &str,
+    p: &ProviderConfig,
+    cancel: &CancelToken,
+) -> Result<RoundResult, LlmError> {
+    let model = chosen_model(p, &p.model).to_string();
+    if !p.configured() {
+        let t = |stage: &str| {
+            state::trace_event(
+                state::TraceEvent::new(stage, "degraded", 0, "未配置模型，使用离线模板")
+                    .model(&model)
+                    .prompt(if stage == "round.look" { PROMPT_VERSION_LOOK } else { PROMPT_VERSION_TASK }),
+            )
+        };
+        t("round.look");
+        t("round.task");
+        let fb = fallback_round(goal, item);
+        return Ok(RoundResult {
+            spec: fb,
+            tokens: 0,
+            look_degraded: true,
+            task_degraded: true,
+            error: "未配置模型".into(),
+        });
+    }
+
+    // 板书段与题目段本就互不传参（板书段看不到答案）：并发请求，
+    // 共享同一个取消令牌；慢的一段决定整体耗时。
     let look_prompt = prompt_look(goal, item);
     let task_prompt = prompt_task(goal, item, recent);
-    let (look_res, task_res) = tokio::join!(ask(&look_prompt, s), ask(&task_prompt, s));
+    let ((look_res, look_dur), (task_res, task_dur)) = tokio::join!(
+        async {
+            let t0 = Instant::now();
+            let r = ask(&look_prompt, p, cancel).await;
+            (r, t0.elapsed().as_millis() as u64)
+        },
+        async {
+            let t0 = Instant::now();
+            let r = ask(&task_prompt, p, cancel).await;
+            (r, t0.elapsed().as_millis() as u64)
+        },
+    );
+
+    if cancel.is_cancelled()
+        || look_res.as_ref().err().map(|e| e.is_cancelled()).unwrap_or(false)
+        || task_res.as_ref().err().map(|e| e.is_cancelled()).unwrap_or(false)
+    {
+        let ev = |stage: &str, pv: &str, dur: u64| {
+            state::trace_event(
+                state::TraceEvent::new(stage, "cancelled", 0, "已取消")
+                    .duration(dur)
+                    .model(&model)
+                    .prompt(pv),
+            )
+        };
+        ev("round.look", PROMPT_VERSION_LOOK, look_dur);
+        ev("round.task", PROMPT_VERSION_TASK, task_dur);
+        return Err(LlmError::cancelled());
+    }
+
+    let mut tokens = 0u64;
+    let mut look_degraded = false;
+    let mut task_degraded = false;
+    let mut errors: Vec<String> = Vec::new();
 
     let mut look_html = match look_res {
-        Ok((content, t)) => {
+        Ok((content, t, _)) => {
             tokens = tokens.saturating_add(t);
             let got = json_object(&content).and_then(|v| {
                 let x = get_str(&v, "look_html");
@@ -702,24 +1078,43 @@ pub async fn make_round(
             });
             match got {
                 Some(x) => {
-                    state::trace("round.look", true, t, "板书段真实调用成功（便宜档）");
+                    state::trace_event(
+                        state::TraceEvent::new("round.look", "ok", t, "")
+                            .duration(look_dur)
+                            .model(&model)
+                            .prompt(PROMPT_VERSION_LOOK),
+                    );
                     x
                 }
                 None => {
-                    state::trace("round.look", false, t, "板书段 JSON/schema 失败，本段降级");
+                    look_degraded = true;
+                    errors.push("板书段 JSON/schema 失败".into());
+                    state::trace_event(
+                        state::TraceEvent::new("round.look", "degraded", t, "JSON/schema 失败，本段降级")
+                            .duration(look_dur)
+                            .model(&model)
+                            .prompt(PROMPT_VERSION_LOOK),
+                    );
                     fallback_html()
                 }
             }
         }
         Err(e) => {
-            state::trace("round.look", false, 0, &format!("板书段降级：{}", e));
+            look_degraded = true;
+            errors.push(format!("板书段：{}", e.summary()));
+            state::trace_event(
+                state::TraceEvent::new("round.look", "degraded", 0, &e.summary())
+                    .duration(look_dur)
+                    .model(&model)
+                    .prompt(PROMPT_VERSION_LOOK),
+            );
             fallback_html()
         }
     };
 
     // 题目段：失败只降级这一段，板书段真实结果照常保留。
     let (task, control) = match task_res {
-        Ok((content, t)) => {
+        Ok((content, t, _)) => {
             tokens = tokens.saturating_add(t);
             let got = json_object(&content).and_then(|v| {
                 let task = {
@@ -735,34 +1130,59 @@ pub async fn make_round(
             });
             match got {
                 Some(v) => {
-                    state::trace("round.task", true, t, "题目段真实调用成功（便宜档）");
+                    state::trace_event(
+                        state::TraceEvent::new("round.task", "ok", t, "")
+                            .duration(task_dur)
+                            .model(&model)
+                            .prompt(PROMPT_VERSION_TASK),
+                    );
                     v
                 }
                 None => {
-                    state::trace("round.task", false, t, "题目段 JSON/schema 失败，本段降级");
+                    task_degraded = true;
+                    errors.push("题目段 JSON/schema 失败".into());
+                    state::trace_event(
+                        state::TraceEvent::new("round.task", "degraded", t, "JSON/schema 失败，本段降级")
+                            .duration(task_dur)
+                            .model(&model)
+                            .prompt(PROMPT_VERSION_TASK),
+                    );
                     let fb = fallback_round(goal, item);
                     (fb.task, fb.control)
                 }
             }
         }
         Err(e) => {
-            state::trace("round.task", false, 0, &format!("题目段降级：{}", e));
+            task_degraded = true;
+            errors.push(format!("题目段：{}", e.summary()));
+            state::trace_event(
+                state::TraceEvent::new("round.task", "degraded", 0, &e.summary())
+                    .duration(task_dur)
+                    .model(&model)
+                    .prompt(PROMPT_VERSION_TASK),
+            );
             let fb = fallback_round(goal, item);
             (fb.task, fb.control)
         }
     };
 
     if leak_check(&look_html, &control) {
-        state::trace(
-            "leak_check",
-            false,
-            tokens,
-            "告警：板书命中答案/选项，丢弃板书并改用 fallback_html",
+        look_degraded = true;
+        errors.push("板书命中答案/选项，已丢弃改用模板".into());
+        state::trace_event(
+            state::TraceEvent::new("leak_check", "degraded", 0, "板书命中答案/选项，丢弃改用 fallback_html")
+                .model(&model),
         );
         look_html = fallback_html();
     }
 
-    Ok((RoundSpec { look_html, task, control }, tokens))
+    Ok(RoundResult {
+        spec: RoundSpec { look_html, task, control },
+        tokens,
+        look_degraded,
+        task_degraded,
+        error: errors.join("；"),
+    })
 }
 
 pub async fn judge(
@@ -770,27 +1190,59 @@ pub async fn judge(
     task: &str,
     did: &str,
     recent: &str,
-    s: &state::Settings,
-) -> Result<(Judge, u64), String> {
-    let (content, tokens) = match ask_with_model(
-        &prompt_judge(goal, task, did, recent),
-        &s.quality_model,
-        s,
+    p: &ProviderConfig,
+    local: Option<&LocalVerdictHint>,
+) -> Result<JudgeResult, LlmError> {
+    let cancel = CancelToken::new();
+    judge_cancellable(goal, task, did, recent, p, local, &cancel).await
+}
+
+pub async fn judge_cancellable(
+    goal: &str,
+    task: &str,
+    did: &str,
+    recent: &str,
+    p: &ProviderConfig,
+    local: Option<&LocalVerdictHint>,
+    cancel: &CancelToken,
+) -> Result<JudgeResult, LlmError> {
+    let started = Instant::now();
+    let model = chosen_model(p, &p.quality_model).to_string();
+    if !p.configured() {
+        return Err(LlmError::no_key());
+    }
+    let res = ask_model(
+        &prompt_judge(goal, task, did, recent, local),
+        &p.quality_model,
+        p,
+        cancel,
     )
-    .await
-    {
-        Ok(v) => {
-            state::trace("judge", true, v.1, "真实调用成功（质量档）");
-            v
-        }
+    .await;
+    let duration_ms = started.elapsed().as_millis() as u64;
+    let (content, tokens, _) = match res {
+        Ok(v) => v,
         Err(e) => {
-            state::trace("judge", false, 0, &format!("降级：{}", e));
-            return Ok((fallback_judge(), 0));
+            let result = if e.is_cancelled() { "cancelled" } else { "error" };
+            state::trace_event(
+                state::TraceEvent::new("judge", result, 0, &e.summary())
+                    .duration(duration_ms)
+                    .model(&model)
+                    .prompt(PROMPT_VERSION_JUDGE)
+                    .verifier(local.map(|l| l.verifier.as_str()).unwrap_or("llm-v1")),
+            );
+            return Err(e);
         }
     };
     if content.trim().is_empty() {
-        state::trace("judge", false, tokens, "模型返回空内容，降级");
-        return Ok((fallback_judge(), 0));
+        let e = LlmError::parse("模型返回空点评");
+        state::trace_event(
+            state::TraceEvent::new("judge", "error", tokens, &e.summary())
+                .duration(duration_ms)
+                .model(&model)
+                .prompt(PROMPT_VERSION_JUDGE)
+                .verifier(local.map(|l| l.verifier.as_str()).unwrap_or("llm-v1")),
+        );
+        return Err(e);
     }
 
     // 少数模型会自作主张返回 JSON，也收一下。
@@ -821,10 +1273,31 @@ pub async fn judge(
     }
     let feedback = lines.join("\n").trim().to_string();
     if feedback.is_empty() {
-        state::trace("judge", false, tokens, "点评为空，降级为自评");
-        return Ok((fallback_judge(), 0));
+        let e = LlmError::parse("点评为空");
+        state::trace_event(
+            state::TraceEvent::new("judge", "error", tokens, &e.summary())
+                .duration(duration_ms)
+                .model(&model)
+                .prompt(PROMPT_VERSION_JUDGE)
+                .verifier(local.map(|l| l.verifier.as_str()).unwrap_or("llm-v1")),
+        );
+        return Err(e);
     }
-    Ok((Judge { feedback, passed }, tokens))
+    // 有本地确定性判定时，LLM 只解释，不改判定。
+    if let Some(l) = local {
+        passed = l.passed;
+    }
+    state::trace_event(
+        state::TraceEvent::new("judge", "ok", tokens, "")
+            .duration(duration_ms)
+            .model(&model)
+            .prompt(PROMPT_VERSION_JUDGE)
+            .verifier(local.map(|l| l.verifier.as_str()).unwrap_or("llm-v1")),
+    );
+    Ok(JudgeResult {
+        judge: Judge { feedback, passed },
+        tokens,
+    })
 }
 
 // ---------------------------------------------------------------- golden set 回归评测
@@ -832,15 +1305,30 @@ pub async fn judge(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+    use std::sync::mpsc;
     use tauri::async_runtime::block_on;
 
-    fn empty_settings() -> state::Settings {
-        state::Settings {
-            api_key: String::new(),
+    fn provider() -> ProviderConfig {
+        ProviderConfig {
+            id: "t".into(),
+            name: "test".into(),
             base_url: "https://api.openai.com/v1".into(),
             model: "cheap".into(),
             quality_model: "quality".into(),
-            active: String::new(),
+            api_key: String::new(),
+        }
+    }
+
+    fn online_provider(base: String) -> ProviderConfig {
+        ProviderConfig {
+            id: "t".into(),
+            name: "test".into(),
+            base_url: base,
+            model: state::DEFAULT_MODEL.into(),
+            quality_model: state::QUALITY_MODEL_HINT.into(),
+            api_key: "sk-forge-e2e".into(),
         }
     }
 
@@ -892,6 +1380,13 @@ mod tests {
         assert_eq!(multi.get("answer").and_then(|x| x.as_array()).unwrap().len(), 2);
         // 多点标记题里，坐标是题目要讲的概念，不该被误判成板书漏答案。
         assert!(!leak_check("<p>星位在 D4、J10 这类交叉点上</p>", &multi));
+
+        // choice 的显式答案键被规范化保留
+        let choice = normalize_control(
+            json!({"type":"choice","options":["一路扳","二路爬"],"answer":"二路爬"}),
+            "选一手", "围棋",
+        );
+        assert_eq!(choice.get("answer").and_then(|x| x.as_str()), Some("二路爬"));
     }
 
     #[test]
@@ -907,7 +1402,7 @@ mod tests {
             prompt_clarify("想学围棋"),
             prompt_look("能下完一盘", "数清气"),
             prompt_task("能下完一盘", "数清气", ""),
-            prompt_judge("能下完一盘", "数清气", "C3", ""),
+            prompt_judge("能下完一盘", "数清气", "C3", "", None),
         ];
         for pr in &prompts {
             for kw in ["不夸奖", "不改写", "不讲解", "不给完整答案", "不求好看", "解释性"] {
@@ -925,63 +1420,75 @@ mod tests {
         let task = prompt_task("能下完一盘", "数清气", "");
         assert!(task.contains(EXAMPLE_TASK));
         assert!(task.contains("control"));
+        assert!(task.contains("answer"));
         assert!(!task.contains("look_html"));
         assert!(prompts[3].contains(EXAMPLE_FEEDBACK));
+
+        let hint = LocalVerdictHint {
+            passed: false,
+            reason: "漏标 K10".into(),
+            verifier: "board-v1".into(),
+        };
+        let judged = prompt_judge("能下完一盘", "标星位", "D4", "", Some(&hint));
+        assert!(judged.contains("board-v1") && judged.contains("未通过") && judged.contains("不要改变判定"));
     }
 
-    // ---- DeepSeek 接入契约：起一个最小的 OpenAI 兼容本地端点，验证真实 HTTP 调用 ----
-    use std::io::{Read, Write};
-    use std::net::TcpListener;
-    use std::sync::mpsc;
-    use std::time::Duration;
-
-    fn mock_deepseek(response: String, status: &str) -> (String, mpsc::Receiver<String>) {
+    // ---- 本地 mock HTTP 端点 ----
+    fn mock_server(responses: Vec<(String, String)>) -> (String, mpsc::Receiver<String>) {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();
         let (tx, rx) = mpsc::channel();
-        let status = status.to_string();
         std::thread::spawn(move || {
-            let (mut stream, _) = listener.accept().unwrap();
-            let mut buf: Vec<u8> = Vec::new();
-            let mut tmp = [0u8; 4096];
-            loop {
-                let n = stream.read(&mut tmp).unwrap();
-                if n == 0 {
-                    break;
-                }
-                buf.extend_from_slice(&tmp[..n]);
-                if let Some(p) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                    let head = String::from_utf8_lossy(&buf[..p]).to_string();
-                    let len = head
-                        .lines()
-                        .find(|l| l.to_ascii_lowercase().starts_with("content-length:"))
-                        .and_then(|l| l.split(':').nth(1))
-                        .and_then(|v| v.trim().parse::<usize>().ok())
-                        .unwrap_or(0);
-                    if buf.len() >= p + 4 + len {
-                        break;
+            for (response, status) in responses {
+                let Ok((mut stream, _)) = listener.accept() else { return };
+                let mut buf: Vec<u8> = Vec::new();
+                let mut tmp = [0u8; 4096];
+                loop {
+                    let n = match stream.read(&mut tmp) {
+                        Ok(0) | Err(_) => break,
+                        Ok(n) => n,
+                    };
+                    buf.extend_from_slice(&tmp[..n]);
+                    if let Some(p) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                        let head = String::from_utf8_lossy(&buf[..p]).to_string();
+                        let len = head
+                            .lines()
+                            .find(|l| l.to_ascii_lowercase().starts_with("content-length:"))
+                            .and_then(|l| l.split(':').nth(1))
+                            .and_then(|v| v.trim().parse::<usize>().ok())
+                            .unwrap_or(0);
+                        if buf.len() >= p + 4 + len {
+                            break;
+                        }
                     }
                 }
+                let _ = tx.send(String::from_utf8_lossy(&buf).to_string());
+                let out = format!(
+                    "HTTP/1.1 {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    status,
+                    response.len(),
+                    response
+                );
+                let _ = stream.write_all(out.as_bytes());
             }
-            let _ = tx.send(String::from_utf8_lossy(&buf).to_string());
-            let out = format!(
-                "HTTP/1.1 {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-                status,
-                response.len(),
-                response
-            );
-            let _ = stream.write_all(out.as_bytes());
         });
         (format!("http://127.0.0.1:{}", port), rx)
     }
 
-    fn settings_for(base: String) -> state::Settings {
-        state::Settings {
-            api_key: "sk-forge-e2e".into(),
-            base_url: base,
-            model: state::DEFAULT_MODEL.into(),
-            quality_model: state::QUALITY_MODEL_HINT.into(),
-            active: String::new(),
+    fn openai_ok(content: &str) -> String {
+        json!({
+            "choices": [{"message": {"content": content}}],
+            "usage": {"total_tokens": 42}
+        })
+        .to_string()
+    }
+
+    fn fast_policy(max_retries: u32) -> RetryPolicy {
+        RetryPolicy {
+            max_retries,
+            base_delay: Duration::from_millis(5),
+            max_total: Duration::from_secs(2),
+            request_timeout: Duration::from_secs(1),
         }
     }
 
@@ -995,20 +1502,13 @@ mod tests {
             "map": ["数清一块棋的气", "在棋盘上落一子", "复盘这一手"]
         })
         .to_string();
-        let response = json!({
-            "choices": [{"message": {"content": inner}}],
-            "usage": {"total_tokens": 42}
-        })
-        .to_string();
-        let (base, rx) = mock_deepseek(response, "200 OK");
-        let s = settings_for(base);
-        let (c, tokens) = block_on(clarify("想学围棋", &s)).unwrap();
-
-        // 不是降级内容，而是解析自模型返回；token 记账也来自响应。
-        assert_eq!(c.goal, "能独立下完一盘棋并说清依据");
-        assert_eq!(c.map.len(), 3);
-        assert_eq!(tokens, 42);
-
+        let (base, rx) = mock_server(vec![(openai_ok(&inner), "200 OK".into())]);
+        let s = online_provider(base);
+        let r = block_on(clarify("想学围棋", &s)).unwrap();
+        assert_eq!(r.clarify.goal, "能独立下完一盘棋并说清依据");
+        assert_eq!(r.clarify.map.len(), 3);
+        assert_eq!(r.tokens, 42);
+        assert!(!r.degraded);
         let req = rx.recv_timeout(Duration::from_secs(5)).unwrap();
         assert!(req.starts_with("POST /chat/completions HTTP/1.1"), "请求行: {}", req.lines().next().unwrap_or(""));
         assert!(req.to_ascii_lowercase().contains("authorization: bearer sk-forge-e2e"), "缺少 Bearer 鉴权");
@@ -1018,13 +1518,9 @@ mod tests {
 
     #[test]
     fn deepseek_ping_and_failure_matrix() {
-        let response = json!({
-            "choices": [{"message": {"content": "OK"}}],
-            "usage": {"total_tokens": 3}
-        })
-        .to_string();
-        let (base, rx) = mock_deepseek(response, "200 OK");
-        let s = settings_for(base);
+        let response = openai_ok("OK");
+        let (base, rx) = mock_server(vec![(response, "200 OK".into())]);
+        let s = online_provider(base);
         let (_, reply) = block_on(ping(&s)).unwrap();
         assert_eq!(reply, "OK");
         let req = rx.recv_timeout(Duration::from_secs(5)).unwrap();
@@ -1035,18 +1531,147 @@ mod tests {
         no_key.api_key.clear();
         assert!(block_on(ping(&no_key)).is_err(), "无密钥应直接报错");
 
-        let (bad_base, _) = mock_deepseek("{\"error\":\"invalid key\"}".into(), "401 Unauthorized");
+        let (bad_base, _) = mock_server(vec![("{\"error\":\"invalid key\"}".into(), "401 Unauthorized".into())]);
         let mut bad = s.clone();
         bad.base_url = bad_base;
         let e = block_on(ping(&bad)).unwrap_err();
-        assert!(e.starts_with("HTTP 401"), "{}", e);
+        assert!(e.to_string().starts_with("HTTP 401"), "{}", e);
+        assert!(e.to_string().contains("API key"), "应有可操作提示: {}", e);
 
         // 端点挂了仍走本地降级，一轮照常可用。
         let mut down = s.clone();
         down.base_url = "http://127.0.0.1:1".into();
-        let (c, t) = block_on(clarify("想学围棋", &down)).unwrap();
-        assert_eq!(t, 0);
-        assert!(c.map.len() >= 6 && !c.goal.is_empty());
+        let r = block_on(clarify("想学围棋", &down)).unwrap();
+        assert_eq!(r.tokens, 0);
+        assert!(r.degraded);
+        assert!(r.clarify.map.len() >= 6 && !r.clarify.goal.is_empty());
+    }
+
+    #[test]
+    fn retry_matrix_retries_429_and_5xx_but_not_4xx() {
+        // 429 -> 500 -> 200 成功（最多 2 次重试）
+        let inner = json!({
+            "suggested_name": "围棋", "goal": "目标", "reply": "回应",
+            "sections": ["a"], "map": ["一", "二", "三", "四", "五", "六"]
+        }).to_string();
+        let (base, rx) = mock_server(vec![
+            ("{\"error\":\"rate\"}".into(), "429 Too Many Requests".into()),
+            ("{\"error\":\"oops\"}".into(), "500 Internal Server Error".into()),
+            (openai_ok(&inner), "200 OK".into()),
+        ]);
+        let p = online_provider(base);
+        let token = CancelToken::new();
+        let res = block_on(ask_with_policy("hi", &p.model, &p, &token, fast_policy(2))).unwrap();
+        assert_eq!(res.0, inner);
+        // 恰好 3 次请求
+        for _ in 0..3 {
+            assert!(rx.recv_timeout(Duration::from_secs(2)).is_ok());
+        }
+
+        // 400 不重试
+        let (base400, rx400) = mock_server(vec![
+            ("{\"error\":\"bad model\"}".into(), "400 Bad Request".into()),
+            (openai_ok("SHOULD NOT BE USED"), "200 OK".into()),
+        ]);
+        let p400 = online_provider(base400);
+        let e = block_on(ask_with_policy("hi", &p400.model, &p400, &token, fast_policy(2))).unwrap_err();
+        assert_eq!(e.status, Some(400));
+        assert!(e.to_string().contains("模型名"), "{}", e);
+        assert!(rx400.recv_timeout(Duration::from_millis(300)).is_ok());
+        assert!(rx400.try_recv().is_err(), "400 不允许重试");
+
+        // 401 不重试
+        let (base401, rx401) = mock_server(vec![
+            ("{\"error\":\"key\"}".into(), "401 Unauthorized".into()),
+            (openai_ok("SHOULD NOT BE USED"), "200 OK".into()),
+        ]);
+        let p401 = online_provider(base401);
+        let e = block_on(ask_with_policy("hi", &p401.model, &p401, &token, fast_policy(2))).unwrap_err();
+        assert_eq!(e.status, Some(401));
+        assert!(e.to_string().contains("API key"), "{}", e);
+        assert!(rx401.recv_timeout(Duration::from_millis(300)).is_ok());
+        assert!(rx401.try_recv().is_err(), "401 不允许重试");
+
+        // 403 不重试
+        let (base403, _) = mock_server(vec![("{\"error\":\"forbidden\"}".into(), "403 Forbidden".into())]);
+        let p403 = online_provider(base403);
+        let e = block_on(ask_with_policy("hi", &p403.model, &p403, &token, fast_policy(2))).unwrap_err();
+        assert_eq!(e.status, Some(403));
+        assert!(!e.retryable);
+
+        // 连续 500 最多重试 2 次后失败（共 3 次）
+        let (base500, rx500) = mock_server(vec![
+            ("{\"error\":\"e1\"}".into(), "500 Internal Server Error".into()),
+            ("{\"error\":\"e2\"}".into(), "500 Internal Server Error".into()),
+            ("{\"error\":\"e3\"}".into(), "500 Internal Server Error".into()),
+        ]);
+        let p500 = online_provider(base500);
+        let e = block_on(ask_with_policy("hi", &p500.model, &p500, &token, fast_policy(2))).unwrap_err();
+        assert_eq!(e.status, Some(500));
+        assert!(e.to_string().contains("暂时不可用"), "{}", e);
+        for _ in 0..3 {
+            assert!(rx500.recv_timeout(Duration::from_secs(2)).is_ok());
+        }
+    }
+
+    #[test]
+    fn cancel_token_aborts_inflight_request() {
+        // 服务器接受连接后不回包，取消令牌应让 ask 很快返回 cancelled
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        std::thread::spawn(move || {
+            let _hold = listener.accept();
+            std::thread::sleep(Duration::from_secs(3));
+        });
+        let p = online_provider(format!("http://127.0.0.1:{}", port));
+        let token = CancelToken::new();
+        let t2 = token.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(80));
+            t2.cancel();
+        });
+        let started = Instant::now();
+        let res = block_on(ask_with_policy(
+            "hi",
+            &p.model,
+            &p,
+            &token,
+            RetryPolicy {
+                max_retries: 2,
+                base_delay: Duration::from_millis(5),
+                max_total: Duration::from_secs(5),
+                request_timeout: Duration::from_secs(5),
+            },
+        ));
+        let err = res.unwrap_err();
+        assert!(err.is_cancelled(), "expected cancelled, got {:?}", err);
+        assert!(started.elapsed() < Duration::from_secs(2), "取消应立即生效");
+    }
+
+    #[test]
+    fn judge_failure_returns_error_not_fake_verdict() {
+        // 500 + 重试耗尽 => Err，不返回 passed 假结果
+        let (base, _) = mock_server(vec![
+            ("{\"error\":\"e1\"}".into(), "500 Internal Server Error".into()),
+            ("{\"error\":\"e2\"}".into(), "500 Internal Server Error".into()),
+            ("{\"error\":\"e3\"}".into(), "500 Internal Server Error".into()),
+        ]);
+        let p = online_provider(base);
+        let r = block_on(judge("g", "t", "d", "", &p, None));
+        assert!(r.is_err());
+
+        // 模型返回非法/空点评 => Err
+        let (base2, _) = mock_server(vec![(openai_ok("再练"), "200 OK".into())]);
+        let p2 = online_provider(base2);
+        let r2 = block_on(judge("g", "t", "d", "", &p2, None));
+        assert!(r2.is_err());
+
+        // 合法点评正常解析
+        let (base3, _) = mock_server(vec![(openai_ok("这里写错了。\n过"), "200 OK".into())]);
+        let p3 = online_provider(base3);
+        let r3 = block_on(judge("g", "t", "d", "", &p3, None)).unwrap();
+        assert!(r3.judge.passed);
+        assert!(r3.judge.feedback.contains("这里写错了"));
     }
 
     #[test]
@@ -1054,7 +1679,6 @@ mod tests {
         assert_eq!(state::DEFAULT_BASE_URL, "https://api.deepseek.com");
         assert_eq!(state::DEFAULT_MODEL, "deepseek-flash");
         assert_eq!(state::QUALITY_MODEL_HINT, "deepseek-v4-pro");
-        // 拼接出的端点正是官方 /chat/completions。
         assert_eq!(
             format!("{}/chat/completions", state::DEFAULT_BASE_URL),
             "https://api.deepseek.com/chat/completions"
@@ -1070,50 +1694,54 @@ mod tests {
             Ok(v) if !v.trim().is_empty() => v,
             _ => return,
         };
-        let s = state::Settings {
-            api_key: key,
+        let s = ProviderConfig {
+            id: "live".into(),
+            name: "DeepSeek".into(),
             base_url: state::DEFAULT_BASE_URL.into(),
             model: state::DEFAULT_MODEL.into(),
             quality_model: state::DEFAULT_MODEL.into(),
-            active: String::new(),
+            api_key: key,
         };
         let (ms, reply) = block_on(ping(&s)).expect("ping 应能连通 DeepSeek");
         assert!(!reply.is_empty());
         println!("ping: {}ms, reply={}", ms, reply);
 
-        let (c, t) = block_on(clarify("想学围棋", &s)).unwrap();
-        assert!(t > 0, "真实调用必须记账 token");
-        assert!(!c.goal.is_empty() && c.map.len() >= 6);
-        assert_ne!(c.goal, "能独立把「想学围棋」里最常见的一件事做成", "仍是离线降级译文");
-        println!("clarify: goal={}, map[0]={}", c.goal, c.map[0]);
+        let r = block_on(clarify("想学围棋", &s)).unwrap();
+        assert!(r.tokens > 0, "真实调用必须记账 token");
+        assert!(!r.degraded);
+        assert!(!r.clarify.goal.is_empty() && r.clarify.map.len() >= 6);
+        assert_ne!(r.clarify.goal, "能独立把「想学围棋」里最常见的一件事做成", "仍是离线降级译文");
+        println!("clarify: goal={}, map[0]={}", r.clarify.goal, r.clarify.map[0]);
 
-        let (r, t2) = block_on(make_round(&c.goal, &c.map[0], "", &s)).unwrap();
-        assert!(t2 > 0, "板书段/题目段必须真实调用");
-        assert!(!r.look_html.is_empty());
-        assert!(!r.look_html.contains("下图是这一轮的顺序"), "板书被 leak_check 换成了降级模板");
-        assert!(!r.task.is_empty());
-        println!("round: task={}, look_len={}", r.task, r.look_html.len());
+        let rr = block_on(make_round(&r.clarify.goal, &r.clarify.map[0], "", &s)).unwrap();
+        assert!(rr.tokens > 0, "板书段/题目段必须真实调用");
+        assert!(!rr.spec.look_html.is_empty());
+        assert!(!rr.spec.look_html.contains("下图是这一轮的顺序"), "板书被 leak_check 换成了降级模板");
+        assert!(!rr.spec.task.is_empty());
+        println!("round: task={}, look_len={}", rr.spec.task, rr.spec.look_html.len());
     }
 
     #[test]
-    fn golden_offline_fallbacks_are_usable() {
-        let s = empty_settings();
-        let (c, t) = block_on(clarify("想学围棋", &s)).unwrap();
-        assert_eq!(t, 0);
-        assert!(!c.goal.is_empty() && !c.reply.is_empty() && !c.sections.is_empty());
-        assert!(c.map.len() >= 6 && !c.suggested_name.is_empty());
+    fn golden_offline_fallbacks_are_usable_and_labelled() {
+        let s = provider();
+        let r = block_on(clarify("想学围棋", &s)).unwrap();
+        assert_eq!(r.tokens, 0);
+        assert!(r.degraded);
+        assert!(!r.clarify.goal.is_empty() && !r.clarify.reply.is_empty() && !r.clarify.sections.is_empty());
+        assert!(r.clarify.map.len() >= 6 && !r.clarify.suggested_name.is_empty());
 
-        let (r, t2) = block_on(make_round(&c.goal, &c.map[0], "", &s)).unwrap();
-        assert_eq!(t2, 0);
-        assert!(!r.look_html.is_empty() && !r.task.is_empty());
+        let rr = block_on(make_round(&r.clarify.goal, &r.clarify.map[0], "", &s)).unwrap();
+        assert_eq!(rr.tokens, 0);
+        assert!(rr.degraded());
+        assert!(!rr.spec.look_html.is_empty() && !rr.spec.task.is_empty());
         assert!(matches!(
-            r.control.get("type").and_then(|x| x.as_str()),
+            rr.spec.control.get("type").and_then(|x| x.as_str()),
             Some("text") | Some("choice") | Some("board")
         ));
-        assert!(!leak_check(&r.look_html, &r.control));
+        assert!(!leak_check(&rr.spec.look_html, &rr.spec.control));
 
-        let (j, t3) = block_on(judge(&c.goal, &r.task, "C3", "", &s)).unwrap();
-        assert_eq!(t3, 0);
-        assert!(j.feedback.is_empty() && !j.passed);
+        // judge 失败明确返回错误，不再伪装成降级自评
+        let j = block_on(judge(&r.clarify.goal, &rr.spec.task, "C3", "", &s, None));
+        assert!(j.is_err());
     }
 }

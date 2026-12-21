@@ -47,8 +47,8 @@ function layerWindow() {
   }
   const w = data.workArea;
   const win = t => data.windows.find(x => x.title === t);
-  const pet = win('FORGE');
-  const board = win('FORGE · 黑板');
+  const pet = win('Sparky Learn Anything');
+  const board = win('Sparky · 黑板');
   check('Win32 probe available', true, `workArea ${w.w}x${w.h}, screen ${w.screenW}x${w.screenH}`);
   if (!pet || !board) {
     console.log('SKIP  real Win32 window layer: board window not available (WebView2 environment blocked).');
@@ -587,6 +587,427 @@ async function layerRetry(browser) {
   await page.close();
 }
 
+// ---------------------------------------------------------------- Layer 2k: onboarding + multi-provider
+async function layerOnboardingProviders(browser) {
+  // 1) 首次运行引导
+  const page = await browser.newPage({ viewport: { width: 820, height: 820 }, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=entry&onboarding=1`);
+  await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(350);
+  const lead = (await page.locator('.onb-lead').textContent()) || '';
+  check('first run shows onboarding with one-sentence product intro',
+    /Sparky Learn Anything/.test(lead) && /把任何领域/.test(lead), `lead="${lead}"`);
+  const chips = await page.locator('.pf-chip').count();
+  const link = await page.locator('.ext-link').getAttribute('href').catch(() => '');
+  check('onboarding offers 3 presets and DeepSeek key link',
+    chips === 3 && /platform\.deepseek\.com/.test(link || ''), `chips=${chips}, link=${link}`);
+  const pre = await page.evaluate(() => ({
+    base: document.querySelector('[data-field="p_base_url"]').value,
+    model: document.querySelector('[data-field="p_model"]').value,
+    quality: document.querySelector('[data-field="p_quality_model"]').value,
+    offlineBtn: !!document.querySelector('[data-act="offline-trial"]')
+  }));
+  check('onboarding defaults to DeepSeek preset and allows offline trial',
+    pre.base === 'https://api.deepseek.com' && pre.model === 'deepseek-flash'
+      && pre.quality === 'deepseek-v4-pro' && pre.offlineBtn, JSON.stringify(pre));
+  await page.locator('[data-field="p_key"]').fill('sk-e2e-onboard');
+  await page.locator('[data-act="test-provider"]').click();
+  await page.waitForTimeout(350);
+  const hint = (await page.locator('.pf-hint').last().textContent()) || '';
+  const c1 = await calls(page);
+  const tc = c1.calls.filter(x => x.cmd === 'test_connection').pop();
+  check('onboarding test verifies both main and quality model with unsaved form',
+    /已连通/.test(hint) && !!tc && tc.args.api_key === 'sk-e2e-onboard'
+      && tc.args.model === 'deepseek-flash' && tc.args.quality_model === 'deepseek-v4-pro',
+    `hint="${hint}", args=${tc ? JSON.stringify(tc.args) : 'none'}`);
+  await page.locator('[data-act="save-provider"]').click();
+  await page.waitForTimeout(400);
+  const c2 = await calls(page);
+  const sv = c2.calls.filter(x => x.cmd === 'save_provider').pop();
+  check('onboarding save writes provider config and enters product',
+    !!sv && sv.args.api_key === 'sk-e2e-onboard' && sv.args.base_url === 'https://api.deepseek.com',
+    sv ? JSON.stringify(sv.args) : 'not called');
+  check('after onboarding entry shows configured provider badge, not offline',
+    await page.locator('[data-field="ask"]').count() === 1
+      && /DeepSeek/.test((await page.locator('.mode-badge.online').textContent().catch(() => '')) || ''),
+    'entry + online badge');
+  await page.locator('[data-act="open-providers"]').click();
+  await page.waitForTimeout(350);
+  check('provider settings reachable from visible entry (not only tray)',
+    await page.locator('.b-providers').count() === 1
+      && await page.locator('.prov-row').count() >= 1, 'providers view opened');
+  check('no JS errors during onboarding flow', errors.length === 0, errors.join(' | ').slice(0, 160));
+  await page.close();
+
+  // 离线试用
+  const off = await browser.newPage({ viewport: { width: 800, height: 700 }, deviceScaleFactor: 1 });
+  await off.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=entry&onboarding=1`);
+  await off.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await off.waitForTimeout(300);
+  await off.locator('[data-act="offline-trial"]').click();
+  await off.waitForTimeout(350);
+  const co = await calls(off);
+  const badge = (await off.locator('.mode-badge.offline').textContent().catch(() => '')) || '';
+  check('"先离线试用" dismisses onboarding and shows explicit offline badge',
+    co.calls.some(x => x.cmd === 'dismiss_onboarding') && /离线模式/.test(badge)
+      && await off.locator('[data-field="ask"]').count() === 1, `badge="${badge}"`);
+  await off.locator('[data-field="ask"]').fill('想学围棋');
+  await off.locator('[data-act="ok"]').click();
+  await off.waitForTimeout(350);
+  check('offline clarify draft is explicitly labelled as not model output',
+    /离线草稿/.test((await off.locator('.degrade-badge').textContent().catch(() => '')) || '')
+      && await off.locator('[data-field="draft"]').count() >= 6, 'offline draft labelled');
+  await off.close();
+
+  // 2) 多套 Provider 管理
+  const prov = await browser.newPage({ viewport: { width: 900, height: 860 }, deviceScaleFactor: 1 });
+  const perr = [];
+  prov.on('pageerror', e => perr.push(String(e)));
+  await prov.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=entry&providers=1`);
+  await prov.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await prov.waitForTimeout(300);
+  await prov.locator('[data-act="open-providers"]').click();
+  await prov.waitForTimeout(350);
+  check('provider list shows all configured providers with active marker',
+    await prov.locator('.prov-row').count() === 2
+      && await prov.locator('.prov-row.active').count() === 1
+      && /DeepSeek/.test((await prov.locator('.prov-row.active').textContent()) || ''), '2 providers, 1 active');
+  await prov.locator('[data-act="preset"][data-preset="local"]').click();
+  await prov.waitForTimeout(150);
+  const localVals = await prov.evaluate(() => ({
+    base: document.querySelector('[data-field="p_base_url"]').value,
+    key: document.querySelector('[data-field="p_key"]').value
+  }));
+  check('local/Ollama preset fills localhost endpoint + placeholder key',
+    /11434/.test(localVals.base) && localVals.key === 'ollama', JSON.stringify(localVals));
+  await prov.locator('[data-act="test-provider"]').click();
+  await prov.waitForTimeout(350);
+  const cp1 = await calls(prov);
+  const t1 = cp1.calls.filter(x => x.cmd === 'test_connection').pop();
+  check('preset test connection uses unsaved local form values',
+    !!t1 && /11434/.test(t1.args.base_url) && t1.args.api_key === 'ollama',
+    t1 ? JSON.stringify(t1.args) : 'none');
+  await prov.locator('[data-act="save-provider"]').click();
+  await prov.waitForTimeout(400);
+  check('adding a new provider appends it to the list and activates it',
+    await prov.locator('.prov-row').count() === 3
+      && await prov.locator('.prov-row.active').count() === 1, 'list=3');
+  // 编辑 p1
+  await prov.locator('[data-act="edit-provider"][data-id="p1"]').click();
+  await prov.waitForTimeout(150);
+  const editModel = await prov.locator('[data-field="p_model"]').inputValue();
+  check('editing a provider loads its saved fields', editModel === 'deepseek-flash', `model="${editModel}"`);
+  await prov.locator('[data-field="p_model"]').fill('deepseek-v4');
+  await prov.locator('[data-act="save-provider"]').click();
+  await prov.waitForTimeout(400);
+  const cp2 = await calls(prov);
+  const sv2 = cp2.calls.filter(x => x.cmd === 'save_provider').pop();
+  check('editing provider keeps id and saves new model',
+    !!sv2 && sv2.args.id === 'p1' && sv2.args.model === 'deepseek-v4',
+    sv2 ? JSON.stringify(sv2.args) : 'none');
+  // 切换 active 到 p1 并清除密钥
+  await prov.locator('[data-act="use-provider"][data-id="p1"]').click();
+  await prov.waitForTimeout(350);
+  const cp3 = await calls(prov);
+  check('switching active provider calls set_active_provider',
+    cp3.calls.some(x => x.cmd === 'set_active_provider' && x.args.id === 'p1'), 'set_active_provider(p1)');
+  await prov.locator('[data-act="clear-key"][data-id="p1"]').click();
+  await prov.waitForTimeout(400);
+  const cp4 = await calls(prov);
+  check('clearing key works from provider list and flips UI to offline',
+    cp4.calls.some(x => x.cmd === 'clear_provider_key' && x.args.id === 'p1')
+      && /离线模式/.test((await prov.locator('.mode-badge.offline').textContent().catch(() => '')) || '')
+      && /无密钥/.test((await prov.locator('.prov-row.active').textContent()) || ''),
+    'key cleared + offline badge');
+  // 删除 p2（二次确认）
+  await prov.locator('[data-act="delete-provider"][data-id="p2"]').click();
+  await prov.waitForTimeout(100);
+  check('delete provider requires inline confirmation',
+    await prov.locator('[data-act="delete-provider-confirm"][data-id="p2"]').count() === 1, 'confirm shown');
+  await prov.locator('[data-act="delete-provider-confirm"][data-id="p2"]').click();
+  await prov.waitForTimeout(350);
+  const cp5 = await calls(prov);
+  check('confirmed provider delete removes config',
+    cp5.calls.some(x => x.cmd === 'delete_provider' && x.args.id === 'p2')
+      && await prov.locator('.prov-row').count() === 2, 'deleted p2');
+  check('no JS errors during multi-provider management', perr.length === 0, perr.join(' | ').slice(0, 160));
+  await prov.close();
+
+  // 3) 托盘面板也能清除密钥 / 进入模型配置
+  const panel = await browser.newPage({ viewport: { width: 272, height: 560 }, deviceScaleFactor: 1 });
+  await panel.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=entry&providers=1`);
+  await panel.goto(`http://127.0.0.1:${PORT}/panel.html`, { waitUntil: 'networkidle' });
+  await panel.waitForTimeout(300);
+  await panel.locator('[data-act="edit"]').click();
+  await panel.waitForTimeout(200);
+  check('panel shows clear-key action for saved key',
+    await panel.locator('[data-act="clear-key"]').count() === 1, 'clear-key visible');
+  await panel.locator('[data-act="clear-key"]').click();
+  await panel.waitForTimeout(350);
+  const cpanel = await calls(panel);
+  check('panel clear-key invokes backend and returns to pending state',
+    cpanel.calls.some(x => x.cmd === 'clear_provider_key')
+      && /待填密钥/.test((await panel.locator('.pv-state').textContent()) || ''), 'cleared');
+  await panel.locator('[data-act="providers"]').click();
+  await panel.waitForTimeout(250);
+  const cpanel2 = await calls(panel);
+  check('panel has visible entry to full provider settings',
+    cpanel2.calls.some(x => x.cmd === 'show_providers')
+      && cpanel2.calls.some(x => x.cmd === 'hide_sys_menu'), 'show_providers called');
+  await panel.close();
+}
+
+// ---------------------------------------------------------------- Layer 2l: directions + full log + export/import
+async function layerDirectionsAndLog(browser) {
+  // 5 个方向在三个入口都完整显示
+  const board = await browser.newPage({ viewport: { width: 900, height: 700 }, deviceScaleFactor: 1 });
+  await board.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&directions=5`);
+  await board.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await board.waitForTimeout(350);
+  check('board rail shows all 5 directions (3-cap removed)',
+    await board.locator('.r-names .d').count() === 5, '5 dirs');
+  await board.locator('.r-names .d[data-name="方向3"]').click();
+  await board.waitForTimeout(350);
+  const cb = await calls(board);
+  check('switching to the 4th+ direction works',
+    cb.calls.some(x => x.cmd === 'switch_direction' && x.args.name === '方向3'), 'switch_direction(方向3)');
+  await board.close();
+
+  for (const [name, file, sel] of [
+    ['panel', 'panel.html', '.m-row[data-act="dir"]'],
+    ['pet menu', 'pet-menu.html', '.m-row[data-act="dir"]']
+  ]) {
+    const p = await browser.newPage({ viewport: { width: 272, height: 360 }, deviceScaleFactor: 1 });
+    await p.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&directions=5`);
+    await p.goto(`http://127.0.0.1:${PORT}/${file}`, { waitUntil: 'networkidle' });
+    await p.waitForTimeout(300);
+    check(`${name} lists all 5 directions`, await p.locator(sel).count() === 5, '5 dirs');
+    await p.close();
+  }
+
+  // 日志视图：完整历史 / 重命名 / 跳过恢复 / 重画 / 导出导入 / 删除确认
+  const logp = await browser.newPage({ viewport: { width: 900, height: 820 }, deviceScaleFactor: 1 });
+  const errors = [];
+  logp.on('pageerror', e => errors.push(String(e)));
+  await logp.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&directions=5&history=6`);
+  await logp.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await logp.waitForTimeout(350);
+  await logp.evaluate(() => window.__FORGE_EMIT('forge-view', 'log'));
+  await logp.waitForTimeout(400);
+  const hist = await logp.evaluate(() => {
+    const box = document.querySelector('.lg-history');
+    const rounds = document.querySelectorAll('.lg-round');
+    return {
+      rounds: rounds.length,
+      open: rounds[rounds.length - 1] ? rounds[rounds.length - 1].open : false,
+      firstClosed: rounds[0] ? !rounds[0].open : false,
+      overflow: box ? getComputedStyle(box).overflowY : '',
+      texts: Array.from(rounds).map(r => r.textContent).join('|')
+    };
+  });
+  check('log view renders full history (6 rounds, not last 3)',
+    hist.rounds === 6 && /第 1 条具体点评/.test(hist.texts) && /第 6 条具体点评/.test(hist.texts),
+    `rounds=${hist.rounds}`);
+  check('history entries are collapsible and scrollable container',
+    hist.firstClosed && hist.open && hist.overflow === 'auto',
+    `firstClosed=${hist.firstClosed}, lastOpen=${hist.open}, overflow=${hist.overflow}`);
+  const beforeOpen = await logp.locator('.lg-round').first().evaluate(el => el.open);
+  await logp.locator('.lg-round summary').first().click();
+  const afterOpen = await logp.locator('.lg-round').first().evaluate(el => el.open);
+  check('clicking a history summary expands/collapses it', beforeOpen === false && afterOpen === true,
+    `${beforeOpen} -> ${afterOpen}`);
+
+  await logp.locator('[data-act="skip-item"][data-i="1"]').click();
+  await logp.waitForTimeout(300);
+  const cs1 = await calls(logp);
+  check('skipping a map item persists state s and shows restore',
+    cs1.calls.some(x => x.cmd === 'set_item_state' && x.args.index === 1 && x.args.state === 's')
+      && await logp.locator('.lg-item.skipped').count() === 1
+      && await logp.locator('[data-act="restore-item"][data-i="1"]').count() === 1, 'skipped + restore');
+  await logp.locator('[data-act="restore-item"][data-i="1"]').click();
+  await logp.waitForTimeout(300);
+  const cs2 = await calls(logp);
+  check('restoring a skipped item sets it back to todo',
+    cs2.calls.some(x => x.cmd === 'set_item_state' && x.args.index === 1 && x.args.state === ' ')
+      && await logp.locator('.lg-item.skipped').count() === 0, 'restored');
+
+  await logp.locator('[data-act="rename-start"]').click();
+  await logp.waitForTimeout(150);
+  await logp.locator('[data-field="rename"]').fill('新方向名');
+  await logp.locator('[data-act="rename-save"]').click();
+  await logp.waitForTimeout(350);
+  const cs3 = await calls(logp);
+  check('rename direction updates log and sidebar',
+    cs3.calls.some(x => x.cmd === 'rename_direction' && x.args.old_name === '方向0' && x.args.new_name === '新方向名')
+      && /新方向名/.test((await logp.locator('.r-names').textContent()) || ''), 'renamed');
+
+  await logp.locator('[data-act="redraw-map"]').click();
+  await logp.waitForTimeout(350);
+  const cs4 = await calls(logp);
+  check('redraw map regenerates map items after confirmation',
+    cs4.calls.some(x => x.cmd === 'redraw_map' && x.args.name === '新方向名')
+      && /写出这个方向/.test((await logp.locator('.lg-item').first().textContent()) || '')
+      && /找出一件/.test((await logp.locator('.lg-item').nth(1).textContent()) || ''), 'map redrawn');
+
+  await logp.locator('[data-act="export-data"]').click();
+  await logp.waitForTimeout(300);
+  const cs5 = await calls(logp);
+  check('export all directions creates zip and reports path',
+    cs5.calls.some(x => x.cmd === 'export_data')
+      && /已导出 5 个方向/.test((await logp.locator('.lg-msg').textContent()) || ''), 'exported');
+  await logp.locator('[data-act="skip-item"][data-i="1"]').click();
+  await logp.waitForTimeout(250);
+  await logp.locator('[data-act="import-data"]').click();
+  await logp.waitForTimeout(350);
+  const cs6 = await calls(logp);
+  check('import backup restores map/progress/history state',
+    cs6.calls.some(x => x.cmd === 'import_data') && await logp.locator('.lg-item.skipped').count() === 0
+      && await logp.locator('.lg-round').count() === 6, 'state restored');
+
+  await logp.locator('[data-act="delete-start"]').click();
+  await logp.waitForTimeout(100);
+  const confirmShown = await logp.locator('[data-act="delete-confirm"]').count();
+  await logp.locator('[data-act="delete-cancel"]').click();
+  await logp.waitForTimeout(100);
+  const stillLog = await logp.locator('.b-log').count();
+  check('delete direction asks for confirmation and can cancel',
+    confirmShown === 1 && stillLog === 1, `confirm=${confirmShown}, stillLog=${stillLog}`);
+  await logp.locator('[data-act="delete-start"]').click();
+  await logp.locator('[data-act="delete-confirm"]').click();
+  await logp.waitForTimeout(400);
+  const cs7 = await calls(logp);
+  check('confirmed delete removes direction and returns to entry',
+    cs7.calls.some(x => x.cmd === 'delete_direction' && x.args.name === '新方向名')
+      && await logp.locator('[data-field="ask"]').count() === 1, 'deleted -> entry');
+  check('no JS errors in direction management/log views', errors.length === 0, errors.join(' | ').slice(0, 160));
+  await logp.close();
+}
+
+// ---------------------------------------------------------------- Layer 2m: round reliability + deterministic UI
+async function layerReliability(browser) {
+  // judge failure: preserve answer, explicit message, no pass/retry verdict, retry judging
+  const jf = await browser.newPage({ viewport: { width: 820, height: 700 }, deviceScaleFactor: 1 });
+  const jerr = [];
+  jf.on('pageerror', e => jerr.push(String(e)));
+  await jf.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&judge_fail=1`);
+  await jf.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await jf.waitForTimeout(350);
+  await jf.locator('[data-field="did"]').fill('我的作答保留');
+  await jf.locator('#submitBtn').click();
+  await jf.waitForTimeout(350);
+  const foot = (await jf.locator('.b-foot.error').textContent().catch(() => '')) || '';
+  const cjf = await calls(jf);
+  const sub1 = cjf.calls.filter(x => x.cmd === 'submit_round').pop();
+  check('judge failure clearly says feedback not generated + answer kept',
+    /点评未生成，已保留你的作答/.test(foot) && /HTTP 401/.test(foot)
+      && await jf.locator('[data-field="did"]').inputValue() === '我的作答保留',
+    foot.slice(0, 80));
+  check('judge failure does not render a pass/retry verdict',
+    !/再练/.test(foot) && await jf.locator('.verdict.pass').count() === 0, 'no verdict');
+  check('submit passes the round control to backend for local grading',
+    !!sub1 && sub1.args.control && sub1.args.control.type === 'text',
+    sub1 ? JSON.stringify(sub1.args.control) : 'no control');
+  await jf.locator('[data-act="retryjudge"]').click();
+  await jf.waitForTimeout(350);
+  const cjf2 = await calls(jf);
+  check('retry judging re-submits the same preserved answer',
+    cjf2.calls.filter(x => x.cmd === 'submit_round').length === 2
+      && cjf2.calls.filter(x => x.cmd === 'submit_round').pop().args.did === '我的作答保留',
+    'resubmitted');
+  check('no JS errors on judge failure state', jerr.length === 0, jerr.join(' | ').slice(0, 160));
+  await jf.close();
+
+  // offline degraded round + self-eval labels
+  const off = await browser.newPage({ viewport: { width: 820, height: 720 }, deviceScaleFactor: 1 });
+  await off.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&offline=1&degraded=1`);
+  await off.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await off.waitForTimeout(350);
+  check('offline mode badge is visibly distinct',
+    /离线模式/.test((await off.locator('.mode-badge.offline').textContent().catch(() => '')) || ''), 'offline badge');
+  check('degraded round is explicitly labelled as offline template',
+    /离线模板/.test((await off.locator('.round-degrade .degrade-badge').textContent().catch(() => '')) || ''),
+    'template badge');
+  await off.locator('[data-field="did"]').fill('离线作答');
+  await off.locator('#submitBtn').click();
+  await off.waitForTimeout(350);
+  const offFoot = (await off.locator('.offline-foot').textContent().catch(() => '')) || '';
+  check('offline self-eval is labelled and never shown as pass/verdict',
+    /离线自评/.test(offFoot) && /未计入进度/.test(offFoot)
+      && await off.locator('.b-foot .pass').count() === 0
+      && await off.locator('.verdict').textContent().then(t => !/^\s*(过|再练)/.test(t)).catch(() => true),
+    offFoot.slice(0, 90));
+  await off.close();
+
+  // deterministic board local grading offline
+  const det = await browser.newPage({ viewport: { width: 860, height: 760 }, deviceScaleFactor: 1 });
+  await det.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&case=board19&offline=1&offline_local=1&degraded=1`);
+  await det.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await det.waitForTimeout(350);
+  const clickCell = async (r, c) => det.locator(`[data-act="cell"][data-r="${r}"][data-c="${c}"]`).click();
+  await clickCell(3, 3); await clickCell(9, 9);
+  await det.locator('#submitBtn').click();
+  await det.waitForTimeout(350);
+  const detFoot1 = (await det.locator('.offline-foot').textContent().catch(() => '')) || '';
+  const cdet = await calls(det);
+  const dsub = cdet.calls.filter(x => x.cmd === 'submit_round').pop();
+  check('board task submission sends control with answer key for local grading',
+    !!dsub && dsub.args.control && Array.isArray(dsub.args.control.answer)
+      && dsub.args.control.answer.length === 3, dsub ? JSON.stringify(dsub.args.control.answer) : 'none');
+  check('deterministic partial board answer is graded locally and labelled',
+    /离线本地判定，非模型点评/.test(detFoot1) && /board-v1/.test(detFoot1) && /再练/.test(detFoot1),
+    detFoot1.slice(0, 100));
+  await det.locator('[data-act="retry"]').first().click();
+  await clickCell(3, 3); await clickCell(9, 9); await clickCell(15, 15);
+  await det.locator('#submitBtn').click();
+  await det.waitForTimeout(350);
+  const detFoot2 = (await det.locator('.offline-foot').textContent().catch(() => '')) || '';
+  check('deterministic correct multi-point answer passes locally',
+    await det.locator('.verdict.pass').count() === 1 && /过/.test(detFoot2) && /board-v1/.test(detFoot2),
+    detFoot2.slice(0, 100));
+  await det.close();
+
+  // deterministic choice with explicit answer key
+  const ch = await browser.newPage({ viewport: { width: 820, height: 640 }, deviceScaleFactor: 1 });
+  await ch.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&case=choice&offline=1&offline_local=1`);
+  await ch.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await ch.waitForTimeout(350);
+  check('choice task renders options from control', await ch.locator('.opt').count() === 3, '3 options');
+  await ch.locator('[data-act="choice"][data-v="二路爬"]').click();
+  await ch.locator('#submitBtn').click();
+  await ch.waitForTimeout(350);
+  const cch = await calls(ch);
+  const chsub = cch.calls.filter(x => x.cmd === 'submit_round').pop();
+  const chFoot = (await ch.locator('.offline-foot').textContent().catch(() => '')) || '';
+  check('choice with answer key is locally graded and labelled with verifier',
+    !!chsub && chsub.args.control && chsub.args.control.answer === '二路爬'
+      && await ch.locator('.verdict.pass').count() === 1 && /choice-v1/.test(chFoot)
+      && /离线本地判定/.test(chFoot), chFoot.slice(0, 90));
+  await ch.close();
+
+  // long response (>3s): stage progress + cancel
+  const slow = await browser.newPage({ viewport: { width: 820, height: 620 }, deviceScaleFactor: 1 });
+  await slow.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&delay=6000`);
+  await slow.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'domcontentloaded' });
+  await slow.waitForTimeout(400);
+  const phase = (await slow.locator('#phase').textContent().catch(() => '')) || '';
+  const hiddenBefore = await slow.locator('[data-act="cancel"]').first().evaluate(el => el.hidden).catch(() => true);
+  check('long request shows stage progress and hides cancel initially',
+    /板书/.test(phase) && hiddenBefore === true, `phase="${phase.trim()}"`);
+  await slow.waitForTimeout(2750);
+  const cancelVisible = await slow.locator('[data-act="cancel"]').first().isVisible().catch(() => false);
+  check('cancel becomes available after >3s', cancelVisible, `visible=${cancelVisible}`);
+  await slow.locator('[data-act="cancel"]').first().click();
+  await slow.waitForTimeout(250);
+  const cslow = await calls(slow);
+  check('cancel invokes backend cancel_request and shows cancelled state',
+    cslow.calls.some(x => x.cmd === 'cancel_request')
+      && /已取消/.test((await slow.locator('.e-q').textContent().catch(() => '')) || '')
+      && cslow.calls.filter(x => x.cmd === 'ui_error').length === 0, 'cancelled UI');
+  await slow.close();
+}
+
 // ---------------------------------------------------------------- Layer 3: journey
 async function layerJourney(browser) {
   const page = await browser.newPage({ viewport: { width: 1000, height: 760 }, deviceScaleFactor: 1 });
@@ -666,6 +1087,12 @@ async function layerJourney(browser) {
     await layerErrorReport(browser);
     console.log('\n--- Layer 2i: retry after a wrong answer ---');
     await layerRetry(browser);
+    console.log('\n--- Layer 2k: onboarding + multi-provider ---');
+    await layerOnboardingProviders(browser);
+    console.log('\n--- Layer 2l: directions + full log + export/import ---');
+    await layerDirectionsAndLog(browser);
+    console.log('\n--- Layer 2m: round reliability + deterministic grading ---');
+    await layerReliability(browser);
     console.log('\n--- Layer 3: full offline journey ---');
     await layerJourney(browser);
   } finally {

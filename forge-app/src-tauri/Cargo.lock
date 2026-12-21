@@ -826,6 +826,8 @@ name = "forge"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "crc32fast",
+ "flate2",
  "reqwest 0.12.28",
  "serde",
  "serde_json",

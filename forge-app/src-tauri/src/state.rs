@@ -1,11 +1,15 @@
-//! FORGE 的本地状态：一块可读可改的 md 日志 + 两个小的 json 配置。
-//! 所有文件 IO 都优雅降级，绝不 panic。
+//! Sparky Learn Anything 的本地状态：可读可改的 md 日志 + 小的 json 配置。
+//! 所有文件 IO 都优雅降级，绝不 panic；写入走临时文件 + 原子 rename，并保留 .bak。
 
-use std::path::PathBuf;
-use std::sync::OnceLock;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, OnceLock, RwLock};
 
 const MARK: &str = "## 地图（草稿，随时改）";
 const RECENT_LIMIT: usize = 8;
+pub const SETTINGS_VERSION: u32 = 2;
+pub const TRACE_MAX_BYTES: u64 = 512 * 1024;
 
 // DeepSeek 官方 OpenAI 兼容端点 / 模型（api-docs.deepseek.com）：
 // base_url=https://api.deepseek.com，deepseek-flash 为便宜档，deepseek-v4-pro 为质量档。
@@ -13,12 +17,25 @@ pub const DEFAULT_BASE_URL: &str = "https://api.deepseek.com";
 pub const DEFAULT_MODEL: &str = "deepseek-flash";
 pub const QUALITY_MODEL_HINT: &str = "deepseek-v4-pro";
 
-static ROOT: OnceLock<PathBuf> = OnceLock::new();
+static ROOT: OnceLock<RwLock<PathBuf>> = OnceLock::new();
+static WRITE_LOCK: Mutex<()> = Mutex::new(());
+static ID_SEQ: AtomicU64 = AtomicU64::new(1);
+
+fn root_slot() -> &'static RwLock<PathBuf> {
+    ROOT.get_or_init(|| {
+        RwLock::new(std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")))
+    })
+}
 
 fn root() -> PathBuf {
-    ROOT.get()
-        .cloned()
-        .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")))
+    root_slot()
+        .read()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+}
+
+pub fn root_dir() -> PathBuf {
+    root()
 }
 
 fn month_now() -> String {
@@ -31,6 +48,112 @@ fn env_or(name: &str, default: &str) -> String {
         _ => default.to_string(),
     }
 }
+
+// ---------------------------------------------------------------- 原子写与恢复
+
+fn signed_path(path: &Path, suffix: &str) -> PathBuf {
+    let mut s = path.as_os_str().to_os_string();
+    s.push(suffix);
+    PathBuf::from(s)
+}
+
+fn backup_path(path: &Path) -> PathBuf {
+    signed_path(path, ".bak")
+}
+
+fn tmp_path(path: &Path, tag: &str) -> PathBuf {
+    signed_path(path, &format!(".{}.tmp", tag))
+}
+
+fn rename_replace(from: &Path, to: &Path) -> std::io::Result<()> {
+    match std::fs::rename(from, to) {
+        Ok(()) => Ok(()),
+        Err(first) => {
+            // Windows 上目标存在时偶发共享冲突：退一步删旧再改名。
+            if to.exists() {
+                let _ = std::fs::remove_file(to);
+                if std::fs::rename(from, to).is_ok() {
+                    return Ok(());
+                }
+            }
+            Err(first)
+        }
+    }
+}
+
+fn write_file_synced(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let mut f = std::fs::File::create(path)?;
+    f.write_all(bytes)?;
+    let _ = f.sync_all();
+    Ok(())
+}
+
+/// 原子写：先写 .tmp，同步，再把旧版本存为 .bak，最后 rename 覆盖。
+/// 任何一步失败都不会把主文件截断；旧版本保留在 .bak。
+pub fn atomic_write(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let _guard = WRITE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let tmp = tmp_path(path, "write");
+    write_file_synced(&tmp, bytes)?;
+    if path.exists() {
+        if let Ok(old) = std::fs::read(path) {
+            let bak_tmp = tmp_path(path, "bak");
+            if write_file_synced(&bak_tmp, &old).is_ok() {
+                let bak = backup_path(path);
+                let _ = rename_replace(&bak_tmp, &bak);
+            }
+        }
+    }
+    rename_replace(&tmp, path)
+}
+
+/// 从 .bak 恢复主文件时只写主文件，不能把损坏的主文件再覆盖回 .bak。
+fn restore_primary_no_backup(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let _guard = WRITE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let tmp = tmp_path(path, "restore");
+    write_file_synced(&tmp, bytes)?;
+    rename_replace(&tmp, path)
+}
+
+/// 读文件；主文件缺失/损坏时回退 .bak，并用 .bak 恢复主文件。
+pub fn read_text_recover(path: &Path, validate: impl Fn(&str) -> bool) -> Option<String> {
+    if let Ok(t) = std::fs::read_to_string(path) {
+        if validate(&t) {
+            return Some(t);
+        }
+    }
+    let bak = backup_path(path);
+    if let Ok(t) = std::fs::read_to_string(&bak) {
+        if validate(&t) {
+            let _ = restore_primary_no_backup(path, t.as_bytes());
+            return Some(t);
+        }
+    }
+    None
+}
+
+fn valid_json_text(t: &str) -> bool {
+    serde_json::from_str::<serde_json::Value>(t)
+        .map(|v| v.is_object())
+        .unwrap_or(false)
+}
+
+fn read_json_value(path: &Path) -> Option<serde_json::Value> {
+    let text = read_text_recover(path, valid_json_text)?;
+    serde_json::from_str(&text).ok()
+}
+
+fn looks_like_log(t: &str) -> bool {
+    !t.trim().is_empty()
+        && (t.contains("## 地图") || t.contains("目标：") || t.contains("# forge - "))
+}
+
+// ---------------------------------------------------------------- 方向 / 日志基础
 
 /// 方向名即文件名，过滤 Windows 非法字符并做长度/设备名保护。
 fn safe_name(name: &str) -> String {
@@ -47,6 +170,10 @@ fn safe_name(name: &str) -> String {
         return format!("_{}", s);
     }
     s
+}
+
+pub fn sanitize_direction_name(name: &str) -> String {
+    safe_name(name)
 }
 
 fn log_path(name: &str) -> Option<PathBuf> {
@@ -97,6 +224,7 @@ fn parse_item(line: &str) -> Option<MapItem> {
     let state = match st {
         'x' => "x",
         '·' => "·",
+        's' => "s",
         _ => " ",
     };
     Some(MapItem {
@@ -119,108 +247,301 @@ fn map_bounds(lines: &[&str]) -> (usize, usize) {
 }
 
 pub fn init(dir: std::path::PathBuf) {
-    let _ = ROOT.set(dir.clone());
+    {
+        let slot = root_slot();
+        let mut g = slot.write().unwrap_or_else(|e| e.into_inner());
+        *g = dir.clone();
+    }
     let _ = std::fs::create_dir_all(dir.join("logs"));
-    migrate_legacy_provider();
+    // 触发一次加载：自动迁移旧单配置 settings.json 并回退 .bak。
+    let _ = settings();
+}
+
+#[cfg(test)]
+pub(crate) fn set_root_for_test(tag: &str) -> PathBuf {
+    let d = std::env::temp_dir().join(format!("forge-test-{}-{}", tag, std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    init(d.clone());
+    d
+}
+
+#[cfg(test)]
+pub(crate) fn test_root(tag: &str) -> (std::sync::MutexGuard<'static, ()>, PathBuf) {
+    // 用固定静态锁串行化所有会改 root() 的单测。
+    static TEST_ROOT_LOCK: Mutex<()> = Mutex::new(());
+    let guard = TEST_ROOT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let d = set_root_for_test(tag);
+    (guard, d)
 }
 
 pub fn logs_dir() -> std::path::PathBuf {
     root().join("logs")
 }
 
-#[derive(Clone, serde::Serialize)]
-pub struct Settings {
-    pub api_key: String,
+// ---------------------------------------------------------------- Provider 配置
+
+#[derive(Clone, serde::Serialize, serde::Deserialize, Debug, PartialEq)]
+pub struct ProviderConfig {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
     pub base_url: String,
+    #[serde(default)]
     pub model: String,
-    /// 质量档模型：只给 judge 用；缺省等于 model，可用 FORGE_QUALITY_MODEL 兜底。
+    #[serde(default)]
     pub quality_model: String,
-    pub active: String,
+    #[serde(default)]
+    pub api_key: String,
 }
 
-fn default_settings() -> Settings {
-    let model = env_or("FORGE_MODEL", DEFAULT_MODEL);
-    let quality_model = env_or("FORGE_QUALITY_MODEL", &model);
-    Settings {
-        api_key: env_or("FORGE_API_KEY", ""),
-        base_url: env_or("FORGE_BASE_URL", DEFAULT_BASE_URL),
-        model,
-        quality_model,
-        active: String::new(),
+impl ProviderConfig {
+    pub fn has_key(&self) -> bool {
+        !self.api_key.trim().is_empty()
+    }
+    /// 有密钥即视为可用真实模型（本地端点也需填一个占位密钥，如 ollama）。
+    pub fn configured(&self) -> bool {
+        self.has_key()
+    }
+    pub fn kind(&self) -> String {
+        provider_name(&self.base_url)
+    }
+    fn normalized(mut self) -> Self {
+        self.id = self.id.trim().to_string();
+        self.name = self.name.trim().to_string();
+        self.base_url = self.base_url.trim().trim_end_matches('/').to_string();
+        self.model = self.model.trim().to_string();
+        self.quality_model = self.quality_model.trim().to_string();
+        self.api_key = self.api_key.trim().to_string();
+        if self.base_url.is_empty() {
+            self.base_url = DEFAULT_BASE_URL.to_string();
+        }
+        if self.model.is_empty() {
+            self.model = DEFAULT_MODEL.to_string();
+        }
+        if self.quality_model.is_empty() {
+            self.quality_model = self.model.clone();
+        }
+        if self.name.is_empty() {
+            self.name = provider_name(&self.base_url);
+        }
+        self
     }
 }
 
-/// 老版本把 OpenAI 的 gpt-4o-mini 写死成默认；用户还没配密钥时直接迁移到 DeepSeek，
-/// 避免"接了 DeepSeek 却仍显示旧模型"。已填密钥或自定义过地址的一律不动。
-fn migrate_legacy_provider() {
-    let path = root().join("settings.json");
-    let text = match std::fs::read_to_string(&path) {
-        Ok(t) => t,
-        Err(_) => return,
-    };
-    let v = match serde_json::from_str::<serde_json::Value>(&text) {
-        Ok(v) => v,
-        Err(_) => return,
-    };
-    let key = v.get("api_key").and_then(|x| x.as_str()).unwrap_or("").trim();
-    let base = v
+pub fn provider_name(base: &str) -> String {
+    let b = base.to_ascii_lowercase();
+    if b.contains("deepseek") {
+        "DeepSeek".into()
+    } else if b.contains("openai.com") {
+        "OpenAI".into()
+    } else if b.contains("127.0.0.1") || b.contains("localhost") || b.contains("0.0.0.0") {
+        "本地".into()
+    } else {
+        "自定义".into()
+    }
+}
+
+fn new_provider_id() -> String {
+    let ms = chrono::Utc::now().timestamp_millis();
+    let seq = ID_SEQ.fetch_add(1, Ordering::Relaxed);
+    format!("p-{}-{}", ms, seq)
+}
+
+#[derive(Clone, serde::Serialize, serde::Deserialize, Debug, PartialEq)]
+pub struct Settings {
+    #[serde(default)]
+    pub version: u32,
+    #[serde(default)]
+    pub providers: Vec<ProviderConfig>,
+    #[serde(default)]
+    pub active_provider_id: String,
+    /// 当前学习方向（保留旧字段名 active，兼容旧前端/md 迁移）。
+    #[serde(default)]
+    pub active: String,
+    #[serde(default)]
+    pub onboarding_done: bool,
+}
+
+impl Settings {
+    pub fn active_provider(&self) -> Option<&ProviderConfig> {
+        if !self.active_provider_id.is_empty() {
+            if let Some(p) = self.providers.iter().find(|p| p.id == self.active_provider_id) {
+                return Some(p);
+            }
+        }
+        self.providers.first()
+    }
+    pub fn online(&self) -> bool {
+        self.active_provider().map(|p| p.configured()).unwrap_or(false)
+    }
+}
+
+fn default_settings() -> Settings {
+    let env_key = env_or("FORGE_API_KEY", "");
+    if env_key.is_empty() {
+        return Settings {
+            version: SETTINGS_VERSION,
+            providers: Vec::new(),
+            active_provider_id: String::new(),
+            active: String::new(),
+            onboarding_done: false,
+        };
+    }
+    let model = env_or("FORGE_MODEL", DEFAULT_MODEL);
+    let quality_model = env_or("FORGE_QUALITY_MODEL", &model);
+    let base_url = env_or("FORGE_BASE_URL", DEFAULT_BASE_URL);
+    let p = ProviderConfig {
+        id: "env".into(),
+        name: provider_name(&base_url),
+        base_url,
+        model,
+        quality_model,
+        api_key: env_key,
+    }
+    .normalized();
+    Settings {
+        version: SETTINGS_VERSION,
+        providers: vec![p],
+        active_provider_id: "env".into(),
+        active: String::new(),
+        onboarding_done: true,
+    }
+}
+
+fn normalize_settings(mut s: Settings) -> Settings {
+    s.version = SETTINGS_VERSION;
+    s.providers = s
+        .providers
+        .into_iter()
+        .enumerate()
+        .map(|(i, mut p)| {
+            if p.id.trim().is_empty() {
+                p.id = format!("provider-{}", i + 1);
+            }
+            p.normalized()
+        })
+        .filter(|p| !p.id.is_empty())
+        .collect();
+    // id 去重
+    let mut seen = std::collections::HashSet::new();
+    for p in s.providers.iter_mut() {
+        let base = p.id.clone();
+        let mut n = 1;
+        while !seen.insert(p.id.clone()) {
+            n += 1;
+            p.id = format!("{}-{}", base, n);
+        }
+    }
+    if !s.providers.iter().any(|p| p.id == s.active_provider_id) {
+        s.active_provider_id = s
+            .providers
+            .first()
+            .map(|p| p.id.clone())
+            .unwrap_or_default();
+    }
+    s.active = safe_name(&s.active);
+    s
+}
+
+fn legacy_settings(v: &serde_json::Value) -> Settings {
+    let key = v.get("api_key").and_then(|x| x.as_str()).unwrap_or("").trim().to_string();
+    let mut base = v
         .get("base_url")
         .and_then(|x| x.as_str())
         .unwrap_or("")
         .trim()
-        .trim_end_matches('/');
-    let model = v.get("model").and_then(|x| x.as_str()).unwrap_or("").trim();
-    let legacy = key.is_empty()
-        && base == "https://api.openai.com/v1"
-        && (model == "gpt-4o-mini" || model.is_empty());
-    if !legacy {
-        return;
+        .trim_end_matches('/')
+        .to_string();
+    let mut model = v.get("model").and_then(|x| x.as_str()).unwrap_or("").trim().to_string();
+    if base.is_empty() {
+        base = env_or("FORGE_BASE_URL", DEFAULT_BASE_URL);
     }
-    let mut s = default_settings();
-    s.active = v
+    if model.is_empty() {
+        model = env_or("FORGE_MODEL", DEFAULT_MODEL);
+    }
+    // 老版本把 OpenAI 的 gpt-4o-mini 写死成默认；没有密钥也没改过配置时迁到 DeepSeek。
+    let legacy_openai =
+        key.is_empty() && base == "https://api.openai.com/v1" && (model == "gpt-4o-mini" || model.is_empty());
+    if legacy_openai {
+        base = DEFAULT_BASE_URL.to_string();
+        model = DEFAULT_MODEL.to_string();
+    }
+    let quality_model = match v.get("quality_model").and_then(|x| x.as_str()) {
+        Some(x) if !x.trim().is_empty() => x.trim().to_string(),
+        _ => env_or("FORGE_QUALITY_MODEL", &model),
+    };
+    let active = v
         .get("active")
         .and_then(|x| x.as_str())
         .unwrap_or("")
         .trim()
         .to_string();
-    if save_settings(&s).is_ok() {
-        trace("provider.migrate", true, 0, "旧 OpenAI 默认配置迁移到 DeepSeek");
+    let p = ProviderConfig {
+        id: "default".into(),
+        name: provider_name(&base),
+        base_url: base,
+        model,
+        quality_model,
+        api_key: key.clone(),
+    }
+    .normalized();
+    Settings {
+        version: SETTINGS_VERSION,
+        providers: vec![p],
+        active_provider_id: "default".into(),
+        active,
+        onboarding_done: !key.is_empty(),
+    }
+}
+
+fn parse_settings_value(v: &serde_json::Value) -> (Settings, bool) {
+    let has_new_schema = v.get("providers").and_then(|x| x.as_array()).is_some()
+        && v.get("version").and_then(|x| x.as_u64()).unwrap_or(0) >= SETTINGS_VERSION as u64;
+    if has_new_schema {
+        let mut s: Settings = serde_json::from_value(v.clone()).unwrap_or_else(|_| default_settings());
+        s = normalize_settings(s);
+        // 旧版本 v2 但字段不全时也回写一次规范化结果
+        let dirty = v.get("version").and_then(|x| x.as_u64()) != Some(SETTINGS_VERSION as u64);
+        (s, dirty)
+    } else if v.get("providers").and_then(|x| x.as_array()).is_some() {
+        let s: Settings = serde_json::from_value(v.clone()).unwrap_or_else(|_| default_settings());
+        (normalize_settings(s), true)
+    } else {
+        (legacy_settings(v), true)
+    }
+}
+
+fn load_settings_inner() -> (Settings, bool) {
+    let path = root().join("settings.json");
+    if !path.exists() && !backup_path(&path).exists() {
+        return (default_settings(), false);
+    }
+    match read_json_value(&path) {
+        Some(v) => {
+            let (s, migrate) = parse_settings_value(&v);
+            // 如果是从 .bak 恢复出来的，主文件此时已被恢复；仍需判断 schema。
+            (s, migrate)
+        }
+        None => {
+            // 主文件损坏且无可用 .bak：尝试读原始值里的旧字段（若有），否则默认。
+            let raw = std::fs::read_to_string(&path).ok();
+            if let Some(text) = raw {
+                if let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) {
+                    let (s, _) = parse_settings_value(&v);
+                    return (s, true);
+                }
+            }
+            (default_settings(), true)
+        }
     }
 }
 
 pub fn settings() -> Settings {
-    let mut s = default_settings();
-    let text = match std::fs::read_to_string(root().join("settings.json")) {
-        Ok(t) => t,
-        Err(_) => return s,
-    };
-    let v = match serde_json::from_str::<serde_json::Value>(&text) {
-        Ok(v) => v,
-        Err(_) => return s,
-    };
-    // 文件存在时以文件为准（api_key 允许写空来关掉模型），
-    // 环境变量只在文件缺失/损坏时兜底。
-    if let Some(x) = v.get("api_key").and_then(|x| x.as_str()) {
-        s.api_key = x.trim().to_string();
-    }
-    if let Some(x) = v.get("base_url").and_then(|x| x.as_str()) {
-        if !x.trim().is_empty() {
-            s.base_url = x.trim().trim_end_matches('/').to_string();
-        }
-    }
-    if let Some(x) = v.get("model").and_then(|x| x.as_str()) {
-        if !x.trim().is_empty() {
-            s.model = x.trim().to_string();
-        }
-    }
-    if let Some(x) = v.get("active").and_then(|x| x.as_str()) {
-        s.active = x.trim().to_string();
-    }
-    // 质量档：文件里显式写了以文件为准；否则缺省等于 model，但允许
-    // FORGE_QUALITY_MODEL 兜底（这样老配置文件也能吃到环境变量）。
-    match v.get("quality_model").and_then(|x| x.as_str()) {
-        Some(x) if !x.trim().is_empty() => s.quality_model = x.trim().to_string(),
-        _ => s.quality_model = env_or("FORGE_QUALITY_MODEL", &s.model),
+    let (s, dirty) = load_settings_inner();
+    if dirty {
+        let _ = save_settings(&s);
     }
     s
 }
@@ -228,39 +549,287 @@ pub fn settings() -> Settings {
 pub fn save_settings(s: &Settings) -> Result<(), String> {
     let dir = root();
     std::fs::create_dir_all(&dir).map_err(|e| format!("建配置目录失败：{}", e))?;
-    let mut out = s.clone();
-    if out.quality_model.trim().is_empty() {
-        out.quality_model = out.model.clone();
-    }
+    let mut out = normalize_settings(s.clone());
+    out.version = SETTINGS_VERSION;
     let body = serde_json::to_string_pretty(&out).map_err(|e| format!("序列化配置失败：{}", e))?;
-    std::fs::write(dir.join("settings.json"), body)
+    atomic_write(&dir.join("settings.json"), body.as_bytes())
         .map_err(|e| format!("写配置失败：{}", e))
 }
 
-/// 调用追踪：追加一行 JSONL 到 <root>/trace.jsonl。
-/// 只写独立文件，不进 logs/ 的学习日志、不污染 md；IO 一律优雅降级。
-pub fn trace(stage: &str, ok: bool, tokens: u64, note: &str) {
-    let line = match serde_json::to_string(&serde_json::json!({
-        "ts": chrono::Utc::now().to_rfc3339(),
-        "stage": stage,
-        "ok": ok,
-        "tokens": tokens,
-        "note": one_line(note, " / "),
-    })) {
+/// 新增或更新一套 Provider 配置。api_key=None/空 表示保留原密钥（编辑时留空不改）；
+/// clear_key=true 显式清空密钥。返回更新后的 Settings。
+pub fn upsert_provider(
+    id: Option<&str>,
+    name: &str,
+    base_url: &str,
+    model: &str,
+    quality_model: &str,
+    api_key: Option<&str>,
+    clear_key: bool,
+    make_active: bool,
+) -> Result<Settings, String> {
+    let mut s = settings();
+    let id_opt = id.map(|x| x.trim()).filter(|x| !x.is_empty());
+    let existing_idx = id_opt.and_then(|want| s.providers.iter().position(|p| p.id == want));
+    let base = {
+        let b = base_url.trim().trim_end_matches('/');
+        if b.is_empty() {
+            DEFAULT_BASE_URL
+        } else {
+            b
+        }
+    };
+    let provider = ProviderConfig {
+        id: existing_idx
+            .map(|i| s.providers[i].id.clone())
+            .unwrap_or_else(new_provider_id),
+        name: name.trim().to_string(),
+        base_url: base.to_string(),
+        model: model.trim().to_string(),
+        quality_model: quality_model.trim().to_string(),
+        api_key: String::new(),
+    };
+    let provider = provider.normalized();
+    let api_key_value = if clear_key {
+        String::new()
+    } else if let Some(k) = api_key {
+        if k.trim().is_empty() {
+            existing_idx.map(|i| s.providers[i].api_key.clone()).unwrap_or_default()
+        } else {
+            k.trim().to_string()
+        }
+    } else {
+        existing_idx.map(|i| s.providers[i].api_key.clone()).unwrap_or_default()
+    };
+    let mut provider = provider;
+    provider.api_key = api_key_value;
+    match existing_idx {
+        Some(i) => s.providers[i] = provider.clone(),
+        None => s.providers.push(provider.clone()),
+    }
+    if make_active || s.active_provider_id.is_empty() {
+        s.active_provider_id = provider.id.clone();
+    }
+    s.onboarding_done = true;
+    s = normalize_settings(s);
+    save_settings(&s)?;
+    Ok(s)
+}
+
+pub fn delete_provider(id: &str) -> Result<Settings, String> {
+    let mut s = settings();
+    let before = s.providers.len();
+    s.providers.retain(|p| p.id != id);
+    if before == s.providers.len() {
+        // 幂等：没找到也返回当前状态
+        return Ok(s);
+    }
+    if s.active_provider_id == id {
+        s.active_provider_id = s.providers.first().map(|p| p.id.clone()).unwrap_or_default();
+    }
+    s = normalize_settings(s);
+    save_settings(&s)?;
+    Ok(s)
+}
+
+pub fn set_active_provider(id: &str) -> Result<Settings, String> {
+    let mut s = settings();
+    if !s.providers.iter().any(|p| p.id == id) {
+        return Err("找不到这套 Provider 配置".into());
+    }
+    s.active_provider_id = id.to_string();
+    s.onboarding_done = true;
+    save_settings(&s)?;
+    Ok(s)
+}
+
+pub fn clear_provider_key(id: &str) -> Result<Settings, String> {
+    let mut s = settings();
+    let p = s
+        .providers
+        .iter_mut()
+        .find(|p| p.id == id)
+        .ok_or_else(|| "找不到这套 Provider 配置".to_string())?;
+    p.api_key.clear();
+    save_settings(&s)?;
+    Ok(s)
+}
+
+pub fn dismiss_onboarding() -> Result<Settings, String> {
+    let mut s = settings();
+    s.onboarding_done = true;
+    save_settings(&s)?;
+    Ok(s)
+}
+
+/// 兼容旧前端/旧设置的入口：更新当前（或默认第一条）配置的四个字段。
+pub fn legacy_set_settings(
+    api_key: &str,
+    base_url: &str,
+    model: &str,
+    quality_model: &str,
+) -> Result<Settings, String> {
+    let s = settings();
+    let active = s
+        .active_provider()
+        .cloned()
+        .unwrap_or_else(|| ProviderConfig {
+            id: String::new(),
+            name: String::new(),
+            base_url: DEFAULT_BASE_URL.into(),
+            model: DEFAULT_MODEL.into(),
+            quality_model: DEFAULT_MODEL.into(),
+            api_key: String::new(),
+        });
+    let id = if active.id.is_empty() {
+        None
+    } else {
+        Some(active.id.as_str())
+    };
+    let next_base = if base_url.trim().is_empty() {
+        active.base_url.clone()
+    } else {
+        base_url.trim().to_string()
+    };
+    let next_model = if model.trim().is_empty() {
+        active.model.clone()
+    } else {
+        model.trim().to_string()
+    };
+    let next_quality = if quality_model.trim().is_empty() {
+        next_model.clone()
+    } else {
+        quality_model.trim().to_string()
+    };
+    // 旧行为：空 api_key 保留原值（清除密钥走 clear_provider_key）。
+    upsert_provider(
+        id,
+        &active.name,
+        &next_base,
+        &next_model,
+        &next_quality,
+        Some(api_key),
+        false,
+        true,
+    )
+}
+
+// ---------------------------------------------------------------- 追踪 trace
+
+#[derive(Clone, serde::Serialize)]
+pub struct TraceEvent {
+    pub ts: String,
+    pub stage: String,
+    pub duration_ms: u64,
+    pub tokens: u64,
+    pub model: String,
+    pub prompt_version: String,
+    /// ok / degraded / cancelled / error
+    pub result: String,
+    pub error: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub verifier: String,
+    /// 兼容旧 trace 读取者的字段
+    pub ok: bool,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub note: String,
+}
+
+impl TraceEvent {
+    pub fn new(stage: &str, result: &str, tokens: u64, error: &str) -> Self {
+        TraceEvent {
+            ts: chrono::Utc::now().to_rfc3339(),
+            stage: stage.to_string(),
+            duration_ms: 0,
+            tokens,
+            model: String::new(),
+            prompt_version: String::new(),
+            result: result.to_string(),
+            error: one_line(error, " / "),
+            verifier: String::new(),
+            ok: result == "ok",
+            note: String::new(),
+        }
+    }
+    pub fn duration(mut self, ms: u64) -> Self {
+        self.duration_ms = ms;
+        self
+    }
+    pub fn model(mut self, m: &str) -> Self {
+        self.model = m.to_string();
+        self
+    }
+    pub fn prompt(mut self, v: &str) -> Self {
+        self.prompt_version = v.to_string();
+        self
+    }
+    pub fn verifier(mut self, v: &str) -> Self {
+        self.verifier = v.to_string();
+        self
+    }
+    pub fn note(mut self, n: &str) -> Self {
+        self.note = one_line(n, " / ");
+        self
+    }
+}
+
+/// 追加一条 trace。超过上限时轮转：trace.jsonl -> .1 -> .2（最多保留 2 份历史）。
+pub fn trace_record(ev: &TraceEvent, max_bytes: u64) {
+    let line = match serde_json::to_string(ev) {
         Ok(s) => s,
         Err(_) => return,
     };
     let dir = root();
     let _ = std::fs::create_dir_all(&dir);
-    use std::io::Write;
+    let path = dir.join("trace.jsonl");
+    if let Ok(md) = std::fs::metadata(&path) {
+        if md.len() >= max_bytes {
+            let p1 = dir.join("trace.jsonl.1");
+            let p2 = dir.join("trace.jsonl.2");
+            let _ = std::fs::remove_file(&p2);
+            if p1.exists() {
+                let _ = std::fs::rename(&p1, &p2);
+            }
+            let _ = std::fs::rename(&path, &p1);
+        }
+    }
     if let Ok(mut f) = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
-        .open(dir.join("trace.jsonl"))
+        .open(&path)
     {
         let _ = writeln!(f, "{}", line);
     }
 }
+
+pub fn trace_event(ev: TraceEvent) {
+    trace_record(&ev, TRACE_MAX_BYTES);
+}
+
+/// 旧调用点兼容：默认把 !ok 记为 degraded，并把 note 放进 error。
+pub fn trace(stage: &str, ok: bool, tokens: u64, note: &str) {
+    let result = if ok { "ok" } else { "degraded" };
+    let ev = TraceEvent::new(stage, result, tokens, if ok { "" } else { note }).note(note);
+    trace_event(ev);
+}
+
+pub fn trace_call(
+    stage: &str,
+    duration_ms: u64,
+    tokens: u64,
+    model: &str,
+    prompt_version: &str,
+    result: &str,
+    error: &str,
+) {
+    let ev = TraceEvent::new(stage, result, tokens, error)
+        .duration(duration_ms)
+        .model(model)
+        .prompt(prompt_version);
+    trace_event(ev);
+}
+
+// ---------------------------------------------------------------- 用量
 
 #[derive(Clone, serde::Serialize)]
 pub struct Usage {
@@ -277,13 +846,8 @@ fn read_usage() -> Usage {
         month: month_now(),
         month_tokens: 0,
     };
-    let text = match std::fs::read_to_string(root().join("usage.json")) {
-        Ok(t) => t,
-        Err(_) => return u,
-    };
-    let v = match serde_json::from_str::<serde_json::Value>(&text) {
-        Ok(v) => v,
-        Err(_) => return u,
+    let Some(v) = read_json_value(&root().join("usage.json")) else {
+        return u;
     };
     u.total_tokens = v.get("total_tokens").and_then(|x| x.as_u64()).unwrap_or(0);
     u.calls = v.get("calls").and_then(|x| x.as_u64()).unwrap_or(0);
@@ -316,9 +880,11 @@ pub fn add_usage(tokens: u64) {
     u.calls = u.calls.saturating_add(1);
     u.month_tokens = u.month_tokens.saturating_add(tokens);
     if let Ok(body) = serde_json::to_string_pretty(&u) {
-        let _ = std::fs::write(root().join("usage.json"), body);
+        let _ = atomic_write(&root().join("usage.json"), body.as_bytes());
     }
 }
+
+// ---------------------------------------------------------------- 日志解析
 
 #[derive(Clone, serde::Serialize)]
 pub struct MapItem {
@@ -336,11 +902,22 @@ pub struct Direction {
     pub active: bool,
 }
 
+#[derive(Clone, serde::Serialize, Debug, Default)]
+pub struct RoundRecord {
+    pub ts: String,
+    pub task: String,
+    pub did: String,
+    pub feedback: String,
+    pub verdict: String,
+    pub verifier: String,
+}
+
 pub struct Log {
     pub goal: String,
     pub items: Vec<MapItem>,
     pub recent: Vec<String>,
     pub last_note: String,
+    pub rounds: Vec<RoundRecord>,
 }
 
 fn empty_log() -> Log {
@@ -349,17 +926,19 @@ fn empty_log() -> Log {
         items: Vec::new(),
         recent: Vec::new(),
         last_note: String::new(),
+        rounds: Vec::new(),
     }
 }
 
+fn read_log_text(name: &str) -> Option<String> {
+    let path = log_path(name)?;
+    read_text_recover(&path, looks_like_log)
+}
+
 pub fn parse_log(name: &str) -> Log {
-    let path = match log_path(name) {
-        Some(p) => p,
+    let text = match read_log_text(name) {
+        Some(t) => t,
         None => return empty_log(),
-    };
-    let text = match std::fs::read_to_string(path) {
-        Ok(t) => t,
-        Err(_) => return empty_log(),
     };
     let lines: Vec<&str> = text.split('\n').collect();
     let refs: Vec<&str> = lines.iter().map(|l| l.trim_end_matches('\r')).collect();
@@ -378,6 +957,8 @@ pub fn parse_log(name: &str) -> Log {
 
     let mut recent: Vec<String> = Vec::new();
     let mut last_note = String::new();
+    let mut rounds: Vec<RoundRecord> = Vec::new();
+    let mut current: Option<RoundRecord> = None;
     for l in &refs {
         let t = l.trim();
         if t.starts_with("- 练的：") || t.starts_with("- 哪里不对：") {
@@ -386,7 +967,44 @@ pub fn parse_log(name: &str) -> Log {
         if let Some(v) = t.strip_prefix("- 哪里不对：") {
             last_note = v.trim().to_string();
         }
+        if let Some(title) = l.strip_prefix("## ") {
+            if let Some(mut r) = current.take() {
+                if !r.task.is_empty() || !r.feedback.is_empty() || !r.did.is_empty() {
+                    if r.ts.is_empty() {
+                        r.ts = title.trim().to_string();
+                    }
+                    rounds.push(r);
+                }
+            }
+            let title = title.trim();
+            if !title.starts_with("地图") {
+                current = Some(RoundRecord {
+                    ts: title.to_string(),
+                    ..Default::default()
+                });
+            }
+        } else if let Some(r) = current.as_mut() {
+            if let Some(v) = t.strip_prefix("- 练的：") {
+                r.task = v.trim().to_string();
+            } else if let Some(v) = t.strip_prefix("- 我做的：") {
+                r.did = v.trim().to_string();
+            } else if let Some(v) = t.strip_prefix("- 哪里不对：") {
+                r.feedback = v.trim().to_string();
+            } else if let Some(v) = t.strip_prefix("- 判定：") {
+                r.verdict = v.trim().to_string();
+            } else if let Some(v) = t.strip_prefix("- verifier：") {
+                r.verifier = v.trim().to_string();
+            } else if let Some(v) = t.strip_prefix("- 验证器：") {
+                r.verifier = v.trim().to_string();
+            }
+        }
     }
+    if let Some(r) = current.take() {
+        if !r.task.is_empty() || !r.feedback.is_empty() || !r.did.is_empty() {
+            rounds.push(r);
+        }
+    }
+    // 旧日志里没有 `## 时间` 标题的轮次不进入 rounds（仍通过 recent/last_note 保留兼容）。
     if recent.len() > RECENT_LIMIT {
         recent = recent[recent.len() - RECENT_LIMIT..].to_vec();
     }
@@ -396,6 +1014,7 @@ pub fn parse_log(name: &str) -> Log {
         items,
         recent,
         last_note,
+        rounds,
     }
 }
 
@@ -483,57 +1102,60 @@ pub fn ensure_direction(name: &str, goal: &str, map: &[String]) -> Result<(), St
             out.push_str(&format!("- [ ] {}\n", c));
         }
     }
-    std::fs::write(&path, out).map_err(|e| format!("写日志失败：{}", e))
+    atomic_write(&path, out.as_bytes()).map_err(|e| format!("写日志失败：{}", e))
 }
 
-/// 只改第 index 个地图项的状态字符，其余字节原样保留。
-pub fn mark_item(name: &str, index: usize, passed: bool) {
-    let path = match log_path(name) {
-        Some(p) => p,
-        None => return,
-    };
-    let text = match std::fs::read_to_string(&path) {
-        Ok(t) => t,
-        Err(_) => return,
-    };
+pub fn set_item_state(name: &str, index: usize, state: &str) -> Result<(), String> {
+    if !matches!(state, " " | "x" | "·" | "s") {
+        return Err("非法地图项状态".into());
+    }
+    let path = log_path(name).ok_or_else(|| "方向名无效".to_string())?;
+    let text = read_text_recover(&path, looks_like_log).ok_or_else(|| "找不到方向日志".to_string())?;
     let mut lines: Vec<String> = text.split('\n').map(|s| s.to_string()).collect();
-    let refs: Vec<&str> = lines
-        .iter()
-        .map(|l| l.trim_end_matches('\r'))
-        .collect();
+    let refs: Vec<&str> = lines.iter().map(|l| l.trim_end_matches('\r')).collect();
     let (start, end) = map_bounds(&refs);
     let mut n = 0usize;
+    let mut changed = false;
     for i in start..end {
-        let line = lines[i].trim_end_matches('\r');
-        if parse_item(line).is_none() {
+        let line = lines[i].trim_end_matches('\r').to_string();
+        if parse_item(&line).is_none() {
             continue;
         }
         if n == index {
-            let mut new_line: Option<String> = None;
             if let Some(rest) = line.strip_prefix("- [") {
                 let mut cs = rest.chars();
                 if cs.next().is_some() {
                     let tail = cs.as_str();
                     if tail.starts_with("] ") {
-                        new_line = Some(format!(
-                            "- [{}]{}",
-                            if passed { "x" } else { "·" },
-                            &tail[1..]
-                        ));
+                        let st = if state == " " { ' ' } else { state.chars().next().unwrap() };
+                        lines[i] = format!("- [{}]{}", st, &tail[1..]);
+                        changed = true;
                     }
                 }
-            }
-            if let Some(nl) = new_line {
-                lines[i] = nl;
             }
             break;
         }
         n += 1;
     }
-    let _ = std::fs::write(&path, lines.join("\n"));
+    if !changed {
+        return Err("找不到该地图项".into());
+    }
+    atomic_write(&path, lines.join("\n").as_bytes()).map_err(|e| format!("写日志失败：{}", e))
 }
 
-pub fn append_round(name: &str, task: &str, did: &str, feedback: &str) -> Result<(), String> {
+/// 只改第 index 个地图项的状态字符，其余字节原样保留。
+pub fn mark_item(name: &str, index: usize, passed: bool) {
+    let _ = set_item_state(name, index, if passed { "x" } else { "·" });
+}
+
+fn append_round_text(
+    name: &str,
+    task: &str,
+    did: &str,
+    feedback: &str,
+    verdict: Option<&str>,
+    verifier: Option<&str>,
+) -> Result<(), String> {
     let safe = safe_name(name);
     if safe.is_empty() {
         return Err("方向名不能为空".into());
@@ -542,7 +1164,7 @@ pub fn append_round(name: &str, task: &str, did: &str, feedback: &str) -> Result
     if !path.exists() {
         ensure_direction(&safe, "", &[])?;
     }
-    let existing = std::fs::read_to_string(&path).unwrap_or_default();
+    let existing = read_text_recover(&path, looks_like_log).unwrap_or_default();
     let ts = chrono::Local::now().format("%Y-%m-%d %H:%M").to_string();
     let mut block = String::new();
     if !existing.is_empty() && !existing.ends_with('\n') {
@@ -555,14 +1177,242 @@ pub fn append_round(name: &str, task: &str, did: &str, feedback: &str) -> Result
         one_line(did, " / "),
         one_line(feedback, " / ")
     ));
-    use std::io::Write;
-    let mut f = std::fs::OpenOptions::new()
-        .append(true)
-        .create(true)
-        .open(&path)
-        .map_err(|e| format!("打开日志失败：{}", e))?;
-    f.write_all(block.as_bytes())
-        .map_err(|e| format!("写日志失败：{}", e))
+    if let Some(v) = verdict {
+        if !v.trim().is_empty() {
+            block.push_str(&format!("- 判定：{}\n", one_line(v, " ")));
+        }
+    }
+    if let Some(v) = verifier {
+        if !v.trim().is_empty() {
+            block.push_str(&format!("- verifier：{}\n", one_line(v, " ")));
+        }
+    }
+    let combined = format!("{}{}", existing, block);
+    atomic_write(&path, combined.as_bytes()).map_err(|e| format!("写日志失败：{}", e))
+}
+
+pub fn append_round(name: &str, task: &str, did: &str, feedback: &str) -> Result<(), String> {
+    append_round_text(name, task, did, feedback, None, None)
+}
+
+pub fn append_round_meta(
+    name: &str,
+    task: &str,
+    did: &str,
+    feedback: &str,
+    verdict: &str,
+    verifier: &str,
+) -> Result<(), String> {
+    append_round_text(name, task, did, feedback, Some(verdict), Some(verifier))
+}
+
+pub fn replace_map(name: &str, map: &[String]) -> Result<(), String> {
+    let safe = safe_name(name);
+    let path = log_path(&safe).ok_or_else(|| "方向名无效".to_string())?;
+    let text = read_text_recover(&path, looks_like_log).ok_or_else(|| "找不到方向日志".to_string())?;
+    let mut lines: Vec<String> = text.split('\n').map(|s| s.to_string()).collect();
+    let refs: Vec<&str> = lines.iter().map(|l| l.trim_end_matches('\r')).collect();
+    let new_items: Vec<String> = map
+        .iter()
+        .map(|t| clean_task(t))
+        .filter(|t| !t.is_empty())
+        .map(|t| format!("- [ ] {}", t))
+        .collect();
+    if new_items.is_empty() {
+        return Err("地图项不能为空".into());
+    }
+    if let Some(i) = refs.iter().position(|l| l.trim_start().starts_with("## 地图")) {
+        let start = i + 1;
+        let end = (start..refs.len())
+            .find(|&j| refs[j].trim_start().starts_with("## "))
+            .unwrap_or(refs.len());
+        let mut out: Vec<String> = Vec::new();
+        out.extend_from_slice(&lines[..start]);
+        out.extend(new_items);
+        out.extend_from_slice(&lines[end..]);
+        lines = out;
+    } else {
+        if !lines.last().map(|l| l.is_empty()).unwrap_or(true) {
+            lines.push(String::new());
+        }
+        lines.push(MARK.to_string());
+        lines.extend(new_items);
+        lines.push(String::new());
+    }
+    atomic_write(&path, lines.join("\n").as_bytes()).map_err(|e| format!("写日志失败：{}", e))
+}
+
+pub fn rename_direction(old_name: &str, new_name: &str) -> Result<String, String> {
+    let old_safe = safe_name(old_name);
+    let new_safe = safe_name(new_name);
+    if new_safe.is_empty() {
+        return Err("方向名不能为空".into());
+    }
+    if old_safe.is_empty() {
+        return Err("原方向名无效".into());
+    }
+    if old_safe == new_safe {
+        return Ok(new_safe);
+    }
+    let dir = logs_dir();
+    let old_path = dir.join(format!("{}.md", old_safe));
+    let new_path = dir.join(format!("{}.md", new_safe));
+    if !old_path.exists() {
+        return Err("原方向不存在".into());
+    }
+    if new_path.exists() {
+        return Err("已存在同名方向".into());
+    }
+    rename_replace(&old_path, &new_path).map_err(|e| format!("重命名失败：{}", e))?;
+    let old_bak = backup_path(&old_path);
+    let new_bak = backup_path(&new_path);
+    if old_bak.exists() {
+        let _ = rename_replace(&old_bak, &new_bak);
+    }
+    let mut s = settings();
+    if s.active == old_safe {
+        s.active = new_safe.clone();
+        save_settings(&s)?;
+    }
+    Ok(new_safe)
+}
+
+pub fn delete_direction(name: &str) -> Result<(), String> {
+    let safe = safe_name(name);
+    if safe.is_empty() {
+        return Err("方向名不能为空".into());
+    }
+    let path = log_path(&safe).ok_or_else(|| "方向名无效".to_string())?;
+    if path.exists() {
+        std::fs::remove_file(&path).map_err(|e| format!("删除日志失败：{}", e))?;
+    }
+    let bak = backup_path(&path);
+    if bak.exists() {
+        let _ = std::fs::remove_file(&bak);
+    }
+    let _ = std::fs::remove_file(tmp_path(&path, "write"));
+    let mut s = settings();
+    if s.active == safe {
+        s.active.clear();
+        save_settings(&s)?;
+    }
+    Ok(())
+}
+
+// ---------------------------------------------------------------- 导出 / 导入（zip）
+
+pub fn export_entries() -> Result<Vec<(String, Vec<u8>)>, String> {
+    let s = settings();
+    // 导出不含明文密钥：清空后写入。
+    let mut sanitized = normalize_settings(s);
+    for p in sanitized.providers.iter_mut() {
+        p.api_key.clear();
+    }
+    let manifest = serde_json::json!({
+        "format": "sparky-export",
+        "version": 1,
+        "app": "Sparky Learn Anything",
+        "exported_at": chrono::Utc::now().to_rfc3339(),
+        "keys_included": false,
+    });
+    let mut entries: Vec<(String, Vec<u8>)> = Vec::new();
+    entries.push((
+        "manifest.json".into(),
+        serde_json::to_string_pretty(&manifest).unwrap().into_bytes(),
+    ));
+    entries.push((
+        "settings.json".into(),
+        serde_json::to_string_pretty(&sanitized).unwrap().into_bytes(),
+    ));
+    if let Some(u) = read_json_value(&root().join("usage.json")) {
+        entries.push(("usage.json".into(), serde_json::to_string_pretty(&u).unwrap().into_bytes()));
+    }
+    let dir = logs_dir();
+    if let Ok(rd) = std::fs::read_dir(&dir) {
+        let mut files: Vec<PathBuf> = rd
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.extension().and_then(|x| x.to_str()) == Some("md"))
+            .collect();
+        files.sort();
+        for p in files {
+            if let Some(name) = p.file_name().and_then(|x| x.to_str()) {
+                if let Ok(bytes) = std::fs::read(&p) {
+                    entries.push((format!("logs/{}", name), bytes));
+                }
+            }
+        }
+    }
+    Ok(entries)
+}
+
+pub fn import_entries(entries: &[(String, Vec<u8>)]) -> Result<(), String> {
+    let mut manifest_ok = false;
+    let mut settings_val: Option<serde_json::Value> = None;
+    let mut usage_val: Option<serde_json::Value> = None;
+    let mut logs: Vec<(String, Vec<u8>)> = Vec::new();
+    for (name, bytes) in entries {
+        let clean = name.replace('\\', "/");
+        if clean.starts_with('/') || clean.contains("..") {
+            return Err(format!("备份包内含非法路径：{}", name));
+        }
+        if clean == "manifest.json" {
+            let v: serde_json::Value =
+                serde_json::from_slice(bytes).map_err(|_| "备份 manifest 损坏".to_string())?;
+            if v.get("format").and_then(|x| x.as_str()) == Some("sparky-export") {
+                manifest_ok = true;
+            }
+        } else if clean == "settings.json" {
+            settings_val = serde_json::from_slice(bytes).ok();
+        } else if clean == "usage.json" {
+            usage_val = serde_json::from_slice(bytes).ok();
+        } else if let Some(rest) = clean.strip_prefix("logs/") {
+            if rest.ends_with(".md") && !rest.contains('/') && !rest.is_empty() {
+                logs.push((rest.to_string(), bytes.clone()));
+            }
+        }
+    }
+    if !manifest_ok {
+        return Err("不是有效的 Sparky 导出包（缺少 manifest）".into());
+    }
+    let dir = logs_dir();
+    std::fs::create_dir_all(&dir).map_err(|e| format!("建日志目录失败：{}", e))?;
+    // 导入覆盖日志目录：移除现有 md 与备份，再写入包内方向。
+    if let Ok(rd) = std::fs::read_dir(&dir) {
+        for e in rd.flatten() {
+            let p = e.path();
+            let name = p.file_name().and_then(|x| x.to_str()).unwrap_or("");
+            if name.ends_with(".md") || name.ends_with(".md.bak") {
+                let _ = std::fs::remove_file(&p);
+            }
+        }
+    }
+    for (fname, bytes) in logs {
+        let path = dir.join(&fname);
+        atomic_write(&path, &bytes).map_err(|e| format!("导入日志失败：{}", e))?;
+    }
+    let mut imported_settings: Option<Settings> = None;
+    if let Some(v) = settings_val {
+        let (mut s, _) = parse_settings_value(&v);
+        for p in s.providers.iter_mut() {
+            p.api_key.clear();
+        }
+        // 导入的 current 方向必须真实存在，否则清空。
+        if !s.active.is_empty() && !log_path(&s.active).map(|p| p.exists()).unwrap_or(false) {
+            s.active.clear();
+        }
+        s.onboarding_done = true;
+        imported_settings = Some(s);
+    }
+    if let Some(s) = imported_settings {
+        save_settings(&s)?;
+    }
+    if let Some(u) = usage_val {
+        let body = serde_json::to_string_pretty(&u).map_err(|e| e.to_string())?;
+        atomic_write(&root().join("usage.json"), body.as_bytes())
+            .map_err(|e| format!("导入用量失败：{}", e))?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -571,9 +1421,8 @@ mod tests {
 
     #[test]
     fn kernel_completes_a_round() {
-        let d = std::env::temp_dir().join(format!("forge-kernel-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&d);
-        init(d.clone());
+        let (_g, d) = test_root("kernel");
+        let _ = d;
 
         let map = vec![
             "写出这个方向里你能说清的 5 个词，标出最说不清的那个".to_string(),
@@ -596,6 +1445,7 @@ mod tests {
         assert_eq!(after.items[1].state, " ");
         assert_eq!(after.last_note, "这一手对了，但没算到气");
         assert_eq!(next_item("围棋").unwrap().0, 1);
+        assert_eq!(after.rounds.len(), 1);
 
         let g = list_directions().into_iter().find(|x| x.name == "围棋").unwrap();
         assert_eq!((g.done, g.total), (1, 3));
@@ -608,28 +1458,272 @@ mod tests {
 
     #[test]
     fn offline_fallback_still_gives_a_round() {
-        let s = Settings {
-            api_key: String::new(),
+        let p = ProviderConfig {
+            id: "t".into(),
+            name: "test".into(),
             base_url: "https://api.openai.com/v1".into(),
             model: "test".into(),
             quality_model: "test".into(),
-            active: String::new(),
+            api_key: String::new(),
         };
-        let (c, tokens) =
-            tauri::async_runtime::block_on(crate::llm::clarify("想学围棋", &s)).unwrap();
-        assert_eq!(tokens, 0);
-        assert!(!c.map.is_empty() && !c.goal.is_empty() && !c.reply.is_empty());
-        let (r, _) = tauri::async_runtime::block_on(
-            crate::llm::make_round(&c.goal, &c.map[0], "", &s),
+        let c =
+            tauri::async_runtime::block_on(crate::llm::clarify("想学围棋", &p)).unwrap();
+        assert!(!c.clarify.map.is_empty() && !c.clarify.goal.is_empty() && !c.clarify.reply.is_empty());
+        assert!(c.degraded);
+        let r = tauri::async_runtime::block_on(
+            crate::llm::make_round(&c.clarify.goal, &c.clarify.map[0], "", &p),
         )
         .unwrap();
-        assert!(!r.task.is_empty());
-        assert!(!r.look_html.is_empty());
-        assert_eq!(r.control.get("type").and_then(|x| x.as_str()), Some("board"));
-        let (j, _) = tauri::async_runtime::block_on(
-            crate::llm::judge(&c.goal, &r.task, "C3", "", &s),
-        )
-        .unwrap();
-        assert!(j.feedback.is_empty() && !j.passed);
+        assert!(!r.spec.task.is_empty());
+        assert!(!r.spec.look_html.is_empty());
+        assert_eq!(r.spec.control.get("type").and_then(|x| x.as_str()), Some("board"));
+        assert!(r.degraded());
+        let j = tauri::async_runtime::block_on(
+            crate::llm::judge(&c.clarify.goal, &r.spec.task, "C3", "", &p, None),
+        );
+        assert!(j.is_err());
+    }
+
+    #[test]
+    fn atomic_write_keeps_previous_backup_and_never_truncates() {
+        let (_g, d) = test_root("atomic");
+        let p = d.join("state.json");
+        atomic_write(&p, b"v1").unwrap();
+        atomic_write(&p, b"v2-longer-content").unwrap();
+        assert_eq!(std::fs::read_to_string(&p).unwrap(), "v2-longer-content");
+        assert_eq!(std::fs::read_to_string(backup_path(&p)).unwrap(), "v1");
+
+        // 模拟中断：主文件丢失，只剩 .bak -> 从 .bak 恢复。
+        std::fs::remove_file(&p).unwrap();
+        let recovered = read_text_recover(&p, |t| !t.is_empty()).unwrap();
+        assert_eq!(recovered, "v1");
+        assert_eq!(std::fs::read_to_string(&p).unwrap(), "v1");
+    }
+
+    #[test]
+    fn corrupt_primary_falls_back_to_bak_for_settings_and_logs() {
+        let (_g, d) = test_root("corrupt");
+        // settings: 先保存 v1，再保存 v2，然后把手改坏主文件。
+        upsert_provider(None, "A", "https://api.deepseek.com", "m1", "q1", Some("sk-1"), false, true).unwrap();
+        upsert_provider(None, "B", "http://127.0.0.1:11434/v1", "m2", "q2", None, false, false).unwrap();
+        let p = d.join("settings.json");
+        std::fs::write(&p, b"{not-json").unwrap();
+        let s = settings();
+        assert_eq!(s.providers.len(), 1, "应回退到 .bak 中的上一版");
+        assert_eq!(s.providers[0].name, "A");
+        assert!(valid_json_text(&std::fs::read_to_string(&p).unwrap()));
+
+        // log: 写完一轮后写坏主文件，解析应回退 .bak。
+        ensure_direction("围棋", "目标", &["一".into(), "二".into()]).unwrap();
+        let logp = log_path("围棋").unwrap();
+        // 再写一次让它产生 .bak
+        replace_map("围棋", &["一".into(), "二改".into(), "三".into()]).unwrap();
+        std::fs::write(&logp, b"\xff\xfe broken").unwrap();
+        let log = parse_log("围棋");
+        assert_eq!(log.items.len(), 2);
+    }
+
+    #[test]
+    fn legacy_single_settings_migrates_without_losing_data() {
+        let (_g, d) = test_root("migrate");
+        let legacy = serde_json::json!({
+            "api_key": "sk-old",
+            "base_url": "https://example.com/v1",
+            "model": "my-model",
+            "quality_model": "my-quality",
+            "active": "围棋"
+        });
+        std::fs::write(d.join("settings.json"), serde_json::to_string(&legacy).unwrap()).unwrap();
+        let s = settings();
+        assert_eq!(s.providers.len(), 1);
+        let p = &s.providers[0];
+        assert_eq!(p.api_key, "sk-old");
+        assert_eq!(p.base_url, "https://example.com/v1");
+        assert_eq!(p.model, "my-model");
+        assert_eq!(p.quality_model, "my-quality");
+        assert_eq!(s.active, "围棋");
+        assert_eq!(s.active_provider_id, p.id);
+        // 已回写成新 schema
+        let v: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(d.join("settings.json")).unwrap()).unwrap();
+        assert!(v.get("providers").is_some());
+        assert_eq!(v.get("active").and_then(|x| x.as_str()), Some("围棋"));
+    }
+
+    #[test]
+    fn legacy_openai_default_migrates_to_deepseek() {
+        let (_g, d) = test_root("migrate-openai");
+        let legacy = serde_json::json!({
+            "api_key": "",
+            "base_url": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+            "quality_model": "gpt-4o-mini",
+            "active": ""
+        });
+        std::fs::write(d.join("settings.json"), serde_json::to_string(&legacy).unwrap()).unwrap();
+        let s = settings();
+        assert_eq!(s.providers[0].base_url, DEFAULT_BASE_URL);
+        assert_eq!(s.providers[0].model, DEFAULT_MODEL);
+    }
+
+    #[test]
+    fn providers_crud_and_clear_key_and_offline() {
+        let (_g, _d) = test_root("providers");
+        let s = upsert_provider(None, "DeepSeek", "https://api.deepseek.com", "deepseek-flash", "deepseek-v4-pro", Some("sk-a"), false, true).unwrap();
+        assert!(s.online());
+        let id_a = s.active_provider_id.clone();
+        let s = upsert_provider(None, "Local", "http://127.0.0.1:11434/v1", "llama3", "", Some("ollama"), false, false).unwrap();
+        assert_eq!(s.providers.len(), 2);
+        let id_b = s.providers[1].id.clone();
+        assert_eq!(s.active_provider_id, id_a);
+        let s = set_active_provider(&id_b).unwrap();
+        assert_eq!(s.active_provider_id, id_b);
+        assert!(s.online());
+        let s = set_active_provider(&id_a).unwrap();
+        assert!(s.online());
+        // 编辑留空 api_key 保留旧密钥
+        let s = upsert_provider(Some(&id_a), "DeepSeek", "https://api.deepseek.com", "deepseek-flash", "deepseek-v4-pro", Some(""), false, false).unwrap();
+        assert_eq!(s.providers[0].api_key, "sk-a");
+        // 显式清除密钥
+        let s = clear_provider_key(&id_a).unwrap();
+        assert_eq!(s.providers[0].api_key, "");
+        assert!(!s.online());
+        // 删除 active 后切到剩余
+        let s = delete_provider(&id_a).unwrap();
+        assert_eq!(s.providers.len(), 1);
+        assert_eq!(s.active_provider_id, id_b);
+    }
+
+    #[test]
+    fn direction_management_rename_delete_skip_restore_redraw() {
+        let (_g, _d) = test_root("dirs");
+        let map: Vec<String> = (0..12).map(|i| format!("任务 {}", i)).collect();
+        for i in 0..10 {
+            ensure_direction(&format!("方向{}", i), "目标", &map[..3]).unwrap();
+        }
+        assert_eq!(list_directions().len(), 10);
+        set_current("方向0");
+        rename_direction("方向0", "新名字").unwrap();
+        assert_eq!(current_direction(), "新名字");
+        assert!(list_directions().iter().any(|d| d.name == "新名字"));
+        assert!(!list_directions().iter().any(|d| d.name == "方向0"));
+
+        // skip / restore
+        set_item_state("新名字", 1, "s").unwrap();
+        assert_eq!(parse_log("新名字").items[1].state, "s");
+        // next_item 跳过 skipped 项
+        assert_eq!(next_item("新名字").unwrap().0, 0);
+        mark_item("新名字", 0, true);
+        assert_eq!(next_item("新名字").unwrap().0, 2);
+        set_item_state("新名字", 1, " ").unwrap();
+        assert_eq!(parse_log("新名字").items[1].state, " ");
+
+        replace_map("新名字", &["甲".into(), "乙".into()]).unwrap();
+        let log = parse_log("新名字");
+        assert_eq!(log.items.len(), 2);
+        assert_eq!(log.goal, "目标");
+
+        delete_direction("新名字").unwrap();
+        assert_eq!(current_direction(), "");
+        assert_eq!(list_directions().len(), 9);
+    }
+
+    #[test]
+    fn full_round_history_and_verifier_metadata_parse() {
+        let (_g, _d) = test_root("history");
+        ensure_direction("历史", "g", &["t".into()]).unwrap();
+        for i in 0..6 {
+            append_round_meta(
+                "历史",
+                "题",
+                &format!("答{}", i),
+                &format!("点评{}", i),
+                "过（本地判定 board-v1）",
+                "board-v1",
+            )
+            .unwrap();
+        }
+        let log = parse_log("历史");
+        assert_eq!(log.rounds.len(), 6);
+        assert_eq!(log.rounds[5].did, "答5");
+        assert_eq!(log.rounds[5].verifier, "board-v1");
+        assert!(log.rounds[5].verdict.contains("过"));
+        // 旧日志没有判定行也能读
+        let p = log_path("旧").unwrap();
+        atomic_write(&p, "# forge - 旧\n\n目标：旧目标\n\n## 地图（草稿，随时改）\n- [ ] 旧题\n\n## 2026-01-01 10:00\n- 练的：旧题\n- 我做的：旧答\n- 哪里不对：旧评\n".as_bytes()).unwrap();
+        let old = parse_log("旧");
+        assert_eq!(old.rounds.len(), 1);
+        assert_eq!(old.items.len(), 1);
+        assert_eq!(old.rounds[0].verdict, "");
+    }
+
+    #[test]
+    fn trace_fields_and_rotation() {
+        let (_g, d) = test_root("trace");
+        let ev = TraceEvent::new("judge", "ok", 42, "")
+            .duration(123)
+            .model("deepseek-v4-pro")
+            .prompt("judge-v1")
+            .verifier("board-v1");
+        trace_record(&ev, 100_000);
+        let ev2 = TraceEvent::new("clarify", "cancelled", 0, "已取消").duration(9);
+        trace_record(&ev2, 100_000);
+        let text = std::fs::read_to_string(d.join("trace.jsonl")).unwrap();
+        let lines: Vec<serde_json::Value> = text.trim().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        assert_eq!(lines.len(), 2);
+        assert_eq!(lines[0]["stage"], "judge");
+        assert_eq!(lines[0]["duration_ms"], 123);
+        assert_eq!(lines[0]["tokens"], 42);
+        assert_eq!(lines[0]["model"], "deepseek-v4-pro");
+        assert_eq!(lines[0]["prompt_version"], "judge-v1");
+        assert_eq!(lines[0]["result"], "ok");
+        assert_eq!(lines[0]["verifier"], "board-v1");
+        assert_eq!(lines[0]["error"], "");
+        assert_eq!(lines[1]["result"], "cancelled");
+        assert_eq!(lines[1]["error"], "已取消");
+
+        // 小上限触发轮转：最多保留 .1 / .2
+        for i in 0..12 {
+            let e = TraceEvent::new("ping", "ok", 0, "").note(&format!("n{}", i));
+            trace_record(&e, 80);
+        }
+        assert!(d.join("trace.jsonl.1").exists());
+        assert!(d.join("trace.jsonl.2").exists());
+        assert!(std::fs::metadata(d.join("trace.jsonl")).unwrap().len() < 300);
+    }
+
+    #[test]
+    fn export_import_roundtrip_redacts_keys_and_preserves_state() {
+        let (_g, d_a) = test_root("export-src");
+        ensure_direction("围棋", "下完一盘", &["数气".into(), "落子".into(), "复盘".into()]).unwrap();
+        ensure_direction("吉他", "弹一首歌", &["和弦".into(), "节奏".into()]).unwrap();
+        mark_item("吉他", 0, true);
+        append_round_meta("吉他", "节奏", "C3", "点评", "过（本地判定 board-v1）", "board-v1").unwrap();
+        upsert_provider(None, "DeepSeek", "https://api.deepseek.com", "deepseek-flash", "deepseek-v4-pro", Some("sk-secret-key"), false, true).unwrap();
+        set_current("吉他");
+        let entries = export_entries().unwrap();
+        let bytes = crate::zipmini::write_zip(&entries).unwrap();
+        // 明文密钥绝不能进 zip
+        assert!(!bytes.windows(b"sk-secret-key".len()).any(|w| w == b"sk-secret-key"));
+        let zp = d_a.join("out.zip");
+        std::fs::write(&zp, &bytes).unwrap();
+
+        // 新环境导入（沿用同一把测试锁，只切换 root）
+        let d_b = set_root_for_test("export-dst");
+        let _ = d_b;
+        let parsed = crate::zipmini::read_zip(&bytes).unwrap();
+        import_entries(&parsed).unwrap();
+        let dirs = list_directions();
+        assert_eq!(dirs.len(), 2);
+        let g = parse_log("吉他");
+        assert_eq!(g.goal, "弹一首歌");
+        assert_eq!(g.items[0].state, "x");
+        assert_eq!(g.rounds.len(), 1);
+        assert_eq!(g.rounds[0].verifier, "board-v1");
+        assert_eq!(current_direction(), "吉他");
+        let s = settings();
+        assert_eq!(s.providers.len(), 1);
+        assert_eq!(s.providers[0].api_key, "", "导入后密钥必须为空");
+        assert_eq!(s.active_provider_id, s.providers[0].id);
     }
 }

@@ -43,7 +43,7 @@ public class ForgeWin {
     uint pid; GetWindowThreadProcessId(h, out pid);
     StringBuilder t = new StringBuilder(512); GetWindowText(h, t, 512);
     string title = t.ToString();
-    if (title.StartsWith("FORGE")) {
+    if (title.StartsWith("Sparky")) {
       StringBuilder c = new StringBuilder(256); GetClassName(h, c, 256);
       RECT r; GetWindowRect(h, out r);
       rows.Add("{\"title\":" + J(title) + ",\"class\":" + J(c.ToString()) +
@@ -73,7 +73,7 @@ public class ForgeWin {
   static RECT petRect = new RECT();
   static bool FindPet(IntPtr h, IntPtr l) {
     StringBuilder t = new StringBuilder(512); GetWindowText(h, t, 512);
-    if (t.ToString() == "FORGE" && IsWindowVisible(h)) {
+    if (t.ToString() == "Sparky Learn Anything" && IsWindowVisible(h)) {
       target = h; GetWindowRect(h, out petRect);
     }
     return true;
