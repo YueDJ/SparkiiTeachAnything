@@ -4,7 +4,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager};
 
-use crate::{cancel::CancelToken, llm, state, verifier};
+use crate::{cancel::CancelToken, coach, llm, state, verifier};
 
 static PET_HIDDEN: AtomicBool = AtomicBool::new(false);
 
@@ -19,6 +19,187 @@ fn round_cache() -> &'static Mutex<Option<(String, Instant, RoundView)>> {
 fn clear_round_cache() {
     if let Ok(mut g) = round_cache().lock() {
         *g = None;
+    }
+}
+
+// ---------------------------------------------------------------- 提示预算 / 判后复盘运行时
+
+/// 当前轮（同一方向、同一题）的提示与判后复盘状态，只在进程内存里，不替代 md 日志。
+#[derive(Clone)]
+struct CoachRoundState {
+    direction: String,
+    task: String,
+    hints: Vec<coach::HintEntry>,
+    submitted: bool,
+    judged: Option<coach::JudgedRound>,
+    review: Option<coach::ReviewOutcome>,
+}
+
+static COACH_ROUND: OnceLock<Mutex<Option<CoachRoundState>>> = OnceLock::new();
+
+fn coach_slot() -> &'static Mutex<Option<CoachRoundState>> {
+    COACH_ROUND.get_or_init(|| Mutex::new(None))
+}
+
+fn reset_coach() {
+    if let Ok(mut g) = coach_slot().lock() {
+        *g = None;
+    }
+}
+
+fn task_matches(stored: &str, arg: &str) -> bool {
+    arg.trim().is_empty() || stored == arg.trim()
+}
+
+fn begin_coach_round(direction: &str, task: &str) {
+    if let Ok(mut g) = coach_slot().lock() {
+        *g = Some(CoachRoundState {
+            direction: direction.to_string(),
+            task: task.trim().to_string(),
+            hints: Vec::new(),
+            submitted: false,
+            judged: None,
+            review: None,
+        });
+    }
+}
+
+/// 取当前轮可见的提示预算与已给提示（供 RoundView 回传 UI）。
+fn coach_hint_view(direction: &str, task: &str) -> (Vec<coach::HintEntry>, u32, u32, bool) {
+    if let Ok(g) = coach_slot().lock() {
+        if let Some(s) = g.as_ref() {
+            if s.direction == direction && task_matches(&s.task, task) {
+                let b = coach::hint_budget(s.hints.len() as u32, s.submitted);
+                return (s.hints.clone(), b.used, b.remaining, s.submitted);
+            }
+        }
+    }
+    (Vec::new(), 0, coach::MAX_HINT_LEVELS, false)
+}
+
+fn coach_hint_snapshot(direction: &str, task: &str) -> Result<(Vec<coach::HintEntry>, bool, String), String> {
+    let g = coach_slot().lock().map_err(|_| "提示状态锁定失败".to_string())?;
+    let s = g
+        .as_ref()
+        .filter(|s| s.direction == direction && task_matches(&s.task, task))
+        .ok_or_else(|| "当前没有可提示的题目，请先加载题目".to_string())?;
+    Ok((s.hints.clone(), s.submitted, s.task.clone()))
+}
+
+fn coach_hints_for(direction: &str, task: &str) -> Vec<coach::HintEntry> {
+    if let Ok(g) = coach_slot().lock() {
+        if let Some(s) = g.as_ref() {
+            if s.direction == direction && task_matches(&s.task, task) {
+                return s.hints.clone();
+            }
+        }
+    }
+    Vec::new()
+}
+
+fn coach_round_hints(entries: &[coach::HintEntry]) -> Vec<state::RoundHint> {
+    entries
+        .iter()
+        .map(|h| state::RoundHint {
+            level: h.level,
+            text: h.text.clone(),
+            source: h.source.clone(),
+        })
+        .collect()
+}
+
+fn record_coach_hint(
+    direction: &str,
+    task: &str,
+    level: u32,
+    entry: coach::HintEntry,
+) -> Result<coach::HintBudget, String> {
+    let mut g = coach_slot().lock().map_err(|_| "提示状态锁定失败".to_string())?;
+    let s = g
+        .as_mut()
+        .filter(|s| s.direction == direction && task_matches(&s.task, task))
+        .ok_or_else(|| "题目已变化，请重新加载后再试".to_string())?;
+    coach::validate_hint_request(level, &s.hints, s.submitted)?;
+    s.hints.push(entry);
+    Ok(coach::hint_budget(s.hints.len() as u32, s.submitted))
+}
+
+fn mark_coach_submitted_attempt(direction: &str, task: &str) {
+    if let Ok(mut g) = coach_slot().lock() {
+        if let Some(s) = g.as_mut() {
+            if s.direction == direction && task_matches(&s.task, task) {
+                s.submitted = true;
+                s.judged = None;
+                s.review = None;
+            }
+        }
+    }
+}
+
+fn mark_coach_judged(direction: &str, judged: coach::JudgedRound) {
+    if let Ok(mut g) = coach_slot().lock() {
+        if let Some(s) = g.as_mut() {
+            if s.direction == direction && task_matches(&s.task, &judged.task) {
+                s.submitted = true;
+                s.judged = Some(judged);
+                s.review = None;
+                return;
+            }
+            let hints = s.hints.clone();
+            *g = Some(CoachRoundState {
+                direction: direction.to_string(),
+                task: judged.task.clone(),
+                hints,
+                submitted: true,
+                judged: Some(judged),
+                review: None,
+            });
+        } else {
+            *g = Some(CoachRoundState {
+                direction: direction.to_string(),
+                task: judged.task.clone(),
+                hints: Vec::new(),
+                submitted: true,
+                judged: Some(judged),
+                review: None,
+            });
+        }
+    }
+}
+
+fn coach_review_snapshot(
+    direction: &str,
+    task: &str,
+) -> Result<(coach::JudgedRound, Option<coach::ReviewOutcome>), String> {
+    let g = coach_slot().lock().map_err(|_| "复盘状态锁定失败".to_string())?;
+    let s = g
+        .as_ref()
+        .filter(|s| s.direction == direction && task_matches(&s.task, task));
+    let Some(s) = s else {
+        return Err(coach::validate_review_ready(false).unwrap_err());
+    };
+    coach::validate_review_ready(s.judged.is_some())?;
+    Ok((s.judged.clone().unwrap(), s.review.clone()))
+}
+
+fn store_coach_review(direction: &str, task: &str, out: coach::ReviewOutcome) {
+    if let Ok(mut g) = coach_slot().lock() {
+        if let Some(s) = g.as_mut() {
+            if s.direction == direction && task_matches(&s.task, task) {
+                s.review = Some(out);
+            }
+        }
+    }
+}
+
+fn review_view(out: &coach::ReviewOutcome) -> ReviewView {
+    ReviewView {
+        text: out.text.clone(),
+        source: out.source.clone(),
+        offline: out.offline,
+        degraded: out.degraded,
+        error: out.error.clone(),
+        prompt_version: llm::PROMPT_VERSION_REVIEW.to_string(),
     }
 }
 
@@ -118,6 +299,39 @@ pub struct RoundView {
     pub task_degraded: bool,
     pub degraded: bool,
     pub error: String,
+    /// 本轮提示预算（由 Rust 本地策略硬控，最多 2 级/题）
+    pub hint_max: u32,
+    pub hint_used: u32,
+    pub hint_remaining: u32,
+    pub hint_submitted: bool,
+    pub hints: Vec<coach::HintEntry>,
+}
+
+#[derive(Serialize)]
+pub struct HintView {
+    pub level: u32,
+    pub text: String,
+    /// model / offline / filtered
+    pub source: String,
+    pub offline: bool,
+    pub leak_filtered: bool,
+    pub degraded: bool,
+    pub error: String,
+    pub used: u32,
+    pub max: u32,
+    pub remaining: u32,
+    pub prompt_version: String,
+}
+
+#[derive(Serialize)]
+pub struct ReviewView {
+    pub text: String,
+    /// model / offline
+    pub source: String,
+    pub offline: bool,
+    pub degraded: bool,
+    pub error: String,
+    pub prompt_version: String,
 }
 
 #[derive(Serialize)]
@@ -372,6 +586,7 @@ pub fn create_direction(name: String, goal: String, map: Vec<String>) -> Result<
     state::ensure_direction(&name, &goal, &map)?;
     state::set_current(&name);
     clear_round_cache();
+    reset_coach();
     Ok(state_view())
 }
 
@@ -410,6 +625,11 @@ async fn get_round_impl(token: &CancelToken) -> Result<RoundView, String> {
         task_degraded: false,
         degraded: false,
         error: String::new(),
+        hint_max: coach::MAX_HINT_LEVELS,
+        hint_used: 0,
+        hint_remaining: 0,
+        hint_submitted: true,
+        hints: Vec::new(),
     };
     let (idx, item) = match state::next_item(&active) {
         Some(v) => v,
@@ -420,7 +640,13 @@ async fn get_round_impl(token: &CancelToken) -> Result<RoundView, String> {
         if let Some((k, t, v)) = g.as_ref() {
             if *k == key && t.elapsed() < ROUND_TTL {
                 state::trace_call("round.cache", 0, 0, "", "", "ok", "");
-                return Ok(v.clone());
+                let mut out = v.clone();
+                let (hints, used, remaining, submitted) = coach_hint_view(&active, &out.task);
+                out.hints = hints;
+                out.hint_used = used;
+                out.hint_remaining = remaining;
+                out.hint_submitted = submitted;
+                return Ok(out);
             }
         }
     }
@@ -433,6 +659,7 @@ async fn get_round_impl(token: &CancelToken) -> Result<RoundView, String> {
         state::add_usage(r.tokens);
     }
     let degraded = r.degraded();
+    begin_coach_round(&active, &r.spec.task);
     let view = RoundView {
         active,
         goal: log.goal,
@@ -448,6 +675,11 @@ async fn get_round_impl(token: &CancelToken) -> Result<RoundView, String> {
         task_degraded: r.task_degraded,
         degraded,
         error: r.error,
+        hint_max: coach::MAX_HINT_LEVELS,
+        hint_used: 0,
+        hint_remaining: coach::MAX_HINT_LEVELS,
+        hint_submitted: false,
+        hints: Vec::new(),
     };
     if let Ok(mut g) = round_cache().lock() {
         *g = Some((key, Instant::now(), view.clone()));
@@ -483,6 +715,9 @@ async fn submit_core(
         return Err("还没提交尝试".into());
     }
     let log = state::parse_log(active);
+    let hint_entries = coach_hints_for(active, task);
+    let hints_state = coach_round_hints(&hint_entries);
+    let hint_count = hint_entries.len() as u32;
     let items_before = log.items.clone();
     let (left, done, total) = feedback_counts(&items_before);
     let s = state::settings();
@@ -528,7 +763,30 @@ async fn submit_core(
             if let Some(idx) = next_idx {
                 state::mark_item(active, idx, v.passed);
             }
-            state::append_round_meta(active, task, did, &feedback, &verdict, &v.verifier)?;
+            state::append_round_with_hints(
+                active,
+                task,
+                did,
+                &feedback,
+                &verdict,
+                &v.verifier,
+                &hints_state,
+            )?;
+            mark_coach_judged(
+                active,
+                coach::JudgedRound {
+                    direction: active.to_string(),
+                    goal: log.goal.clone(),
+                    task: task.to_string(),
+                    did: did.to_string(),
+                    feedback: feedback.clone(),
+                    verdict: verdict.clone(),
+                    passed: v.passed,
+                    verifier: v.verifier.clone(),
+                    control: control.clone().unwrap_or(serde_json::Value::Null),
+                    hint_count,
+                },
+            );
             state::trace_event(
                 state::TraceEvent::new("judge", "degraded", 0, "未配置模型，使用离线本地判定")
                     .duration(started.elapsed().as_millis() as u64)
@@ -574,7 +832,30 @@ async fn submit_core(
                 if let Some(idx) = next_idx {
                     state::mark_item(active, idx, passed);
                 }
-                state::append_round_meta(active, task, did, &feedback, &verdict, &v.verifier)?;
+                state::append_round_with_hints(
+                    active,
+                    task,
+                    did,
+                    &feedback,
+                    &verdict,
+                    &v.verifier,
+                    &hints_state,
+                )?;
+                mark_coach_judged(
+                    active,
+                    coach::JudgedRound {
+                        direction: active.to_string(),
+                        goal: log.goal.clone(),
+                        task: task.to_string(),
+                        did: did.to_string(),
+                        feedback: feedback.clone(),
+                        verdict: verdict.clone(),
+                        passed,
+                        verifier: v.verifier.clone(),
+                        control: control.clone().unwrap_or(serde_json::Value::Null),
+                        hint_count,
+                    },
+                );
                 clear_round_cache();
                 let after = state::parse_log(active);
                 let (left, done, total) = feedback_counts(&after.items);
@@ -598,6 +879,7 @@ async fn submit_core(
                 if e.is_cancelled() {
                     return Err("已取消".into());
                 }
+                mark_coach_submitted_attempt(active, task);
                 Ok(judge_failed(e.summary(), e.summary(), &v.verifier))
             }
         }
@@ -611,7 +893,30 @@ async fn submit_core(
                 format!("离线自评（未调用模型）：{}", self_note.trim())
             };
             let verdict = "离线自评（未计入进度）".to_string();
-            state::append_round_meta(active, task, did, &feedback, &verdict, "offline-self")?;
+            state::append_round_with_hints(
+                active,
+                task,
+                did,
+                &feedback,
+                &verdict,
+                "offline-self",
+                &hints_state,
+            )?;
+            mark_coach_judged(
+                active,
+                coach::JudgedRound {
+                    direction: active.to_string(),
+                    goal: log.goal.clone(),
+                    task: task.to_string(),
+                    did: did.to_string(),
+                    feedback: feedback.clone(),
+                    verdict: verdict.clone(),
+                    passed: false,
+                    verifier: "offline-self".into(),
+                    control: control.clone().unwrap_or(serde_json::Value::Null),
+                    hint_count,
+                },
+            );
             state::trace_event(
                 state::TraceEvent::new("judge", "degraded", 0, "未配置模型，离线自评不计入进度")
                     .duration(started.elapsed().as_millis() as u64)
@@ -649,7 +954,30 @@ async fn submit_core(
                 if let Some(idx) = next_idx {
                     state::mark_item(active, idx, passed);
                 }
-                state::append_round_meta(active, task, did, &feedback, &verdict, "llm-v1")?;
+                state::append_round_with_hints(
+                    active,
+                    task,
+                    did,
+                    &feedback,
+                    &verdict,
+                    "llm-v1",
+                    &hints_state,
+                )?;
+                mark_coach_judged(
+                    active,
+                    coach::JudgedRound {
+                        direction: active.to_string(),
+                        goal: log.goal.clone(),
+                        task: task.to_string(),
+                        did: did.to_string(),
+                        feedback: feedback.clone(),
+                        verdict: verdict.clone(),
+                        passed,
+                        verifier: "llm-v1".into(),
+                        control: control.clone().unwrap_or(serde_json::Value::Null),
+                        hint_count,
+                    },
+                );
                 clear_round_cache();
                 let after = state::parse_log(active);
                 let (left, done, total) = feedback_counts(&after.items);
@@ -673,6 +1001,7 @@ async fn submit_core(
                 if e.is_cancelled() {
                     return Err("已取消".into());
                 }
+                mark_coach_submitted_attempt(active, task);
                 Ok(judge_failed(e.summary(), e.summary(), "llm-v1"))
             }
         }
@@ -694,6 +1023,131 @@ pub async fn submit_round(
     end_request(&token);
     emit_phase(&app, "");
     res
+}
+
+/// 作答前逐级提示：最多 2 级/题，按 1 → 2 逐级请求；提交后硬拒绝；离线/失败给明确标注的离线提示。
+#[tauri::command(rename_all = "snake_case")]
+pub async fn request_hint(
+    app: tauri::AppHandle,
+    level: u32,
+    task: String,
+    control: Option<serde_json::Value>,
+) -> Result<HintView, String> {
+    emit_phase(&app, "提示");
+    let active = state::current_direction();
+    if active.is_empty() {
+        emit_phase(&app, "");
+        return Err("还没有方向".into());
+    }
+    let log = state::parse_log(&active);
+    let (_idx, item) = match state::next_item(&active) {
+        Some(v) => v,
+        None => {
+            emit_phase(&app, "");
+            return Err("当前没有可提示的题目".into());
+        }
+    };
+    let (delivered, submitted, stored_task) = match coach_hint_snapshot(&active, &task) {
+        Ok(v) => v,
+        Err(e) => {
+            emit_phase(&app, "");
+            return Err(e);
+        }
+    };
+    if let Err(e) = coach::validate_hint_request(level, &delivered, submitted) {
+        emit_phase(&app, "");
+        return Err(e);
+    }
+    let task_use = if task.trim().is_empty() {
+        if stored_task.trim().is_empty() { item } else { stored_task }
+    } else {
+        task.trim().to_string()
+    };
+    let control = control
+        .or_else(|| cached_control(&active, &task_use))
+        .unwrap_or_else(|| serde_json::json!({"type": "text"}));
+    let s = state::settings();
+    let p = effective_provider(&s);
+    let token = begin_request("hint");
+    let res = coach::generate_hint(&log.goal, &task_use, level, &control, &p, &token).await;
+    end_request(&token);
+    emit_phase(&app, "");
+    match res {
+        Err(e) if e.is_cancelled() => Err("已取消".into()),
+        Err(e) => Err(e.to_string()),
+        Ok(out) => {
+            if out.tokens > 0 {
+                state::add_usage(out.tokens);
+            }
+            let entry = coach::HintEntry {
+                level,
+                text: out.text.clone(),
+                source: out.source.clone(),
+                offline: out.offline,
+                leak_filtered: out.leak_filtered,
+            };
+            let budget = record_coach_hint(&active, &task_use, level, entry)?;
+            Ok(HintView {
+                level,
+                text: out.text,
+                source: out.source,
+                offline: out.offline,
+                leak_filtered: out.leak_filtered,
+                degraded: out.degraded,
+                error: out.error,
+                used: budget.used,
+                max: budget.max,
+                remaining: budget.remaining,
+                prompt_version: llm::PROMPT_VERSION_HINT.to_string(),
+            })
+        }
+    }
+}
+
+/// 判后复盘讲解：仅对已提交并判定的本轮开放；不改写原作答/原点评/判定，结果写入该轮 md 日志。
+#[tauri::command(rename_all = "snake_case")]
+pub async fn request_review(
+    app: tauri::AppHandle,
+    task: String,
+) -> Result<ReviewView, String> {
+    emit_phase(&app, "复盘");
+    let active = state::current_direction();
+    if active.is_empty() {
+        emit_phase(&app, "");
+        return Err("还没有方向".into());
+    }
+    let (mut judged, cached) = match coach_review_snapshot(&active, &task) {
+        Ok(v) => v,
+        Err(e) => {
+            emit_phase(&app, "");
+            return Err(e);
+        }
+    };
+    if let Some(out) = cached {
+        emit_phase(&app, "");
+        return Ok(review_view(&out));
+    }
+    if judged.goal.trim().is_empty() {
+        judged.goal = state::parse_log(&active).goal;
+    }
+    let s = state::settings();
+    let p = effective_provider(&s);
+    let token = begin_request("review");
+    let res = coach::generate_review(&judged, &p, &token).await;
+    end_request(&token);
+    emit_phase(&app, "");
+    match res {
+        Err(e) if e.is_cancelled() => Err("已取消".into()),
+        Err(e) => Err(e.to_string()),
+        Ok(out) => {
+            if out.tokens > 0 {
+                state::add_usage(out.tokens);
+            }
+            state::append_round_review(&active, &out.text)?;
+            store_coach_review(&active, &judged.task, out.clone());
+            Ok(review_view(&out))
+        }
+    }
 }
 
 /// 配置界面里的「测试」：允许先用表单里尚未保存的值试连，不落盘。
@@ -846,6 +1300,7 @@ pub fn switch_direction(name: String) -> StateView {
     cancel_inflight();
     state::set_current(&name);
     clear_round_cache();
+    reset_coach();
     state_view()
 }
 
@@ -855,6 +1310,7 @@ pub fn new_direction(app: tauri::AppHandle) -> StateView {
     cancel_inflight();
     state::set_current("");
     clear_round_cache();
+    reset_coach();
     emit_view(&app, "entry");
     if let Some(w) = window(&app, "board") {
         place_board(&app);
@@ -936,6 +1392,7 @@ pub fn dismiss_onboarding() -> Result<StateView, String> {
 pub fn rename_direction(old_name: String, new_name: String) -> Result<StateView, String> {
     state::rename_direction(&old_name, &new_name)?;
     clear_round_cache();
+    reset_coach();
     Ok(state_view())
 }
 
@@ -943,6 +1400,7 @@ pub fn rename_direction(old_name: String, new_name: String) -> Result<StateView,
 pub fn delete_direction(name: String) -> Result<StateView, String> {
     state::delete_direction(&name)?;
     clear_round_cache();
+    reset_coach();
     Ok(state_view())
 }
 
@@ -952,6 +1410,7 @@ pub fn set_item_state(name: String, index: usize, state: String) -> Result<State
     let active = state::current_direction();
     if name == active {
         clear_round_cache();
+        reset_coach();
     }
     Ok(state_view())
 }
@@ -990,6 +1449,7 @@ async fn redraw_map_impl(name: &str, token: &CancelToken) -> Result<StateView, S
     }
     state::replace_map(&safe, &r.clarify.map)?;
     clear_round_cache();
+    reset_coach();
     Ok(state_view())
 }
 
@@ -1020,6 +1480,7 @@ pub fn import_data(path: Option<String>) -> Result<StateView, String> {
     let entries = crate::zipmini::read_zip(&bytes)?;
     state::import_entries(&entries)?;
     clear_round_cache();
+    reset_coach();
     Ok(state_view())
 }
 
@@ -1298,6 +1759,12 @@ mod tests {
         for k in ["base_url", "quality_model", "api_key", "clear_key", "make_active"] {
             assert!(save.arguments.contains(&k), "{} 缺失，实际: {:?}", k, save.arguments);
         }
+        let hint = tauri::command_metadata!(request_hint);
+        for k in ["level", "task", "control"] {
+            assert!(hint.arguments.contains(&k), "request_hint 缺少 {}: {:?}", k, hint.arguments);
+        }
+        let review = tauri::command_metadata!(request_review);
+        assert!(review.arguments.contains(&"task"), "request_review 缺少 task: {:?}", review.arguments);
     }
 
     #[test]
@@ -1530,6 +1997,117 @@ mod tests {
         assert!(view2.main_ok, "{}", view2.message);
         assert!(!view2.quality_ok, "{}", view2.message);
         assert!(view2.message.contains("质量模型失败") && view2.message.contains("400"), "{}", view2.message);
+    }
+
+    #[test]
+    fn hint_and_review_runtime_guards_and_log_persistence() {
+        let (_g, _d) = state::test_root("coach-runtime");
+        clear_round_cache();
+        reset_coach();
+        state::ensure_direction("围棋", "能下完一盘", &["数气".into()]).unwrap();
+        state::set_current("围棋");
+        begin_coach_round("围棋", "数气");
+
+        // 1 -> 2 逐级放行，第 3 级硬拒。
+        let (delivered, submitted, stored) = coach_hint_snapshot("围棋", "数气").unwrap();
+        assert_eq!(stored, "数气");
+        assert!(!submitted);
+        assert!(coach::validate_hint_request(1, &delivered, submitted).is_ok());
+        let b1 = record_coach_hint(
+            "围棋",
+            "数气",
+            1,
+            coach::HintEntry {
+                level: 1,
+                text: "先数气，别急着落子".into(),
+                source: "model".into(),
+                offline: false,
+                leak_filtered: false,
+            },
+        )
+        .unwrap();
+        assert_eq!((b1.used, b1.remaining, b1.max), (1, 1, 2));
+        let b2 = record_coach_hint(
+            "围棋",
+            "数气",
+            2,
+            coach::HintEntry {
+                level: 2,
+                text: "只数上下左右四个方向".into(),
+                source: "offline".into(),
+                offline: true,
+                leak_filtered: false,
+            },
+        )
+        .unwrap();
+        assert_eq!((b2.used, b2.remaining), (2, 0));
+        let third = record_coach_hint(
+            "围棋",
+            "数气",
+            3,
+            coach::HintEntry {
+                level: 3,
+                text: "第三条不应写入".into(),
+                source: "model".into(),
+                offline: false,
+                leak_filtered: false,
+            },
+        );
+        assert!(third.is_err(), "第 3 级应被硬拒");
+        let (_, used, remaining, submitted) = coach_hint_view("围棋", "数气");
+        assert_eq!((used, remaining, submitted), (2, 0, false));
+
+        // 未提交时复盘硬拒。
+        let before = coach_review_snapshot("围棋", "数气").unwrap_err();
+        assert!(before.contains("提交"), "{}", before);
+
+        // 离线提交后：提示硬拒、复盘放行，提示写入该轮日志。
+        let view = block_on(submit_core(
+            "围棋",
+            "数气",
+            "我的答案",
+            "",
+            Some(serde_json::json!({"type":"text"})),
+            &CancelToken::new(),
+        ))
+        .unwrap();
+        assert_eq!(view.status, "offline");
+        let (after_hints, after_submitted, _) = coach_hint_snapshot("围棋", "数气").unwrap();
+        assert!(after_submitted);
+        let after_err = coach::validate_hint_request(1, &after_hints, after_submitted).unwrap_err();
+        assert!(after_err.contains("已提交"), "{}", after_err);
+        let log = state::parse_log("围棋");
+        assert_eq!(log.rounds.len(), 1);
+        assert_eq!(log.rounds[0].hint_count, 2);
+        assert_eq!(log.rounds[0].hints.len(), 2);
+        assert_eq!(log.rounds[0].hints[1].source, "offline");
+        assert_eq!(log.rounds[0].did, "我的答案");
+
+        let (judged, cached) = coach_review_snapshot("围棋", "数气").unwrap();
+        assert!(cached.is_none());
+        assert_eq!(judged.did, "我的答案");
+        assert_eq!(judged.hint_count, 2);
+        assert_eq!(judged.feedback, view.feedback);
+        state::append_round_review("围棋", "离线复盘（未调用模型）：参考要点：先数气。").unwrap();
+        store_coach_review(
+            "围棋",
+            "数气",
+            coach::ReviewOutcome {
+                text: "离线复盘（未调用模型）：参考要点：先数气。".into(),
+                tokens: 0,
+                source: "offline".into(),
+                offline: true,
+                degraded: true,
+                error: "未配置模型".into(),
+            },
+        );
+        let (_, cached2) = coach_review_snapshot("围棋", "数气").unwrap();
+        assert!(cached2.is_some());
+        assert_eq!(state::parse_log("围棋").rounds[0].review, "离线复盘（未调用模型）：参考要点：先数气。");
+
+        // 切方向/重置后旧轮状态不串用。
+        reset_coach();
+        assert!(coach_review_snapshot("围棋", "数气").is_err());
     }
 
     #[test]

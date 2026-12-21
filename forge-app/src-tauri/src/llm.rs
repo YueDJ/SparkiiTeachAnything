@@ -13,6 +13,8 @@ pub const PROMPT_VERSION_CLARIFY: &str = "clarify-v1";
 pub const PROMPT_VERSION_LOOK: &str = "look-v1";
 pub const PROMPT_VERSION_TASK: &str = "task-v2";
 pub const PROMPT_VERSION_JUDGE: &str = "judge-v2";
+pub const PROMPT_VERSION_HINT: &str = "hint-v1";
+pub const PROMPT_VERSION_REVIEW: &str = "review-v1";
 
 pub struct Clarify {
     pub goal: String,
@@ -224,7 +226,7 @@ fn render(tpl: &str, pairs: &[(&str, &str)]) -> String {
 
 // ---------------------------------------------------------------- HTTP（重试 / 取消）
 
-fn chosen_model<'a>(p: &'a ProviderConfig, model: &'a str) -> &'a str {
+pub(crate) fn chosen_model<'a>(p: &'a ProviderConfig, model: &'a str) -> &'a str {
     let m = model.trim();
     if !m.is_empty() {
         return m;
@@ -360,7 +362,7 @@ async fn ask(prompt: &str, p: &ProviderConfig, cancel: &CancelToken) -> Result<(
     ask_with_policy(prompt, &p.model, p, cancel, RetryPolicy::default()).await
 }
 
-async fn ask_model(
+pub(crate) async fn ask_model(
     prompt: &str,
     model: &str,
     p: &ProviderConfig,
@@ -430,7 +432,7 @@ fn strings(v: &Value, key: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn short(s: &str, max: usize) -> String {
+pub(crate) fn short(s: &str, max: usize) -> String {
     let t = s.trim();
     let out: String = t.chars().take(max).collect();
     if t.chars().count() > max {
@@ -541,15 +543,33 @@ fn near_match(needle: &str, text: &str) -> bool {
     false
 }
 
-/// 板书文本（可见文本 + 原始 HTML/属性值）与 control 的 answer（转 A1–E5 后）、
-/// options 做字面 + 相似度匹配；true 表示板书疑似露答案，必须丢弃。
-fn leak_check(look_html: &str, control: &serde_json::Value) -> bool {
-    if look_html.trim().is_empty() {
-        return false;
-    }
-    let text = fold(&plain_text(look_html));
-    let raw = fold(look_html);
+/// 收集需要防泄漏的敏感串：control 的 answer（棋盘坐标转 A1、选择题答案键、文本题已知答案）、
+/// options 的全部选项文本，以及调用方额外传入的已知文本答案。
+fn leak_needles(
+    control: &serde_json::Value,
+    extra_answer: Option<&str>,
+    include_multi_coords: bool,
+) -> Vec<String> {
     let mut needles = answer_needles(control, true);
+    // 板书检查沿用旧行为：multi 标记题的坐标是概念，不当作泄漏；
+    // 提示/复盘的纯文本检查要求更严：multi 棋盘答案坐标同样不能出现在提示里。
+    if include_multi_coords {
+        let multi = control.get("multi").and_then(|x| x.as_bool()).unwrap_or(false);
+        if multi {
+            if let Some(p) = control.get("answer").and_then(|a| a.as_array()) {
+                let is_points = p.first().map(|x| x.is_array()).unwrap_or(false);
+                if is_points {
+                    for q in p {
+                        if let Some(arr) = q.as_array() {
+                            push_coord(&mut needles, arr);
+                        }
+                    }
+                } else {
+                    push_coord(&mut needles, p);
+                }
+            }
+        }
+    }
     if let Some(opts) = control.get("options").and_then(|x| x.as_array()) {
         for o in opts {
             if let Some(s) = o.as_str() {
@@ -560,24 +580,62 @@ fn leak_check(look_html: &str, control: &serde_json::Value) -> bool {
             }
         }
     }
+    if let Some(a) = extra_answer {
+        let t = a.trim();
+        if !t.is_empty() {
+            needles.push(t.to_string());
+        }
+    }
+    needles
+}
+
+fn needles_collide(needles: Vec<String>, texts: &[&str]) -> bool {
     for n in needles {
         let f = fold(&n);
         let len = f.chars().count();
-        // 单字敏感串（如选项「A」）在 HTML 属性里随处可见，跳过以免误伤。
+        // 单字敏感串（如选项「A」）在 HTML 属性/提示里随处可见，跳过以免误伤。
         if len < 2 {
             continue;
         }
-        if len <= 3 && (text.contains(f.as_str()) || raw.contains(f.as_str())) {
-            return true;
-        }
-        if text.contains(f.as_str()) {
-            return true;
-        }
-        if len >= 4 && (near_match(&f, &text) || near_match(&f, &raw)) {
-            return true;
+        for text in texts {
+            if len <= 3 && text.contains(f.as_str()) {
+                return true;
+            }
+            if text.contains(f.as_str()) {
+                return true;
+            }
+            if len >= 4 && near_match(&f, text) {
+                return true;
+            }
         }
     }
     false
+}
+
+/// 板书文本（可见文本 + 原始 HTML/属性值）与 control 的 answer（转 A1–E5 后）、
+/// options 做字面 + 相似度匹配；true 表示板书疑似露答案，必须丢弃。
+fn leak_check(look_html: &str, control: &serde_json::Value) -> bool {
+    if look_html.trim().is_empty() {
+        return false;
+    }
+    let text = fold(&plain_text(look_html));
+    let raw = fold(look_html);
+    let needles = leak_needles(control, None, false);
+    needles_collide(needles, &[text.as_str(), raw.as_str()])
+}
+
+/// 纯文本防泄漏检查（提示/复盘等）：命中棋盘坐标、选择题选项/答案键、文本题已知答案即 true。
+pub(crate) fn leak_check_text(
+    text: &str,
+    control: &serde_json::Value,
+    extra_answer: Option<&str>,
+) -> bool {
+    if text.trim().is_empty() {
+        return false;
+    }
+    let folded = fold(text);
+    let needles = leak_needles(control, extra_answer, true);
+    needles_collide(needles, &[folded.as_str()])
 }
 
 // ---------------------------------------------------------------- 降级

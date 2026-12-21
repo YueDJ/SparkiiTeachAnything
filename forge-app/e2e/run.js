@@ -1008,6 +1008,145 @@ async function layerReliability(browser) {
   await slow.close();
 }
 
+// ---------------------------------------------------------------- Layer 2n: D1 hints + review
+async function layerCoachDepth(browser) {
+  // 1) 在线模型提示：剩余次数、逐级、上限禁用、提交后隐藏；提交后复盘按钮与内容
+  const page = await browser.newPage({ viewport: { width: 860, height: 820 }, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&providers=1`);
+  await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(350);
+  const hintBtn = page.locator('[data-act="hint"]');
+  check('hint button visible before submit with remaining budget (2/2)',
+    await hintBtn.count() === 1 && /剩余 2\/2/.test((await hintBtn.textContent()) || '')
+      && await page.locator('[data-act="review"]').count() === 0,
+    `btn="${await hintBtn.textContent().catch(() => '')}"`);
+  await hintBtn.click();
+  await page.waitForTimeout(320);
+  let c = await calls(page);
+  const h1 = c.calls.filter(x => x.cmd === 'request_hint').pop();
+  const hints1 = await page.locator('.hint-line').count();
+  const hintText1 = (await page.locator('.hints').textContent().catch(() => '')) || '';
+  const btnText1 = (await hintBtn.textContent().catch(() => '')) || '';
+  check('level-1 hint is requested with level=1 and rendered with remaining 1/2',
+    !!h1 && h1.args.level === 1 && hints1 === 1 && /先看清目标/.test(hintText1)
+      && /方向提示/.test(hintText1) && /剩余 1\/2/.test(btnText1),
+    `hints=${hints1}, btn="${btnText1}"`);
+  await hintBtn.click();
+  await page.waitForTimeout(320);
+  c = await calls(page);
+  const h2 = c.calls.filter(x => x.cmd === 'request_hint').pop();
+  const hints2 = await page.locator('.hint-line').count();
+  const btnText2 = (await hintBtn.textContent().catch(() => '')) || '';
+  check('level-2 hint is requested with level=2 and button disables at cap 0/2',
+    !!h2 && h2.args.level === 2 && hints2 === 2 && /更具体线索/.test(await page.locator('.hints').textContent())
+      && await hintBtn.isDisabled() && /0\/2/.test(btnText2),
+    `hints=${hints2}, btn="${btnText2}", disabled=${await hintBtn.isDisabled()}`);
+  const capErr = await page.evaluate(async () => {
+    try { await window.F.invoke('request_hint', { level: 3, task: '', control: { type: 'text' } }); return ''; }
+    catch (e) { return String((e && e.message) || e); }
+  });
+  check('backend rejects a 3rd hint beyond the hard cap', /用完|最多 2 级/.test(capErr), capErr);
+
+  await page.locator('[data-field="did"]').fill('学生作答原文');
+  await page.locator('#submitBtn').click();
+  await page.waitForTimeout(380);
+  check('after submit hint button disappears and review button appears',
+    await page.locator('[data-act="hint"]').count() === 0
+      && await page.locator('[data-act="review"]').count() === 1
+      && /复盘讲解/.test((await page.locator('[data-act="review"]').textContent()) || ''),
+    'review visible only after submit');
+  await page.locator('[data-act="review"]').click();
+  await page.waitForTimeout(380);
+  c = await calls(page);
+  const rv = await page.locator('.b-review').textContent().catch(() => '');
+  check('review is generated and clearly labelled 复盘',
+    c.calls.filter(x => x.cmd === 'request_review').length === 1
+      && /复盘/.test(rv) && /模型讲解/.test(rv) && /关键条件/.test(rv),
+    rv.slice(0, 90));
+  check('review keeps original answer and existing feedback intact (no overwrite / no chat box)',
+    await page.locator('[data-field="did"]').inputValue() === '学生作答原文'
+      && await page.locator('.b-foot .say').count() === 1
+      && await page.locator('.b-review input, .b-review textarea').count() === 0,
+    'answer + feedback preserved, no chat input');
+  check('no JS errors in online hint/review flow', errors.length === 0, errors.join(' | ').slice(0, 160));
+  await page.screenshot({ path: path.join(OUT, 'coach-online-review.png') });
+  await page.close();
+
+  // 2) 离线：提示与复盘都明确标注未调用模型
+  const off = await browser.newPage({ viewport: { width: 860, height: 820 }, deviceScaleFactor: 1 });
+  const oerr = [];
+  off.on('pageerror', e => oerr.push(String(e)));
+  await off.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&offline=1&degraded=1`);
+  await off.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await off.waitForTimeout(350);
+  await off.locator('[data-act="hint"]').click();
+  await off.waitForTimeout(320);
+  const offHint = (await off.locator('.hints').textContent().catch(() => '')) || '';
+  check('offline hint is clearly labelled as offline template (not model output)',
+    /离线提示/.test(offHint) && /离线模板（未调用模型）/.test(offHint)
+      && /抓住题目/.test(offHint) && !/方向提示/.test(offHint),
+    offHint.slice(0, 100));
+  await off.locator('[data-field="did"]').fill('离线作答');
+  await off.locator('#submitBtn').click();
+  await off.waitForTimeout(380);
+  check('offline review button appears after submit', await off.locator('[data-act="review"]').count() === 1, 'review btn');
+  await off.locator('[data-act="review"]').click();
+  await off.waitForTimeout(380);
+  const offReview = (await off.locator('.b-review').textContent().catch(() => '')) || '';
+  const offCalls = await calls(off);
+  const offReviewData = offCalls.state.review || {};
+  check('offline review is clearly labelled offline and never pretends to be model output',
+    /复盘/.test(offReview) && /离线复盘（未调用模型）/.test(offReview) && /参考要点/.test(offReview)
+      && offReviewData.offline === true && offReviewData.source === 'offline',
+    offReview.slice(0, 100));
+  check('no JS errors in offline hint/review flow', oerr.length === 0, oerr.join(' | ').slice(0, 160));
+  await off.screenshot({ path: path.join(OUT, 'coach-offline-review.png') });
+  await off.close();
+
+  // 3) 复盘错误态 + 切换方向取消在途复盘
+  const errp = await browser.newPage({ viewport: { width: 820, height: 720 }, deviceScaleFactor: 1 });
+  const eerr = [];
+  errp.on('pageerror', e => eerr.push(String(e)));
+  await errp.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&review_fail=1`);
+  await errp.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await errp.waitForTimeout(320);
+  await errp.locator('[data-field="did"]').fill('作答');
+  await errp.locator('#submitBtn').click();
+  await errp.waitForTimeout(350);
+  await errp.locator('[data-act="review"]').click();
+  await errp.waitForTimeout(350);
+  const revErr = (await errp.locator('[data-review-error]').textContent().catch(() => '')) || '';
+  check('review request error is surfaced in UI and does not crash',
+    /复盘未生成：模拟失败/.test(revErr) && await errp.locator('[data-act="review"]').count() === 1
+      && eerr.length === 0, revErr.slice(0, 80));
+  await errp.close();
+
+  const sw = await browser.newPage({ viewport: { width: 860, height: 760 }, deviceScaleFactor: 1 });
+  await sw.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&directions=2&providers=1&review_delay=900`);
+  await sw.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await sw.waitForTimeout(350);
+  await sw.locator('[data-field="did"]').fill('方向0作答');
+  await sw.locator('#submitBtn').click();
+  await sw.waitForTimeout(350);
+  await sw.locator('[data-act="review"]').click();
+  await sw.waitForTimeout(120);
+  const loadingText = (await sw.locator('.b-review').textContent().catch(() => '')) || '';
+  check('review shows a loading state while generating',
+    /正在生成复盘讲解/.test(loadingText), loadingText.slice(0, 60));
+  await sw.locator('.r-names .d[data-name="方向1"]').click();
+  await sw.waitForTimeout(1150);
+  const swCalls = await calls(sw);
+  check('switching direction cancels/ignores the in-flight review and resets hints for the new round',
+    swCalls.calls.some(x => x.cmd === 'switch_direction' && x.args.name === '方向1')
+      && swCalls.calls.some(x => x.cmd === 'request_review')
+      && await sw.locator('.b-review').count() === 0
+      && await sw.locator('[data-review-error]').count() === 0,
+    'late review response ignored after direction switch');
+  await sw.close();
+}
+
 // ---------------------------------------------------------------- Layer 3: journey
 async function layerJourney(browser) {
   const page = await browser.newPage({ viewport: { width: 1000, height: 760 }, deviceScaleFactor: 1 });
@@ -1093,6 +1232,8 @@ async function layerJourney(browser) {
     await layerDirectionsAndLog(browser);
     console.log('\n--- Layer 2m: round reliability + deterministic grading ---');
     await layerReliability(browser);
+    console.log('\n--- Layer 2n: D1 hints + review ---');
+    await layerCoachDepth(browser);
     console.log('\n--- Layer 3: full offline journey ---');
     await layerJourney(browser);
   } finally {
