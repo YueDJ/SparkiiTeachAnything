@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FORGE</title>
+<title>Sparky Learn Anything</title>
 <script src="common.js"></script>
 <style>
   html, body { width:100%; height:100%; margin:0; padding:0; overflow:hidden; background:transparent; }
@@ -29,6 +29,7 @@
   .m-row .nm { font-size:14px; font-weight:400; letter-spacing:.06em; flex:1; white-space:nowrap; }
   .m-row.on .nm { color:var(--accent); }
   .m-dot { width:4px; height:4px; border-radius:50%; background:var(--accent); flex:none; }
+  .m-dirs { max-height:180px; overflow-y:auto; }
   .m-line { height:1px; background:var(--line); margin:4px 14px; }
 </style>
 </head>
@@ -42,8 +43,8 @@
 
   function render() {
     var st = view || {};
-    var dirs = Array.isArray(st.directions) ? st.directions.slice(0, 3) : [];
-    var h = '';
+    var dirs = Array.isArray(st.directions) ? st.directions : [];
+    var h = '<div class="m-dirs">';
     for (var i = 0; i < dirs.length; i++) {
       var d = dirs[i] || {};
       var name = String(d.name || '');
@@ -53,6 +54,8 @@
         + (on ? '<i class="m-dot"></i>' : '')
         + '</div>';
     }
+    if (!dirs.length) h += '<div class="m-row" style="cursor:default"><span class="nm" style="color:var(--muted)">还没有方向</span></div>';
+    h += '</div>';
     h += '<div class="m-line"></div>'
       + '<div class="m-row" data-act="resume"><span class="nm">继续</span></div>'
       + '<div class="m-row" data-act="last"><span class="nm">上一笔</span></div>'
