@@ -1,8 +1,12 @@
-#![windows_subsystem = "windows"]
+#![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
+mod cancel;
 mod commands;
 mod llm;
+mod platform;
 mod state;
+mod verifier;
+mod zipmini;
 
 use std::io::Write;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -22,7 +26,7 @@ fn build_windows(app: &tauri::AppHandle) {
     if let Some(icon) = app.default_window_icon().cloned() {
         match TrayIconBuilder::new()
             .icon(icon)
-            .tooltip("FORGE")
+            .tooltip("Sparky Learn Anything")
             .show_menu_on_left_click(false)
             .build(app)
         {
@@ -42,7 +46,7 @@ fn build_windows(app: &tauri::AppHandle) {
     };
 
     let pet = WebviewWindowBuilder::new(app, "pet", WebviewUrl::App("pet.html".into()))
-        .title("FORGE")
+        .title("Sparky Learn Anything")
         .transparent(true)
         .decorations(false)
         .shadow(false)
@@ -61,7 +65,7 @@ fn build_windows(app: &tauri::AppHandle) {
     }
 
     let board = WebviewWindowBuilder::new(app, "board", WebviewUrl::App("board.html".into()))
-        .title("FORGE · 黑板")
+        .title("Sparky · 黑板")
         .transparent(true)
         .decorations(false)
         .shadow(false)
@@ -79,7 +83,7 @@ fn build_windows(app: &tauri::AppHandle) {
     }
 
     let pet_menu = WebviewWindowBuilder::new(app, "petMenu", WebviewUrl::App("pet-menu.html".into()))
-        .title("FORGE · 会话")
+        .title("Sparky · 会话")
         .transparent(true)
         .decorations(false)
         .shadow(false)
@@ -95,7 +99,7 @@ fn build_windows(app: &tauri::AppHandle) {
     }
 
     let sys_menu = WebviewWindowBuilder::new(app, "sysMenu", WebviewUrl::App("panel.html".into()))
-        .title("FORGE · 系统")
+        .title("Sparky · 系统")
         .transparent(true)
         .decorations(false)
         .shadow(false)
@@ -109,7 +113,6 @@ fn build_windows(app: &tauri::AppHandle) {
         Ok(_) => mark("sys menu created"),
         Err(e) => mark(&format!("sys menu failed: {}", e)),
     }
-
 }
 
 fn main() {
@@ -131,6 +134,11 @@ fn main() {
             let _ = queued.run_on_main_thread(move || build_windows(&handle));
             mark("setup returned");
             Ok(())
+        })
+        .on_window_event(|_window, event| {
+            if let tauri::WindowEvent::CloseRequested { .. } = event {
+                commands::cancel_inflight();
+            }
         })
         .on_tray_icon_event(|app, event| {
             if let TrayIconEvent::Click {
@@ -162,11 +170,24 @@ fn main() {
             commands::new_direction,
             commands::system,
             commands::set_settings,
+            commands::save_provider,
+            commands::delete_provider,
+            commands::set_active_provider,
+            commands::clear_provider_key,
+            commands::dismiss_onboarding,
             commands::test_connection,
+            commands::rename_direction,
+            commands::delete_direction,
+            commands::set_item_state,
+            commands::redraw_map,
+            commands::export_data,
+            commands::import_data,
+            commands::cancel_request,
             commands::show_board,
             commands::open_board,
             commands::hide_board,
             commands::show_log_view,
+            commands::show_providers,
             commands::show_pet_menu,
             commands::hide_pet_menu,
             commands::show_sys_menu,
@@ -182,5 +203,5 @@ fn main() {
             commands::quit
         ])
         .run(tauri::generate_context!())
-        .expect("error while running FORGE");
+        .expect("error while running Sparky Learn Anything");
 }

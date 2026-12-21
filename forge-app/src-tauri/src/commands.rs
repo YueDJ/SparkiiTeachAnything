@@ -4,7 +4,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager};
 
-use crate::{llm, state};
+use crate::{cancel::CancelToken, llm, state, verifier};
 
 static PET_HIDDEN: AtomicBool = AtomicBool::new(false);
 
@@ -22,6 +22,57 @@ fn clear_round_cache() {
     }
 }
 
+// ---------------------------------------------------------------- 在途请求 / 取消
+
+struct Inflight {
+    token: CancelToken,
+}
+
+static INFLIGHT: OnceLock<Mutex<Option<Inflight>>> = OnceLock::new();
+fn inflight_slot() -> &'static Mutex<Option<Inflight>> {
+    INFLIGHT.get_or_init(|| Mutex::new(None))
+}
+
+/// 开始一个新请求：取消上一笔在途请求（新请求 / 超时由 llm 内部处理）。
+fn begin_request(_kind: &str) -> CancelToken {
+    let token = CancelToken::new();
+    if let Ok(mut g) = inflight_slot().lock() {
+        if let Some(old) = g.take() {
+            old.token.cancel();
+        }
+        *g = Some(Inflight {
+            token: token.clone(),
+        });
+    }
+    token
+}
+
+fn end_request(token: &CancelToken) {
+    if let Ok(mut g) = inflight_slot().lock() {
+        if let Some(cur) = g.as_ref() {
+            if cur.token.same(token) {
+                *g = None;
+            }
+        }
+    }
+}
+
+/// 取消当前在途请求；切方向、关窗、新请求、用户点取消都会走到这里。
+pub fn cancel_inflight() -> bool {
+    if let Ok(mut g) = inflight_slot().lock() {
+        if let Some(cur) = g.take() {
+            cur.token.cancel();
+            return true;
+        }
+    }
+    false
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn cancel_request() -> bool {
+    cancel_inflight()
+}
+
 #[derive(Serialize)]
 pub struct StateView {
     pub has_direction: bool,
@@ -30,10 +81,14 @@ pub struct StateView {
     pub directions: Vec<state::Direction>,
     pub items: Vec<state::MapItem>,
     pub recent: Vec<String>,
+    pub rounds: Vec<state::RoundRecord>,
     pub done: u32,
     pub total: u32,
     pub last_note: String,
     pub has_key: bool,
+    pub offline: bool,
+    pub provider_name: String,
+    pub needs_onboarding: bool,
 }
 
 #[derive(Serialize)]
@@ -43,6 +98,8 @@ pub struct ClarifyView {
     pub sections: Vec<String>,
     pub map: Vec<String>,
     pub suggested_name: String,
+    pub degraded: bool,
+    pub error: String,
 }
 
 #[derive(Serialize, Clone)]
@@ -57,6 +114,10 @@ pub struct RoundView {
     pub total: u32,
     pub recent: Vec<String>,
     pub no_more: bool,
+    pub look_degraded: bool,
+    pub task_degraded: bool,
+    pub degraded: bool,
+    pub error: String,
 }
 
 #[derive(Serialize)]
@@ -67,6 +128,26 @@ pub struct FeedbackView {
     pub done: u32,
     pub total: u32,
     pub items: Vec<state::MapItem>,
+    /// ok / offline / judge_failed
+    pub status: String,
+    pub degraded: bool,
+    pub verifier: String,
+    pub verdict: String,
+    pub judge_failed: bool,
+    pub message: String,
+    pub error: String,
+}
+
+#[derive(Serialize, Clone)]
+pub struct ProviderView {
+    pub id: String,
+    pub name: String,
+    pub base_url: String,
+    pub model: String,
+    pub quality_model: String,
+    pub has_key: bool,
+    pub provider: String,
+    pub active: bool,
 }
 
 #[derive(Serialize)]
@@ -85,6 +166,10 @@ pub struct SystemView {
     pub quality_model: String,
     pub quality_model_hint: String,
     pub provider: String,
+    pub providers: Vec<ProviderView>,
+    pub active_provider_id: String,
+    pub onboarding_done: bool,
+    pub offline: bool,
 }
 
 #[derive(Serialize)]
@@ -92,18 +177,21 @@ pub struct PingView {
     pub ok: bool,
     pub message: String,
     pub ms: u64,
+    pub main_ok: bool,
+    pub quality_ok: bool,
+    pub main_message: String,
+    pub quality_message: String,
+}
+
+#[derive(Serialize)]
+pub struct ExportView {
+    pub ok: bool,
+    pub path: String,
+    pub message: String,
 }
 
 fn provider_of(base: &str) -> String {
-    if base.contains("deepseek") {
-        "DeepSeek".into()
-    } else if base.contains("openai.com") {
-        "OpenAI".into()
-    } else if base.contains("127.0.0.1") || base.contains("localhost") {
-        "本地".into()
-    } else {
-        "自定义".into()
-    }
+    state::provider_name(base)
 }
 
 fn counts(items: &[state::MapItem]) -> (u32, u32) {
@@ -116,7 +204,13 @@ fn counts(items: &[state::MapItem]) -> (u32, u32) {
 fn state_view() -> StateView {
     let active = state::current_direction();
     let directions = state::list_directions();
-    let has_key = llm::enabled();
+    let s = state::settings();
+    let online = s.online();
+    let provider_name = s
+        .active_provider()
+        .map(|p| p.kind())
+        .unwrap_or_else(|| provider_of(state::DEFAULT_BASE_URL));
+    let needs_onboarding = !s.onboarding_done;
     if active.is_empty() {
         return StateView {
             has_direction: false,
@@ -125,10 +219,14 @@ fn state_view() -> StateView {
             directions,
             items: Vec::new(),
             recent: Vec::new(),
+            rounds: Vec::new(),
             done: 0,
             total: 0,
             last_note: String::new(),
-            has_key,
+            has_key: online,
+            offline: !online,
+            provider_name,
+            needs_onboarding,
         };
     }
     let log = state::parse_log(&active);
@@ -140,16 +238,54 @@ fn state_view() -> StateView {
         directions,
         items: log.items,
         recent: log.recent,
+        rounds: log.rounds,
         done,
         total,
         last_note: log.last_note,
-        has_key,
+        has_key: online,
+        offline: !online,
+        provider_name,
+        needs_onboarding,
     }
+}
+
+fn provider_views(s: &state::Settings) -> Vec<ProviderView> {
+    let active = s
+        .active_provider()
+        .map(|p| p.id.clone())
+        .unwrap_or_default();
+    s.providers
+        .iter()
+        .map(|p| ProviderView {
+            id: p.id.clone(),
+            name: p.name.clone(),
+            base_url: p.base_url.clone(),
+            model: p.model.clone(),
+            quality_model: p.quality_model.clone(),
+            has_key: p.has_key(),
+            provider: p.kind(),
+            active: p.id == active,
+        })
+        .collect()
 }
 
 fn system_view() -> SystemView {
     let s = state::settings();
     let u = state::usage();
+    let active_p = s.active_provider();
+    let model = active_p
+        .map(|p| p.model.clone())
+        .filter(|x| !x.is_empty())
+        .unwrap_or_else(|| state::DEFAULT_MODEL.to_string());
+    let base_url = active_p
+        .map(|p| p.base_url.clone())
+        .filter(|x| !x.is_empty())
+        .unwrap_or_else(|| state::DEFAULT_BASE_URL.to_string());
+    let quality_model = active_p
+        .map(|p| p.quality_model.clone())
+        .filter(|x| !x.is_empty())
+        .unwrap_or_else(|| model.clone());
+    let online = s.online();
     SystemView {
         directions: state::list_directions(),
         active: s.active.clone(),
@@ -157,15 +293,28 @@ fn system_view() -> SystemView {
         calls: u.calls,
         month_tokens: u.month_tokens,
         month: u.month,
-        model: s.model.clone(),
-        base_url: s.base_url.clone(),
-        has_key: !s.api_key.is_empty(),
+        model,
+        base_url: base_url.clone(),
+        has_key: online,
         logs_path: state::logs_dir().to_string_lossy().to_string(),
         pet_hidden: PET_HIDDEN.load(Ordering::Relaxed),
-        quality_model: s.quality_model.clone(),
+        quality_model,
         quality_model_hint: state::QUALITY_MODEL_HINT.to_string(),
-        provider: provider_of(&s.base_url),
+        provider: state::provider_name(&base_url),
+        providers: provider_views(&s),
+        active_provider_id: s.active_provider().map(|p| p.id.clone()).unwrap_or_default(),
+        onboarding_done: s.onboarding_done,
+        offline: !online,
     }
+}
+
+fn emit_view(app: &tauri::AppHandle, v: &str) {
+    let _ = app.emit("forge-view", v.to_string());
+}
+
+/// 让画布知道后台正在算哪一段，而不是对着一个不动的小框发呆。
+fn emit_phase(app: &tauri::AppHandle, p: &str) {
+    let _ = app.emit("forge-phase", p.to_string());
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -173,22 +322,45 @@ pub fn get_state() -> StateView {
     state_view()
 }
 
+fn effective_provider(s: &state::Settings) -> state::ProviderConfig {
+    s.active_provider()
+        .cloned()
+        .unwrap_or_else(|| state::ProviderConfig {
+            id: String::new(),
+            name: "离线".into(),
+            base_url: state::DEFAULT_BASE_URL.into(),
+            model: state::DEFAULT_MODEL.into(),
+            quality_model: state::DEFAULT_MODEL.into(),
+            api_key: String::new(),
+        })
+}
+
 #[tauri::command(rename_all = "snake_case")]
 pub async fn clarify(app: tauri::AppHandle, text: String) -> Result<ClarifyView, String> {
     emit_phase(&app, "译文");
+    let token = begin_request("clarify");
     let s = state::settings();
-    let (c, tokens) = llm::clarify(&text, &s).await?;
-    if tokens > 0 {
-        state::add_usage(tokens);
-    }
+    let p = effective_provider(&s);
+    let res = llm::clarify_cancellable(&text, &p, &token).await;
+    end_request(&token);
     emit_phase(&app, "");
-    Ok(ClarifyView {
-        suggested_name: c.suggested_name,
-        goal: c.goal,
-        reply: c.reply,
-        sections: c.sections,
-        map: c.map,
-    })
+    match res {
+        Ok(r) => {
+            if r.tokens > 0 {
+                state::add_usage(r.tokens);
+            }
+            Ok(ClarifyView {
+                suggested_name: r.clarify.suggested_name,
+                goal: r.clarify.goal,
+                reply: r.clarify.reply,
+                sections: r.clarify.sections,
+                map: r.clarify.map,
+                degraded: r.degraded,
+                error: r.error,
+            })
+        }
+        Err(e) => Err(e.to_string()),
+    }
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -196,20 +368,27 @@ pub fn create_direction(name: String, goal: String, map: Vec<String>) -> Result<
     if name.trim().is_empty() {
         return Err("方向名不能为空".into());
     }
+    cancel_inflight();
     state::ensure_direction(&name, &goal, &map)?;
     state::set_current(&name);
+    clear_round_cache();
     Ok(state_view())
 }
 
 #[tauri::command(rename_all = "snake_case")]
 pub async fn get_round(app: tauri::AppHandle) -> Result<RoundView, String> {
     emit_phase(&app, "板书 · 题");
-    let r = get_round_impl().await;
+    let token = begin_request("get_round");
+    let r = get_round_impl(&token).await;
+    end_request(&token);
     emit_phase(&app, "");
-    r
+    match r {
+        Err(e) if e == "已取消" => Err(e),
+        other => other,
+    }
 }
 
-async fn get_round_impl() -> Result<RoundView, String> {
+async fn get_round_impl(token: &CancelToken) -> Result<RoundView, String> {
     let active = state::current_direction();
     if active.is_empty() {
         return Err("还没有方向".into());
@@ -227,6 +406,10 @@ async fn get_round_impl() -> Result<RoundView, String> {
         total,
         recent: log.recent.clone(),
         no_more: true,
+        look_degraded: false,
+        task_degraded: false,
+        degraded: false,
+        error: String::new(),
     };
     let (idx, item) = match state::next_item(&active) {
         Some(v) => v,
@@ -236,32 +419,264 @@ async fn get_round_impl() -> Result<RoundView, String> {
     if let Ok(g) = round_cache().lock() {
         if let Some((k, t, v)) = g.as_ref() {
             if *k == key && t.elapsed() < ROUND_TTL {
-                state::trace("round.cache", true, 0, "命中本轮缓存，未重复调用模型");
+                state::trace_call("round.cache", 0, 0, "", "", "ok", "");
                 return Ok(v.clone());
             }
         }
     }
     let s = state::settings();
-    let (spec, tokens) = llm::make_round(&log.goal, &item, &log.recent.join("\n"), &s).await?;
-    if tokens > 0 {
-        state::add_usage(tokens);
+    let p = effective_provider(&s);
+    let r = llm::make_round_cancellable(&log.goal, &item, &log.recent.join("\n"), &p, token)
+        .await
+        .map_err(|e| e.to_string())?;
+    if r.tokens > 0 {
+        state::add_usage(r.tokens);
     }
+    let degraded = r.degraded();
     let view = RoundView {
         active,
         goal: log.goal,
-        look_html: spec.look_html,
-        task: spec.task,
-        control: spec.control,
+        look_html: r.spec.look_html,
+        task: r.spec.task,
+        control: r.spec.control,
         items: log.items,
         done,
         total,
         recent: log.recent,
         no_more: false,
+        look_degraded: r.look_degraded,
+        task_degraded: r.task_degraded,
+        degraded,
+        error: r.error,
     };
     if let Ok(mut g) = round_cache().lock() {
         *g = Some((key, Instant::now(), view.clone()));
     }
     Ok(view)
+}
+
+fn cached_control(active: &str, task: &str) -> Option<serde_json::Value> {
+    if let Ok(g) = round_cache().lock() {
+        if let Some((k, _, v)) = g.as_ref() {
+            if k.starts_with(&format!("{}:", active)) && (task.trim().is_empty() || v.task == task) {
+                return Some(v.control.clone());
+            }
+        }
+    }
+    None
+}
+
+fn feedback_counts(items: &[state::MapItem]) -> (u32, u32, u32) {
+    let (done, total) = counts(items);
+    (total.saturating_sub(done), done, total)
+}
+
+async fn submit_core(
+    active: &str,
+    task: &str,
+    did: &str,
+    self_note: &str,
+    control: Option<serde_json::Value>,
+    token: &CancelToken,
+) -> Result<FeedbackView, String> {
+    if active.is_empty() || did.trim().is_empty() {
+        return Err("还没提交尝试".into());
+    }
+    let log = state::parse_log(active);
+    let items_before = log.items.clone();
+    let (left, done, total) = feedback_counts(&items_before);
+    let s = state::settings();
+    let provider = s.active_provider().cloned();
+    let offline = !s.online() || provider.is_none();
+    let control = control.or_else(|| cached_control(active, task));
+    let local = control
+        .as_ref()
+        .and_then(|c| verifier::verify(c, did));
+    let next_idx = state::next_item(active).map(|(i, _)| i);
+
+    let judge_failed = |msg: String, err: String, verifier_id: &str| FeedbackView {
+        feedback: "点评未生成，已保留你的作答".into(),
+        passed: false,
+        left,
+        done,
+        total,
+        items: items_before.clone(),
+        status: "judge_failed".into(),
+        degraded: false,
+        verifier: verifier_id.to_string(),
+        verdict: String::new(),
+        judge_failed: true,
+        message: msg,
+        error: err,
+    };
+
+    // 1) 本地确定性判定（棋盘 / 带答案键的选择题）
+    if let Some(v) = local {
+        let hint = llm::LocalVerdictHint {
+            passed: v.passed,
+            reason: v.reason.clone(),
+            verifier: v.verifier.clone(),
+        };
+        if offline {
+            let started = Instant::now();
+            let feedback = format!("离线本地判定（{}）：{}", v.verifier, v.reason);
+            let verdict = format!(
+                "{}（离线本地判定 {}）",
+                if v.passed { "过" } else { "再练" },
+                v.verifier
+            );
+            if let Some(idx) = next_idx {
+                state::mark_item(active, idx, v.passed);
+            }
+            state::append_round_meta(active, task, did, &feedback, &verdict, &v.verifier)?;
+            state::trace_event(
+                state::TraceEvent::new("judge", "degraded", 0, "未配置模型，使用离线本地判定")
+                    .duration(started.elapsed().as_millis() as u64)
+                    .model("")
+                    .prompt(llm::PROMPT_VERSION_JUDGE)
+                    .verifier(&v.verifier),
+            );
+            let after = state::parse_log(active);
+            let (left, done, total) = feedback_counts(&after.items);
+            return Ok(FeedbackView {
+                feedback,
+                passed: v.passed,
+                left,
+                done,
+                total,
+                items: after.items,
+                status: "offline".into(),
+                degraded: true,
+                verifier: v.verifier,
+                verdict,
+                judge_failed: false,
+                message: String::new(),
+                error: "未配置模型".into(),
+            });
+        }
+        let p = provider.expect("online implies provider");
+        match llm::judge_cancellable(&log.goal, task, did, &log.recent.join("\n"), &p, Some(&hint), token).await {
+            Ok(jr) => {
+                if jr.tokens > 0 {
+                    state::add_usage(jr.tokens);
+                }
+                let passed = v.passed;
+                let feedback = if jr.judge.feedback.trim().is_empty() {
+                    format!("本地判定（{}）：{}", v.verifier, v.reason)
+                } else {
+                    jr.judge.feedback
+                };
+                let verdict = format!(
+                    "{}（本地判定 {}）",
+                    if passed { "过" } else { "再练" },
+                    v.verifier
+                );
+                if let Some(idx) = next_idx {
+                    state::mark_item(active, idx, passed);
+                }
+                state::append_round_meta(active, task, did, &feedback, &verdict, &v.verifier)?;
+                clear_round_cache();
+                let after = state::parse_log(active);
+                let (left, done, total) = feedback_counts(&after.items);
+                Ok(FeedbackView {
+                    feedback,
+                    passed,
+                    left,
+                    done,
+                    total,
+                    items: after.items,
+                    status: "ok".into(),
+                    degraded: false,
+                    verifier: v.verifier,
+                    verdict,
+                    judge_failed: false,
+                    message: String::new(),
+                    error: String::new(),
+                })
+            }
+            Err(e) => {
+                if e.is_cancelled() {
+                    return Err("已取消".into());
+                }
+                Ok(judge_failed(e.summary(), e.summary(), &v.verifier))
+            }
+        }
+    } else {
+        // 2) 文本题 / 无答案键：LLM 判定
+        if offline {
+            let started = Instant::now();
+            let feedback = if self_note.trim().is_empty() {
+                "离线模式：点评未生成，已保留你的作答（离线自评，未计入进度）".into()
+            } else {
+                format!("离线自评（未调用模型）：{}", self_note.trim())
+            };
+            let verdict = "离线自评（未计入进度）".to_string();
+            state::append_round_meta(active, task, did, &feedback, &verdict, "offline-self")?;
+            state::trace_event(
+                state::TraceEvent::new("judge", "degraded", 0, "未配置模型，离线自评不计入进度")
+                    .duration(started.elapsed().as_millis() as u64)
+                    .model("")
+                    .prompt(llm::PROMPT_VERSION_JUDGE)
+                    .verifier("offline-self"),
+            );
+            let after = state::parse_log(active);
+            let (left, done, total) = feedback_counts(&after.items);
+            return Ok(FeedbackView {
+                feedback,
+                passed: false,
+                left,
+                done,
+                total,
+                items: after.items,
+                status: "offline".into(),
+                degraded: true,
+                verifier: "offline-self".into(),
+                verdict,
+                judge_failed: false,
+                message: "离线自评，未计入进度".into(),
+                error: "未配置模型".into(),
+            });
+        }
+        let p = provider.expect("online implies provider");
+        match llm::judge_cancellable(&log.goal, task, did, &log.recent.join("\n"), &p, None, token).await {
+            Ok(jr) => {
+                if jr.tokens > 0 {
+                    state::add_usage(jr.tokens);
+                }
+                let passed = jr.judge.passed;
+                let feedback = jr.judge.feedback;
+                let verdict = format!("{}（模型判定）", if passed { "过" } else { "再练" });
+                if let Some(idx) = next_idx {
+                    state::mark_item(active, idx, passed);
+                }
+                state::append_round_meta(active, task, did, &feedback, &verdict, "llm-v1")?;
+                clear_round_cache();
+                let after = state::parse_log(active);
+                let (left, done, total) = feedback_counts(&after.items);
+                Ok(FeedbackView {
+                    feedback,
+                    passed,
+                    left,
+                    done,
+                    total,
+                    items: after.items,
+                    status: "ok".into(),
+                    degraded: false,
+                    verifier: "llm-v1".into(),
+                    verdict,
+                    judge_failed: false,
+                    message: String::new(),
+                    error: String::new(),
+                })
+            }
+            Err(e) => {
+                if e.is_cancelled() {
+                    return Err("已取消".into());
+                }
+                Ok(judge_failed(e.summary(), e.summary(), "llm-v1"))
+            }
+        }
+    }
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -270,99 +685,174 @@ pub async fn submit_round(
     task: String,
     did: String,
     self_note: String,
+    control: Option<serde_json::Value>,
 ) -> Result<FeedbackView, String> {
-    emit_phase(&app, "点评");
+    emit_phase(&app, "判定");
     let active = state::current_direction();
-    if active.is_empty() || did.trim().is_empty() {
-        emit_phase(&app, "");
-        return Err("还没提交尝试".into());
-    }
-    let log = state::parse_log(&active);
-    let s = state::settings();
-    let (judge, tokens) = llm::judge(&log.goal, &task, &did, &log.recent.join("\n"), &s).await?;
-    let feedback = if judge.feedback.trim().is_empty() {
-        if self_note.trim().is_empty() {
-            "（这次没写点评）".into()
-        } else {
-            self_note
-        }
-    } else {
-        judge.feedback
-    };
-    if let Some((idx, _)) = state::next_item(&active) {
-        state::mark_item(&active, idx, judge.passed);
-    }
-    state::append_round(&active, &task, &did, &feedback)?;
-    clear_round_cache(); // 地图项已前进，下一轮必须重新生成
-    if tokens > 0 {
-        state::add_usage(tokens);
-    }
-    let after = state::parse_log(&active);
-    let (done, total) = counts(&after.items);
+    let token = begin_request("submit_round");
+    let res = submit_core(&active, &task, &did, &self_note, control, &token).await;
+    end_request(&token);
     emit_phase(&app, "");
-    Ok(FeedbackView {
-        feedback,
-        passed: judge.passed,
-        left: total - done,
-        done,
-        total,
-        items: after.items,
-    })
+    res
 }
 
 /// 配置界面里的「测试」：允许先用表单里尚未保存的值试连，不落盘。
+/// 同时验证主模型与质量模型是否可达。
 #[tauri::command(rename_all = "snake_case")]
 pub async fn test_connection(
     api_key: Option<String>,
     base_url: Option<String>,
     model: Option<String>,
+    quality_model: Option<String>,
+    provider_id: Option<String>,
 ) -> PingView {
-    let mut s = state::settings();
-    if let Some(v) = api_key {
-        if !v.trim().is_empty() {
-            s.api_key = v.trim().to_string();
-        }
-    }
+    let s = state::settings();
+    let mut p = provider_id
+        .as_deref()
+        .filter(|x| !x.trim().is_empty())
+        .and_then(|id| s.providers.iter().find(|p| p.id == id).cloned())
+        .or_else(|| s.active_provider().cloned())
+        .unwrap_or_else(|| state::ProviderConfig {
+            id: String::new(),
+            name: String::new(),
+            base_url: state::DEFAULT_BASE_URL.into(),
+            model: state::DEFAULT_MODEL.into(),
+            quality_model: state::DEFAULT_MODEL.into(),
+            api_key: String::new(),
+        });
     if let Some(v) = base_url {
         if !v.trim().is_empty() {
-            s.base_url = v.trim().trim_end_matches('/').to_string();
+            p.base_url = v.trim().trim_end_matches('/').to_string();
         }
     }
     if let Some(v) = model {
         if !v.trim().is_empty() {
-            s.model = v.trim().to_string();
+            p.model = v.trim().to_string();
         }
     }
-    match llm::ping(&s).await {
-        Ok((ms, reply)) => {
-            state::trace("ping", true, 0, &format!("{} · {} · {}ms", provider_of(&s.base_url), s.model, ms));
-            PingView {
-                ok: true,
-                message: if reply.is_empty() {
-                    format!("已连通 · {}ms", ms)
-                } else {
-                    format!("已连通 · {}ms · {}", ms, reply)
-                },
-                ms,
+    if let Some(v) = quality_model {
+        if !v.trim().is_empty() {
+            p.quality_model = v.trim().to_string();
+        }
+    }
+    if let Some(v) = api_key {
+        if !v.trim().is_empty() {
+            p.api_key = v.trim().to_string();
+        }
+    }
+    if p.base_url.trim().is_empty() {
+        p.base_url = state::DEFAULT_BASE_URL.into();
+    }
+    if p.model.trim().is_empty() {
+        p.model = state::DEFAULT_MODEL.into();
+    }
+    if p.quality_model.trim().is_empty() {
+        p.quality_model = p.model.clone();
+    }
+    let token = begin_request("ping");
+    let main_started = Instant::now();
+    let main_model = p.model.clone();
+    let quality_model = p.quality_model.clone();
+    let (main_res, quality_res, quality_dur): (
+        Result<(u64, String), llm::LlmError>,
+        Result<(u64, String), llm::LlmError>,
+        u64,
+    ) = if quality_model.trim() == main_model.trim() {
+        let r = llm::ping_model(&p, &main_model, &token).await;
+        let dur = r.as_ref().map(|(ms, _)| *ms).unwrap_or(0);
+        (r.clone(), r, dur)
+    } else {
+        let (a, b) = tokio::join!(
+            llm::ping_model(&p, &main_model, &token),
+            async {
+                let t0 = Instant::now();
+                let r = llm::ping_model(&p, &quality_model, &token).await;
+                (r, t0.elapsed().as_millis() as u64)
             }
-        }
-        Err(e) => {
-            state::trace("ping", false, 0, &format!("自检失败：{}", e));
-            PingView { ok: false, message: e, ms: 0 }
-        }
+        );
+        (a, b.0, b.1)
+    };
+    let _ = main_started;
+    end_request(&token);
+
+    let main_ok = main_res.is_ok();
+    let quality_ok = quality_res.is_ok();
+    let main_message = match &main_res {
+        Ok((ms, reply)) => format!("已连通 · {}ms{}", ms, if reply.is_empty() { String::new() } else { format!(" · {}", reply) }),
+        Err(e) => e.to_string(),
+    };
+    let quality_message = match &quality_res {
+        Ok((ms, reply)) => format!("已连通 · {}ms{}", ms, if reply.is_empty() { String::new() } else { format!(" · {}", reply) }),
+        Err(e) => e.to_string(),
+    };
+    let trace_ping = |stage: &str, model: &str, res: &Result<(u64, String), llm::LlmError>, dur: u64| {
+        let (result, error) = match res {
+            Ok(_) => ("ok", String::new()),
+            Err(e) if e.is_cancelled() => ("cancelled", e.summary()),
+            Err(e) => ("error", e.summary()),
+        };
+        state::trace_event(
+            state::TraceEvent::new(stage, result, 0, &error)
+                .duration(dur)
+                .model(model)
+                .prompt("ping"),
+        );
+    };
+    let main_ms = main_res.as_ref().map(|(ms, _)| *ms).unwrap_or(0);
+    trace_ping("ping.main", &main_model, &main_res, main_ms);
+    trace_ping("ping.quality", &quality_model, &quality_res, quality_dur);
+
+    let (ok, message, ms) = if main_ok && quality_ok {
+        let qms = quality_res.as_ref().map(|(ms, _)| *ms).unwrap_or(0);
+        let msg = if quality_model.trim() == main_model.trim() {
+            main_message.clone()
+        } else {
+            format!(
+                "已连通 · 主模型 {} · 质量模型 {}",
+                main_res.as_ref().map(|(ms, _)| format!("{}ms", ms)).unwrap_or_default(),
+                format!("{}ms", qms)
+            )
+        };
+        (true, msg, main_ms)
+    } else if main_ok {
+        (
+            false,
+            format!("主模型已连通（{}ms）· 质量模型失败：{}", main_ms, quality_message),
+            main_ms,
+        )
+    } else {
+        let msg = if quality_ok {
+            format!("主模型失败：{}；质量模型已连通", main_message)
+        } else if quality_model.trim() == main_model.trim() {
+            format!("连接失败：{}", main_message)
+        } else {
+            format!("主模型失败：{}；质量模型失败：{}", main_message, quality_message)
+        };
+        (false, msg, main_ms)
+    };
+    PingView {
+        ok,
+        message,
+        ms,
+        main_ok,
+        quality_ok,
+        main_message,
+        quality_message,
     }
 }
 
 #[tauri::command(rename_all = "snake_case")]
 pub fn switch_direction(name: String) -> StateView {
+    cancel_inflight();
     state::set_current(&name);
+    clear_round_cache();
     state_view()
 }
 
 /// 「新方向」是一个明确的视图意图（进门），不是"清掉 active 再碰运气让 get_round 报错"。
-/// 清空当前方向、发 entry 意图、直接把画布带到进门视图。
 #[tauri::command(rename_all = "snake_case")]
 pub fn new_direction(app: tauri::AppHandle) -> StateView {
+    cancel_inflight();
     state::set_current("");
     clear_round_cache();
     emit_view(&app, "entry");
@@ -386,22 +876,154 @@ pub fn set_settings(
     model: String,
     quality_model: String,
 ) -> SystemView {
-    let mut s = state::settings();
-    if !api_key.trim().is_empty() {
-        s.api_key = api_key.trim().to_string();
-    }
-    if !base_url.trim().is_empty() {
-        s.base_url = base_url.trim_end_matches('/').to_string();
-    }
-    if !model.trim().is_empty() {
-        s.model = model.trim().to_string();
-    }
-    if !quality_model.trim().is_empty() {
-        s.quality_model = quality_model.trim().to_string();
-    }
-    let _ = state::save_settings(&s);
+    let _ = state::legacy_set_settings(&api_key, &base_url, &model, &quality_model);
     system_view()
 }
+
+// ---------------------------------------------------------------- Provider 多配置
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn save_provider(
+    id: Option<String>,
+    name: String,
+    base_url: String,
+    model: String,
+    quality_model: String,
+    api_key: Option<String>,
+    clear_key: Option<bool>,
+    make_active: Option<bool>,
+) -> Result<SystemView, String> {
+    state::upsert_provider(
+        id.as_deref(),
+        &name,
+        &base_url,
+        &model,
+        &quality_model,
+        api_key.as_deref(),
+        clear_key.unwrap_or(false),
+        make_active.unwrap_or(true),
+    )?;
+    Ok(system_view())
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn delete_provider(id: String) -> Result<SystemView, String> {
+    state::delete_provider(&id)?;
+    Ok(system_view())
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn set_active_provider(id: String) -> Result<SystemView, String> {
+    state::set_active_provider(&id)?;
+    Ok(system_view())
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn clear_provider_key(id: String) -> Result<SystemView, String> {
+    state::clear_provider_key(&id)?;
+    Ok(system_view())
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn dismiss_onboarding() -> Result<StateView, String> {
+    state::dismiss_onboarding()?;
+    Ok(state_view())
+}
+
+// ---------------------------------------------------------------- 方向管理 / 导出导入
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn rename_direction(old_name: String, new_name: String) -> Result<StateView, String> {
+    state::rename_direction(&old_name, &new_name)?;
+    clear_round_cache();
+    Ok(state_view())
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn delete_direction(name: String) -> Result<StateView, String> {
+    state::delete_direction(&name)?;
+    clear_round_cache();
+    Ok(state_view())
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn set_item_state(name: String, index: usize, state: String) -> Result<StateView, String> {
+    state::set_item_state(&name, index, &state)?;
+    let active = state::current_direction();
+    if name == active {
+        clear_round_cache();
+    }
+    Ok(state_view())
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn redraw_map(app: tauri::AppHandle, name: Option<String>) -> Result<StateView, String> {
+    emit_phase(&app, "重画地图");
+    let token = begin_request("redraw_map");
+    let target = name
+        .filter(|x| !x.trim().is_empty())
+        .unwrap_or_else(state::current_direction);
+    let res = redraw_map_impl(&target, &token).await;
+    end_request(&token);
+    emit_phase(&app, "");
+    res
+}
+
+async fn redraw_map_impl(name: &str, token: &CancelToken) -> Result<StateView, String> {
+    let safe = state::sanitize_direction_name(name);
+    if safe.is_empty() {
+        return Err("还没有方向".into());
+    }
+    let log = state::parse_log(&safe);
+    let prompt_source = if !log.goal.trim().is_empty() {
+        log.goal.clone()
+    } else {
+        safe.clone()
+    };
+    let s = state::settings();
+    let p = effective_provider(&s);
+    let r = llm::clarify_cancellable(&prompt_source, &p, token)
+        .await
+        .map_err(|e| e.to_string())?;
+    if r.tokens > 0 {
+        state::add_usage(r.tokens);
+    }
+    state::replace_map(&safe, &r.clarify.map)?;
+    clear_round_cache();
+    Ok(state_view())
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn export_data(path: Option<String>) -> Result<ExportView, String> {
+    let entries = state::export_entries()?;
+    let count = entries.iter().filter(|(n, _)| n.starts_with("logs/")).count();
+    let bytes = crate::zipmini::write_zip(&entries)?;
+    let target = path
+        .filter(|x| !x.trim().is_empty())
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| state::root_dir().join("forge-export.zip"));
+    state::atomic_write(&target, &bytes).map_err(|e| format!("写导出包失败：{}", e))?;
+    Ok(ExportView {
+        ok: true,
+        path: target.to_string_lossy().to_string(),
+        message: format!("已导出 {} 个方向（不含密钥）", count),
+    })
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn import_data(path: Option<String>) -> Result<StateView, String> {
+    let source = path
+        .filter(|x| !x.trim().is_empty())
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| state::root_dir().join("forge-export.zip"));
+    let bytes = std::fs::read(&source).map_err(|e| format!("读不到导出包：{}", e))?;
+    let entries = crate::zipmini::read_zip(&bytes)?;
+    state::import_entries(&entries)?;
+    clear_round_cache();
+    Ok(state_view())
+}
+
+// ---------------------------------------------------------------- 窗口几何 / 状态
 
 fn window(app: &tauri::AppHandle, label: &str) -> Option<tauri::WebviewWindow> {
     app.get_webview_window(label)
@@ -411,17 +1033,7 @@ fn is_visible(w: &tauri::WebviewWindow) -> bool {
     w.is_visible().unwrap_or(false)
 }
 
-fn emit_view(app: &tauri::AppHandle, v: &str) {
-    let _ = app.emit("forge-view", v.to_string());
-}
-
-/// 让画布知道后台正在算哪一段，而不是对着一个不动的小框发呆。
-fn emit_phase(app: &tauri::AppHandle, p: &str) {
-    let _ = app.emit("forge-phase", p.to_string());
-}
-
 /// 纯几何：给定桌宠圆点中心、屏幕物理矩形、黑板物理尺寸，算 (x, y, w, h)。
-/// 右边缘落在圆点右侧 24px，底边落在圆点上方 12px；尺寸与位置都夹在屏幕内。
 fn board_geometry(dot: (i32, i32), screen: (i32, i32, i32, i32), w: i32, h: i32) -> (i32, i32, i32, i32) {
     let (left, top, right, bottom) = screen;
     let w = w.clamp(420, (right - left) - 24);
@@ -431,7 +1043,6 @@ fn board_geometry(dot: (i32, i32), screen: (i32, i32, i32, i32), w: i32, h: i32)
     (x, y, w, h)
 }
 
-/// 黑板贴桌宠圆点：桌宠被拖动、内容变高变宽后每次显示/缩放都会重算。
 fn anchor_board(app: &tauri::AppHandle, w: i32, h: i32) {
     let win = match window(app, "board") {
         Some(v) => v,
@@ -448,7 +1059,6 @@ fn anchor_board(app: &tauri::AppHandle, w: i32, h: i32) {
     let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
 }
 
-/// 读窗口当前物理尺寸再锚定：显示前 / 尺寸变化后都调一次。
 pub fn place_board(app: &tauri::AppHandle) {
     if let Some(win) = window(app, "board") {
         if let Ok(s) = win.inner_size() {
@@ -468,7 +1078,6 @@ fn monitor_rect(app: &tauri::AppHandle) -> (i32, i32, i32, i32) {
     }
 }
 
-/// 用窗口的实际尺寸定位：配置区展开过之后菜单会变高，硬编码 340 会把窗口推到屏幕外。
 fn menu_size(app: &tauri::AppHandle, label: &str, dw: i32, dh: i32) -> (i32, i32) {
     window(app, label)
         .and_then(|w| w.inner_size().ok())
@@ -476,7 +1085,6 @@ fn menu_size(app: &tauri::AppHandle, label: &str, dw: i32, dh: i32) -> (i32, i32
         .unwrap_or((dw, dh))
 }
 
-/// 菜单贴自己的锚点：桌宠菜单贴圆点，系统菜单贴托盘区（屏幕右下、任务栏之上）。
 fn place_menu(app: &tauri::AppHandle, label: &str, by_pet: bool, w: i32, h: i32) {
     let win = match window(app, label) {
         Some(v) => v,
@@ -496,7 +1104,6 @@ fn place_menu(app: &tauri::AppHandle, label: &str, by_pet: bool, w: i32, h: i32)
         x = right - w - 18;
         y = bottom - 56 - h;
     }
-    // 顶部那一行不能被推到屏幕外：两个方向都夹到可完整显示的范围内。
     let max_x = (right - 8 - w).max(left + 8);
     let max_y = (bottom - 56 - h).max(top + 8);
     x = x.clamp(left + 8, max_x);
@@ -504,7 +1111,6 @@ fn place_menu(app: &tauri::AppHandle, label: &str, by_pet: bool, w: i32, h: i32)
     let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
 }
 
-/// 菜单/托盘主动唤起时用这个：只打开，不 toggle。
 #[tauri::command(rename_all = "snake_case")]
 pub fn open_board(app: tauri::AppHandle) {
     if let Some(w) = window(&app, "board") {
@@ -515,7 +1121,6 @@ pub fn open_board(app: tauri::AppHandle) {
     }
 }
 
-/// 桌宠左键：开↔关的 toggle。
 #[tauri::command(rename_all = "snake_case")]
 pub fn show_board(app: tauri::AppHandle) {
     if let Some(w) = window(&app, "board") {
@@ -531,6 +1136,16 @@ pub fn show_board(app: tauri::AppHandle) {
 pub fn hide_board(app: tauri::AppHandle) {
     if let Some(w) = window(&app, "board") {
         let _ = w.hide();
+    }
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn show_providers(app: tauri::AppHandle) {
+    if let Some(w) = window(&app, "board") {
+        emit_view(&app, "providers");
+        place_board(&app);
+        let _ = w.show();
+        let _ = w.set_focus();
     }
 }
 
@@ -608,14 +1223,13 @@ pub fn hide_panel(app: tauri::AppHandle) {
 #[tauri::command(rename_all = "snake_case")]
 pub fn open_logs() {
     let p = state::logs_dir();
-    let _ = std::process::Command::new("explorer").arg(p).spawn();
+    crate::platform::open_folder(&p);
 }
 
-/// 菜单内容变化（如展开配置编辑区）后按内容高度调窗口，并重新贴锚点。
 #[tauri::command(rename_all = "snake_case")]
 pub fn resize_menu(app: tauri::AppHandle, label: String, w: f64, h: f64) {
-    let w = w.clamp(240.0, 360.0);
-    let h = h.clamp(160.0, 620.0);
+    let w = w.clamp(240.0, 420.0);
+    let h = h.clamp(160.0, 720.0);
     let (pw, ph) = if let Some(win) = window(&app, &label) {
         let _ = win.set_size(tauri::LogicalSize::new(w, h));
         win.inner_size()
@@ -635,19 +1249,16 @@ pub fn resize_board(app: tauri::AppHandle, w: f64, h: f64) {
         let lh = h.max(200.0).min(820.0);
         let scale = win.scale_factor().unwrap_or(1.0);
         let (pw, ph) = ((lw * scale) as i32, (lh * scale) as i32);
-        // 尺寸没变就什么都不做：避免 set_size -> DWM 事件 -> ResizeObserver -> fit 的反馈环。
         if let Ok(cur) = win.inner_size() {
-            if (cur.width as i32 - pw).abs() < 2 && (cur.height as i32 - ph).abs() < 2 {
+            if (cur.width as i32 - pw).abs() < 2 && (cur.height as i32 - ph).abs() < 4 {
                 return;
             }
         }
         let _ = win.set_size(tauri::LogicalSize::new(lw, lh));
-        // 内容变高/变宽后，右上角展开的锚点必须跟着重算，否则窗口会往左上漂。
         anchor_board(&app, pw, ph);
     }
 }
 
-/// 前端 invoke 失败时把真实原因写进 trace，别再用「没接上」这种黑话盖住问题。
 #[tauri::command(rename_all = "snake_case")]
 pub fn ui_error(stage: String, message: String) {
     state::trace("ui.error", false, 0, &format!("{} · {}", stage, short_note(&message)));
@@ -659,18 +1270,21 @@ fn short_note(s: &str) -> String {
 
 #[tauri::command(rename_all = "snake_case")]
 pub fn quit(app: tauri::AppHandle) {
+    cancel_inflight();
     app.exit(0);
 }
 
 #[cfg(test)]
 mod tests {
-    use super::board_geometry;
+    use super::*;
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+    use std::sync::mpsc;
+    use tauri::async_runtime::block_on;
 
     const SCREEN: (i32, i32, i32, i32) = (0, 0, 1920, 1080);
-    // 实测：pet 窗口 (1686,856,140x140) -> 圆点中心 (1756,926)
     const DOT: (i32, i32) = (1756, 926);
 
-    /// 直接问宏展开后的参数键：这比读源码字符串更能证明契约真的生效。
     #[test]
     fn ipc_command_metadata_keys_are_snake_case() {
         let sub = tauri::command_metadata!(submit_round);
@@ -680,15 +1294,17 @@ mod tests {
             assert!(set.arguments.contains(&k), "{} 缺失，实际: {:?}", k, set.arguments);
         }
         assert!(!set.arguments.contains(&"apiKey"));
+        let save = tauri::command_metadata!(save_provider);
+        for k in ["base_url", "quality_model", "api_key", "clear_key", "make_active"] {
+            assert!(save.arguments.contains(&k), "{} 缺失，实际: {:?}", k, save.arguments);
+        }
     }
 
-    /// Tauri 2 默认把命令参数当 camelCase 读；前端/mock 一直用 snake_case。
-    /// 契约必须显式钉死在 rename_all，两边都别再猜。
     #[test]
     fn ipc_contract_is_snake_case_on_both_sides() {
         let src = std::fs::read_to_string("src/commands.rs").unwrap();
         assert!(
-            src.matches("rename_all = \"snake_case\"").count() >= 20,
+            src.matches("rename_all = \"snake_case\"").count() >= 30,
             "所有命令都必须显式声明 snake_case 契约"
         );
         let front = std::fs::read_to_string("../frontend/board.html").unwrap()
@@ -725,5 +1341,207 @@ mod tests {
         assert_eq!(y, 12, "clamped to the top edge");
         let (x2, _, _, _) = board_geometry((1880, 1040), SCREEN, 682, 369);
         assert!(x2 + 682 <= 1908);
+    }
+
+    fn mock_401(_base_path: &str) -> (String, std::thread::JoinHandle<()>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let h = std::thread::spawn(move || {
+            if let Ok((mut stream, _)) = listener.accept() {
+                let mut buf = [0u8; 4096];
+                let _ = stream.read(&mut buf);
+                let body = "{\"error\":\"bad key\"}";
+                let out = format!(
+                    "HTTP/1.1 401 Unauthorized\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    body.len(), body
+                );
+                let _ = stream.write_all(out.as_bytes());
+            }
+        });
+        (format!("http://127.0.0.1:{}", port), h)
+    }
+
+    #[test]
+    fn judge_failure_keeps_answer_and_does_not_advance_map() {
+        let (_g, _d) = state::test_root("judge-fail");
+        clear_round_cache();
+        state::ensure_direction("围棋", "能下完一盘", &["数气".into(), "落子".into()]).unwrap();
+        state::set_current("围棋");
+        let (base, _h) = mock_401("");
+        state::upsert_provider(None, "Bad", &base, "m", "q", Some("sk-x"), false, true).unwrap();
+        let control = serde_json::json!({"type":"text"});
+        let token = CancelToken::new();
+        let view = block_on(submit_core("围棋", "数气", "答案", "", Some(control), &token)).unwrap();
+        assert!(view.judge_failed);
+        assert_eq!(view.status, "judge_failed");
+        assert_eq!(view.feedback, "点评未生成，已保留你的作答");
+        assert!(!view.passed);
+        assert!(view.message.contains("HTTP 401"));
+        let log = state::parse_log("围棋");
+        assert_eq!(log.rounds.len(), 0, "点评失败不得记入一轮");
+        assert_eq!(log.items[0].state, " ", "点评失败不得推进地图项");
+        assert_eq!(log.items[1].state, " ");
+        assert_eq!(state::next_item("围棋").unwrap().0, 0);
+        // trace 里有 error 记录
+        let trace = std::fs::read_to_string(state::root_dir().join("trace.jsonl")).unwrap();
+        let last: serde_json::Value = serde_json::from_str(trace.trim().lines().last().unwrap()).unwrap();
+        assert_eq!(last["stage"], "judge");
+        assert_eq!(last["result"], "error");
+        assert!(!last["error"].as_str().unwrap_or("").is_empty());
+    }
+
+    #[test]
+    fn offline_self_eval_is_labelled_and_never_counts_as_verdict() {
+        let (_g, _d) = state::test_root("offline-self");
+        clear_round_cache();
+        state::ensure_direction("写作", "写完一段", &["写开头".into()]).unwrap();
+        state::set_current("写作");
+        let token = CancelToken::new();
+        let view = block_on(submit_core(
+            "写作",
+            "写开头",
+            "我写了一段",
+            "",
+            Some(serde_json::json!({"type":"text"})),
+            &token,
+        ))
+        .unwrap();
+        assert_eq!(view.status, "offline");
+        assert!(view.degraded);
+        assert!(!view.passed);
+        assert!(view.feedback.contains("离线"));
+        let log = state::parse_log("写作");
+        assert_eq!(log.items[0].state, " ", "离线自评不得推进地图项");
+        assert_eq!(log.rounds.len(), 1);
+        assert!(log.rounds[0].verdict.contains("离线自评"));
+        assert_eq!(log.rounds[0].verifier, "offline-self");
+    }
+
+    #[test]
+    fn deterministic_board_grades_offline_and_records_verifier_version() {
+        let (_g, _d) = state::test_root("offline-board");
+        clear_round_cache();
+        state::ensure_direction("围棋", "能下完一盘", &["数气".into()]).unwrap();
+        state::set_current("围棋");
+        let control = serde_json::json!({
+            "type":"board","size":19,"stones":[],"answer":[[3,3],[9,9]],"multi":true
+        });
+        let token = CancelToken::new();
+        // 错误答案 -> 再练，记录本地判定版本
+        let wrong = block_on(submit_core(
+            "围棋", "标星位", "D4", "", Some(control.clone()), &token
+        ))
+        .unwrap();
+        assert_eq!(wrong.status, "offline");
+        assert!(!wrong.passed);
+        assert_eq!(wrong.verifier, "board-v1");
+        assert!(wrong.feedback.contains("漏标"));
+        let log = state::parse_log("围棋");
+        assert_eq!(log.rounds.len(), 1);
+        assert!(log.rounds[0].verdict.contains("board-v1"));
+        assert_eq!(log.rounds[0].verifier, "board-v1");
+        // 正确答案 -> 过
+        let right = block_on(submit_core(
+            "围棋", "标星位", "D4 J10", "", Some(control), &token
+        ))
+        .unwrap();
+        assert!(right.passed);
+        assert_eq!(right.verdict.contains("过"), true);
+        assert_eq!(state::parse_log("围棋").items[0].state, "x");
+        let trace = std::fs::read_to_string(state::root_dir().join("trace.jsonl")).unwrap();
+        let last: serde_json::Value = serde_json::from_str(trace.trim().lines().last().unwrap()).unwrap();
+        assert_eq!(last["verifier"], "board-v1");
+    }
+
+    fn mock_http(responses: Vec<(&'static str, String)>) -> (String, mpsc::Receiver<String>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let (tx, rx) = mpsc::channel();
+        std::thread::spawn(move || {
+            for (status, body) in responses {
+                let Ok((mut stream, _)) = listener.accept() else { return };
+                let mut buf = [0u8; 8192];
+                let _ = stream.read(&mut buf);
+                let _ = tx.send(String::from_utf8_lossy(&buf).to_string());
+                let out = format!(
+                    "HTTP/1.1 {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    status,
+                    body.len(),
+                    body
+                );
+                let _ = stream.write_all(out.as_bytes());
+            }
+        });
+        (format!("http://127.0.0.1:{}", port), rx)
+    }
+
+    fn ok_body(content: &str) -> String {
+        serde_json::json!({
+            "choices": [{"message": {"content": content}}],
+            "usage": {"total_tokens": 2}
+        })
+        .to_string()
+    }
+
+    #[test]
+    fn test_connection_checks_both_main_and_quality_models() {
+        let (_g, _d) = state::test_root("ping-both");
+        let s = state::upsert_provider(
+            None,
+            "Mock",
+            "http://127.0.0.1:1",
+            "main-model",
+            "quality-model",
+            Some("sk-x"),
+            false,
+            true,
+        )
+        .unwrap();
+        let id = s.providers[0].id.clone();
+        let (base, rx) = mock_http(vec![
+            ("200 OK", ok_body("OK")),
+            ("200 OK", ok_body("OK")),
+        ]);
+        state::upsert_provider(
+            Some(&id), "Mock", &base, "main-model", "quality-model", Some(""), false, true,
+        )
+        .unwrap();
+        let view = block_on(test_connection(None, None, None, None, Some(id.clone())));
+        assert!(view.ok, "{}", view.message);
+        assert!(view.main_ok && view.quality_ok);
+        assert!(view.message.contains("主模型") && view.message.contains("质量模型"), "{}", view.message);
+        let r1 = rx.recv_timeout(Duration::from_secs(3)).unwrap();
+        let r2 = rx.recv_timeout(Duration::from_secs(3)).unwrap();
+        let both = format!("{} {}", r1, r2);
+        assert!(both.contains("\"model\":\"main-model\""), "{}", both);
+        assert!(both.contains("\"model\":\"quality-model\""), "{}", both);
+
+        // 主模型可达但质量模型 400：不重试，返回质量模型失败且带可操作提示
+        let (base2, _rx2) = mock_http(vec![
+            ("200 OK", ok_body("OK")),
+            ("400 Bad Request", "{\"error\":\"bad model\"}".into()),
+        ]);
+        state::upsert_provider(
+            Some(&id), "Mock", &base2, "main-model", "quality-model", Some(""), false, true,
+        )
+        .unwrap();
+        let view2 = block_on(test_connection(None, None, None, None, Some(id)));
+        assert!(!view2.ok);
+        assert!(view2.main_ok, "{}", view2.message);
+        assert!(!view2.quality_ok, "{}", view2.message);
+        assert!(view2.message.contains("质量模型失败") && view2.message.contains("400"), "{}", view2.message);
+    }
+
+    #[test]
+    fn request_cancel_aborts_previous_token() {
+        let _g = state::test_root("inflight");
+        let t1 = begin_request("a");
+        assert!(!t1.is_cancelled());
+        let t2 = begin_request("b");
+        assert!(t1.is_cancelled(), "新请求应取消旧请求");
+        assert!(!t2.is_cancelled());
+        assert!(cancel_inflight());
+        assert!(t2.is_cancelled());
+        assert!(!cancel_inflight());
     }
 }
