@@ -1764,6 +1764,125 @@ async function layerBatch4a(browser) {
   await rst.close();
 }
 
+// ---------------------------------------------------------------- Layer 2r: D4 variant + consolidation queue
+async function layerVariationConsolidation(browser) {
+  // 1) 再练题 -> 下一轮强制变式；重复 mock 触发重试并透明标注；通过后沿用同一地图项
+  const page = await browser.newPage({ viewport: { width: 900, height: 820 }, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&d4=1&d4_first_retry=1&pass=1&d4_duplicate=once`);
+  await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(350);
+  const firstTask = (await page.locator('.task').textContent()) || '';
+  check('D4 initial normal round has no variant label', await page.locator('.round-kind').count() === 0 && firstTask.length > 0,
+    `kind=${await page.locator('.round-kind').count()}, task=${firstTask.slice(0, 30)}`);
+  await page.locator('[data-field="did"]').fill('先错一次');
+  await page.locator('#submitBtn').click();
+  await page.waitForTimeout(350);
+  await page.locator('[data-act="next"]').click();
+  await page.waitForTimeout(450);
+  const kind1 = await page.locator('.round-kind[data-round-kind="retry-variant"]').count();
+  const kindText1 = (await page.locator('.round-kind').textContent().catch(() => '')) || '';
+  const note1 = (await page.locator('[data-variant-note]').textContent().catch(() => '')) || '';
+  const variantTask1 = (await page.locator('.task').textContent()) || '';
+  const st1 = await calls(page);
+  check('D4 retry item reappears as mandatory variant with different task text',
+    kind1 === 1 && /再练 · 变式/.test(kindText1) && variantTask1 !== firstTask
+      && /换一个情境/.test(variantTask1), `kind=${kindText1}, task=${variantTask1.slice(0, 50)}`);
+  check('D4 duplicate mock triggers retry and shows transparent note + trace counter',
+    /重复/.test(note1) && /重试/.test(note1) && st1.state.d4Retries >= 1,
+    `note=${note1}, retries=${st1.state.d4Retries}`);
+  await page.locator('[data-field="did"]').fill('这次做对');
+  await page.locator('#submitBtn').click();
+  await page.waitForTimeout(400);
+  const st1b = await calls(page);
+  const lastRound1 = (st1b.state.roundsMap['你好'] || []).slice(-1)[0] || {};
+  check('D4 variant submission keeps same map item and records variant metadata',
+    lastRound1.item_index === 0 && lastRound1.round_kind === 'retry-variant'
+      && lastRound1.variant === 'retried' && lastRound1.variant_prompt === 'task-v4'
+      && lastRound1.control_summary && st1b.state.itemsMap['你好'][0].state === 'x',
+    JSON.stringify({ item: lastRound1.item_index, kind: lastRound1.round_kind, variant: lastRound1.variant }));
+  await page.evaluate(() => window.__FORGE_EMIT('forge-view', 'log'));
+  await page.waitForTimeout(400);
+  const logKind1 = (await page.locator('.lg-round .lg-kind').textContent().catch(() => '')) || '';
+  check('D4 log view shows the round was a retry variant with prompt/fallback transparency',
+    /轮次：再练 · 变式/.test(logKind1) && /重试/.test(logKind1) && /task-v4/.test(logKind1),
+    logKind1.replace(/\s+/g, ' ').slice(0, 110));
+  check('no JS errors in D4 retry variant flow', errors.length === 0, errors.join(' | ').slice(0, 160));
+  await page.screenshot({ path: path.join(OUT, 'd4-retry-variant.png') });
+  await page.close();
+
+  // 2) 重复无法消除 -> 本地兜底变式（带透明标注，不静默复用旧题）
+  const fb = await browser.newPage({ viewport: { width: 900, height: 820 }, deviceScaleFactor: 1 });
+  const ferr = [];
+  fb.on('pageerror', e => ferr.push(String(e)));
+  await fb.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&d4=1&d4_first_retry=1&pass=1&d4_duplicate=always`);
+  await fb.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await fb.waitForTimeout(320);
+  await fb.locator('[data-field="did"]').fill('再错一次');
+  await fb.locator('#submitBtn').click();
+  await fb.waitForTimeout(320);
+  await fb.locator('[data-act="next"]').click();
+  await fb.waitForTimeout(420);
+  const fbRound = (await fb.locator('.round-kind').textContent().catch(() => '')) || '';
+  const fbTask = (await fb.locator('.task').textContent().catch(() => '')) || '';
+  const fbSt = await calls(fb);
+  check('D4 still-duplicate mock falls back to labelled local variant (not silent reskin)',
+    /再练 · 变式/.test(fbRound) && /本地兜底变式/.test(fbRound) && /本地兜底/.test(fbTask)
+      && fbSt.calls.filter(x => x.cmd === 'get_round').length >= 2
+      && fbSt.state.d4Fallbacks >= 1,
+    `round=${fbRound.slice(0, 70)}, fallbacks=${fbSt.state.d4Fallbacks}`);
+  await fb.locator('[data-field="did"]').fill('兜底也做对');
+  await fb.locator('#submitBtn').click();
+  await fb.waitForTimeout(350);
+  await fb.evaluate(() => window.__FORGE_EMIT('forge-view', 'log'));
+  await fb.waitForTimeout(350);
+  const fbLog = (await fb.locator('.lg-round .lg-kind').textContent().catch(() => '')) || '';
+  check('D4 fallback variant is transparent in log view (local fallback + task-v4)',
+    /轮次：再练 · 变式/.test(fbLog) && /本地兜底变式/.test(fbLog),
+    fbLog.replace(/\s+/g, ' ').slice(0, 100));
+  check('no JS errors in D4 fallback variant flow', ferr.length === 0, ferr.join(' | ').slice(0, 160));
+  await fb.screenshot({ path: path.join(OUT, 'd4-fallback-variant.png') });
+  await fb.close();
+
+  // 3) 过的项隔 2 轮到期巩固：仍沿用同一地图项，不新增概念/地图项
+  const cs = await browser.newPage({ viewport: { width: 900, height: 820 }, deviceScaleFactor: 1 });
+  const cerr = [];
+  cs.on('pageerror', e => cerr.push(String(e)));
+  await cs.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&d4=1&d4_seed=consolidation&pass=1`);
+  await cs.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await cs.waitForTimeout(380);
+  const csKind = await cs.locator('.round-kind[data-round-kind="consolidation-variant"]').count();
+  const csText = (await cs.locator('.round-kind').textContent().catch(() => '')) || '';
+  const csTask = (await cs.locator('.task').textContent().catch(() => '')) || '';
+  const csSt = await calls(cs);
+  check('D4 passed item is due as consolidation after 2 further rounds (巩固 · 变式)',
+    csKind === 1 && /巩固 · 变式/.test(csText) && /巩固/.test(csTask)
+      && csSt.state.itemsMap['你好'].length === 8
+      && csSt.state.itemsMap['你好'].slice(0, 3).every(i => i.state === 'x'),
+    `kind=${csText}, total=${csSt.state.itemsMap['你好'].length}`);
+  await cs.locator('[data-field="did"]').fill('巩固题通过');
+  await cs.locator('#submitBtn').click();
+  await cs.waitForTimeout(380);
+  const csSt2 = await calls(cs);
+  const csLast = (csSt2.state.roundsMap['你好'] || []).slice(-1)[0] || {};
+  check('D4 consolidation pass keeps map count/states stable and records metadata',
+    csSt2.state.itemsMap['你好'].length === 8
+      && csSt2.state.itemsMap['你好'][0].state === 'x'
+      && csLast.item_index === 0 && csLast.round_kind === 'consolidation-variant'
+      && csLast.variant === 'model' && csLast.variant_prompt === 'task-v4',
+    JSON.stringify({ len: csSt2.state.itemsMap['你好'].length, kind: csLast.round_kind, variant: csLast.variant }));
+  await cs.evaluate(() => window.__FORGE_EMIT('forge-view', 'log'));
+  await cs.waitForTimeout(380);
+  const csLog = (await cs.locator('.lg-round .lg-kind').textContent().catch(() => '')) || '';
+  check('D4 log view labels the consolidation variant round',
+    /轮次：巩固 · 变式/.test(csLog) && /模型生成变式/.test(csLog) && /task-v4/.test(csLog),
+    csLog.replace(/\s+/g, ' ').slice(0, 110));
+  check('no JS errors in D4 consolidation flow', cerr.length === 0, cerr.join(' | ').slice(0, 160));
+  await cs.screenshot({ path: path.join(OUT, 'd4-consolidation.png') });
+  await cs.close();
+}
+
 // ---------------------------------------------------------------- Layer 3: journey
 async function layerJourney(browser) {
   const page = await browser.newPage({ viewport: { width: 1000, height: 760 }, deviceScaleFactor: 1 });
@@ -1857,6 +1976,8 @@ async function layerJourney(browser) {
     await layerReviewReport(browser);
     console.log('\n--- Layer 2q: batch 4a leftovers ---');
     await layerBatch4a(browser);
+    console.log('\n--- Layer 2r: D4 variants + consolidation queue ---');
+    await layerVariationConsolidation(browser);
     console.log('\n--- Layer 3: full offline journey ---');
     await layerJourney(browser);
   } finally {

@@ -411,6 +411,14 @@ pub struct PendingRound {
     #[serde(default)]
     pub misconception_feed: String,
     #[serde(default)]
+    pub round_kind: String,
+    #[serde(default)]
+    pub variant: String,
+    #[serde(default)]
+    pub variant_note: String,
+    #[serde(default)]
+    pub variant_prompt: String,
+    #[serde(default)]
     pub hints: Vec<PendingHint>,
     #[serde(default)]
     pub submitted: bool,
@@ -1303,6 +1311,123 @@ pub struct RoundRecord {
     pub misconception: String,
     /// 具体下一步（可选）。
     pub next_focus: String,
+    /// D4：该轮绑定的地图项下标（0-based；旧日志无此行时为 None）。
+    pub item_index: Option<usize>,
+    /// D4：该轮绑定的地图项文字快照（用于地图重画后校验索引是否仍有效）。
+    pub item_text: String,
+    /// D4：轮次类型：""（普通）/ retry-variant（再练 · 变式）/ consolidation-variant（巩固 · 变式）
+    pub round_kind: String,
+    /// D4：变式生成状态："" / model / retried / fallback
+    pub variant: String,
+    /// D4：变式题面提示词版本（如 task-v4）
+    pub variant_prompt: String,
+    /// D4：该轮作答控件/答案摘要（供下一轮变式 prompt 与本地去重使用）
+    pub control_summary: String,
+}
+
+/// D4 巩固队列：首次通过后隔 2 轮安排巩固，再通过后隔 5 轮安排第二次巩固。
+pub const CONSOLIDATION_GAPS: [usize; 2] = [2, 5];
+pub const ROUND_KIND_NORMAL: &str = "";
+pub const ROUND_KIND_RETRY: &str = "retry-variant";
+pub const ROUND_KIND_CONSOLIDATION: &str = "consolidation-variant";
+pub const VARIANT_MODEL: &str = "model";
+pub const VARIANT_RETRIED: &str = "retried";
+pub const VARIANT_FALLBACK: &str = "fallback";
+
+/// D4：写入一轮时附加的可选地图项/变式元数据（旧日志无这些行仍可读）。
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct RoundMeta {
+    pub item_index: Option<usize>,
+    pub item_text: String,
+    pub round_kind: String,
+    pub variant: String,
+    pub variant_prompt: String,
+    pub control_summary: String,
+}
+
+/// D4：下一轮选题结果（普通 / 再练变式 / 巩固变式）。
+#[derive(Clone, Debug, PartialEq)]
+pub struct Selection {
+    pub index: usize,
+    pub text: String,
+    /// "" / retry-variant / consolidation-variant
+    pub kind: String,
+    /// normal / due-retry / due-consolidation / normal-retry
+    pub reason: String,
+    /// 第几次巩固（0 = 首次通过后的第一次巩固，1 = 第二次）
+    pub consolidation_stage: usize,
+}
+
+fn coord_text(r: u64, c: u64) -> String {
+    if c < 26 {
+        format!("{}{}", (b'A' + c as u8) as char, r + 1)
+    } else {
+        format!("({},{})", r, c)
+    }
+}
+
+/// D4：把作答控件压成一行可读摘要，写入 md 的 `- 控件：` 行，
+/// 供下一轮变式 prompt（上一次答案/控件摘要）与本地去重使用。
+pub fn control_summary(control: &serde_json::Value) -> String {
+    let kind = control.get("type").and_then(|x| x.as_str()).unwrap_or("");
+    match kind {
+        "board" => {
+            let size = control
+                .get("size")
+                .and_then(|x| x.as_u64())
+                .unwrap_or(5);
+            let mut coords: Vec<String> = Vec::new();
+            if let Some(arr) = control.get("answer").and_then(|x| x.as_array()) {
+                for p in arr {
+                    if let Some(a) = p.as_array() {
+                        if let (Some(r), Some(c)) = (
+                            a.first().and_then(|x| x.as_u64()),
+                            a.get(1).and_then(|x| x.as_u64()),
+                        ) {
+                            let label = coord_text(r, c);
+                            if !coords.contains(&label) {
+                                coords.push(label);
+                            }
+                        }
+                    }
+                }
+            }
+            let multi = control
+                .get("multi")
+                .and_then(|x| x.as_bool())
+                .unwrap_or(false);
+            format!(
+                "board {} 路；答案 {}；{}",
+                size,
+                if coords.is_empty() { "（无）".to_string() } else { coords.join(" ") },
+                if multi { "多选" } else { "单选" }
+            )
+        }
+        "choice" => {
+            let opts = control
+                .get("options")
+                .and_then(|x| x.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|x| x.as_str())
+                        .collect::<Vec<_>>()
+                        .join(" / ")
+                })
+                .unwrap_or_default();
+            let ans = control
+                .get("answer")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .trim();
+            format!(
+                "choice；选项：{}；答案：{}",
+                opts,
+                if ans.is_empty() { "（无）" } else { ans }
+            )
+        }
+        "text" => "text；开放作答".to_string(),
+        _ => "未知控件".to_string(),
+    }
 }
 
 /// 错因本条目：由该方向历史轮次聚合而来；`## 错因本` 段里的合并/移除覆盖不改轮次日志。
@@ -1476,6 +1601,34 @@ pub fn parse_log_text(text: &str) -> Log {
                 } else if let Ok(n) = v.trim_end_matches('级').trim().parse::<u32>() {
                     r.hint_count = r.hint_count.max(n);
                 }
+            } else if let Some(v) = t.strip_prefix("- 地图项：") {
+                let v = v.trim();
+                let (idx_part, txt) = match v.split_once('·') {
+                    Some((a, b)) => (a.trim(), b.trim()),
+                    None => (v, ""),
+                };
+                if let Ok(n) = idx_part.parse::<usize>() {
+                    if n >= 1 {
+                        r.item_index = Some(n - 1);
+                    }
+                    r.item_text = txt.to_string();
+                }
+            } else if let Some(v) = t.strip_prefix("- 轮次：") {
+                let v = v.trim();
+                r.round_kind = if v.contains("巩固") {
+                    ROUND_KIND_CONSOLIDATION.to_string()
+                } else if v.contains("再练") {
+                    ROUND_KIND_RETRY.to_string()
+                } else {
+                    String::new()
+                };
+            } else if let Some(v) = t.strip_prefix("- 变式：") {
+                let v = v.trim();
+                let mut parts = v.split('·');
+                r.variant = parts.next().unwrap_or("").trim().to_string();
+                r.variant_prompt = parts.next().unwrap_or("").trim().to_string();
+            } else if let Some(v) = t.strip_prefix("- 控件：") {
+                r.control_summary = v.trim().to_string();
             } else if let Some(rest) = t.strip_prefix("- 提示 ") {
                 if let Some((head, body)) = rest.split_once('：') {
                     let level_digits: String =
@@ -1528,6 +1681,131 @@ pub fn next_item(name: &str) -> Option<(usize, String)> {
         .position(|i| i.state == " ")
         .or_else(|| items.iter().position(|i| i.state == "·"))?;
     items.get(idx).map(|i| (idx, i.text.clone()))
+}
+
+fn round_matches_item(r: &RoundRecord, idx: usize, item_text: &str) -> bool {
+    let Some(ri) = r.item_index else {
+        return false;
+    };
+    if ri != idx {
+        return false;
+    }
+    if !r.item_text.trim().is_empty() {
+        return r.item_text.trim() == item_text.trim();
+    }
+    true
+}
+
+fn last_round_pos_for_item(log: &Log, idx: usize, item_text: &str) -> Option<usize> {
+    log.rounds
+        .iter()
+        .rposition(|r| round_matches_item(r, idx, item_text))
+}
+
+/// D4：当前地图项最近一次练习记录（用于变式 prompt 带入上一次题面/作答/控件摘要）。
+/// 旧日志没有任何 `- 地图项：` 行时，若该项已练过（状态 `·`/`x`），回退到最近一轮，保持兼容。
+#[allow(dead_code)]
+pub fn previous_round_for_item<'a>(log: &'a Log, idx: usize, item_text: &str) -> Option<&'a RoundRecord> {
+    if let Some(pos) = last_round_pos_for_item(log, idx, item_text) {
+        return log.rounds.get(pos);
+    }
+    if log.rounds.iter().any(|r| r.item_index.is_some()) {
+        return None;
+    }
+    let state = log.items.get(idx).map(|i| i.state.as_str()).unwrap_or("");
+    if state == "·" || state == "x" {
+        log.rounds.last()
+    } else {
+        None
+    }
+}
+
+/// D4 轻量巩固队列（纯轮次、本地确定性，不依赖日期）：
+/// 1) 已通过（`[x]`）的地图项在通过后隔 CONSOLIDATION_GAPS（2 轮）首次到期巩固，
+///    巩固再次通过后隔 5 轮到期第二次；两次完成后不再重复安排。
+/// 2) 判「再练」（`[·]`）的项保持 due，按轮次尽快回到变式。
+/// 3) 未学项（`[ ]`）不会被饿死：若上一轮已经是 due 项（变式/巩固），本轮优先回到未学项；
+///    若没有 due 项，则完全沿用既有顺序（先 `[ ]` 再 `[·]`）。
+pub fn select_next_round(log: &Log) -> Option<Selection> {
+    let items = &log.items;
+    if items.is_empty() {
+        return None;
+    }
+    let any_unlearned = items.iter().any(|i| i.state == " ");
+    let last_was_due = log
+        .rounds
+        .last()
+        .map(|r| {
+            r.round_kind == ROUND_KIND_RETRY || r.round_kind == ROUND_KIND_CONSOLIDATION
+        })
+        .unwrap_or(false);
+    let allow_due = !any_unlearned || !last_was_due;
+
+    if allow_due {
+        let mut due: Vec<(usize, usize, usize)> = Vec::new(); // (idx, rounds_since, stage)
+        for (idx, item) in items.iter().enumerate() {
+            if item.state != "x" {
+                continue;
+            }
+            let Some(prev_pos) = last_round_pos_for_item(log, idx, &item.text) else {
+                continue;
+            };
+            let cons_done = log
+                .rounds
+                .iter()
+                .filter(|r| {
+                    r.round_kind == ROUND_KIND_CONSOLIDATION
+                        && round_matches_item(r, idx, &item.text)
+                })
+                .count();
+            let Some(&gap) = CONSOLIDATION_GAPS.get(cons_done) else {
+                continue;
+            };
+            let rounds_since = log.rounds.len().saturating_sub(prev_pos + 1);
+            if rounds_since >= gap {
+                due.push((idx, rounds_since, cons_done));
+            }
+        }
+        // 到期最久的优先，并列取地图下标小者，保证确定性。
+        due.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        if let Some(&(idx, _, stage)) = due.first() {
+            return Some(Selection {
+                index: idx,
+                text: items[idx].text.clone(),
+                kind: ROUND_KIND_CONSOLIDATION.to_string(),
+                reason: "due-consolidation".to_string(),
+                consolidation_stage: stage,
+            });
+        }
+        if let Some((idx, item)) = items.iter().enumerate().find(|(_, i)| i.state == "·") {
+            return Some(Selection {
+                index: idx,
+                text: item.text.clone(),
+                kind: ROUND_KIND_RETRY.to_string(),
+                reason: "due-retry".to_string(),
+                consolidation_stage: 0,
+            });
+        }
+    }
+    if let Some(idx) = items.iter().position(|i| i.state == " ") {
+        return Some(Selection {
+            index: idx,
+            text: items[idx].text.clone(),
+            kind: ROUND_KIND_NORMAL.to_string(),
+            reason: "normal".to_string(),
+            consolidation_stage: 0,
+        });
+    }
+    if let Some(idx) = items.iter().position(|i| i.state == "·") {
+        return Some(Selection {
+            index: idx,
+            text: items[idx].text.clone(),
+            kind: ROUND_KIND_RETRY.to_string(),
+            reason: "normal-retry".to_string(),
+            consolidation_stage: 0,
+        });
+    }
+    None
 }
 
 pub fn list_directions() -> Vec<Direction> {
@@ -1747,6 +2025,7 @@ fn append_round_text(
     verifier: Option<&str>,
     hints: &[RoundHint],
     attribution: Option<&RoundAttribution>,
+    meta: Option<&RoundMeta>,
 ) -> Result<(), String> {
     let safe = safe_name(name);
     if safe.is_empty() {
@@ -1777,6 +2056,33 @@ fn append_round_text(
     if let Some(v) = verifier {
         if !v.trim().is_empty() {
             block.push_str(&format!("- verifier：{}\n", one_line(v, " ")));
+        }
+    }
+    if let Some(m) = meta {
+        if let Some(idx) = m.item_index {
+            block.push_str(&format!(
+                "- 地图项：{} · {}\n",
+                idx + 1,
+                one_line(&m.item_text, " ")
+            ));
+        }
+        match m.round_kind.as_str() {
+            ROUND_KIND_CONSOLIDATION => block.push_str("- 轮次：巩固 · 变式\n"),
+            ROUND_KIND_RETRY => block.push_str("- 轮次：再练 · 变式\n"),
+            _ => {}
+        }
+        let variant = m.variant.trim();
+        if !variant.is_empty() {
+            block.push_str(&format!("- 变式：{}", one_line(variant, " ")));
+            let pv = one_line(&m.variant_prompt, " ");
+            if !pv.is_empty() {
+                block.push_str(&format!(" · {}", pv));
+            }
+            block.push('\n');
+        }
+        let ctl = one_line(&m.control_summary, " ");
+        if !ctl.is_empty() {
+            block.push_str(&format!("- 控件：{}\n", ctl));
         }
     }
     if let Some(a) = attribution {
@@ -1847,7 +2153,7 @@ fn append_round_text(
 }
 
 pub fn append_round(name: &str, task: &str, did: &str, feedback: &str) -> Result<(), String> {
-    append_round_text(name, task, did, feedback, None, None, &[], None)
+    append_round_text(name, task, did, feedback, None, None, &[], None, None)
 }
 
 pub fn append_round_meta(
@@ -1858,7 +2164,17 @@ pub fn append_round_meta(
     verdict: &str,
     verifier: &str,
 ) -> Result<(), String> {
-    append_round_text(name, task, did, feedback, Some(verdict), Some(verifier), &[], None)
+    append_round_text(
+        name,
+        task,
+        did,
+        feedback,
+        Some(verdict),
+        Some(verifier),
+        &[],
+        None,
+        None,
+    )
 }
 
 /// 写入一轮并附带本轮用过的提示（写进同一个 `## 时间` 块，旧格式兼容）。
@@ -1879,6 +2195,7 @@ pub fn append_round_with_hints(
         Some(verdict),
         Some(verifier),
         hints,
+        None,
         None,
     )
 }
@@ -1903,6 +2220,32 @@ pub fn append_round_with_context(
         Some(verifier),
         hints,
         attribution,
+        None,
+    )
+}
+
+/// D4：写入一轮并附带地图项/变式元数据（可选行；旧日志没有这些行仍可解析）。
+pub fn append_round_with_meta(
+    name: &str,
+    task: &str,
+    did: &str,
+    feedback: &str,
+    verdict: &str,
+    verifier: &str,
+    hints: &[RoundHint],
+    attribution: Option<&RoundAttribution>,
+    meta: &RoundMeta,
+) -> Result<(), String> {
+    append_round_text(
+        name,
+        task,
+        did,
+        feedback,
+        Some(verdict),
+        Some(verifier),
+        hints,
+        attribution,
+        Some(meta),
     )
 }
 
@@ -3429,6 +3772,10 @@ mod tests {
             degraded: false,
             error: String::new(),
             misconception_feed: "- 漏看气（错 1 次）".into(),
+            round_kind: ROUND_KIND_RETRY.into(),
+            variant: VARIANT_MODEL.into(),
+            variant_note: String::new(),
+            variant_prompt: "task-v4".into(),
             hints: vec![
                 PendingHint {
                     level: 1,
@@ -3503,6 +3850,9 @@ mod tests {
         let imported = load_pending("围棋").unwrap();
         assert_eq!(imported.hints.len(), 2);
         assert!(imported.submitted);
+        assert_eq!(imported.round_kind, ROUND_KIND_RETRY);
+        assert_eq!(imported.variant, VARIANT_MODEL);
+        assert_eq!(imported.variant_prompt, "task-v4");
         assert_eq!(imported.review.unwrap().text, "复盘：先按四方向数气。");
 
         // 重命名清 pending（新/旧名都不残留）。
@@ -3612,6 +3962,218 @@ mod tests {
         assert_eq!(parse_log("围棋").rounds.len(), 1);
         assert!(parse_log("围棋").rounds[0].did != "D4");
         assert_eq!(settings().providers[0].api_key, "");
+    }
+
+    #[test]
+    fn d4_meta_lines_parse_and_old_logs_stay_compatible() {
+        let (_g, _d) = test_root("d4-meta-parse");
+        ensure_direction("围棋", "能下完一盘", &["数气".into(), "落子".into()]).unwrap();
+        let board = serde_json::json!({
+            "type":"board","size":9,"stones":[],"answer":[[4,3],[8,8]],"multi":true
+        });
+        let summary = control_summary(&board);
+        assert_eq!(summary, "board 9 路；答案 D5 I9；多选");
+        let choice = serde_json::json!({"type":"choice","options":["甲","乙"],"answer":"乙"});
+        assert_eq!(control_summary(&choice), "choice；选项：甲 / 乙；答案：乙");
+        let meta = RoundMeta {
+            item_index: Some(0),
+            item_text: "数气".into(),
+            round_kind: ROUND_KIND_RETRY.into(),
+            variant: VARIANT_RETRIED.into(),
+            variant_prompt: "task-v4".into(),
+            control_summary: summary.clone(),
+        };
+        append_round_with_meta(
+            "围棋",
+            "换情境数气的新题",
+            "D5",
+            "这次对了",
+            "过（本地判定 board-v1）",
+            "board-v1",
+            &[],
+            None,
+            &meta,
+        )
+        .unwrap();
+        let raw = std::fs::read_to_string(log_path("围棋").unwrap()).unwrap();
+        assert!(raw.contains("- 地图项：1 · 数气"), "{}", raw);
+        assert!(raw.contains("- 轮次：再练 · 变式"), "{}", raw);
+        assert!(raw.contains("- 变式：retried · task-v4"), "{}", raw);
+        assert!(raw.contains(&format!("- 控件：{}", summary)), "{}", raw);
+        let log = parse_log("围棋");
+        let r = &log.rounds[0];
+        assert_eq!(r.item_index, Some(0));
+        assert_eq!(r.item_text, "数气");
+        assert_eq!(r.round_kind, ROUND_KIND_RETRY);
+        assert_eq!(r.variant, VARIANT_RETRIED);
+        assert_eq!(r.variant_prompt, "task-v4");
+        assert_eq!(r.control_summary, summary);
+
+        // 旧日志（没有 D4 行）仍能完整解析，字段保持空/None。
+        let p = log_path("旧D4").unwrap();
+        atomic_write(
+            &p,
+            "# forge - 旧D4\n\n目标：旧目标\n\n## 地图（草稿，随时改）\n- [x] 旧题\n\n## 2026-01-01 10:00\n- 练的：旧题\n- 我做的：旧答\n- 哪里不对：旧评\n- 判定：过\n".as_bytes(),
+        )
+        .unwrap();
+        let old = parse_log("旧D4");
+        assert_eq!(old.rounds.len(), 1);
+        assert_eq!(old.rounds[0].item_index, None);
+        assert!(old.rounds[0].round_kind.is_empty());
+        assert!(old.rounds[0].variant.is_empty());
+        assert!(old.rounds[0].control_summary.is_empty());
+        assert!(select_next_round(&old).is_none(), "旧日志已全部通过且无元数据，不应臆造巩固项");
+    }
+
+    fn d4_append(
+        name: &str,
+        idx: usize,
+        item_text: &str,
+        kind: &str,
+        variant: &str,
+        task: &str,
+        did: &str,
+    ) {
+        let meta = RoundMeta {
+            item_index: Some(idx),
+            item_text: item_text.to_string(),
+            round_kind: kind.to_string(),
+            variant: variant.to_string(),
+            variant_prompt: if kind.is_empty() { String::new() } else { "task-v4".into() },
+            control_summary: "text；开放作答".into(),
+        };
+        append_round_with_meta(
+            name,
+            task,
+            did,
+            "点评",
+            "过",
+            "llm-v1",
+            &[],
+            None,
+            &meta,
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn d4_schedule_consolidation_after_2_then_5_rounds() {
+        let (_g, _d) = test_root("d4-consolidation");
+        let items: Vec<String> = (0..8).map(|i| format!("任务 {}", i)).collect();
+        ensure_direction("围棋", "能下完一盘", &items).unwrap();
+        // 第 1 轮：item0 通过。尚无到期巩固。
+        mark_item("围棋", 0, true);
+        d4_append("围棋", 0, &items[0], ROUND_KIND_NORMAL, "", "题0", "答0");
+        let s = select_next_round(&parse_log("围棋")).unwrap();
+        assert_eq!((s.index, s.kind.as_str()), (1, ROUND_KIND_NORMAL));
+        // 第 2 轮：item1 通过（只隔 1 轮，item0 还不能巩固）。
+        mark_item("围棋", 1, true);
+        d4_append("围棋", 1, &items[1], ROUND_KIND_NORMAL, "", "题1", "答1");
+        let s = select_next_round(&parse_log("围棋")).unwrap();
+        assert_eq!((s.index, s.kind.as_str()), (2, ROUND_KIND_NORMAL));
+        // 第 3 轮：item2 通过 -> item0 已隔 2 轮，到期巩固。
+        mark_item("围棋", 2, true);
+        d4_append("围棋", 2, &items[2], ROUND_KIND_NORMAL, "", "题2", "答2");
+        let s = select_next_round(&parse_log("围棋")).unwrap();
+        assert_eq!(s.index, 0);
+        assert_eq!(s.kind, ROUND_KIND_CONSOLIDATION);
+        assert_eq!(s.reason, "due-consolidation");
+        assert_eq!(s.consolidation_stage, 0);
+        // 第 4 轮：item0 巩固通过 -> 下一次巩固需再隔 5 轮；未学项不饿死。
+        d4_append("围棋", 0, &items[0], ROUND_KIND_CONSOLIDATION, VARIANT_MODEL, "变式题0", "答0b");
+        let s = select_next_round(&parse_log("围棋")).unwrap();
+        assert_eq!((s.index, s.kind.as_str()), (3, ROUND_KIND_NORMAL));
+        // 第 5 轮：item3 通过 -> item1 到期（先于 item2/item0）。
+        mark_item("围棋", 3, true);
+        d4_append("围棋", 3, &items[3], ROUND_KIND_NORMAL, "", "题3", "答3");
+        let s = select_next_round(&parse_log("围棋")).unwrap();
+        assert_eq!((s.index, s.kind.as_str(), s.consolidation_stage), (1, ROUND_KIND_CONSOLIDATION, 0));
+        // 第 6 轮：item1 巩固通过 -> 先回未学项 item4。
+        d4_append("围棋", 1, &items[1], ROUND_KIND_CONSOLIDATION, VARIANT_MODEL, "变式题1", "答1b");
+        let s = select_next_round(&parse_log("围棋")).unwrap();
+        assert_eq!((s.index, s.kind.as_str()), (4, ROUND_KIND_NORMAL));
+        // 第 7 轮：item4 通过 -> item2 到期。
+        mark_item("围棋", 4, true);
+        d4_append("围棋", 4, &items[4], ROUND_KIND_NORMAL, "", "题4", "答4");
+        let s = select_next_round(&parse_log("围棋")).unwrap();
+        assert_eq!((s.index, s.kind.as_str(), s.consolidation_stage), (2, ROUND_KIND_CONSOLIDATION, 0));
+        // 第 8 轮：item2 巩固通过 -> 先回未学项 item5。
+        d4_append("围棋", 2, &items[2], ROUND_KIND_CONSOLIDATION, VARIANT_MODEL, "变式题2", "答2b");
+        let s = select_next_round(&parse_log("围棋")).unwrap();
+        assert_eq!((s.index, s.kind.as_str()), (5, ROUND_KIND_NORMAL));
+        // 第 9 轮：item5 通过 -> item0 距首次巩固已隔 5 轮，进入第二次巩固。
+        mark_item("围棋", 5, true);
+        d4_append("围棋", 5, &items[5], ROUND_KIND_NORMAL, "", "题5", "答5");
+        let s = select_next_round(&parse_log("围棋")).unwrap();
+        assert_eq!(s.index, 0);
+        assert_eq!(s.kind, ROUND_KIND_CONSOLIDATION);
+        assert_eq!(s.consolidation_stage, 1);
+        // 第二次巩固后 item0 不再重复安排（回到正常未学项 item6，而不是无限循环 item0）。
+        d4_append("围棋", 0, &items[0], ROUND_KIND_CONSOLIDATION, VARIANT_MODEL, "变式题0c", "答0c");
+        let s = select_next_round(&parse_log("围棋")).unwrap();
+        assert_eq!(s.index, 6);
+        assert_eq!(s.kind, ROUND_KIND_NORMAL);
+    }
+
+    #[test]
+    fn d4_schedule_retry_due_normal_order_and_no_starvation() {
+        let (_g, _d) = test_root("d4-retry-fair");
+        let items: Vec<String> = (0..5).map(|i| format!("任务 {}", i)).collect();
+        ensure_direction("围棋", "能下完一盘", &items).unwrap();
+        // 首次选未学项，普通顺序不变。
+        let s = select_next_round(&parse_log("围棋")).unwrap();
+        assert_eq!((s.index, s.kind.as_str()), (0, ROUND_KIND_NORMAL));
+        // 第 1 轮失败 -> item0 立即保持 due（再练变式），即使还有未学项。
+        mark_item("围棋", 0, false);
+        d4_append("围棋", 0, &items[0], ROUND_KIND_NORMAL, "", "题0", "错答");
+        let s = select_next_round(&parse_log("围棋")).unwrap();
+        assert_eq!(s.index, 0);
+        assert_eq!(s.kind, ROUND_KIND_RETRY);
+        assert_eq!(s.reason, "due-retry");
+        // 再练变式又失败 -> 不连续刷同项，先回到未学项（不饿死新项）。
+        d4_append("围棋", 0, &items[0], ROUND_KIND_RETRY, VARIANT_MODEL, "变式题0", "又错");
+        let s = select_next_round(&parse_log("围棋")).unwrap();
+        assert_eq!((s.index, s.kind.as_str()), (1, ROUND_KIND_NORMAL));
+        // 新项过后，item0 仍然 due，再次回到再练变式。
+        mark_item("围棋", 1, true);
+        d4_append("围棋", 1, &items[1], ROUND_KIND_NORMAL, "", "题1", "对答");
+        let s = select_next_round(&parse_log("围棋")).unwrap();
+        assert_eq!(s.index, 0);
+        assert_eq!(s.kind, ROUND_KIND_RETRY);
+        // 没有任何 due（旧日志无元数据）时沿用原顺序：先未学，后已无则 None。
+        ensure_direction("旧序", "目标", &["一".into(), "二".into()]).unwrap();
+        mark_item("旧序", 0, true);
+        append_round_meta("旧序", "一", "答", "评", "过", "llm-v1").unwrap();
+        let old = parse_log("旧序");
+        let s = select_next_round(&old).unwrap();
+        assert_eq!((s.index, s.kind.as_str()), (1, ROUND_KIND_NORMAL));
+        mark_item("旧序", 1, true);
+        assert!(select_next_round(&parse_log("旧序")).is_none());
+        // 地图项文字变更后旧索引元数据不串用。
+        replace_map("围棋", &["改名0".into(), "任务 1".into()]).unwrap();
+        let s = select_next_round(&parse_log("围棋"));
+        assert!(s.map_or(true, |x| x.kind.is_empty()));
+    }
+
+    #[test]
+    fn d4_metadata_survives_export_import_roundtrip() {
+        let (_g, _d) = test_root("d4-export-src");
+        ensure_direction("围棋", "能下完一盘", &["数气".into(), "落子".into()]).unwrap();
+        mark_item("围棋", 0, true);
+        d4_append("围棋", 0, "数气", ROUND_KIND_CONSOLIDATION, VARIANT_FALLBACK, "兜底变式题", "答");
+        let entries = export_entries().unwrap();
+        let bytes = crate::zipmini::write_zip(&entries).unwrap();
+        let _d2 = set_root_for_test("d4-export-dst");
+        let files = crate::zipmini::read_zip(&bytes).unwrap();
+        import_entries(&files).unwrap();
+        let log = parse_log("围棋");
+        assert_eq!(log.rounds.len(), 1);
+        let r = &log.rounds[0];
+        assert_eq!(r.item_index, Some(0));
+        assert_eq!(r.round_kind, ROUND_KIND_CONSOLIDATION);
+        assert_eq!(r.variant, VARIANT_FALLBACK);
+        assert_eq!(r.variant_prompt, "task-v4");
+        assert_eq!(r.control_summary, "text；开放作答");
     }
 
 }
