@@ -89,7 +89,11 @@ function makeState(params) {
     exported: null, cancelCalls: 0, providerSeq: 10,
     hintUsed: 0, hints: [], hintSubmitted: false, review: null, reviewCalls: 0,
     reviewDelay: Number(params.get('review_delay') || 0),
-    reviewFail: params.get('review_fail') === '1'
+    reviewFail: params.get('review_fail') === '1',
+    reportsMap: {}, reportCalls: 0,
+    reportDelay: Number(params.get('report_delay') || 0),
+    reportFail: params.get('report_fail') === '1',
+    reportPolishFail: params.get('report_polish_fail') === '1'
   };
   if (dirCount > 0) {
     for (let i = 0; i < dirCount; i++) {
@@ -100,6 +104,7 @@ function makeState(params) {
         ? (s.d2 ? F.d2Rounds().slice(0, histCount) : F.historyRounds(histCount)) : [];
       s.goalMap[name] = `目标 ${i}`;
       s.mergesMap[name] = []; s.removedMap[name] = [];
+      s.reportsMap[name] = null;
     }
   } else if (hasRound) {
     s.dirs.push({ name: '你好', goal: F.clarify('你好').goal, done: 0, total: 8, last_note: '', active: true });
@@ -108,6 +113,7 @@ function makeState(params) {
       ? (s.d2 ? F.d2Rounds().slice(0, histCount) : F.historyRounds(histCount)) : [];
     s.goalMap['你好'] = F.clarify('你好').goal;
     s.mergesMap['你好'] = []; s.removedMap['你好'] = [];
+    s.reportsMap['你好'] = null;
   }
   if (providerFlag) {
     s.providers = [
@@ -227,6 +233,56 @@ function deriveCurrentPoints(name) {
   return out;
 }
 
+function verdictPassed(v) {
+  const t = String(v || '').trim();
+  if (!t) return null;
+  if (t.startsWith('过')) return true;
+  if (t.startsWith('再练')) return false;
+  if (t.includes('离线自评') || t.includes('未计入进度')) return null;
+  return null;
+}
+
+function directionContext(name) {
+  const items = S.itemsMap[name] || [];
+  const rounds = S.roundsMap[name] || [];
+  const dir = S.dirs.find(d => d.name === name) || null;
+  const done = items.filter(i => i.state === 'x').length;
+  const total = items.length;
+  const cur = items.find(i => i.state === ' ' || i.state === '·');
+  const currentItem = cur ? String(cur.text || '') : '';
+  const cap = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+  const progress = total === 0 ? '进度 0/0 · 暂无地图'
+    : (currentItem ? `进度 ${done}/${total} · 当前：${cap(currentItem, 28)}`
+      : (done >= total ? `进度 ${done}/${total} · 地图已完成` : `进度 ${done}/${total} · 暂无可开始的地图项`));
+  const last = rounds[rounds.length - 1];
+  const lastNote = String((dir && dir.last_note) || '').trim();
+  let lastStall = '';
+  let lastTs = '';
+  if (last) {
+    lastTs = String(last.ts || '');
+    const tag = String(last.misconception || '').trim();
+    const ep = String(last.error_point || '').trim();
+    let raw = '';
+    if (tag && ep) raw = `[${tag}] ${ep}`;
+    else if (tag) raw = tag;
+    else if (ep) raw = ep;
+    else if (String(last.verdict || '').trim().startsWith('过')) raw = '本轮无明显卡点（判定：过）';
+    else if (String(last.feedback || '').trim()) raw = String(last.feedback).trim();
+    else if (String(last.task || '').trim()) raw = `最近练习：${last.task.trim()}`;
+    lastStall = cap(raw, 56);
+  } else if (lastNote) {
+    lastStall = cap(lastNote, 56);
+  }
+  const hasHistory = rounds.length > 0 || !!lastNote;
+  const summary = hasHistory
+    ? `上次卡点：${lastStall || '暂无记录'} · 当前进度：${progress}`
+    : `上次卡点：还没有记录（先完成第一轮） · 当前进度：${progress}`;
+  return {
+    has_history: hasHistory, summary, last_stall: lastStall, progress,
+    current_item: currentItem, done, total, last_round_ts: lastTs
+  };
+}
+
 function misconceptionFeed(name) {
   const entries = deriveNotebook(name).slice(0, 3);
   const lines = [];
@@ -260,6 +316,8 @@ function stateData() {
     rounds,
     notebook: a ? deriveNotebook(a.name) : [],
     current_error_points: a ? deriveCurrentPoints(a.name) : [],
+    context: a ? directionContext(a.name) : { has_history: false, summary: '', last_stall: '', progress: '', current_item: '', done: 0, total: 0, last_round_ts: '' },
+    report: a ? (S.reportsMap[a.name] || null) : null,
     done,
     total: a ? total : 0,
     last_note: a ? a.last_note : '',
@@ -365,6 +423,142 @@ function mockVerify(control, did) {
     return { passed, verifier: 'choice-v1', reason: passed ? `选对了：${c.answer}` : `选错了：应为 ${c.answer}` };
   }
   return null;
+}
+
+function buildMockReportView(name, opts) {
+  const items = S.itemsMap[name] || [];
+  const rounds = S.roundsMap[name] || [];
+  const ctx = directionContext(name);
+  const nb = deriveNotebook(name);
+  const ov = notebookOverrides(name);
+  const removed = ov.removed.map(normTag).filter(Boolean);
+  const refs = [];
+  rounds.forEach((r, i) => {
+    const raw = normTag(r.misconception);
+    if (!raw) return;
+    const tag = resolveTag(raw, ov);
+    if (!tag || removed.includes(tag)) return;
+    let e = refs.find(x => x.tag === tag);
+    if (!e) { e = { tag, rounds: [] }; refs.push(e); }
+    e.rounds.push(i + 1);
+  });
+  const cap = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+  const cites = rounds.map((r, i) => {
+    const passed = verdictPassed(r.verdict);
+    const tag = String(r.misconception || '').trim();
+    const ep = String(r.error_point || '').trim();
+    let attrText = '归因：未记录';
+    if (tag || ep) attrText = '错因：' + (tag ? `[${tag}] ` : '') + ep;
+    else if (r.attribution === 'structured') attrText = '错因：无（结构化归因未发现明显误解）';
+    else if (r.attribution === 'offline') attrText = '归因：离线未归因';
+    else if (r.attribution === 'unavailable') attrText = '归因：未结构化';
+    return {
+      index: i + 1, ts: String(r.ts || ''), task: String(r.task || ''),
+      verdict: String(r.verdict || ''), passed, verifier: String(r.verifier || ''),
+      feedback: String(r.feedback || ''), attrText
+    };
+  });
+  const pass = cites.filter(c => c.passed === true).length;
+  const retry = cites.filter(c => c.passed === false).length;
+  const unknown = cites.length - pass - retry;
+  let trendLabel = '数据不足';
+  let trendDetail = '还没有逐轮判定记录，无法判断进步或退步。';
+  if (cites.length) {
+    const judged = cites.filter(c => c.passed !== null);
+    if (!judged.length) {
+      trendDetail = '现有轮次没有明确判定（可能为离线自评或旧格式），暂不判断进步或退步。';
+    } else if (judged.length < 4) {
+      const recent = judged[judged.length - 1];
+      trendDetail = `仅 ${judged.length} 轮有明确判定（${judged.filter(c => c.passed).length} 过 / ${judged.filter(c => !c.passed).length} 再练，最近：第 ${recent.index} 轮${recent.passed ? '过' : '再练'}）；至少 4 轮才比较前后变化，暂不判断进步或退步。`;
+    } else {
+      const mid = Math.floor(judged.length / 2);
+      const early = judged.slice(0, mid);
+      const late = judged.slice(mid);
+      const ep = early.filter(c => c.passed).length;
+      const lp = late.filter(c => c.passed).length;
+      trendLabel = lp * early.length > ep * late.length ? '进步' : (lp * early.length < ep * late.length ? '退步' : '持平');
+      const recent = judged[judged.length - 1];
+      trendDetail = `前半（第 ${early[0].index}–${early[early.length - 1].index} 轮）${ep}/${early.length} 过 → 后半（第 ${late[0].index}–${late[late.length - 1].index} 轮）${lp}/${late.length} 过（最近：第 ${recent.index} 轮${recent.passed ? '过' : '再练'}）`;
+    }
+  }
+  const verifiers = [];
+  cites.forEach(c => {
+    const key = c.verifier.trim() || '未记录';
+    let v = verifiers.find(x => x.verifier === key);
+    if (!v) { v = { verifier: key, total: 0, pass: 0, retry: 0, unknown: 0, rounds: [] }; verifiers.push(v); }
+    v.total++; if (c.passed === true) v.pass++; else if (c.passed === false) v.retry++; else v.unknown++;
+    v.rounds.push(c.index);
+  });
+  const suggestions = [];
+  if (nb.length) {
+    const top = nb[0];
+    const r = refs.find(x => x.tag === top.tag);
+    const src = r && r.rounds.length ? '来源：' + r.rounds.map(n => `第 ${n} 轮`).join('、') : '见错因本';
+    suggestions.push(`优先攻克反复出现的错因「${top.tag}」（错 ${top.count} 次，${src}）：下次先做到「${cap(top.last_error_point || '对照错点再检查一次', 36)}」。`);
+  }
+  if (ctx.current_item) suggestions.push(`继续当前地图项：${cap(ctx.current_item, 30)}（进度 ${ctx.done}/${ctx.total}）。`);
+  else if (ctx.total > 0 && ctx.done >= ctx.total) suggestions.push('地图项已全部完成，可以重画更进阶的地图，或隔天做一次综合复盘。');
+  if (!suggestions.length) suggestions.push(cites.length ? '继续保持当前节奏，完成下一轮练习后再回来复盘。' : '先完成第一轮练习并记录，再回来生成阶段复盘。');
+
+  let md = `# 阶段复盘 · ${name}\n\n`;
+  md += `- 生成时间：2026-12-03 10:00\n`;
+  md += `- 报告类型：${opts.label}\n`;
+  md += `- 模型润色状态：${opts.status}\n`;
+  md += `- 提示词版本：report-v1\n`;
+  md += `- 数据来源：${name}.md（共 ${cites.length} 轮记录；地图 ${ctx.done}/${ctx.total}）\n\n`;
+  md += `## 一、做过的项与进度（本地统计版）\n\n`;
+  md += `进度：${ctx.done}/${ctx.total}；当前：${ctx.current_item ? cap(ctx.current_item, 40) : (ctx.done >= ctx.total && ctx.total > 0 ? '地图已完成' : '暂无')}。\n`;
+  items.forEach(it => {
+    const st = it.state === 'x' ? '[x]' : (it.state === '·' ? '[·]' : (it.state === 's' ? '[s]' : '[ ]'));
+    const lb = it.state === 'x' ? '已完成' : (it.state === '·' ? '进行中' : (it.state === 's' ? '已跳过' : '待开始'));
+    md += `- ${st} ${it.text}（${lb}）\n`;
+  });
+  if (!items.length) md += '暂无地图项。\n';
+  md += `\n## 二、反复出现的错因（本地统计版：错因本聚合）\n\n`;
+  if (!nb.length) md += '错因本暂无聚合错因（通过、离线未归因、未结构化或已移除的标签不进入错因本）。\n';
+  else nb.slice(0, 5).forEach(e => {
+    const r = refs.find(x => x.tag === e.tag);
+    const src = r && r.rounds.length ? r.rounds.map(n => `第 ${n} 轮`).join('、') : '错因本聚合';
+    md += `- 「${e.tag}」×${e.count} · 来源：${src} · 最近错点：${cap(e.last_error_point || '未记录具体错点', 48)}\n`;
+  });
+  md += `\n## 三、判分结果与变化（本地统计版）\n\n`;
+  md += `轮次统计：共 ${cites.length} 轮；过 ${pass} 次 / 再练 ${retry} 次 / 无明确判定 ${unknown} 次。\n`;
+  if (!verifiers.length) md += '- verifier：暂无记录。\n';
+  else verifiers.forEach(v => {
+    md += `- verifier ${v.verifier}：${v.total} 次（过 ${v.pass} / 再练 ${v.retry} / 无明确判定 ${v.unknown}）· 来源：${v.rounds.map(n => `第 ${n} 轮`).join('、')}\n`;
+  });
+  md += `- 判分变化：${trendLabel} — ${trendDetail}\n`;
+  if (cites.length) {
+    const recent = cites.slice(-3).map(c => `第 ${c.index} 轮 ${c.passed === true ? '过' : (c.passed === false ? '再练' : '无明确判定')}（${c.verifier || 'verifier 未记录'}）`).join('；');
+    md += `- 最近判定：${recent}\n`;
+  }
+  md += `\n## 四、下一步建议（本地统计版）\n\n`;
+  suggestions.slice(0, 2).forEach((s, i) => { md += `${i + 1}. ${s}\n`; });
+  md += `\n## 五、来源轮次（可核对）\n\n`;
+  if (!cites.length) md += '还没有逐轮记录。\n';
+  else cites.slice(-20).forEach(c => {
+    md += `- 第 ${c.index} 轮 · ${c.ts || '时间未记录'} · 题：${cap(c.task, 36)} · 判定：${c.verdict || '未记录'} · verifier：${c.verifier || '未记录'} · ${c.attrText} · 点评：${cap(c.feedback, 60)}\n`;
+  });
+  md += '\n';
+  if (opts.polished) {
+    const polish = nb.length
+      ? `从记录看，「${nb[0].tag}」出现 ${nb[0].count} 次；下一步先按已有轮次的错点逐项核对，再完成当前地图项。`
+      : (cites.length ? '从记录看，当前节奏稳定；下一步先完成当前地图项，再回来看判定变化。' : '目前记录还少，先完成当前地图项，再回来复盘。');
+    md += `## 六、模型润色（模型补充，不改变以上统计与判定）\n\n${polish}\n`;
+  } else {
+    md += `## 六、模型润色\n\n模型润色未生成（${opts.status}）；以上为本地统计版。\n`;
+  }
+  return {
+    markdown: md,
+    path: `C:\\Users\\YDJ\\AppData\\Roaming\\com.forge.desktop\\forge\\logs\\reviews\\${name}.md`,
+    generated_at: '2026-12-03 10:00',
+    label: opts.label,
+    polished: !!opts.polished,
+    offline: !!opts.offline,
+    degraded: !opts.polished,
+    error: opts.polished ? '' : opts.status,
+    prompt_version: 'report-v1'
+  };
 }
 
 function handle(cmd, args) {
@@ -492,6 +686,24 @@ function handle(cmd, args) {
         prompt_version: 'hint-v1'
       } };
     }
+    case 'generate_report': {
+      if (S.reportFail) return { error: '阶段复盘生成失败（模拟）' };
+      const a = activeDir();
+      const name = String(args.direction || (a && a.name) || '');
+      if (!name || !(S.itemsMap[name] || S.roundsMap[name] || S.dirs.some(d => d.name === name))) {
+        return { error: '找不到方向日志' };
+      }
+      const p = activeProvider();
+      const offline = S.offlineFlag || !(p && (p.api_key || p.has_key));
+      const polished = !offline && !S.reportPolishFail;
+      const status = polished ? '已生成'
+        : (offline ? '未生成（未配置模型）' : '未生成（模型调用失败：模拟失败）');
+      const label = polished ? '本地统计版 + 模型润色' : '本地统计版';
+      const view = buildMockReportView(name, { polished, offline, status, label });
+      S.reportCalls++;
+      S.reportsMap[name] = view;
+      return { data: view, delay: S.reportDelay || undefined };
+    }
     case 'request_review': {
       if (!S.hintSubmitted) return { error: '本题还未提交，不能复盘' };
       if (S.reviewFail) return { error: '复盘未生成：模拟失败' };
@@ -610,13 +822,16 @@ function handle(cmd, args) {
       S.itemsMap[newName] = S.itemsMap[oldName] || [];
       S.roundsMap[newName] = S.roundsMap[oldName] || [];
       S.goalMap[newName] = S.goalMap[oldName] || d.goal;
+      if (S.reportsMap[oldName]) S.reportsMap[newName] = S.reportsMap[oldName];
       delete S.itemsMap[oldName]; delete S.roundsMap[oldName]; delete S.goalMap[oldName];
+      delete S.reportsMap[oldName];
       return { data: stateData() };
     }
     case 'delete_direction': {
       const name = String(args.name || '');
       S.dirs = S.dirs.filter(d => d.name !== name);
       delete S.itemsMap[name]; delete S.roundsMap[name]; delete S.goalMap[name];
+      delete S.reportsMap[name];
       S.hasDirection = false;
       return { data: stateData() };
     }
@@ -672,7 +887,7 @@ function handle(cmd, args) {
     case 'export_data': {
       const snap = clone({
         dirs: S.dirs, itemsMap: S.itemsMap, roundsMap: S.roundsMap, goalMap: S.goalMap,
-        mergesMap: S.mergesMap, removedMap: S.removedMap,
+        mergesMap: S.mergesMap, removedMap: S.removedMap, reportsMap: S.reportsMap,
         hasDirection: S.hasDirection, activeProviderId: S.activeProviderId,
         providers: S.providers, key: S.key, model: S.model, baseUrl: S.baseUrl,
         qualityModel: S.qualityModel, onboardingDone: S.onboardingDone, offlineFlag: S.offlineFlag
@@ -687,7 +902,8 @@ function handle(cmd, args) {
       const e = S.exported;
       S.dirs = clone(e.dirs); S.itemsMap = clone(e.itemsMap); S.roundsMap = clone(e.roundsMap);
       S.goalMap = clone(e.goalMap); S.mergesMap = clone(e.mergesMap || {});
-      S.removedMap = clone(e.removedMap || {}); S.hasDirection = e.hasDirection;
+      S.removedMap = clone(e.removedMap || {}); S.reportsMap = clone(e.reportsMap || {});
+      S.hasDirection = e.hasDirection;
       S.activeProviderId = e.activeProviderId; S.providers = clone(e.providers);
       S.key = e.key; S.model = e.model; S.baseUrl = e.baseUrl; S.qualityModel = e.qualityModel;
       S.onboardingDone = e.onboardingDone; S.offlineFlag = e.offlineFlag;
@@ -717,7 +933,10 @@ const server = http.createServer((req, res) => {
         hintUsed: S.hintUsed, hints: S.hints.map(h => ({ ...h })),
         hintSubmitted: S.hintSubmitted, reviewCalls: S.reviewCalls, review: S.review,
         notebook: activeDir() ? deriveNotebook(activeDir().name) : [],
-        feed: activeDir() ? misconceptionFeed(activeDir().name) : ''
+        feed: activeDir() ? misconceptionFeed(activeDir().name) : '',
+        reportCalls: S.reportCalls,
+        report: activeDir() ? (S.reportsMap[activeDir().name] || null) : null,
+        context: activeDir() ? directionContext(activeDir().name) : null
       }
     }));
     return;

@@ -15,6 +15,7 @@ pub const PROMPT_VERSION_TASK: &str = "task-v3";
 pub const PROMPT_VERSION_JUDGE: &str = "judge-v3";
 pub const PROMPT_VERSION_HINT: &str = "hint-v1";
 pub const PROMPT_VERSION_REVIEW: &str = "review-v1";
+pub const PROMPT_VERSION_REPORT: &str = "report-v1";
 
 pub struct Clarify {
     pub goal: String,
