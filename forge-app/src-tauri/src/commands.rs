@@ -1452,7 +1452,7 @@ fn finish_feedback(mut view: FeedbackView, attr: &state::RoundAttribution) -> Fe
     view
 }
 
-async fn submit_core(
+pub(crate) async fn submit_core(
     active: &str,
     task: &str,
     did: &str,
@@ -2076,7 +2076,7 @@ pub async fn regenerate_review(
     res
 }
 
-async fn regenerate_review_core(
+pub(crate) async fn regenerate_review_core(
     active: &str,
     task: &str,
     token: &CancelToken,
@@ -3863,7 +3863,9 @@ mod tests {
         );
         assert!(!state::direction_exists("吉他"));
         assert_eq!(state::parse_log("围棋").rounds.len(), 1);
-        assert_eq!(state::settings().providers[0].api_key, "");
+        // 导出包不含密钥；导入时同一端点沿用本机已有密钥，避免还原备份后变离线。
+        assert_eq!(state::settings().providers[0].api_key, "sk-export-secret");
+        assert!(state::settings().online());
     }
 
     #[test]

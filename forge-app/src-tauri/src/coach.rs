@@ -323,12 +323,41 @@ pub fn clean_hint_text(raw: &str) -> Option<String> {
         return None;
     }
     let two = take_sentences(trimmed, 2);
-    let capped = cap_chars(&two, MAX_HINT_CHARS);
+    let capped = cap_hint_chars(&two, MAX_HINT_CHARS);
     if capped.trim().is_empty() {
         None
     } else {
         Some(capped)
     }
+}
+
+/// 提示超长时尽量在句末截断（不把半句话截成「…而不…」）；没有句末再退而求其次找逗号/顿号，
+/// 都没有才硬截并加省略号。
+fn cap_hint_chars(s: &str, max: usize) -> String {
+    let t = s.trim();
+    let chars: Vec<char> = t.chars().collect();
+    if chars.len() <= max {
+        return t.to_string();
+    }
+    let limit = max.saturating_sub(1).max(1).min(chars.len());
+    // 1) 最近的句末标点（保留标点本身，不需要省略号）。
+    if let Some(i) = (0..limit).rev().find(|&i| matches!(chars[i], '。' | '！' | '？' | '；' | '!' | '?' | ';')) {
+        let out: String = chars[..=i].iter().collect();
+        if out.chars().count() >= max / 3 {
+            return out.trim().to_string();
+        }
+    }
+    // 2) 没有合适句末时，在较靠后的逗号/顿号/冒号处截断并加省略号。
+    if let Some(i) = (0..limit)
+        .rev()
+        .find(|&i| matches!(chars[i], '，' | ',' | '、' | '：' | ':') && i + 1 >= max / 2)
+    {
+        let mut out: String = chars[..=i].iter().collect();
+        out = out.trim().to_string();
+        out.push('…');
+        return out;
+    }
+    cap_chars(t, max)
 }
 
 /// 复盘正文清洗：压平空白、去围栏/引号，硬上限 320 字。
@@ -907,6 +936,21 @@ mod tests {
         )
         .unwrap_err();
         assert!(dup1.contains("已经给过"), "{}", dup1);
+    }
+
+    #[test]
+    fn long_model_hint_cuts_at_sentence_not_mid_phrase() {
+        let raw = "先固定三步的顺序与状态传递：把第 1 步的拆解结果作为变量传给第 2 步，第 2 步再传给第 3 步，并在每步后各打印一行。注意打印应发生在每步完成之后，而不遗漏任何一步输出。";
+        let cleaned = clean_hint_text(raw).unwrap();
+        assert!(cleaned.chars().count() <= MAX_HINT_CHARS, "{}", cleaned);
+        assert!(cleaned.ends_with('。'), "应在句末截断而非截成半句: {}", cleaned);
+        assert!(!cleaned.contains("而不"), "{}", cleaned);
+        // 只有逗号没有句末时，在逗号处截断并加省略号。
+        let comma = "这是一段没有任何句号但很长的提示内容，先看第一步的条件与输入格式，再看第二步的条件和中间结果，最后核对第三步的条件与边界情况以及需要保留的全部输出，并把每一步的结果都写清楚以免遗漏";
+        assert!(comma.chars().count() > MAX_HINT_CHARS);
+        let c2 = clean_hint_text(comma).unwrap();
+        assert!(c2.chars().count() <= MAX_HINT_CHARS);
+        assert!(c2.ends_with("…"), "{}", c2);
     }
 
     #[test]

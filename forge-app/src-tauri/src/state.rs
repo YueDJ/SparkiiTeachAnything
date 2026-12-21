@@ -246,6 +246,21 @@ fn map_bounds(lines: &[&str]) -> (usize, usize) {
     }
 }
 
+/// 解析应用数据目录：默认 `%APPDATA%\com.forge.desktop\forge`；
+/// 可用 `FORGE_DATA_DIR` / `SPARKY_DATA_DIR` 覆盖到隔离目录（QA 实机验证与自动化用），
+/// 避免测试或验收读写真实用户数据。两者同时设置时 FORGE_DATA_DIR 优先。
+pub fn resolve_data_dir(app_config_dir: std::path::PathBuf) -> std::path::PathBuf {
+    for name in ["FORGE_DATA_DIR", "SPARKY_DATA_DIR"] {
+        if let Ok(v) = std::env::var(name) {
+            let t = v.trim();
+            if !t.is_empty() {
+                return std::path::PathBuf::from(t);
+            }
+        }
+    }
+    app_config_dir.join("forge")
+}
+
 pub fn init(dir: std::path::PathBuf) {
     {
         let slot = root_slot();
@@ -3127,8 +3142,22 @@ pub fn import_entries_with_outcome(entries: &[(String, Vec<u8>)]) -> Result<Impo
     let mut imported_settings: Option<Settings> = None;
     if let Some(v) = parsed.settings_val {
         let (mut s, _) = parse_settings_value(&v);
+        // 导出包里的 settings 密钥已被脱敏（永远为空）；导入时不能因此悄悄抹掉
+        // 本机已保存的密钥：同 id 且同 base_url（或同 base_url + 同模型）的 provider 沿用本地密钥。
+        // 仅同源（base_url 完全一致）才沿用，避免把本地密钥带到另一个服务地址。
+        let current = settings();
         for p in s.providers.iter_mut() {
             p.api_key.clear();
+            let base_norm = p.base_url.trim().trim_end_matches('/').to_ascii_lowercase();
+            let found = current.providers.iter().find(|c| {
+                let cbase = c.base_url.trim().trim_end_matches('/').to_ascii_lowercase();
+                !c.api_key.trim().is_empty()
+                    && cbase == base_norm
+                    && (c.id == p.id || c.model.trim() == p.model.trim())
+            });
+            if let Some(c) = found {
+                p.api_key = c.api_key.clone();
+            }
         }
         // 导入的 current 方向必须真实存在，否则清空。
         if !s.active.is_empty() && !log_path(&s.active).map(|p| p.exists()).unwrap_or(false) {
@@ -3545,6 +3574,64 @@ mod tests {
         assert_eq!(s.providers.len(), 1);
         assert_eq!(s.providers[0].api_key, "", "导入后密钥必须为空");
         assert_eq!(s.active_provider_id, s.providers[0].id);
+    }
+
+    #[test]
+    fn import_preserves_local_keys_only_for_same_endpoint() {
+        let (_g, d) = test_root("import-key-preserve");
+        ensure_direction("围棋", "下一盘棋", &["数气".into()]).unwrap();
+        upsert_provider(
+            None,
+            "DeepSeek",
+            "https://api.deepseek.com",
+            "deepseek-flash",
+            "deepseek-flash",
+            Some("sk-local-key"),
+            false,
+            true,
+        )
+        .unwrap();
+        let entries = export_entries().unwrap();
+        // 导出包本身仍然不含密钥。
+        let zip = crate::zipmini::write_zip(&entries).unwrap();
+        assert!(!String::from_utf8_lossy(&zip).contains("sk-local-key"));
+
+        // 同环境导入（同 id + 同 base_url）：本地密钥保留，仍是可用在线状态。
+        import_entries(&entries).unwrap();
+        let s = settings();
+        assert_eq!(s.providers.len(), 1);
+        assert_eq!(s.providers[0].api_key, "sk-local-key");
+        assert!(s.online());
+
+        // 同 base_url 但换了 provider id（同模型）也能保留。
+        let mut entries2 = entries.clone();
+        for (name, bytes) in entries2.iter_mut() {
+            if name == "settings.json" {
+                let mut v: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+                v["providers"][0]["id"] = serde_json::json!("renamed-provider");
+                *bytes = serde_json::to_vec(&v).unwrap();
+            }
+        }
+        import_entries(&entries2).unwrap();
+        let s2 = settings();
+        assert_eq!(s2.providers[0].id, "renamed-provider");
+        assert_eq!(s2.providers[0].api_key, "sk-local-key");
+
+        // 不同 base_url 的导入配置不会带走本地密钥。
+        let mut entries3 = entries.clone();
+        for (name, bytes) in entries3.iter_mut() {
+            if name == "settings.json" {
+                let mut v: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+                v["providers"][0]["base_url"] = serde_json::json!("https://other.example.com");
+                *bytes = serde_json::to_vec(&v).unwrap();
+            }
+        }
+        import_entries(&entries3).unwrap();
+        let s3 = settings();
+        assert_eq!(s3.providers.len(), 1);
+        assert_eq!(s3.providers[0].api_key, "");
+        assert!(!s3.online());
+        let _ = d;
     }
 
     #[test]
@@ -4005,12 +4092,13 @@ mod tests {
                 .any(|(n, b)| n == "logs/吉他.md" && String::from_utf8_lossy(b).contains("吉他去留")),
             "备份应保留导入前的旧方向日志"
         );
-        // 导入后只保留包内方向/轮次，密钥被清空。
+        // 导入后只保留包内方向/轮次；导出的密钥已脱敏，但同一端点沿用本机已有密钥，不能悄悄抹掉。
         assert!(direction_exists("围棋"));
         assert!(!direction_exists("吉他"));
         assert_eq!(parse_log("围棋").rounds.len(), 1);
         assert!(parse_log("围棋").rounds[0].did != "D4");
-        assert_eq!(settings().providers[0].api_key, "");
+        assert_eq!(settings().providers[0].api_key, "sk-import-secret");
+        assert!(settings().online());
     }
 
     #[test]
@@ -4227,6 +4315,39 @@ mod tests {
         assert_eq!(r.variant, VARIANT_FALLBACK);
         assert_eq!(r.variant_prompt, "task-v4");
         assert_eq!(r.control_summary, "text；开放作答");
+    }
+
+    #[test]
+    fn data_dir_override_respects_env_and_falls_back_to_app_config() {
+        static ENV_LOCK: Mutex<()> = Mutex::new(());
+        let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let prev_forge = std::env::var("FORGE_DATA_DIR").ok();
+        let prev_sparky = std::env::var("SPARKY_DATA_DIR").ok();
+        let base = PathBuf::from(r"C:\Users\qa\AppData\Roaming\com.forge.desktop");
+
+        // 清除覆盖：默认回到 app_config_dir/forge
+        std::env::remove_var("FORGE_DATA_DIR");
+        std::env::remove_var("SPARKY_DATA_DIR");
+        assert_eq!(resolve_data_dir(base.clone()), base.join("forge"));
+
+        // SPARKY_DATA_DIR 单独生效；空白值忽略
+        std::env::set_var("SPARKY_DATA_DIR", "   ");
+        assert_eq!(resolve_data_dir(base.clone()), base.join("forge"));
+        std::env::set_var("SPARKY_DATA_DIR", r"D:\qa\sparky");
+        assert_eq!(resolve_data_dir(base.clone()), PathBuf::from(r"D:\qa\sparky"));
+
+        // FORGE_DATA_DIR 优先
+        std::env::set_var("FORGE_DATA_DIR", r"E:\qa\forge");
+        assert_eq!(resolve_data_dir(base.clone()), PathBuf::from(r"E:\qa\forge"));
+
+        match prev_forge {
+            Some(v) => std::env::set_var("FORGE_DATA_DIR", v),
+            None => std::env::remove_var("FORGE_DATA_DIR"),
+        }
+        match prev_sparky {
+            Some(v) => std::env::set_var("SPARKY_DATA_DIR", v),
+            None => std::env::remove_var("SPARKY_DATA_DIR"),
+        }
     }
 
     #[test]
