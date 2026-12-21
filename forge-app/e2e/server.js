@@ -1,6 +1,6 @@
 /* E2E server: serve the REAL frontend/ files, inject a Tauri-shaped mock
-   whose payloads are the Rust offline fallbacks. Records every resize_board
-   call so the test can assert content-driven auto-sizing. */
+   whose payloads mirror the Rust backend. Records every invoke call so tests can
+   assert UI wiring without launching WebView2. */
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -10,11 +10,7 @@ const F = require('./fixtures');
 const FRONT = path.resolve(__dirname, '..', 'frontend');
 const PORT = Number(process.env.E2E_PORT || 8792);
 
-let S = {
-  hasDirection: false, calls: [], emits: [], submitted: false, lookOverride: null,
-  model: 'deepseek-flash', baseUrl: 'https://api.deepseek.com', key: '',
-  board19: false, delay: 0, fail: ''
-};
+let S = null;
 
 const MOCK = `(() => {
   window.__FORGE_LISTENERS = {};
@@ -23,9 +19,8 @@ const MOCK = `(() => {
     if (n === 'forge-phase') window.__FORGE_PHASES.push(p);
     (window.__FORGE_LISTENERS[n]||[]).forEach(f=>f({payload:p}));
   };
-  const PHASE = {clarify:'译文', get_round:'板书 · 题', submit_round:'点评'};
+  const PHASE = {clarify:'译文', get_round:'板书 · 题', submit_round:'判定', redraw_map:'重画地图'};
   const invoke = async (cmd, a={}) => {
-    // 与 Rust 一致：请求一开始就报阶段，不是等响应回来才报。
     if (PHASE[cmd]) emit('forge-phase', PHASE[cmd]);
     const r = await fetch('/__invoke', {method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({cmd, args:a})});
@@ -43,54 +38,436 @@ const MOCK = `(() => {
   window.__TAURI_INTERNALS__ = {invoke};
 })();`;
 
+function providerKind(base) {
+  const b = String(base || '').toLowerCase();
+  if (b.includes('deepseek')) return 'DeepSeek';
+  if (b.includes('openai.com')) return 'OpenAI';
+  if (b.includes('127.0.0.1') || b.includes('localhost')) return '本地';
+  return '自定义';
+}
+
+function clone(x) { return JSON.parse(JSON.stringify(x)); }
+
+function makeItems(n, states) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    out.push({
+      text: i === 0 ? F.MAP[0] : `第 ${i + 1} 项练习任务`,
+      state: states && states[i] !== undefined ? states[i] : (i === 0 ? '·' : ' ')
+    });
+  }
+  return out;
+}
+
+function makeState(params) {
+  const scenario = params.get('scenario') || '';
+  const onboard = params.get('onboarding') === '1';
+  const providerFlag = params.get('providers') === '1';
+  const dirCount = Number(params.get('directions') || 0);
+  const histCount = Number(params.get('history') || 0);
+  const offline = params.get('offline') === '1';
+  const hasRound = scenario === 'round' || scenario === 'offline' || scenario === 'judge_fail' || scenario === 'history';
+  const s = {
+    calls: [], emits: [], submitted: false,
+    model: 'deepseek-flash', baseUrl: 'https://api.deepseek.com', qualityModel: 'deepseek-flash', key: '',
+    providers: [], activeProviderId: '', onboardingDone: !onboard,
+    offlineFlag: offline,
+    board19: params.get('case') === 'board19',
+    boardStones: params.get('case') === 'boardStones',
+    boardChoice: params.get('case') === 'choice',
+    delay: Number(params.get('delay') || 0),
+    fail: params.get('fail') || '',
+    lookOverride: params.get('case') === 'image' ? F.IMAGE_HTML : null,
+    judgeFail: params.get('judge_fail') === '1',
+    offlineLocal: params.get('offline_local') === '1',
+    degradedFlag: offline || params.get('degraded') === '1',
+    hasDirection: hasRound || dirCount > 0,
+    dirs: [], itemsMap: {}, roundsMap: {}, goalMap: {},
+    exported: null, cancelCalls: 0, providerSeq: 10
+  };
+  if (dirCount > 0) {
+    for (let i = 0; i < dirCount; i++) {
+      const name = `方向${i}`;
+      s.dirs.push({ name, goal: `目标 ${i}`, done: 1, total: 5, last_note: i === 0 ? '上次点评' : '', active: i === 0 });
+      s.itemsMap[name] = makeItems(5, ['x', ' ', ' ', ' ', ' ']);
+      s.roundsMap[name] = i === 0 && histCount ? F.historyRounds(histCount) : [];
+      s.goalMap[name] = `目标 ${i}`;
+    }
+  } else if (hasRound) {
+    s.dirs.push({ name: '你好', goal: F.clarify('你好').goal, done: 0, total: 8, last_note: '', active: true });
+    s.itemsMap['你好'] = F.stateView(true).items;
+    s.roundsMap['你好'] = histCount ? F.historyRounds(histCount) : [];
+    s.goalMap['你好'] = F.clarify('你好').goal;
+  }
+  if (providerFlag) {
+    s.providers = [
+      { id: 'p1', name: 'DeepSeek', base_url: 'https://api.deepseek.com', model: 'deepseek-flash', quality_model: 'deepseek-v4-pro', api_key: 'sk-saved', provider: 'DeepSeek', has_key: true },
+      { id: 'p2', name: '本地 (Ollama)', base_url: 'http://127.0.0.1:11434/v1', model: 'qwen2.5:7b', quality_model: 'qwen2.5:7b', api_key: 'ollama', provider: '本地', has_key: true }
+    ];
+    s.activeProviderId = 'p1';
+    s.key = 'sk-saved';
+    s.model = 'deepseek-flash';
+    s.baseUrl = 'https://api.deepseek.com';
+    s.qualityModel = 'deepseek-v4-pro';
+  }
+  return s;
+}
+
+function activeProvider() {
+  if (S.providers.length) {
+    return S.providers.find(p => p.id === S.activeProviderId) || S.providers[0];
+  }
+  if (!S.onboardingDone) return null;
+  return {
+    id: 'default', name: 'DeepSeek', base_url: S.baseUrl, model: S.model,
+    quality_model: S.qualityModel, api_key: S.key, provider: providerKind(S.baseUrl),
+    has_key: !!S.key
+  };
+}
+
+function syncActiveToLegacy() {
+  const p = activeProvider();
+  if (!p) return;
+  S.key = p.api_key || '';
+  S.model = p.model || S.model;
+  S.baseUrl = p.base_url || S.baseUrl;
+  S.qualityModel = p.quality_model || p.model || S.model;
+}
+
+function listProviders() {
+  if (S.providers.length) return S.providers.map(p => ({ ...p }));
+  if (!S.onboardingDone) return [];
+  const p = activeProvider();
+  return p ? [{ ...p }] : [];
+}
+
+function activeDir() {
+  if (!S.hasDirection) return null;
+  return S.dirs.find(d => d.active) || S.dirs[0] || null;
+}
+
+function stateData() {
+  const dirs = S.dirs.map(d => ({ ...d }));
+  const a = activeDir();
+  const items = a ? (S.itemsMap[a.name] || []) : [];
+  const rounds = a ? (S.roundsMap[a.name] || []) : [];
+  const done = items.filter(i => i.state === 'x').length;
+  const total = items.length;
+  const p = activeProvider();
+  const hasKey = !!(p && (p.api_key || p.has_key));
+  return {
+    has_direction: !!a,
+    active: a ? a.name : '',
+    goal: a ? (S.goalMap[a.name] || a.goal || '') : '',
+    directions: dirs,
+    items,
+    recent: [],
+    rounds,
+    done,
+    total: a ? total : 0,
+    last_note: a ? a.last_note : '',
+    has_key: hasKey,
+    offline: S.offlineFlag || !hasKey,
+    provider_name: p ? (p.provider || p.name || 'DeepSeek') : 'DeepSeek',
+    needs_onboarding: !S.onboardingDone
+  };
+}
+
+function systemData() {
+  const providers = listProviders().map(p => ({
+    id: p.id, name: p.name, base_url: p.base_url, model: p.model,
+    quality_model: p.quality_model, has_key: !!(p.api_key || p.has_key),
+    provider: p.provider || providerKind(p.base_url), active: p.id === S.activeProviderId
+  }));
+  const p = activeProvider();
+  if (p && !providers.some(x => x.id === p.id)) {
+    providers.push({
+      id: p.id, name: p.name, base_url: p.base_url, model: p.model,
+      quality_model: p.quality_model, has_key: !!(p.api_key || p.has_key),
+      provider: p.provider || providerKind(p.base_url), active: true
+    });
+  }
+  const hasKey = !!(p && (p.api_key || p.has_key));
+  const model = p ? p.model : S.model;
+  const baseUrl = p ? p.base_url : S.baseUrl;
+  const quality = p ? (p.quality_model || p.model) : S.qualityModel;
+  const a = activeDir();
+  return {
+    directions: S.dirs.map(d => ({ ...d })),
+    active: a ? a.name : '',
+    total_tokens: 12480, calls: 7, month_tokens: 12480, month: '2026-12',
+    model, base_url: baseUrl, has_key: hasKey,
+    logs_path: 'C:\\Users\\YDJ\\AppData\\Roaming\\com.forge.desktop\\forge\\logs',
+    pet_hidden: false, quality_model: quality,
+    quality_model_hint: 'deepseek-v4-pro',
+    provider: p ? (p.provider || p.name || 'DeepSeek') : providerKind(baseUrl),
+    providers,
+    active_provider_id: p ? p.id : '',
+    onboarding_done: S.onboardingDone,
+    offline: S.offlineFlag || !hasKey
+  };
+}
+
+function roundData() {
+  const a = activeDir();
+  const r = F.roundView();
+  if (a) {
+    r.active = a.name;
+    r.goal = S.goalMap[a.name] || a.goal || r.goal;
+    r.items = (S.itemsMap[a.name] || []).map(x => ({ ...x }));
+    r.total = r.items.length || 8;
+    r.done = r.items.filter(i => i.state === 'x').length;
+  }
+  if (S.lookOverride) r.look_html = S.lookOverride;
+  if (S.board19) {
+    r.task = '在19路棋盘上标出九个星位与天元，并口述中国规则终局计点步骤。';
+    r.control = { type: 'board', size: 19, stones: [], answer: [[3, 3], [9, 9], [15, 15]], multi: true };
+  }
+  if (S.boardStones) {
+    r.task = '白棋三子只剩一口气，落下最后一子。';
+    r.control = { type: 'board', size: 9, multi: false,
+      stones: [[2, 2, 'w'], [2, 3, 'w'], [3, 2, 'b'], [4, 4, 'b']], answer: [[2, 4]] };
+  }
+  if (S.boardChoice) {
+    r.task = '选出正确的一手。';
+    r.control = { type: 'choice', options: ['一路扳', '二路爬', '脱先'], answer: '二路爬' };
+  }
+  if (S.degradedFlag) {
+    r.look_degraded = true;
+    r.task_degraded = true;
+    r.degraded = true;
+    r.error = '未配置模型';
+  }
+  return r;
+}
+
+function ptA1(p) { return String.fromCharCode(65 + p[1]) + (p[0] + 1); }
+
+function mockVerify(control, did) {
+  const c = control || {};
+  if (c.type === 'board') {
+    const expected = (c.answer || []).map(ptA1);
+    const got = String(did || '').toUpperCase().split(/[\s,，、;]+/).filter(Boolean);
+    const missing = expected.filter(x => !got.includes(x));
+    const extra = got.filter(x => !expected.includes(x));
+    const passed = missing.length === 0 && extra.length === 0 && got.length > 0;
+    return {
+      passed,
+      verifier: 'board-v1',
+      reason: passed ? `标对了：${expected.join(' ')}` : `漏标/多标（应 ${expected.join(' ')}，你 ${got.join(' ')}）`
+    };
+  }
+  if (c.type === 'choice') {
+    const passed = String(did || '').trim() === String(c.answer || '').trim();
+    return { passed, verifier: 'choice-v1', reason: passed ? `选对了：${c.answer}` : `选错了：应为 ${c.answer}` };
+  }
+  return null;
+}
+
 function handle(cmd, args) {
   S.calls.push({ cmd, args });
   switch (cmd) {
-    case 'get_state': return { data: F.stateView(S.hasDirection) };
+    case 'get_state': return { data: stateData() };
+    case 'system': return { data: systemData() };
     case 'get_round': {
       if (!S.hasDirection) return { data: {}, error: 'no direction' };
-      const r = F.roundView();
-      if (S.lookOverride) r.look_html = S.lookOverride;
-      if (S.board19) {
-        r.task = '在19路棋盘上标出九个星位与天元，并口述中国规则终局计点步骤。';
-        r.control = { type: 'board', size: 19, stones: [], answer: [[3,3],[3,9],[9,9]], multi: true };
-      }
-      if (S.boardStones) {
-        r.task = '白棋三子只剩一口气，落下最后一子。';
-        r.control = { type: 'board', size: 9, multi: false,
-          stones: [[2,2,'w'],[2,3,'w'],[3,2,'b'],[4,4,'b']], answer: [[2,4]] };
-      }
-      return { data: r, phase: '板书 · 题', delay: S.delay };
+      return { data: roundData(), delay: S.delay };
     }
-    case 'clarify': return { data: F.clarify(args.text), phase: '译文' };
-    case 'create_direction': S.hasDirection = true; S.submitted = false; return { data: F.stateView(true), view: 'round' };
-    case 'submit_round':
+    case 'clarify': {
+      const p = activeProvider();
+      const deg = !!S.offlineFlag || !(p && (p.api_key || p.has_key));
+      return { data: { ...F.clarify(args.text), degraded: deg, error: deg ? '未配置模型' : '' } };
+    }
+    case 'create_direction': {
+      const name = String(args.name || '你好');
+      if (!S.dirs.some(d => d.name === name)) {
+        S.dirs.push({ name, goal: args.goal || F.clarify(name).goal, done: 0, total: (args.map || []).length || 8, last_note: '', active: true });
+        S.itemsMap[name] = (args.map && args.map.length ? args.map : F.MAP).map((t, i) => ({ text: String(t), state: i === 0 ? '·' : ' ' }));
+        S.roundsMap[name] = [];
+        S.goalMap[name] = args.goal || F.clarify(name).goal;
+      }
+      S.dirs.forEach(d => { d.active = d.name === name; });
+      S.hasDirection = true;
+      S.submitted = false;
+      return { data: stateData(), view: 'round' };
+    }
+    case 'submit_round': {
       if (S.fail === 'submit_round') return { error: 'command deserialization failed: self_note' };
+      const a = activeDir();
+      const items = a ? (S.itemsMap[a.name] || []) : [];
+      const done = items.filter(i => i.state === 'x').length;
+      const total = items.length;
+      const base = { left: total - done, done, total, items: items.map(x => ({ ...x })) };
+      if (S.judgeFail) {
+        return { data: { ...base, feedback: '点评未生成，已保留你的作答', passed: false, status: 'judge_failed',
+          degraded: false, verifier: '', verdict: '', judge_failed: true,
+          message: 'HTTP 401 · 鉴权失败：请检查 API key', error: 'HTTP 401' } };
+      }
+      if (S.offlineLocal) {
+        const v = mockVerify(args.control, args.did);
+        if (v) {
+          const feedback = `离线本地判定（${v.verifier}）：${v.reason}`;
+          return { data: { ...base, feedback, passed: v.passed, status: 'offline', degraded: true,
+            verifier: v.verifier, verdict: `${v.passed ? '过' : '再练'}（离线本地判定 ${v.verifier}）`,
+            judge_failed: false, message: '', error: '未配置模型' } };
+        }
+      }
+      if (S.offlineFlag) {
+        const fb = args.self_note ? `离线自评（未调用模型）：${args.self_note}` : '离线模式：点评未生成，已保留你的作答（离线自评，未计入进度）';
+        return { data: { ...base, feedback: fb, passed: false, status: 'offline', degraded: true,
+          verifier: 'offline-self', verdict: '离线自评（未计入进度）', judge_failed: false,
+          message: '离线自评，未计入进度', error: '未配置模型' } };
+      }
       S.submitted = true;
-      return { data: { feedback: args.self_note || 'D4 不是星位，星位在四线交叉点。', passed: false, left: 8, done: 0, total: 8, items: F.stateView(true).items }, phase: '点评' };
+      return { data: { ...base, feedback: args.self_note || 'D4 不是星位，星位在四线交叉点。', passed: false,
+        status: 'ok', degraded: false, verifier: 'llm-v1', verdict: '再练（模型判定）',
+        judge_failed: false, message: '', error: '' } };
+    }
     case 'resize_board': case 'resize_menu': return { data: {} };
-    case 'switch_direction': return { data: F.stateView(S.hasDirection) };
-    case 'new_direction':
+    case 'switch_direction': {
+      const name = String(args.name || '');
+      const found = S.dirs.find(d => d.name === name);
+      if (found) {
+        S.dirs.forEach(d => { d.active = d.name === name; });
+        S.hasDirection = true;
+      }
+      return { data: stateData() };
+    }
+    case 'new_direction': {
       S.hasDirection = false;
-      return { data: F.stateView(false), view: 'entry' };
+      S.dirs.forEach(d => { d.active = false; });
+      return { data: stateData(), view: 'entry' };
+    }
     case 'show_board': case 'open_board': return { data: {}, view: 'round' };
     case 'show_log_view': return { data: {}, view: 'log' };
-    case 'set_settings':
+    case 'show_providers': return { data: {}, view: 'providers' };
+    case 'set_settings': {
+      const p = activeProvider();
       if (args.model) S.model = args.model;
       if (args.base_url) S.baseUrl = args.base_url;
+      if (args.quality_model) S.qualityModel = args.quality_model;
       if (args.api_key) S.key = args.api_key;
-      return { data: handle('system', {}).data };
-    case 'test_connection':
-      return { data: { ok: true, message: '已连通 · 218ms · OK', ms: 218 } };
-    case 'system': return { data: {
-      directions: S.hasDirection ? [{ name: '你好', goal: F.clarify('你好').goal, done: 0, total: 8, last_note: '', active: true }] : [],
-      active: S.hasDirection ? '你好' : '',
-      total_tokens: 12480, calls: 7, month_tokens: 12480, month: '2026-12',
-      model: S.model, base_url: S.baseUrl, has_key: !!S.key,
-      logs_path: 'C:\\Users\\YDJ\\AppData\\Roaming\\com.forge.desktop\\forge\\logs',
-      pet_hidden: false, quality_model: S.model,
-      quality_model_hint: 'deepseek-v4-pro', provider: 'DeepSeek'
-    } };
+      if (p && S.providers.length) {
+        if (args.model) p.model = args.model;
+        if (args.base_url) p.base_url = args.base_url;
+        if (args.quality_model) p.quality_model = args.quality_model;
+        if (args.api_key) { p.api_key = args.api_key; p.has_key = true; }
+      }
+      S.onboardingDone = true;
+      return { data: systemData() };
+    }
+    case 'test_connection': {
+      return { data: { ok: true, message: '已连通 · 主模型 12ms · 质量模型 18ms', ms: 12,
+        main_ok: true, quality_ok: true, main_message: '已连通 · 12ms', quality_message: '已连通 · 18ms' } };
+    }
+    case 'save_provider': {
+      let id = args.id || '';
+      let found = S.providers.find(p => p.id === id);
+      if (!found) {
+        id = id || ('p' + (++S.providerSeq));
+        found = { id, name: '', base_url: '', model: '', quality_model: '', api_key: '', provider: '' };
+        S.providers.push(found);
+      }
+      if (args.name !== undefined && args.name !== '') found.name = args.name;
+      if (args.base_url) found.base_url = args.base_url;
+      if (args.model) found.model = args.model;
+      if (args.quality_model) found.quality_model = args.quality_model;
+      if (args.clear_key) found.api_key = '';
+      else if (args.api_key) found.api_key = args.api_key;
+      found.provider = providerKind(found.base_url);
+      found.has_key = !!found.api_key;
+      if (!found.name) found.name = found.provider;
+      if (!found.quality_model) found.quality_model = found.model;
+      if (args.make_active || !S.activeProviderId) S.activeProviderId = id;
+      syncActiveToLegacy();
+      S.onboardingDone = true;
+      return { data: systemData() };
+    }
+    case 'delete_provider': {
+      S.providers = S.providers.filter(p => p.id !== args.id);
+      if (S.activeProviderId === args.id) {
+        S.activeProviderId = S.providers[0] ? S.providers[0].id : '';
+      }
+      syncActiveToLegacy();
+      if (!S.providers.length) { S.key = ''; }
+      return { data: systemData() };
+    }
+    case 'set_active_provider': {
+      if (S.providers.some(p => p.id === args.id)) S.activeProviderId = args.id;
+      syncActiveToLegacy();
+      S.offlineFlag = false;
+      return { data: systemData() };
+    }
+    case 'clear_provider_key': {
+      const p = S.providers.find(x => x.id === args.id);
+      if (p) { p.api_key = ''; p.has_key = false; }
+      syncActiveToLegacy();
+      return { data: systemData() };
+    }
+    case 'dismiss_onboarding': {
+      S.onboardingDone = true;
+      return { data: stateData() };
+    }
+    case 'rename_direction': {
+      const oldName = String(args.old_name || '');
+      const newName = String(args.new_name || '').trim();
+      const d = S.dirs.find(x => x.name === oldName);
+      if (!d) return { error: '原方向不存在' };
+      if (!newName) return { error: '方向名不能为空' };
+      d.name = newName;
+      S.itemsMap[newName] = S.itemsMap[oldName] || [];
+      S.roundsMap[newName] = S.roundsMap[oldName] || [];
+      S.goalMap[newName] = S.goalMap[oldName] || d.goal;
+      delete S.itemsMap[oldName]; delete S.roundsMap[oldName]; delete S.goalMap[oldName];
+      return { data: stateData() };
+    }
+    case 'delete_direction': {
+      const name = String(args.name || '');
+      S.dirs = S.dirs.filter(d => d.name !== name);
+      delete S.itemsMap[name]; delete S.roundsMap[name]; delete S.goalMap[name];
+      S.hasDirection = false;
+      return { data: stateData() };
+    }
+    case 'set_item_state': {
+      const name = String(args.name || '');
+      const items = S.itemsMap[name] || [];
+      const idx = Number(args.index);
+      if (items[idx]) items[idx].state = String(args.state);
+      const d = S.dirs.find(x => x.name === name);
+      if (d) { d.done = items.filter(i => i.state === 'x').length; d.total = items.length; }
+      return { data: stateData() };
+    }
+    case 'redraw_map': {
+      const name = String(args.name || (activeDir() && activeDir().name) || '');
+      if (!name) return { error: '还没有方向' };
+      S.itemsMap[name] = F.MAP.slice(0, 5).map((t, i) => ({ text: t, state: ' ' }));
+      const d = S.dirs.find(x => x.name === name);
+      if (d) { d.total = 5; d.done = 0; }
+      return { data: stateData() };
+    }
+    case 'export_data': {
+      const snap = clone({
+        dirs: S.dirs, itemsMap: S.itemsMap, roundsMap: S.roundsMap, goalMap: S.goalMap,
+        hasDirection: S.hasDirection, activeProviderId: S.activeProviderId,
+        providers: S.providers, key: S.key, model: S.model, baseUrl: S.baseUrl,
+        qualityModel: S.qualityModel, onboardingDone: S.onboardingDone, offlineFlag: S.offlineFlag
+      });
+      snap.providers.forEach(p => { p.api_key = ''; p.has_key = false; });
+      snap.key = '';
+      S.exported = snap;
+      return { data: { ok: true, path: 'C:\\backup\\forge-export.zip', message: `已导出 ${S.dirs.length} 个方向（不含密钥）` } };
+    }
+    case 'import_data': {
+      if (!S.exported) return { error: '找不到导出包' };
+      const e = S.exported;
+      S.dirs = clone(e.dirs); S.itemsMap = clone(e.itemsMap); S.roundsMap = clone(e.roundsMap);
+      S.goalMap = clone(e.goalMap); S.hasDirection = e.hasDirection;
+      S.activeProviderId = e.activeProviderId; S.providers = clone(e.providers);
+      S.key = e.key; S.model = e.model; S.baseUrl = e.baseUrl; S.qualityModel = e.qualityModel;
+      S.onboardingDone = e.onboardingDone; S.offlineFlag = e.offlineFlag;
+      return { data: stateData() };
+    }
+    case 'cancel_request': { S.cancelCalls++; return { data: true }; }
     default: return { data: {} };
   }
 }
@@ -98,21 +475,21 @@ function handle(cmd, args) {
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://localhost');
   if (u.pathname === '/__reset') {
-    S = {
-      hasDirection: u.searchParams.get('scenario') === 'round',
-      calls: [], emits: [], submitted: false,
-      model: 'deepseek-flash', baseUrl: 'https://api.deepseek.com', key: '',
-      board19: u.searchParams.get('case') === 'board19',
-      boardStones: u.searchParams.get('case') === 'boardStones',
-      delay: Number(u.searchParams.get('delay') || 0),
-      fail: u.searchParams.get('fail') || '',
-      lookOverride: u.searchParams.get('case') === 'image' ? F.IMAGE_HTML : null
-    };
+    S = makeState(u.searchParams);
     res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{"ok":true}'); return;
   }
   if (u.pathname === '/__calls') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-    res.end(JSON.stringify({ calls: S.calls, state: { hasDirection: S.hasDirection, submitted: S.submitted } }));
+    res.end(JSON.stringify({
+      calls: S.calls,
+      state: {
+        hasDirection: S.hasDirection, submitted: S.submitted,
+        cancelCalls: S.cancelCalls,
+        providers: S.providers.map(p => ({ id: p.id, name: p.name, api_key: p.api_key })),
+        dirs: S.dirs.map(d => d.name),
+        exported: !!S.exported
+      }
+    }));
     return;
   }
   if (u.pathname === '/__invoke' && req.method === 'POST') {

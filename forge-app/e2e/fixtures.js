@@ -1,6 +1,4 @@
-/* E2E fixtures: mirror the EXACT offline-fallback payloads in src-tauri/src/llm.rs.
-   Keeping a copy here lets the browser test drive the real frontend with the same
-   data the Rust kernel produces when no API key is configured. */
+/* E2E fixtures: mirror the EXACT offline-fallback payloads in src-tauri/src/llm.rs. */
 'use strict';
 
 const FALLBACK_HTML = [
@@ -22,7 +20,6 @@ const FALLBACK_HTML = [
   '<li>留一处明显能改的地方，方便下一轮对照。</li></ul>'
 ].join('');
 
-// fallback_clarify("你好")
 const MAP = [
   '写出这个方向里你能说清的 5 个词，标出最说不清的那个',
   '找出一件这个方向的真实作品或案例，写它好在哪、差在哪',
@@ -57,10 +54,14 @@ function stateView(hasDirection) {
     directions: hasDirection ? [{ name: '你好', goal: clarify('你好').goal, done: 0, total: 8, last_note: '', active: true }] : [],
     items: hasDirection ? items() : [],
     recent: [],
+    rounds: [],
     done: 0,
     total: hasDirection ? 8 : 0,
     last_note: '',
-    has_key: false
+    has_key: false,
+    offline: true,
+    provider_name: 'DeepSeek',
+    needs_onboarding: false
   };
 }
 
@@ -75,11 +76,29 @@ function roundView() {
     done: 0,
     total: 8,
     recent: [],
-    no_more: false
+    no_more: false,
+    look_degraded: false,
+    task_degraded: false,
+    degraded: false,
+    error: ''
   };
 }
 
-// A board that actually contains a picture, plus things the sanitizer must reject.
+function historyRounds(n) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    out.push({
+      ts: `2026-12-0${(i % 9) + 1} 10:0${i}`,
+      task: `第 ${i + 1} 题的练习`,
+      did: `第 ${i + 1} 次作答`,
+      feedback: `第 ${i + 1} 条具体点评`,
+      verdict: i % 2 === 0 ? '过（本地判定 board-v1）' : '再练（模型判定）',
+      verifier: i % 2 === 0 ? 'board-v1' : 'llm-v1'
+    });
+  }
+  return out;
+}
+
 const IMAGE_HTML = [
   '<p style="line-height:1.8">下面这张图是术语示意，先看图再动手。',
   '这里补一句足够长的说明文字，用来确认图片和文字都能在承载面里正常换行显示。</p>',
@@ -89,4 +108,4 @@ const IMAGE_HTML = [
   '<script>window.__PWNED = true;</script>'
 ].join('');
 
-module.exports = { FALLBACK_HTML, IMAGE_HTML, MAP, clarify, stateView, roundView };
+module.exports = { FALLBACK_HTML, IMAGE_HTML, MAP, clarify, stateView, roundView, historyRounds };
