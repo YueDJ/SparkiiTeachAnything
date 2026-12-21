@@ -80,7 +80,12 @@ function roundView() {
     look_degraded: false,
     task_degraded: false,
     degraded: false,
-    error: ''
+    error: '',
+    hint_max: 2,
+    hint_used: 0,
+    hint_remaining: 2,
+    hint_submitted: false,
+    hints: []
   };
 }
 

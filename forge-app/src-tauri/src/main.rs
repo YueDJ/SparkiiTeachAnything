@@ -1,6 +1,7 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
 mod cancel;
+mod coach;
 mod commands;
 mod llm;
 mod platform;
@@ -166,6 +167,8 @@ fn main() {
             commands::create_direction,
             commands::get_round,
             commands::submit_round,
+            commands::request_hint,
+            commands::request_review,
             commands::switch_direction,
             commands::new_direction,
             commands::system,

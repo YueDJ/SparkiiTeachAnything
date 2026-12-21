@@ -902,6 +902,15 @@ pub struct Direction {
     pub active: bool,
 }
 
+/// 一条已给过的提示（写入该轮 md 日志，旧日志没有这些行时为默认值）。
+#[derive(Clone, serde::Serialize, Debug, PartialEq)]
+pub struct RoundHint {
+    pub level: u32,
+    pub text: String,
+    /// model / offline / filtered
+    pub source: String,
+}
+
 #[derive(Clone, serde::Serialize, Debug, Default)]
 pub struct RoundRecord {
     pub ts: String,
@@ -910,6 +919,11 @@ pub struct RoundRecord {
     pub feedback: String,
     pub verdict: String,
     pub verifier: String,
+    /// 该轮使用了几级提示（0 = 未用提示，旧日志无此行也解析为 0）。
+    pub hint_count: u32,
+    pub hints: Vec<RoundHint>,
+    /// 判后复盘（可选；旧日志无此行为空）。
+    pub review: String,
 }
 
 pub struct Log {
@@ -996,6 +1010,46 @@ pub fn parse_log(name: &str) -> Log {
                 r.verifier = v.trim().to_string();
             } else if let Some(v) = t.strip_prefix("- 验证器：") {
                 r.verifier = v.trim().to_string();
+            } else if let Some(v) = t.strip_prefix("- 复盘：") {
+                let txt = v.trim();
+                if !txt.is_empty() {
+                    r.review = txt.to_string();
+                }
+            } else if let Some(v) = t.strip_prefix("- 复盘（离线）：") {
+                let txt = v.trim();
+                if !txt.is_empty() {
+                    r.review = format!("离线复盘（未调用模型）：{}", txt);
+                }
+            } else if let Some(v) = t.strip_prefix("- 提示：") {
+                let v = v.trim();
+                if v == "无" || v.is_empty() {
+                    // 明确标记未用提示；hint_count 由后续提示行兜底推断。
+                } else if let Ok(n) = v.trim_end_matches('级').trim().parse::<u32>() {
+                    r.hint_count = r.hint_count.max(n);
+                }
+            } else if let Some(rest) = t.strip_prefix("- 提示 ") {
+                if let Some((head, body)) = rest.split_once('：') {
+                    let level_digits: String =
+                        head.chars().take_while(|c| c.is_ascii_digit()).collect();
+                    if let Ok(level) = level_digits.parse::<u32>() {
+                        let text = body.trim().to_string();
+                        if !text.is_empty() {
+                            let source = if head.contains('离') {
+                                "offline"
+                            } else if head.contains('滤') {
+                                "filtered"
+                            } else {
+                                "model"
+                            };
+                            r.hints.push(RoundHint {
+                                level,
+                                text,
+                                source: source.to_string(),
+                            });
+                            r.hint_count = r.hint_count.max(level);
+                        }
+                    }
+                }
             }
         }
     }
@@ -1155,6 +1209,7 @@ fn append_round_text(
     feedback: &str,
     verdict: Option<&str>,
     verifier: Option<&str>,
+    hints: &[RoundHint],
 ) -> Result<(), String> {
     let safe = safe_name(name);
     if safe.is_empty() {
@@ -1187,12 +1242,31 @@ fn append_round_text(
             block.push_str(&format!("- verifier：{}\n", one_line(v, " ")));
         }
     }
+    if hints.is_empty() {
+        block.push_str("- 提示：无\n");
+    } else {
+        block.push_str(&format!("- 提示：{} 级\n", hints.len()));
+        for (i, h) in hints.iter().enumerate() {
+            let level = if h.level == 0 { (i + 1) as u32 } else { h.level };
+            let tag = match h.source.as_str() {
+                "offline" => "（离线）",
+                "filtered" => "（已过滤）",
+                _ => "",
+            };
+            block.push_str(&format!(
+                "- 提示 {}{}：{}\n",
+                level,
+                tag,
+                one_line(&h.text, " ")
+            ));
+        }
+    }
     let combined = format!("{}{}", existing, block);
     atomic_write(&path, combined.as_bytes()).map_err(|e| format!("写日志失败：{}", e))
 }
 
 pub fn append_round(name: &str, task: &str, did: &str, feedback: &str) -> Result<(), String> {
-    append_round_text(name, task, did, feedback, None, None)
+    append_round_text(name, task, did, feedback, None, None, &[])
 }
 
 pub fn append_round_meta(
@@ -1203,7 +1277,61 @@ pub fn append_round_meta(
     verdict: &str,
     verifier: &str,
 ) -> Result<(), String> {
-    append_round_text(name, task, did, feedback, Some(verdict), Some(verifier))
+    append_round_text(name, task, did, feedback, Some(verdict), Some(verifier), &[])
+}
+
+/// 写入一轮并附带本轮用过的提示（写进同一个 `## 时间` 块，旧格式兼容）。
+pub fn append_round_with_hints(
+    name: &str,
+    task: &str,
+    did: &str,
+    feedback: &str,
+    verdict: &str,
+    verifier: &str,
+    hints: &[RoundHint],
+) -> Result<(), String> {
+    append_round_text(
+        name,
+        task,
+        did,
+        feedback,
+        Some(verdict),
+        Some(verifier),
+        hints,
+    )
+}
+
+/// 把判后复盘写进最近一轮的 `## 时间` 块（`- 复盘：...`）；找不到轮次则报错。
+pub fn append_round_review(name: &str, review: &str) -> Result<(), String> {
+    let safe = safe_name(name);
+    if safe.is_empty() {
+        return Err("方向名不能为空".into());
+    }
+    let path = log_path(&safe).ok_or_else(|| "日志路径无效".to_string())?;
+    let text = read_text_recover(&path, looks_like_log).ok_or_else(|| "找不到方向日志".to_string())?;
+    let review_line = format!("- 复盘：{}", one_line(review, " / "));
+    let mut lines: Vec<String> = text.split('\n').map(|s| s.to_string()).collect();
+    let header = lines
+        .iter()
+        .rposition(|l| {
+            let t = l.trim_start();
+            t.starts_with("## ") && !t.starts_with("## 地图")
+        })
+        .ok_or_else(|| "还没有可复盘的轮次".to_string())?;
+    let block_end = (header + 1..lines.len())
+        .find(|&j| lines[j].trim_start().starts_with("## "))
+        .unwrap_or(lines.len());
+    // 已有复盘行就替换，避免重复写。
+    if let Some(i) = (header + 1..block_end).find(|&j| lines[j].trim().starts_with("- 复盘：")) {
+        lines[i] = review_line;
+    } else {
+        let mut ins = block_end;
+        while ins > header + 1 && lines[ins - 1].trim().is_empty() {
+            ins -= 1;
+        }
+        lines.insert(ins, review_line);
+    }
+    atomic_write(&path, lines.join("\n").as_bytes()).map_err(|e| format!("写日志失败：{}", e))
 }
 
 pub fn replace_map(name: &str, map: &[String]) -> Result<(), String> {
@@ -1655,6 +1783,86 @@ mod tests {
         assert_eq!(old.rounds.len(), 1);
         assert_eq!(old.items.len(), 1);
         assert_eq!(old.rounds[0].verdict, "");
+    }
+
+    #[test]
+    fn hint_and_review_lines_parse_and_old_logs_stay_readable() {
+        let (_g, _d) = test_root("hint-review-log");
+        ensure_direction("围棋", "能下完一盘", &["数气".into(), "落子".into()]).unwrap();
+        let hints = vec![
+            RoundHint {
+                level: 1,
+                text: "先数一数这块棋的气".into(),
+                source: "model".into(),
+            },
+            RoundHint {
+                level: 2,
+                text: "看最紧的那一边".into(),
+                source: "offline".into(),
+            },
+        ];
+        append_round_with_hints(
+            "围棋",
+            "数气",
+            "C3",
+            "漏了一路气",
+            "再练（本地判定 board-v1）",
+            "board-v1",
+            &hints,
+        )
+        .unwrap();
+        let log = parse_log("围棋");
+        assert_eq!(log.rounds.len(), 1);
+        assert_eq!(log.rounds[0].hint_count, 2);
+        assert_eq!(log.rounds[0].hints.len(), 2);
+        assert_eq!(log.rounds[0].hints[0].level, 1);
+        assert_eq!(log.rounds[0].hints[0].source, "model");
+        assert_eq!(log.rounds[0].hints[1].source, "offline");
+        assert_eq!(log.rounds[0].review, "");
+
+        append_round_review("围棋", "离线复盘（未调用模型）：参考坐标：C3。").unwrap();
+        let log2 = parse_log("围棋");
+        assert!(log2.rounds[0].review.contains("离线复盘（未调用模型）"));
+        assert!(log2.rounds[0].review.contains("参考坐标：C3"));
+        // 重复写复盘只替换同一行，不重复追加。
+        append_round_review("围棋", "离线复盘（未调用模型）：更新后的参考要点。").unwrap();
+        let text = std::fs::read_to_string(log_path("围棋").unwrap()).unwrap();
+        assert_eq!(text.matches("- 复盘：").count(), 1);
+
+        // 新一轮写入“提示：无”，且不会串到上一轮的复盘。
+        append_round_meta("围棋", "第二题", "D4", "第二评", "过", "board-v1").unwrap();
+        let log3 = parse_log("围棋");
+        assert_eq!(log3.rounds.len(), 2);
+        assert_eq!(log3.rounds[0].hint_count, 2);
+        assert!(log3.rounds[0].review.contains("更新后的参考要点"));
+        assert_eq!(log3.rounds[1].hint_count, 0);
+        assert!(log3.rounds[1].hints.is_empty());
+        assert_eq!(log3.rounds[1].review, "");
+        append_round_review("围棋", "第二题复盘").unwrap();
+        let log4 = parse_log("围棋");
+        assert!(log4.rounds[0].review.contains("更新后的参考要点"));
+        assert_eq!(log4.rounds[1].review, "第二题复盘");
+
+        let raw = std::fs::read_to_string(log_path("围棋").unwrap()).unwrap();
+        assert!(raw.contains("- 提示：2 级"), "{}", raw);
+        assert!(raw.contains("- 提示 1：先数一数这块棋的气"), "{}", raw);
+        assert!(raw.contains("- 提示 2（离线）：看最紧的那一边"), "{}", raw);
+        assert!(raw.contains("- 提示：无"), "{}", raw);
+        assert!(raw.contains("- 复盘：第二题复盘"), "{}", raw);
+
+        // 旧日志（没有提示/复盘行）仍可完整解析。
+        let p = log_path("旧2").unwrap();
+        atomic_write(
+            &p,
+            "# forge - 旧2\n\n目标：旧目标\n\n## 地图（草稿，随时改）\n- [ ] 旧题\n\n## 2026-01-01 10:00\n- 练的：旧题\n- 我做的：旧答\n- 哪里不对：旧评\n".as_bytes(),
+        )
+        .unwrap();
+        let old = parse_log("旧2");
+        assert_eq!(old.rounds.len(), 1);
+        assert_eq!(old.rounds[0].did, "旧答");
+        assert_eq!(old.rounds[0].hint_count, 0);
+        assert!(old.rounds[0].hints.is_empty());
+        assert_eq!(old.rounds[0].review, "");
     }
 
     #[test]

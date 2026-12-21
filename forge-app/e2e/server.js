@@ -19,7 +19,8 @@ const MOCK = `(() => {
     if (n === 'forge-phase') window.__FORGE_PHASES.push(p);
     (window.__FORGE_LISTENERS[n]||[]).forEach(f=>f({payload:p}));
   };
-  const PHASE = {clarify:'译文', get_round:'板书 · 题', submit_round:'判定', redraw_map:'重画地图'};
+  const PHASE = {clarify:'译文', get_round:'板书 · 题', submit_round:'判定', redraw_map:'重画地图',
+    request_hint:'提示', request_review:'复盘'};
   const invoke = async (cmd, a={}) => {
     if (PHASE[cmd]) emit('forge-phase', PHASE[cmd]);
     const r = await fetch('/__invoke', {method:'POST', headers:{'Content-Type':'application/json'},
@@ -83,7 +84,10 @@ function makeState(params) {
     degradedFlag: offline || params.get('degraded') === '1',
     hasDirection: hasRound || dirCount > 0,
     dirs: [], itemsMap: {}, roundsMap: {}, goalMap: {},
-    exported: null, cancelCalls: 0, providerSeq: 10
+    exported: null, cancelCalls: 0, providerSeq: 10,
+    hintUsed: 0, hints: [], hintSubmitted: false, review: null, reviewCalls: 0,
+    reviewDelay: Number(params.get('review_delay') || 0),
+    reviewFail: params.get('review_fail') === '1'
   };
   if (dirCount > 0) {
     for (let i = 0; i < dirCount; i++) {
@@ -238,6 +242,11 @@ function roundData() {
     r.degraded = true;
     r.error = '未配置模型';
   }
+  r.hint_used = S.hintUsed;
+  r.hint_max = 2;
+  r.hint_remaining = S.hintSubmitted ? 0 : Math.max(0, 2 - S.hintUsed);
+  r.hint_submitted = S.hintSubmitted;
+  r.hints = S.hints.slice();
   return r;
 }
 
@@ -271,6 +280,7 @@ function handle(cmd, args) {
     case 'system': return { data: systemData() };
     case 'get_round': {
       if (!S.hasDirection) return { data: {}, error: 'no direction' };
+      S.hintUsed = 0; S.hints = []; S.hintSubmitted = false; S.review = null; S.reviewCalls = 0;
       return { data: roundData(), delay: S.delay };
     }
     case 'clarify': {
@@ -289,10 +299,12 @@ function handle(cmd, args) {
       S.dirs.forEach(d => { d.active = d.name === name; });
       S.hasDirection = true;
       S.submitted = false;
+      S.hintUsed = 0; S.hints = []; S.hintSubmitted = false; S.review = null; S.reviewCalls = 0;
       return { data: stateData(), view: 'round' };
     }
     case 'submit_round': {
       if (S.fail === 'submit_round') return { error: 'command deserialization failed: self_note' };
+      S.hintSubmitted = true; S.review = null; S.reviewCalls = 0;
       const a = activeDir();
       const items = a ? (S.itemsMap[a.name] || []) : [];
       const done = items.filter(i => i.state === 'x').length;
@@ -323,6 +335,58 @@ function handle(cmd, args) {
         status: 'ok', degraded: false, verifier: 'llm-v1', verdict: '再练（模型判定）',
         judge_failed: false, message: '', error: '' } };
     }
+    case 'request_hint': {
+      if (S.fail === 'request_hint') return { error: '提示生成失败（模拟）' };
+      if (S.hintSubmitted) return { error: '本题已提交，不能再要提示' };
+      const lvl = Number(args.level || 0);
+      if (lvl < 1 || lvl > 2) {
+        if (S.hintUsed >= 2 || lvl > 2) return { error: '提示次数已用完（每题最多 2 级）' };
+        return { error: '提示等级不合法：应为 1 或 2' };
+      }
+      if (S.hintUsed >= 2) return { error: '提示次数已用完（每题最多 2 级）' };
+      if (lvl !== S.hintUsed + 1) return { error: '提示等级不合法：当前应先请求 ' + (S.hintUsed + 1) + ' 级' };
+      const p = activeProvider();
+      const offline = S.offlineFlag || !(p && (p.api_key || p.has_key));
+      const text = offline
+        ? (lvl === 1 ? '先抓住题目要你交出的东西，再想第一步该确认哪一处。'
+          : '对照题目要求逐项检查你的做法，优先核对最容易漏掉的条件。')
+        : (lvl === 1 ? '先看清目标与约束，再想要先确认哪一处。'
+          : '回到题目条件，逐项核对你打算提交的内容。');
+      S.hintUsed++;
+      const entry = {
+        level: lvl, text,
+        source: offline ? 'offline' : 'model',
+        offline, leak_filtered: false, degraded: offline,
+        error: offline ? '未配置模型' : ''
+      };
+      S.hints.push(entry);
+      return { data: {
+        ...entry, used: S.hintUsed, max: 2, remaining: Math.max(0, 2 - S.hintUsed),
+        prompt_version: 'hint-v1'
+      } };
+    }
+    case 'request_review': {
+      if (!S.hintSubmitted) return { error: '本题还未提交，不能复盘' };
+      if (S.reviewFail) return { error: '复盘未生成：模拟失败' };
+      if (S.review) {
+        return { data: S.review, delay: S.reviewDelay || undefined };
+      }
+      const p = activeProvider();
+      const offline = S.offlineFlag || !(p && (p.api_key || p.has_key));
+      const text = offline
+        ? '离线复盘（未调用模型）：参考要点：先复述题目要求，再对照自己的作答找出漏掉的条件。'
+        : '复盘：你这次在关键条件上漏看了一处，正确思路是先拆清目标与约束，再逐项核对。';
+      const data = {
+        text,
+        source: offline ? 'offline' : 'model',
+        offline, degraded: offline,
+        error: offline ? '未配置模型' : '',
+        prompt_version: 'review-v1'
+      };
+      S.review = data;
+      S.reviewCalls++;
+      return { data, delay: S.reviewDelay || undefined };
+    }
     case 'resize_board': case 'resize_menu': return { data: {} };
     case 'switch_direction': {
       const name = String(args.name || '');
@@ -330,6 +394,7 @@ function handle(cmd, args) {
       if (found) {
         S.dirs.forEach(d => { d.active = d.name === name; });
         S.hasDirection = true;
+        S.hintUsed = 0; S.hints = []; S.hintSubmitted = false; S.review = null; S.reviewCalls = 0;
       }
       return { data: stateData() };
     }
@@ -487,7 +552,9 @@ const server = http.createServer((req, res) => {
         cancelCalls: S.cancelCalls,
         providers: S.providers.map(p => ({ id: p.id, name: p.name, api_key: p.api_key })),
         dirs: S.dirs.map(d => d.name),
-        exported: !!S.exported
+        exported: !!S.exported,
+        hintUsed: S.hintUsed, hints: S.hints.map(h => ({ ...h })),
+        hintSubmitted: S.hintSubmitted, reviewCalls: S.reviewCalls, review: S.review
       }
     }));
     return;

@@ -105,6 +105,27 @@
     transition:color .2s ease; }
   .link:hover { color:var(--accent); }
   .link.danger { color:var(--warm); }
+  .link:disabled { opacity:.35; cursor:default; }
+  .hints { display:flex; flex-direction:column; gap:8px; width:300px; margin-top:12px; }
+  .hint-line { display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.65; color:var(--text);
+    border-left:2px solid rgba(156,198,210,.4); padding:2px 0 2px 8px; }
+  .hint-tag { flex:none; font-size:11px; letter-spacing:.04em; color:var(--accent);
+    border:1px solid rgba(156,198,210,.35); border-radius:999px; padding:1px 7px; margin-top:1px; white-space:nowrap; }
+  .hint-tag.offline, .hint-tag.filtered { color:var(--warm); border-color:rgba(232,161,93,.45); background:rgba(232,161,93,.06); }
+  .hint-text { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .hint-note { font-size:11px; color:var(--muted); margin-top:3px; line-height:1.55; }
+  .hint-error, .review-error { font-size:12px; color:var(--warm); line-height:1.6; overflow-wrap:anywhere; }
+  .hint-btn { font-size:13px; letter-spacing:.08em; color:var(--muted); }
+  .hint-btn:hover:not(:disabled) { color:var(--accent); }
+  .hint-btn:disabled { opacity:.38; cursor:default; }
+  .b-review { padding:18px 30px 22px; border-top:1px solid var(--line);
+    background:linear-gradient(180deg, rgba(156,198,210,.035), transparent); }
+  .review-box { display:flex; flex-direction:column; gap:8px; }
+  .review-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .review-tag { font-size:12px; letter-spacing:.12em; color:var(--accent); border:1px solid rgba(156,198,210,.35);
+    border-radius:999px; padding:1px 9px; }
+  .review-source { font-size:12px; color:var(--muted); letter-spacing:.04em; }
+  .review-text { font-size:14px; line-height:1.8; color:var(--text); white-space:pre-wrap; overflow-wrap:anywhere; }
 
   .b-single { display:flex; flex-direction:column; padding:36px 48px; width:520px; }
   .b-providers { width:580px; max-height:760px; }
@@ -261,7 +282,10 @@
     pf: null, providerHint: '', providerHintOk: false, testing: false,
     pendingDeleteProvider: '', renaming: false, renameVal: '',
     confirmDeleteDir: false, logMsg: '', clarifyDegraded: false,
-    cancellable: false, longTimer: null
+    cancellable: false, longTimer: null,
+    hints: [], hintUsed: 0, hintMax: 2, hintRemaining: 2,
+    hintLoading: false, hintError: '', hintSubmitted: false,
+    review: null, reviewLoading: false, reviewError: ''
   };
 
   function call(cmd, args) {
@@ -453,6 +477,85 @@
     return textControl();
   }
 
+  function hintLabel(h) {
+    if (h.offline) return '离线提示';
+    if (h.leak_filtered) return '已过滤·通用提示';
+    return h.level <= 1 ? '方向提示' : '更具体线索';
+  }
+  function hintButtonHtml() {
+    if (S.hintSubmitted || S.feedback) return '';
+    var remaining = Number(S.hintRemaining);
+    if (!isFinite(remaining)) remaining = Math.max(0, S.hintMax - S.hintUsed);
+    var label = S.hintLoading ? '提示生成中…'
+      : (remaining > 0 ? ('提示 · 剩余 ' + remaining + '/' + S.hintMax) : ('提示已用完 0/' + S.hintMax));
+    var dis = S.hintLoading || remaining <= 0;
+    return '<button type="button" class="link hint-btn" data-act="hint"' + (dis ? ' disabled' : '')
+      + '>' + F.esc(label) + '</button>';
+  }
+  function hintsHtml() {
+    var list = Array.isArray(S.hints) ? S.hints : [];
+    if (!list.length && !S.hintLoading && !S.hintError) return '';
+    var h = '<div class="hints" data-hints>';
+    for (var i = 0; i < list.length; i++) {
+      var x = list[i] || {};
+      var cls = x.offline ? 'offline' : (x.leak_filtered ? 'filtered' : '');
+      var lv = x.level || (i + 1);
+      h += '<div class="hint-line" data-hint-level="' + F.esc(lv) + '">'
+        + '<span class="hint-tag ' + cls + '">' + F.esc('第 ' + lv + ' 级 · ' + hintLabel(x)) + '</span>'
+        + '<span class="hint-text">' + F.esc(x.text || '');
+      if (x.offline) {
+        if (x.error && x.error !== '未配置模型') {
+          h += '<div class="hint-note">离线模板（模型调用失败，非模型输出） · ' + F.esc(x.error) + '</div>';
+        } else {
+          h += '<div class="hint-note">离线模板（未调用模型）</div>';
+        }
+      } else if (x.leak_filtered) {
+        h += '<div class="hint-note">模型提示命中答案/选项，已替换为通用提示</div>';
+      }
+      h += '</span></div>';
+    }
+    if (S.hintLoading) {
+      h += '<div class="hint-line"><span class="hint-tag">提示</span><span class="hint-text">正在生成提示…</span></div>';
+    }
+    if (S.hintError) h += '<div class="hint-error" data-hint-error>' + F.esc(S.hintError) + '</div>';
+    return h + '</div>';
+  }
+  function reviewButtonHtml() {
+    if (!S.feedback || S.feedback.judge_failed) return '';
+    if (S.review || S.reviewLoading) return '';
+    return '<span class="link" data-act="review">复盘讲解</span>';
+  }
+  function reviewHtml() {
+    if (!S.feedback || S.feedback.judge_failed) return '';
+    if (S.review) {
+      var r = S.review || {};
+      var modelFailed = r.offline && r.error && r.error !== '未配置模型';
+      var srcLabel = r.offline
+        ? (modelFailed ? '复盘降级（非模型输出）' : '离线复盘（未调用模型）')
+        : (r.degraded ? '复盘（降级）' : '模型讲解');
+      var h = '<div class="b-review" data-review><div class="review-box">'
+        + '<div class="review-head"><span class="review-tag">复盘</span>'
+        + '<span class="review-source' + (r.offline ? ' degrade-badge' : '') + '">' + F.esc(srcLabel) + '</span></div>'
+        + '<div class="review-text">' + F.esc(r.text || '') + '</div>';
+      if (r.offline && r.error && r.error !== '未配置模型') {
+        h += '<div class="hint-note">' + F.esc(r.error) + '</div>';
+      }
+      return h + '</div></div>';
+    }
+    if (S.reviewLoading) {
+      return '<div class="b-review" data-review><div class="review-box">'
+        + '<div class="review-head"><span class="review-tag">复盘</span>'
+        + '<span class="review-source">正在生成复盘讲解…</span>'
+        + '<span class="link" data-act="cancel" data-cancel-slot hidden>取消</span></div></div></div>';
+    }
+    if (S.reviewError) {
+      return '<div class="b-review" data-review><div class="review-box">'
+        + '<div class="review-head"><span class="review-tag">复盘</span></div>'
+        + '<div class="review-error" data-review-error>' + F.esc(S.reviewError) + '</div></div></div>';
+    }
+    return '';
+  }
+
   function roundHtml() {
     var r = S.round || {};
     var left = '<div class="b-col left"><div class="look">' + lookHtml(r.look_html) + '</div></div>';
@@ -464,8 +567,10 @@
     }
     var right = '<div class="b-col">' + degrade + '<div class="task">' + F.esc(r.task || '') + '</div>'
       + '<div class="ctrl">' + controlHtml(r.control) + '</div>'
+      + hintsHtml()
       + '<input class="note" data-field="note" value="' + F.esc(S.note) + '" spellcheck="false">'
       + '<div class="act"><span class="link" data-act="cancel" data-cancel-slot hidden>取消</span>'
+      + hintButtonHtml()
       + '<button class="submit" id="submitBtn" data-act="submit" disabled>提交</button></div>'
       + '</div>';
     var foot = '';
@@ -493,6 +598,7 @@
           + '<div class="say"><div class="degraded-label">' + F.esc(label) + '</div>'
           + F.esc(f.feedback || '') + '</div>'
           + '<div class="foot-act">'
+          + reviewButtonHtml()
           + (isLocal ? '' : '<span class="link" data-act="retry" title="清空这一版，重做本题">修改后再试</span>')
           + '<span class="link" data-act="next">下一题</span></div></div>';
       } else {
@@ -502,10 +608,11 @@
             : '<span class="link" data-act="retry" title="清空这一版，重做本题">再练</span>')
           + '</div>'
           + '<div class="say">' + F.esc(f.feedback || '') + '</div>'
-          + '<div class="foot-act"><span class="link" data-act="next">下一题</span></div></div>';
+          + '<div class="foot-act">' + reviewButtonHtml()
+          + '<span class="link" data-act="next">下一题</span></div></div>';
       }
     }
-    return '<div class="b-cols">' + left + right + '</div>' + foot;
+    return '<div class="b-cols">' + left + right + '</div>' + foot + reviewHtml();
   }
 
   function entryHtml() {
@@ -667,6 +774,11 @@
           + '<p><b>练的：</b>' + F.esc(r.task || '') + '</p>'
           + '<p><b>我做的：</b>' + F.esc(r.did || '') + '</p>'
           + '<p><b>哪里不对：</b>' + F.esc(r.feedback || '') + '</p>'
+          + (r.hint_count ? '<p><b>提示：</b>' + F.esc(String(r.hint_count) + ' 级')
+            + (Array.isArray(r.hints) && r.hints.length
+              ? ' · ' + F.esc(r.hints.map(function (x) { return (x && x.text) || ''; }).filter(Boolean).join(' / '))
+              : '') + '</p>' : '')
+          + (r.review ? '<p><b>复盘：</b>' + F.esc(r.review) + '</p>' : '')
           + (r.verifier ? '<p class="lg-verifier">verifier · ' + F.esc(r.verifier) + '</p>' : '')
           + '</div></details>';
       }
@@ -779,6 +891,9 @@
     var g = ++S.gen;
     S.did = ''; S.note = ''; S.picks = []; S.feedback = null;
     S.judged = false; S.lastDid = '';
+    S.hints = []; S.hintUsed = 0; S.hintMax = 2; S.hintRemaining = 2;
+    S.hintLoading = false; S.hintError = ''; S.hintSubmitted = false;
+    S.review = null; S.reviewLoading = false; S.reviewError = '';
     S.view = 'loading';
     paint();
     startLongTimer();
@@ -787,6 +902,19 @@
         var r = await call('get_round');
         if (g !== S.gen) return;
         S.round = r;
+        S.hintMax = (typeof r.hint_max === 'number') ? r.hint_max : 2;
+        S.hintUsed = (typeof r.hint_used === 'number') ? r.hint_used : 0;
+        S.hintRemaining = (typeof r.hint_remaining === 'number')
+          ? r.hint_remaining : Math.max(0, S.hintMax - S.hintUsed);
+        S.hintSubmitted = !!r.hint_submitted;
+        S.hints = Array.isArray(r.hints) ? r.hints.map(function (x) {
+          x = x || {};
+          return {
+            level: x.level || 0, text: x.text || '', source: x.source || '',
+            offline: !!x.offline, leak_filtered: !!x.leak_filtered,
+            degraded: !!x.degraded, error: x.error || ''
+          };
+        }) : [];
         S.view = r.no_more ? 'nomore' : 'round';
         clearLongTimer();
         paint();
@@ -824,6 +952,9 @@
     if (g !== S.gen) return;
     S.round = null; S.feedback = null; S.did = ''; S.note = ''; S.picks = [];
     S.judged = false; S.lastDid = '';
+    S.hints = []; S.hintUsed = 0; S.hintMax = 2; S.hintRemaining = 2;
+    S.hintLoading = false; S.hintError = ''; S.hintSubmitted = false;
+    S.review = null; S.reviewLoading = false; S.reviewError = '';
     S.renaming = false; S.confirmDeleteDir = false;
     S.view = 'log';
     paint();
@@ -843,6 +974,9 @@
     clearLongTimer();
     S.round = null; S.feedback = null; S.did = ''; S.note = ''; S.picks = [];
     S.judged = false; S.lastDid = ''; S.state = null; S.phase = '';
+    S.hints = []; S.hintUsed = 0; S.hintMax = 2; S.hintRemaining = 2;
+    S.hintLoading = false; S.hintError = ''; S.hintSubmitted = false;
+    S.review = null; S.reviewLoading = false; S.reviewError = '';
     S.ask = ''; S.trans = ''; S.draft = []; S.clarifyDegraded = false;
     setMsg('');
     S.view = 'entry';
@@ -1008,7 +1142,10 @@
         S.view = 'cancelled';
         paint();
       } else {
+        if (S.hintLoading) { S.hintLoading = false; S.hintError = '已取消提示生成'; }
+        if (S.reviewLoading) { S.reviewLoading = false; S.reviewError = '已取消复盘生成'; }
         setMsg('已取消');
+        paint();
       }
       return;
     }
@@ -1059,6 +1196,88 @@
       });
       return;
     }
+    if (act === 'hint') {
+      if (S.hintLoading) return;
+      if (S.hintSubmitted || S.feedback) {
+        S.hintError = '本题已提交，不能再要提示';
+        paint();
+        return;
+      }
+      if (S.hintRemaining <= 0) {
+        S.hintError = '提示次数已用完（每题最多 2 级）';
+        paint();
+        return;
+      }
+      var hintLevel = Number(S.hintUsed || 0) + 1;
+      if (hintLevel > S.hintMax) {
+        S.hintError = '提示次数已用完（每题最多 2 级）';
+        paint();
+        return;
+      }
+      var hg = S.gen;
+      S.hintLoading = true; S.hintError = '';
+      startLongTimer();
+      paint();
+      call('request_hint', {
+        level: hintLevel,
+        task: (S.round && S.round.task) || '',
+        control: S.round ? S.round.control : undefined
+      }).then(function (r) {
+        if (hg !== S.gen) return;
+        S.hintLoading = false;
+        clearLongTimer();
+        if (S.hintSubmitted || S.feedback) return;
+        S.hints.push({
+          level: r.level || hintLevel,
+          text: r.text || '',
+          source: r.source || '',
+          offline: !!r.offline,
+          leak_filtered: !!r.leak_filtered,
+          degraded: !!r.degraded,
+          error: r.error || ''
+        });
+        if (typeof r.used === 'number') S.hintUsed = r.used;
+        if (typeof r.max === 'number') S.hintMax = r.max;
+        S.hintRemaining = (typeof r.remaining === 'number')
+          ? r.remaining : Math.max(0, S.hintMax - S.hintUsed);
+        paint();
+      }, function (e) {
+        if (hg !== S.gen) return;
+        S.hintLoading = false;
+        clearLongTimer();
+        if (isCancelled(e)) S.hintError = '已取消提示生成';
+        else { S.hintError = errText(e); reportError('request_hint', e); }
+        paint();
+      });
+      return;
+    }
+    if (act === 'review') {
+      if (S.reviewLoading) return;
+      if (!S.feedback || S.feedback.judge_failed || !S.judged) {
+        S.reviewError = '提交并判定后才能复盘';
+        paint();
+        return;
+      }
+      var rg = S.gen;
+      S.reviewLoading = true; S.reviewError = '';
+      startLongTimer();
+      paint();
+      call('request_review', { task: (S.round && S.round.task) || '' }).then(function (r) {
+        if (rg !== S.gen) return;
+        S.reviewLoading = false;
+        clearLongTimer();
+        S.review = r || {};
+        paint();
+      }, function (e) {
+        if (rg !== S.gen) return;
+        S.reviewLoading = false;
+        clearLongTimer();
+        if (isCancelled(e)) S.reviewError = '已取消复盘生成';
+        else { S.reviewError = errText(e); reportError('request_review', e); }
+        paint();
+      });
+      return;
+    }
     if (act === 'submit' || act === 'retryjudge') {
       if (act === 'submit' && !canSubmit()) return;
       guarded(async function () {
@@ -1073,6 +1292,9 @@
             control: S.round ? S.round.control : undefined
           });
           S.feedback = r;
+          S.hintLoading = false;
+          S.hintSubmitted = true;
+          S.review = null; S.reviewLoading = false; S.reviewError = '';
           if (r && r.judge_failed) {
             S.judged = false;
             S.lastDid = did;
@@ -1091,6 +1313,7 @@
     if (act === 'retry') {
       S.did = ''; S.note = ''; S.picks = []; S.feedback = null;
       S.judged = false; S.lastDid = '';
+      S.review = null; S.reviewLoading = false; S.reviewError = '';
       paint();
       return;
     }
