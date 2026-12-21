@@ -107,7 +107,15 @@ function makeState(params) {
     reportsMap: {}, reportCalls: 0,
     reportDelay: Number(params.get('report_delay') || 0),
     reportFail: params.get('report_fail') === '1',
-    reportPolishFail: params.get('report_polish_fail') === '1'
+    reportPolishFail: params.get('report_polish_fail') === '1',
+    d4: params.get('d4') === '1',
+    d4Duplicate: params.get('d4_duplicate') || '',
+    d4FirstRetry: params.get('d4_first_retry') === '1',
+    d4Pass: params.get('pass') === '1',
+    d4Seed: params.get('d4_seed') || '',
+    d4SubmitCount: 0,
+    d4Retries: 0,
+    d4Fallbacks: 0
   };
   if (dirCount > 0) {
     for (let i = 0; i < dirCount; i++) {
@@ -122,12 +130,22 @@ function makeState(params) {
     }
   } else if (hasRound) {
     s.dirs.push({ name: '你好', goal: F.clarify('你好').goal, done: 0, total: 8, last_note: '', active: true });
-    s.itemsMap['你好'] = F.stateView(true).items;
+    s.itemsMap['你好'] = s.d4 ? makeItems(8, [' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ']) : F.stateView(true).items;
     s.roundsMap['你好'] = histCount
       ? (s.d2 ? F.d2Rounds().slice(0, histCount) : F.historyRounds(histCount)) : [];
     s.goalMap['你好'] = F.clarify('你好').goal;
     s.mergesMap['你好'] = []; s.removedMap['你好'] = [];
     s.reportsMap['你好'] = null;
+    if (s.d4 && s.d4Seed === 'consolidation') {
+      s.itemsMap['你好'][0].state = 'x';
+      s.itemsMap['你好'][1].state = 'x';
+      s.itemsMap['你好'][2].state = 'x';
+      s.roundsMap['你好'] = [
+        { ts: '2026-12-01 10:00', task: F.MAP[0], did: '答0', feedback: '第 1 轮过', verdict: '过（模型判定）', verifier: 'llm-v1', item_index: 0, item_text: F.MAP[0], round_kind: '', variant: '', variant_prompt: '', control_summary: 'text；开放作答' },
+        { ts: '2026-12-01 10:05', task: F.MAP[1], did: '答1', feedback: '第 2 轮过', verdict: '过（模型判定）', verifier: 'llm-v1', item_index: 1, item_text: F.MAP[1], round_kind: '', variant: '', variant_prompt: '', control_summary: 'text；开放作答' },
+        { ts: '2026-12-01 10:10', task: F.MAP[2], did: '答2', feedback: '第 3 轮过', verdict: '过（模型判定）', verifier: 'llm-v1', item_index: 2, item_text: F.MAP[2], round_kind: '', variant: '', variant_prompt: '', control_summary: 'text；开放作答' }
+      ];
+    }
   }
   if (providerFlag) {
     s.providers = [
@@ -180,7 +198,7 @@ function activeDir() {
 
 function pendingFor(name) {
   if (!S.pendingMap[name]) {
-    S.pendingMap[name] = { hints: [], hintUsed: 0, hintSubmitted: false, review: null, feedback: null, did: '' };
+    S.pendingMap[name] = { hints: [], hintUsed: 0, hintSubmitted: false, review: null, feedback: null, did: '', d4Round: null };
   }
   return S.pendingMap[name];
 }
@@ -211,7 +229,8 @@ function snapshotState() {
     pendingMap: S.pendingMap,
     hasDirection: S.hasDirection, activeProviderId: S.activeProviderId,
     providers: S.providers, key: S.key, model: S.model, baseUrl: S.baseUrl,
-    qualityModel: S.qualityModel, onboardingDone: S.onboardingDone, offlineFlag: S.offlineFlag
+    qualityModel: S.qualityModel, onboardingDone: S.onboardingDone, offlineFlag: S.offlineFlag,
+    d4SubmitCount: S.d4SubmitCount, d4Retries: S.d4Retries, d4Fallbacks: S.d4Fallbacks
   });
 }
 
@@ -458,7 +477,100 @@ function roundData() {
   r.hint_submitted = S.hintSubmitted;
   r.hints = S.hints.slice();
   r.misconception_feed = a ? misconceptionFeed(a.name) : '';
+  if (S.d4 && a) applyD4Round(r, a.name);
   return r;
+}
+
+function mockControlSummary(control) {
+  const c = control || {};
+  if (c.type === 'board') {
+    const size = c.size || 5;
+    const coords = (c.answer || []).map(p => String.fromCharCode(65 + (p[1] || 0)) + ((p[0] || 0) + 1));
+    return `board ${size} 路；答案 ${coords.length ? coords.join(' ') : '（无）'}；${c.multi ? '多选' : '单选'}`;
+  }
+  if (c.type === 'choice') {
+    return `choice；选项：${(c.options || []).join(' / ')}；答案：${c.answer || '（无）'}`;
+  }
+  return 'text；开放作答';
+}
+
+function d4LastRound(rounds, idx, itemText) {
+  for (let i = rounds.length - 1; i >= 0; i--) {
+    const r = rounds[i];
+    if (r.item_index !== idx) continue;
+    if (r.item_text && r.item_text !== itemText) continue;
+    return { r, pos: i };
+  }
+  return null;
+}
+
+function d4Select(name) {
+  const items = S.itemsMap[name] || [];
+  const rounds = S.roundsMap[name] || [];
+  if (!items.length) return null;
+  const anyUnlearned = items.some(i => i.state === ' ');
+  const last = rounds[rounds.length - 1];
+  const lastWasDue = !!(last && (last.round_kind === 'retry-variant' || last.round_kind === 'consolidation-variant'));
+  const allowDue = !anyUnlearned || !lastWasDue;
+  if (allowDue) {
+    const gaps = [2, 5];
+    const due = [];
+    items.forEach((it, idx) => {
+      if (it.state !== 'x') return;
+      const lr = d4LastRound(rounds, idx, String(it.text || ''));
+      if (!lr) return;
+      const consDone = rounds.filter(r => r.round_kind === 'consolidation-variant' && r.item_index === idx
+        && (!r.item_text || r.item_text === it.text)).length;
+      const gap = gaps[consDone];
+      if (gap === undefined) return;
+      const since = rounds.length - (lr.pos + 1);
+      if (since >= gap) due.push({ idx, since, stage: consDone });
+    });
+    due.sort((a, b) => b.since - a.since || a.idx - b.idx);
+    if (due.length) return { index: due[0].idx, text: items[due[0].idx].text, kind: 'consolidation-variant', stage: due[0].stage };
+    const ri = items.findIndex(i => i.state === '·');
+    if (ri >= 0) return { index: ri, text: items[ri].text, kind: 'retry-variant', stage: 0 };
+  }
+  const ui = items.findIndex(i => i.state === ' ');
+  if (ui >= 0) return { index: ui, text: items[ui].text, kind: '', stage: 0 };
+  const ri = items.findIndex(i => i.state === '·');
+  if (ri >= 0) return { index: ri, text: items[ri].text, kind: 'retry-variant', stage: 0 };
+  return null;
+}
+
+function applyD4Round(r, name) {
+  const sel = d4Select(name);
+  if (!sel) return;
+  const prev = d4LastRound(S.roundsMap[name] || [], sel.index, sel.text);
+  r.item_index = sel.index;
+  r.round_kind = sel.kind || '';
+  r.variant = '';
+  r.variant_note = '';
+  r.variant_prompt = '';
+  if (sel.kind) {
+    r.variant_prompt = 'task-v4';
+    const label = sel.kind === 'consolidation-variant' ? '巩固 · 变式' : '再练 · 变式';
+    let status = 'model';
+    let note = '';
+    if (S.d4Duplicate === 'once') {
+      S.d4Retries++;
+      status = 'retried';
+      note = '首次变式与旧题重复，已重试生成';
+    } else if (S.d4Duplicate === 'always') {
+      S.d4Retries++;
+      S.d4Fallbacks++;
+      status = 'fallback';
+      note = '模型变式仍与旧题重复，已改用本地兜底变式（未复用原题）';
+    }
+    r.variant = status;
+    r.variant_note = note;
+    const prevTask = prev && prev.r.task ? prev.r.task : sel.text;
+    r.task = status === 'fallback'
+      ? `【${label}｜本地兜底】换一组对象或数字，用同样方法再练「${sel.text}」（不复用旧题）`
+      : `【${label}】${sel.text}（换一个情境：不要重复「${prevTask}」）`;
+  } else {
+    r.task = sel.text;
+  }
 }
 
 function ptA1(p) { return String.fromCharCode(65 + p[1]) + (p[0] + 1); }
@@ -634,8 +746,9 @@ function handle(cmd, args) {
         S.hintUsed = 0; S.hints = []; S.hintSubmitted = false; S.review = null;
         if (name) savePendingGlobals(name);
       }
-      const r = roundData();
-      const pend = name ? S.pendingMap[name] : null;
+      const pend = name ? pendingFor(name) : null;
+      const r = (S.d4 && !args.fresh && pend && pend.d4Round) ? clone(pend.d4Round) : roundData();
+      if (S.d4 && pend && !pend.d4Round) pend.d4Round = clone(r);
       if (pend && pend.hintSubmitted && pend.feedback) {
         r.resumed_feedback = {
           ...pend.feedback, left: Math.max(0, (r.total || 0) - (r.done || 0)), done: r.done || 0,
@@ -674,6 +787,29 @@ function handle(cmd, args) {
         const a = activeDir();
         if (a) {
           const pend = pendingFor(a.name);
+          const curD4 = S.d4 && pend.d4Round ? pend.d4Round : null;
+          if (S.d4 && curD4 && !data.judge_failed) {
+            const arr = S.itemsMap[a.name] || (S.itemsMap[a.name] = []);
+            const idx = Number(curD4.item_index || 0);
+            if (arr[idx]) arr[idx].state = data.passed ? 'x' : '·';
+            const itemText = arr[idx] ? arr[idx].text : '';
+            (S.roundsMap[a.name] = S.roundsMap[a.name] || []).push({
+              ts: '2026-12-02 09:00', task: args.task || curD4.task || '', did: args.did || '',
+              feedback: data.feedback || '', verdict: data.verdict || '', verifier: data.verifier || '',
+              attribution: data.attribution || '', error_point: data.error_point || '',
+              misconception: data.misconception || '', next_focus: data.next_focus || '',
+              item_index: idx, item_text: itemText, round_kind: curD4.round_kind || '',
+              variant: curD4.variant || '', variant_prompt: curD4.variant_prompt || '',
+              control_summary: mockControlSummary(args.control)
+            });
+            const dir = S.dirs.find(d => d.name === a.name);
+            if (dir) { dir.done = arr.filter(x => x.state === 'x').length; dir.total = arr.length; }
+            data.done = arr.filter(x => x.state === 'x').length;
+            data.total = arr.length;
+            data.left = Math.max(0, data.total - data.done);
+            data.items = arr.map(x => ({ ...x }));
+          }
+          if (S.d4) S.d4SubmitCount++;
           pend.hints = S.hints.map(h => ({ ...h }));
           pend.hintUsed = S.hintUsed;
           pend.hintSubmitted = true;
@@ -753,8 +889,10 @@ function handle(cmd, args) {
           judge_failed: false, message: '', error: '',
           attribution: 'structured', error_point: ep, misconception: tag, next_focus: nf });
       }
-      return finishSubmit({ ...base, feedback: args.self_note || 'D4 不是星位，星位在四线交叉点。', passed: false,
-        status: 'ok', degraded: false, verifier: 'llm-v1', verdict: '再练（模型判定）',
+      const passed = S.d4 ? (S.d4Pass && !(S.d4FirstRetry && S.d4SubmitCount === 0)) : false;
+      return finishSubmit({ ...base, feedback: args.self_note || 'D4 不是星位，星位在四线交叉点。', passed,
+        status: 'ok', degraded: false, verifier: 'llm-v1',
+        verdict: passed ? '过（模型判定）' : '再练（模型判定）',
         judge_failed: false, message: '', error: '' });
     }
     case 'request_hint': {
@@ -1154,7 +1292,9 @@ const server = http.createServer((req, res) => {
         backupPath: S.backupPath,
         hasBackup: !!S.lastBackup,
         pending: activeDir() ? clone(S.pendingMap[activeDir().name] || null) : null,
-        context: activeDir() ? directionContext(activeDir().name) : null
+        context: activeDir() ? directionContext(activeDir().name) : null,
+        itemsMap: clone(S.itemsMap), roundsMap: clone(S.roundsMap),
+        d4SubmitCount: S.d4SubmitCount, d4Retries: S.d4Retries, d4Fallbacks: S.d4Fallbacks
       }
     }));
     return;

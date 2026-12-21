@@ -11,7 +11,7 @@ use crate::state::{self, ProviderConfig};
 
 pub const PROMPT_VERSION_CLARIFY: &str = "clarify-v1";
 pub const PROMPT_VERSION_LOOK: &str = "look-v1";
-pub const PROMPT_VERSION_TASK: &str = "task-v3";
+pub const PROMPT_VERSION_TASK: &str = "task-v4";
 pub const PROMPT_VERSION_JUDGE: &str = "judge-v3";
 pub const PROMPT_VERSION_HINT: &str = "hint-v1";
 pub const PROMPT_VERSION_REVIEW: &str = "review-v1";
@@ -44,7 +44,26 @@ pub struct RoundResult {
     pub look_degraded: bool,
     pub task_degraded: bool,
     pub error: String,
+    /// D4：""（普通轮）/ model / retried / fallback
+    pub variant: String,
+    /// D4：变式透明度说明（重试/兜底时给 UI 与日志看）
+    pub variant_note: String,
 }
+
+/// D4：变式出题输入（仅题目段使用，板书段绝不接收）。
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct VariantInput {
+    /// retry-variant / consolidation-variant
+    pub kind: String,
+    pub previous_task: String,
+    pub previous_did: String,
+    pub previous_control: String,
+}
+
+/// D4：本地去重后最多再强化重试 1 次；仍重复则用带标注的本地兜底变式。
+pub const VARIANT_MAX_RETRIES: u32 = 1;
+/// D4：题面字频相似度（0–1）阈值；仅在同答案时用于判断原题换皮。
+pub const VARIANT_SIMILARITY_THRESHOLD: f64 = 0.78;
 
 impl RoundResult {
     pub fn degraded(&self) -> bool {
@@ -848,6 +867,196 @@ fn fallback_round(goal: &str, item: &str) -> RoundSpec {
     }
 }
 
+// ---------------------------------------------------------------- D4 变式去重 / 本地兜底
+
+fn fullwidth_to_half(c: char) -> char {
+    let code = c as u32;
+    if (0xFF01..=0xFF5E).contains(&code) {
+        char::from_u32(code - 0xFEE0).unwrap_or(c)
+    } else if c == '\u{3000}' {
+        ' '
+    } else {
+        c
+    }
+}
+
+/// 题面归一化：全角转半角、小写，只保留字母/数字/汉字（去掉空白与标点，重排/换标点/大小写视为同一题面）。
+pub fn normalize_task_text(s: &str) -> String {
+    let mut out = String::new();
+    for ch in s.chars() {
+        let c = fullwidth_to_half(ch);
+        if c.is_alphanumeric() {
+            for lc in c.to_lowercase() {
+                out.push(lc);
+            }
+        }
+    }
+    out
+}
+
+fn sorted_chars(s: &str) -> String {
+    let mut chars: Vec<char> = s.chars().collect();
+    chars.sort_unstable();
+    chars.into_iter().collect()
+}
+
+fn char_multiset_similarity(a: &str, b: &str) -> f64 {
+    if a.is_empty() && b.is_empty() {
+        return 1.0;
+    }
+    let mut ca = std::collections::HashMap::<char, usize>::new();
+    for c in a.chars() {
+        *ca.entry(c).or_insert(0) += 1;
+    }
+    let mut cb = std::collections::HashMap::<char, usize>::new();
+    for c in b.chars() {
+        *cb.entry(c).or_insert(0) += 1;
+    }
+    let mut common = 0usize;
+    for (c, n) in &ca {
+        if let Some(m) = cb.get(c) {
+            common += (*n).min(*m);
+        }
+    }
+    let total = a.chars().count() + b.chars().count();
+    if total == 0 {
+        0.0
+    } else {
+        (2 * common) as f64 / total as f64
+    }
+}
+
+fn coord_label(r: u64, c: u64) -> String {
+    if c < 26 {
+        format!("{}{}", (b'A' + c as u8) as char, r + 1)
+    } else {
+        format!("({},{})", r, c)
+    }
+}
+
+/// 控件答案键：棋盘取排序后的坐标集合；选择取归一化答案文本；文本题无答案键。
+pub fn control_answer_key(control: &serde_json::Value) -> String {
+    let kind = control.get("type").and_then(|x| x.as_str()).unwrap_or("");
+    match kind {
+        "board" => {
+            let mut coords: Vec<String> = Vec::new();
+            if let Some(arr) = control.get("answer").and_then(|x| x.as_array()) {
+                for p in arr {
+                    if let Some(a) = p.as_array() {
+                        if let (Some(r), Some(c)) = (
+                            a.first().and_then(|x| x.as_u64()),
+                            a.get(1).and_then(|x| x.as_u64()),
+                        ) {
+                            let label = coord_label(r, c);
+                            if !coords.contains(&label) {
+                                coords.push(label);
+                            }
+                        }
+                    }
+                }
+            }
+            let q = sorted_chars(&normalize_task_text(&coords.join(" ")));
+            q
+        }
+        "choice" => normalize_task_text(
+            control
+                .get("answer")
+                .and_then(|x| x.as_str())
+                .unwrap_or(""),
+        ),
+        _ => String::new(),
+    }
+}
+
+fn summary_answer_key(summary: &str) -> (String, String) {
+    let s = summary.trim();
+    let kind = if s.starts_with("board") {
+        "board"
+    } else if s.starts_with("choice") {
+        "choice"
+    } else {
+        ""
+    };
+    let mut ans = String::new();
+    for marker in ["答案：", "答案 "] {
+        if let Some(pos) = s.find(marker) {
+            let rest = &s[pos + marker.len()..];
+            let end = rest.find(['；', ';', '，', ',']).unwrap_or(rest.len());
+            let raw = rest[..end].trim();
+            if !raw.is_empty() && raw != "（无）" && raw != "(无)" {
+                ans = raw.to_string();
+            }
+            break;
+        }
+    }
+    let key = if kind == "board" {
+        sorted_chars(&normalize_task_text(&ans))
+    } else {
+        normalize_task_text(&ans)
+    };
+    (kind.to_string(), key)
+}
+
+/// D4 本地确定性去重：
+/// - 归一化题面（去空白/标点/大小写、全角半角）相同，或字符多重集相同（只是重排词序）→ 重皮；
+/// - 同答案（棋盘坐标集合/选择答案一致）且题面字频相似度≥阈值 → 原题换皮；
+/// - 同能力但换了情境/数字且答案不同、或答案相同但情境相似度低 → 合法变式，不判重。
+pub fn is_duplicate_variant(
+    prev_task: &str,
+    prev_control_summary: &str,
+    new_task: &str,
+    new_control: &serde_json::Value,
+) -> bool {
+    let a = normalize_task_text(prev_task);
+    let b = normalize_task_text(new_task);
+    if a.is_empty() || b.is_empty() {
+        return false;
+    }
+    if sorted_chars(&a) == sorted_chars(&b) {
+        return true;
+    }
+    let (prev_kind, prev_ans) = summary_answer_key(prev_control_summary);
+    let new_ans = control_answer_key(new_control);
+    if !prev_kind.is_empty() && !prev_ans.is_empty() && prev_ans == new_ans {
+        return char_multiset_similarity(&a, &b) >= VARIANT_SIMILARITY_THRESHOLD;
+    }
+    false
+}
+
+/// D4 本地兜底变式：模型重复生成旧题或离线/失败时，给出带标注的本地变式提示，
+/// 不静默返回同一题，也不复用旧题面。
+fn local_variant_task(item: &str, v: &VariantInput) -> String {
+    let label = if v.kind == state::ROUND_KIND_CONSOLIDATION {
+        "巩固 · 变式"
+    } else {
+        "再练 · 变式"
+    };
+    let prev = short(v.previous_task.trim(), 46);
+    if prev.is_empty() || prev == short(item.trim(), 46) {
+        format!(
+            "【{}】换一个情境练习「{}」：换一组数字或角色，用同样的方法再做一遍（本地兜底变式）",
+            label,
+            short(item, 34)
+        )
+    } else {
+        format!(
+            "【{}】换一个情境练习同一能力「{}」：不要重复「{}」，请改换对象/数字/案例与提问角度后再做一遍（本地兜底变式）",
+            label,
+            short(item, 28),
+            prev
+        )
+    }
+}
+
+fn local_variant_round(goal: &str, item: &str, v: &VariantInput) -> RoundSpec {
+    RoundSpec {
+        look_html: fallback_html(),
+        task: local_variant_task(item, v),
+        control: fallback_control(item, goal),
+    }
+}
+
+
 // ---------------------------------------------------------------- 提示词
 
 const CLARIFY_TPL: &str = "有人只给了一句模糊的方向：「__TEXT__」。
@@ -874,7 +1083,7 @@ __BOARD_EXAMPLE__
 const TASK_TPL: &str = "他想练「__GOAL__」，今天轮到地图上的这一项：__ITEM__
 最近的记录：
 __RECENT__
-__MISCONCEPTION_BLOCK__
+__MISCONCEPTION_BLOCK____VARIANT_BLOCK__
 __PERSONA__
 __TASK_EXAMPLE__
 只负责「今天这一件事 + 作答控件」这一段，不要产出板书。
@@ -917,7 +1126,7 @@ fn prompt_look(goal: &str, item: &str) -> String {
 }
 
 fn prompt_task(goal: &str, item: &str, recent: &str) -> String {
-    prompt_task_with_misconceptions(goal, item, recent, "")
+    prompt_task_full(goal, item, recent, "", None, false)
 }
 
 fn prompt_task_with_misconceptions(
@@ -925,6 +1134,42 @@ fn prompt_task_with_misconceptions(
     item: &str,
     recent: &str,
     misconceptions: &str,
+) -> String {
+    prompt_task_full(goal, item, recent, misconceptions, None, false)
+}
+
+fn variant_reason_label(kind: &str) -> &'static str {
+    if kind == state::ROUND_KIND_CONSOLIDATION {
+        "巩固（已通过，隔轮重现）"
+    } else {
+        "再练（上次未通过）"
+    }
+}
+
+fn variant_block(v: &VariantInput, stronger: bool) -> String {
+    let prev_task = cap_plain_chars(&v.previous_task, 180);
+    let prev_did = cap_plain_chars(&v.previous_did, 100);
+    let prev_ctl = cap_plain_chars(&v.previous_control, 140);
+    let mut out = format!(
+        "\n这是同一地图项的变式题（原因：{}）。保持考查的同一能力与难度不变，但必须更换表面情境（换数字/换角色/换案例/换提问角度），不能只是原题换皮、改标点或复述原题；不要直接给答案。\n上一次题目：{}\n上一次作答：{}\n上一次控件/答案摘要：{}\n",
+        variant_reason_label(&v.kind),
+        if prev_task.trim().is_empty() { "（无记录）" } else { &prev_task },
+        if prev_did.trim().is_empty() { "（无记录）" } else { &prev_did },
+        if prev_ctl.trim().is_empty() { "（无记录）" } else { &prev_ctl },
+    );
+    if stronger {
+        out.push_str("注意：上一次生成的变式仍与旧题过于相似（被本地去重检出）。请彻底更换情境：至少更换角色/案例并改变提问角度，不要照搬旧题或上一次变式的用词与句式，也不要只改标点或数字顺序。\n");
+    }
+    out
+}
+
+fn prompt_task_full(
+    goal: &str,
+    item: &str,
+    recent: &str,
+    misconceptions: &str,
+    variant: Option<&VariantInput>,
+    stronger: bool,
 ) -> String {
     let feed = misconceptions.trim();
     let block = if feed.is_empty() {
@@ -935,6 +1180,9 @@ fn prompt_task_with_misconceptions(
             feed
         )
     };
+    let variant_block = variant
+        .map(|v| variant_block(v, stronger))
+        .unwrap_or_default();
     render(
         TASK_TPL,
         &[
@@ -942,6 +1190,7 @@ fn prompt_task_with_misconceptions(
             ("__ITEM__", item),
             ("__RECENT__", recent),
             ("__MISCONCEPTION_BLOCK__", &block),
+            ("__VARIANT_BLOCK__", &variant_block),
             ("__TASK_EXAMPLE__", EXAMPLE_TASK),
         ],
     )
@@ -1307,31 +1556,74 @@ pub async fn make_round_cancellable_with_context(
     p: &ProviderConfig,
     cancel: &CancelToken,
 ) -> Result<RoundResult, LlmError> {
+    make_round_cancellable_with_variant(goal, item, recent, misconceptions, None, p, cancel).await
+}
+
+/// D4：带变式输入（上一次题面/作答/控件摘要）的出题入口。
+/// 板书段仍只接收 goal + item，绝不接收上一次答案；题目段带变式说明。
+pub async fn make_round_cancellable_with_variant(
+    goal: &str,
+    item: &str,
+    recent: &str,
+    misconceptions: &str,
+    variant: Option<&VariantInput>,
+    p: &ProviderConfig,
+    cancel: &CancelToken,
+) -> Result<RoundResult, LlmError> {
     let model = chosen_model(p, &p.model).to_string();
     if !p.configured() {
-        let t = |stage: &str| {
+        let variant_note = if let Some(v) = variant {
+            format!("未配置模型，使用本地兜底变式（{}）", variant_reason_label(&v.kind))
+        } else {
+            String::new()
+        };
+        let task_note = if variant.is_some() {
+            "variant=fallback；未配置模型，使用本地兜底变式"
+        } else {
+            "未配置模型，使用离线模板"
+        };
+        let t = |stage: &str, note: &str| {
             state::trace_event(
-                state::TraceEvent::new(stage, "degraded", 0, "未配置模型，使用离线模板")
+                state::TraceEvent::new(stage, "degraded", 0, note)
                     .model(&model)
+                    .note(if stage == "round.task" { note } else { "" })
                     .prompt(if stage == "round.look" { PROMPT_VERSION_LOOK } else { PROMPT_VERSION_TASK }),
             )
         };
-        t("round.look");
-        t("round.task");
-        let fb = fallback_round(goal, item);
+        t("round.look", "未配置模型，使用离线模板");
+        t("round.task", task_note);
+        if variant.is_some() {
+            state::trace_event(
+                state::TraceEvent::new("round.variant", "degraded", 0, "未配置模型")
+                    .model(&model)
+                    .note("variant=fallback；未配置模型")
+                    .prompt(PROMPT_VERSION_TASK),
+            );
+        }
+        let (spec, variant_status) = if let Some(v) = variant {
+            (local_variant_round(goal, item, v), state::VARIANT_FALLBACK.to_string())
+        } else {
+            (fallback_round(goal, item), String::new())
+        };
         return Ok(RoundResult {
-            spec: fb,
+            spec,
             tokens: 0,
             look_degraded: true,
             task_degraded: true,
-            error: "未配置模型".into(),
+            error: if variant.is_some() {
+                "未配置模型；使用本地兜底变式".to_string()
+            } else {
+                "未配置模型".to_string()
+            },
+            variant: variant_status,
+            variant_note,
         });
     }
 
     // 板书段与题目段本就互不传参（板书段看不到答案）：并发请求，
     // 共享同一个取消令牌；慢的一段决定整体耗时。
     let look_prompt = prompt_look(goal, item);
-    let task_prompt = prompt_task_with_misconceptions(goal, item, recent, misconceptions);
+    let task_prompt = prompt_task_full(goal, item, recent, misconceptions, variant, false);
     let ((look_res, look_dur), (task_res, task_dur)) = tokio::join!(
         async {
             let t0 = Instant::now();
@@ -1359,6 +1651,9 @@ pub async fn make_round_cancellable_with_context(
         };
         ev("round.look", PROMPT_VERSION_LOOK, look_dur);
         ev("round.task", PROMPT_VERSION_TASK, task_dur);
+        if variant.is_some() {
+            ev("round.variant", PROMPT_VERSION_TASK, 0);
+        }
         return Err(LlmError::cancelled());
     }
 
@@ -1411,9 +1706,13 @@ pub async fn make_round_cancellable_with_context(
     };
 
     // 题目段：失败只降级这一段，板书段真实结果照常保留。
-    let (task, control) = match task_res {
+    let mut task_tokens = 0u64;
+    let mut task_duration = task_dur;
+    let mut task_trace_degraded_note: Option<String> = None;
+    let (mut task, mut control) = match task_res {
         Ok((content, t, _)) => {
             tokens = tokens.saturating_add(t);
+            task_tokens = task_tokens.saturating_add(t);
             let got = json_object(&content).and_then(|v| {
                 let task = {
                     let x = get_str(&v, "task");
@@ -1427,42 +1726,192 @@ pub async fn make_round_cancellable_with_context(
                 Some((task, control))
             });
             match got {
-                Some(v) => {
-                    state::trace_event(
-                        state::TraceEvent::new("round.task", "ok", t, "")
-                            .duration(task_dur)
-                            .model(&model)
-                            .prompt(PROMPT_VERSION_TASK),
-                    );
-                    v
-                }
+                Some(v) => v,
                 None => {
                     task_degraded = true;
                     errors.push("题目段 JSON/schema 失败".into());
-                    state::trace_event(
-                        state::TraceEvent::new("round.task", "degraded", t, "JSON/schema 失败，本段降级")
-                            .duration(task_dur)
-                            .model(&model)
-                            .prompt(PROMPT_VERSION_TASK),
-                    );
-                    let fb = fallback_round(goal, item);
-                    (fb.task, fb.control)
+                    task_trace_degraded_note = Some("JSON/schema 失败，本段降级".into());
+                    if let Some(vi) = variant {
+                        let fb = local_variant_round(goal, item, vi);
+                        (fb.task, fb.control)
+                    } else {
+                        let fb = fallback_round(goal, item);
+                        (fb.task, fb.control)
+                    }
                 }
             }
         }
         Err(e) => {
             task_degraded = true;
             errors.push(format!("题目段：{}", e.summary()));
-            state::trace_event(
-                state::TraceEvent::new("round.task", "degraded", 0, &e.summary())
-                    .duration(task_dur)
-                    .model(&model)
-                    .prompt(PROMPT_VERSION_TASK),
-            );
-            let fb = fallback_round(goal, item);
-            (fb.task, fb.control)
+            task_trace_degraded_note = Some(e.summary());
+            if let Some(vi) = variant {
+                let fb = local_variant_round(goal, item, vi);
+                (fb.task, fb.control)
+            } else {
+                let fb = fallback_round(goal, item);
+                (fb.task, fb.control)
+            }
         }
     };
+
+    let mut variant_status = String::new();
+    let mut variant_note = String::new();
+    if let Some(vi) = variant {
+        if task_trace_degraded_note.is_none() {
+            let prev_task = if vi.previous_task.trim().is_empty() {
+                item
+            } else {
+                vi.previous_task.as_str()
+            };
+            let mut duplicate = is_duplicate_variant(
+                prev_task,
+                &vi.previous_control,
+                &task,
+                &control,
+            );
+            let mut retries = 0u32;
+            let mut retried_ok = false;
+            if duplicate {
+                state::trace_event(
+                    state::TraceEvent::new("round.variant", "retry", 0, "")
+                        .model(&model)
+                        .note("duplicate detected; retry with stronger variant instruction")
+                        .prompt(PROMPT_VERSION_TASK),
+                );
+                while duplicate && retries < VARIANT_MAX_RETRIES {
+                    retries += 1;
+                    let strong_prompt = prompt_task_full(goal, item, recent, misconceptions, variant, true);
+                    let t0 = Instant::now();
+                    let res = ask(&strong_prompt, p, cancel).await;
+                    task_duration = task_duration.saturating_add(t0.elapsed().as_millis() as u64);
+                    match res {
+                        Ok((content2, t2, _)) => {
+                            tokens = tokens.saturating_add(t2);
+                            task_tokens = task_tokens.saturating_add(t2);
+                            let got2 = json_object(&content2).and_then(|v| {
+                                let tk = {
+                                    let x = get_str(&v, "task");
+                                    if x.is_empty() { item.to_string() } else { short(&x, 200) }
+                                };
+                                let ctl = v
+                                    .get("control")
+                                    .cloned()
+                                    .map(|c| normalize_control(c, item, goal))
+                                    .unwrap_or_else(|| fallback_control(item, goal));
+                                Some((tk, ctl))
+                            });
+                            if let Some((tk2, ctl2)) = got2 {
+                                task = tk2;
+                                control = ctl2;
+                                duplicate = is_duplicate_variant(
+                                    prev_task,
+                                    &vi.previous_control,
+                                    &task,
+                                    &control,
+                                );
+                            }
+                        }
+                        Err(e) => {
+                            if e.is_cancelled() {
+                                state::trace_event(
+                                    state::TraceEvent::new("round.variant", "cancelled", 0, "已取消")
+                                        .model(&model)
+                                        .note("variant cancelled")
+                                        .prompt(PROMPT_VERSION_TASK),
+                                );
+                                return Err(LlmError::cancelled());
+                            }
+                            errors.push(format!("变式重试：{}", e.summary()));
+                        }
+                    }
+                }
+                if !duplicate {
+                    retried_ok = true;
+                }
+            }
+            if duplicate {
+                let fb = local_variant_round(goal, item, vi);
+                task = fb.task;
+                control = fb.control;
+                variant_status = state::VARIANT_FALLBACK.to_string();
+                variant_note = if retries > 0 {
+                    format!(
+                        "连续 {} 次模型变式仍与旧题重复，已改用本地兜底变式（未复用原题）",
+                        retries + 1
+                    )
+                } else {
+                    "模型变式与旧题重复，已改用本地兜底变式（未复用原题）".to_string()
+                };
+                state::trace_event(
+                    state::TraceEvent::new("round.variant", "degraded", 0, "")
+                        .duration(task_duration)
+                        .model(&model)
+                        .note("duplicate after retries; fallback=local")
+                        .prompt(PROMPT_VERSION_TASK),
+                );
+            } else if retried_ok {
+                variant_status = state::VARIANT_RETRIED.to_string();
+                variant_note = format!("首次变式与旧题重复，已重试 {} 次生成", retries);
+                state::trace_event(
+                    state::TraceEvent::new("round.variant", "ok", 0, "")
+                        .model(&model)
+                        .note("variant=retried")
+                        .prompt(PROMPT_VERSION_TASK),
+                );
+            } else {
+                variant_status = state::VARIANT_MODEL.to_string();
+                state::trace_event(
+                    state::TraceEvent::new("round.variant", "ok", 0, "")
+                        .model(&model)
+                        .note("variant=model")
+                        .prompt(PROMPT_VERSION_TASK),
+                );
+            }
+        } else {
+            variant_status = state::VARIANT_FALLBACK.to_string();
+            variant_note = "题目生成失败，已改用本地兜底变式".to_string();
+            state::trace_event(
+                state::TraceEvent::new("round.variant", "degraded", 0, "")
+                    .duration(task_duration)
+                    .model(&model)
+                    .note("task failed; fallback=local")
+                    .prompt(PROMPT_VERSION_TASK),
+            );
+        }
+    }
+
+    // 题目段 trace：带提示词版本与变式状态；变式兜底/失败时标注 degraded。
+    let task_trace_note = if let Some(n) = task_trace_degraded_note.as_ref() {
+        if variant_status == state::VARIANT_FALLBACK {
+            format!("{}；variant=fallback", n)
+        } else {
+            n.clone()
+        }
+    } else if variant.is_some() {
+        format!("variant={}", variant_status)
+    } else {
+        String::new()
+    };
+    let task_trace_result = if task_trace_degraded_note.is_some() {
+        "degraded"
+    } else if variant_status == state::VARIANT_FALLBACK {
+        "degraded"
+    } else {
+        "ok"
+    };
+    let task_trace_error = if task_trace_degraded_note.is_some() {
+        task_trace_note.as_str()
+    } else {
+        ""
+    };
+    state::trace_event(
+        state::TraceEvent::new("round.task", task_trace_result, task_tokens, task_trace_error)
+            .duration(task_duration)
+            .model(&model)
+            .note(&task_trace_note)
+            .prompt(PROMPT_VERSION_TASK),
+    );
 
     if leak_check(&look_html, &control) {
         look_degraded = true;
@@ -1480,6 +1929,8 @@ pub async fn make_round_cancellable_with_context(
         look_degraded,
         task_degraded,
         error: errors.join("；"),
+        variant: variant_status,
+        variant_note,
     })
 }
 
@@ -2263,6 +2714,197 @@ mod tests {
         let e = block_on(ping(&bad)).unwrap_err();
         assert_ne!(e.kind, "no_key");
         assert_eq!(e.kind, "http", "{}", e);
+    }
+
+    // ---- D4 变式生成与本地去重 ----
+
+    #[test]
+    fn d4_duplicate_detection_normalization_matrix() {
+        let board = json!({"type":"board","size":19,"answer":[[3,3],[9,9]],"multi":true});
+        let summary = "board 19 路；答案 D4 J10；多选";
+        let prev = "在棋盘上标出九个星位与天元";
+        // 同文 / 空白标点 / 大小写全角 / 重排词序，全部视为重皮。
+        assert!(is_duplicate_variant(prev, summary, prev, &board));
+        assert!(is_duplicate_variant(prev, summary, " 在棋盘上，标出九个星位与天元！ ", &board));
+        assert!(is_duplicate_variant("Mark the D4 point", "", "mark the d4 point!", &json!({"type":"text"})));
+        assert!(is_duplicate_variant("标出星位与天元九个", "", "九个星位与天元标出", &json!({"type":"text"})));
+        // 同答案 + 几乎同题面（原题换皮）→ 判重。
+        assert!(is_duplicate_variant(
+            "在棋盘上标出九个星位与天元",
+            summary,
+            "请你在棋盘上标出九个星位和天元",
+            &board
+        ));
+        // 同答案但情境已换（字符相似度低）→ 合法变式，不判重。
+        assert!(!is_duplicate_variant(
+            "计算 9 加 7 等于多少",
+            "choice；选项：15 / 16 / 17；答案：16",
+            "一共 16 个苹果吃掉 7 个后还剩几个",
+            &json!({"type":"choice","options":["7","9","16"],"answer":"16"})
+        ));
+        // 换了数字/答案，即使问法相似也不判重（变式鼓励换数字）。
+        assert!(!is_duplicate_variant(
+            "计算 9 加 7 等于多少",
+            "choice；选项：15 / 16 / 17；答案：16",
+            "计算 8 加 6 等于多少",
+            &json!({"type":"choice","options":["13","14","15"],"answer":"14"})
+        ));
+        // 题面一字不改即使控件答案变了仍是重复题面。
+        assert!(is_duplicate_variant(
+            prev,
+            summary,
+            prev,
+            &json!({"type":"board","size":19,"answer":[[1,1]],"multi":false})
+        ));
+    }
+
+    #[test]
+    fn d4_variant_prompt_includes_previous_answer_and_look_stays_isolated() {
+        let vi = VariantInput {
+            kind: state::ROUND_KIND_RETRY.into(),
+            previous_task: "PREV_TASK_MARK".into(),
+            previous_did: "PREV_DID_MARK".into(),
+            previous_control: "PREV_CTL_MARK".into(),
+        };
+        let task = prompt_task_full("能下完一盘", "数气", "", "", Some(&vi), false);
+        assert!(task.contains("PREV_TASK_MARK") && task.contains("PREV_DID_MARK"));
+        assert!(task.contains("PREV_CTL_MARK"));
+        assert!(task.contains("更换表面情境") && task.contains("不能只是原题换皮"));
+        assert!(task.contains("不要直接给答案"));
+        let strong = prompt_task_full("能下完一盘", "数气", "", "", Some(&vi), true);
+        assert!(strong.contains("彻底更换情境") && strong.contains("本地去重"));
+        // 板书段绝不接收上一次题面/作答/答案，也不因变式改变。
+        let look = prompt_look("能下完一盘", "数气");
+        assert!(!look.contains("PREV_TASK_MARK") && !look.contains("PREV_DID_MARK"));
+        assert!(!look.contains("PREV_CTL_MARK"));
+        assert!(!look.contains("变式"));
+        // 普通题目 prompt 不受变式块影响。
+        let plain = prompt_task("能下完一盘", "数气", "");
+        assert!(!plain.contains("这是同一地图项的变式题"));
+    }
+
+    fn variant_body(task: &str, control: Value) -> String {
+        let v = json!({"look_html":"<p>最小概念示意</p>","task":task,"control":control});
+        openai_ok(&v.to_string())
+    }
+
+    #[test]
+    fn d4_variant_mock_includes_prev_and_retries_once_on_duplicate() {
+        let (_g, d) = state::test_root("d4-variant-retry-http");
+        let prev_task = "在棋盘上标出九个星位与天元";
+        let prev_ctl = "board 19 路；答案 D4 J10 P16；多选";
+        let dup_control = json!({"type":"board","size":19,"answer":[[3,3],[9,9],[15,15]],"multi":true});
+        let new_task = "黑棋角上三子被叫吃，请标出做活的两个要点";
+        let new_control = json!({"type":"board","size":19,"answer":[[2,2],[2,3]],"multi":true});
+        let init_body = variant_body(prev_task, dup_control);
+        let retry_body = variant_body(new_task, new_control);
+        let (base, rx) = mock_server(vec![
+            (init_body.clone(), "200 OK".into()),
+            (init_body, "200 OK".into()),
+            (retry_body, "200 OK".into()),
+        ]);
+        let p = online_provider(base);
+        let vi = VariantInput {
+            kind: state::ROUND_KIND_RETRY.into(),
+            previous_task: prev_task.into(),
+            previous_did: "D4".into(),
+            previous_control: prev_ctl.into(),
+        };
+        let rr = block_on(make_round_cancellable_with_variant(
+            "能下完一盘",
+            "标星位",
+            "",
+            "",
+            Some(&vi),
+            &p,
+            &CancelToken::new(),
+        ))
+        .unwrap();
+        assert_eq!(rr.variant, state::VARIANT_RETRIED);
+        assert!(rr.variant_note.contains("重试 1 次"));
+        assert_eq!(rr.spec.task, new_task);
+        assert!(rr.tokens > 0);
+        let mut reqs = Vec::new();
+        for _ in 0..3 {
+            reqs.push(rx.recv_timeout(Duration::from_secs(3)).unwrap());
+        }
+        let variant_reqs: Vec<&String> = reqs.iter().filter(|r| r.contains("这是同一地图项的变式题")).collect();
+        let look_reqs: Vec<&String> = reqs.iter().filter(|r| r.contains("look_html") && !r.contains("这是同一地图项的变式题")).collect();
+        assert_eq!(variant_reqs.len(), 2, "题目段初次 + 变式重试各一次");
+        assert_eq!(look_reqs.len(), 1, "板书段只调用一次");
+        assert!(variant_reqs.iter().all(|r| r.contains(prev_task) && r.contains(prev_ctl)));
+        assert!(variant_reqs.iter().any(|r| r.contains("彻底更换情境")));
+        assert!(!look_reqs[0].contains("D4 J10") && !look_reqs[0].contains(prev_task));
+        let trace = std::fs::read_to_string(d.join("trace.jsonl")).unwrap();
+        let events: Vec<Value> = trace.trim().lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).collect();
+        assert!(events.iter().any(|e| e["stage"] == "round.variant"
+            && e["result"] == "retry"
+            && e["prompt_version"].as_str().unwrap_or("").contains("task-v4")));
+        assert!(events.iter().any(|e| e["stage"] == "round.variant"
+            && e["result"] == "ok"
+            && e["note"].as_str().unwrap_or("").contains("variant=retried")));
+        assert!(events.iter().any(|e| e["stage"] == "round.task"
+            && e["note"].as_str().unwrap_or("").contains("variant=retried")
+            && e["prompt_version"].as_str().unwrap_or("").contains("task-v4")));
+    }
+
+    #[test]
+    fn d4_still_duplicate_and_offline_fall_back_to_labelled_local_variant() {
+        let (_g, d) = state::test_root("d4-variant-fallback-http");
+        let prev_task = "在棋盘上标出九个星位与天元";
+        let prev_ctl = "board 19 路；答案 D4 J10 P16；多选";
+        let dup_control = json!({"type":"board","size":19,"answer":[[3,3],[9,9],[15,15]],"multi":true});
+        let body = variant_body(prev_task, dup_control);
+        let (base, _rx) = mock_server(vec![
+            (body.clone(), "200 OK".into()),
+            (body.clone(), "200 OK".into()),
+            (body, "200 OK".into()),
+        ]);
+        let p = online_provider(base);
+        let vi = VariantInput {
+            kind: state::ROUND_KIND_RETRY.into(),
+            previous_task: prev_task.into(),
+            previous_did: "D4".into(),
+            previous_control: prev_ctl.into(),
+        };
+        let rr = block_on(make_round_cancellable_with_variant(
+            "能下完一盘",
+            "标星位",
+            "",
+            "",
+            Some(&vi),
+            &p,
+            &CancelToken::new(),
+        ))
+        .unwrap();
+        assert_eq!(rr.variant, state::VARIANT_FALLBACK);
+        assert!(rr.variant_note.contains("本地兜底变式"));
+        assert!(rr.spec.task.contains("本地兜底变式"));
+        assert!(!is_duplicate_variant(prev_task, prev_ctl, &rr.spec.task, &rr.spec.control));
+        assert!(!leak_check(&rr.spec.look_html, &rr.spec.control));
+        let trace = std::fs::read_to_string(d.join("trace.jsonl")).unwrap();
+        let events: Vec<Value> = trace.trim().lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).collect();
+        assert!(events.iter().any(|e| e["stage"] == "round.variant"
+            && e["result"] == "degraded"
+            && e["note"].as_str().unwrap_or("").contains("fallback=local")));
+
+        // 离线变式：不发请求，也不静默复用旧题，带明确标注。
+        let off = provider();
+        let ro = block_on(make_round_cancellable_with_variant(
+            "能下完一盘",
+            "标星位",
+            "",
+            "",
+            Some(&vi),
+            &off,
+            &CancelToken::new(),
+        ))
+        .unwrap();
+        assert_eq!(ro.variant, state::VARIANT_FALLBACK);
+        assert!(ro.degraded() && ro.tokens == 0);
+        assert!(ro.spec.task.contains("本地兜底变式"));
+        assert!(!ro.spec.task.contains("PREV_TASK"));
+        assert!(!leak_check(&ro.spec.look_html, &ro.spec.control));
     }
 
 }

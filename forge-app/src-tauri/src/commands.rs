@@ -38,6 +38,10 @@ struct CoachRoundState {
     degraded: bool,
     round_error: String,
     misconception_feed: String,
+    round_kind: String,
+    variant: String,
+    variant_note: String,
+    variant_prompt: String,
     hints: Vec<coach::HintEntry>,
     submitted: bool,
     judged: Option<coach::JudgedRound>,
@@ -195,6 +199,10 @@ fn snapshot_pending(s: &CoachRoundState) -> state::PendingRound {
         degraded: s.degraded,
         error: s.round_error.clone(),
         misconception_feed: s.misconception_feed.clone(),
+        round_kind: s.round_kind.clone(),
+        variant: s.variant.clone(),
+        variant_note: s.variant_note.clone(),
+        variant_prompt: s.variant_prompt.clone(),
         hints: s.hints.iter().map(hint_to_pending).collect(),
         submitted: s.submitted,
         judged: s.judged.as_ref().map(judged_to_pending),
@@ -227,6 +235,10 @@ fn state_from_pending(pr: &state::PendingRound) -> CoachRoundState {
         degraded: pr.degraded,
         round_error: pr.error.clone(),
         misconception_feed: pr.misconception_feed.clone(),
+        round_kind: pr.round_kind.clone(),
+        variant: pr.variant.clone(),
+        variant_note: pr.variant_note.clone(),
+        variant_prompt: pr.variant_prompt.clone(),
         hints: pr.hints.iter().map(hint_from_pending).collect(),
         submitted: pr.submitted,
         judged: pr.judged.as_ref().map(judged_from_pending),
@@ -289,6 +301,10 @@ fn begin_coach_round(direction: &str, task: &str) {
         degraded: false,
         round_error: String::new(),
         misconception_feed: String::new(),
+        round_kind: String::new(),
+        variant: String::new(),
+        variant_note: String::new(),
+        variant_prompt: String::new(),
         hints: Vec::new(),
         submitted: false,
         judged: None,
@@ -310,6 +326,10 @@ fn begin_coach_round_from_view(direction: &str, item_index: usize, view: &RoundV
         degraded: view.degraded,
         round_error: view.error.clone(),
         misconception_feed: view.misconception_feed.clone(),
+        round_kind: view.round_kind.clone(),
+        variant: view.variant.clone(),
+        variant_note: view.variant_note.clone(),
+        variant_prompt: view.variant_prompt.clone(),
         hints: Vec::new(),
         submitted: false,
         judged: None,
@@ -440,6 +460,10 @@ fn mark_coach_judged(direction: &str, judged: coach::JudgedRound) {
                     degraded: s.degraded,
                     round_error: s.round_error.clone(),
                     misconception_feed: s.misconception_feed.clone(),
+                    round_kind: s.round_kind.clone(),
+                    variant: s.variant.clone(),
+                    variant_note: s.variant_note.clone(),
+                    variant_prompt: s.variant_prompt.clone(),
                     hints,
                     submitted: true,
                     last_did: judged.did.clone(),
@@ -519,6 +543,35 @@ fn store_coach_review(direction: &str, task: &str, out: coach::ReviewOutcome) {
     if let Some(snapshot) = snapshot {
         let _ = state::save_pending(&snapshot);
     }
+}
+
+/// D4：读取当前轮的地图项/变式元数据（供提交时写入 md）。
+fn coach_round_meta(direction: &str, task: &str) -> (Option<usize>, String, String, String, String) {
+    if let Ok(g) = coach_slot().lock() {
+        if let Some(s) = g.as_ref() {
+            if s.direction == direction && task_matches(&s.task, task) {
+                return (
+                    Some(s.item_index),
+                    s.round_kind.clone(),
+                    s.variant.clone(),
+                    s.variant_note.clone(),
+                    s.variant_prompt.clone(),
+                );
+            }
+        }
+    }
+    if let Some(pr) = state::load_pending(direction) {
+        if task_matches(&pr.task, task) {
+            return (
+                Some(pr.item_index),
+                pr.round_kind,
+                pr.variant,
+                pr.variant_note,
+                pr.variant_prompt,
+            );
+        }
+    }
+    (None, String::new(), String::new(), String::new(), String::new())
 }
 
 fn review_view(out: &coach::ReviewOutcome) -> ReviewView {
@@ -650,6 +703,16 @@ pub struct RoundView {
     pub hints: Vec<coach::HintEntry>,
     /// 本轮出题已带入的方向错因摘要（feed-forward；空表示无）。
     pub misconception_feed: String,
+    /// D4：轮次类型："" / retry-variant（再练 · 变式）/ consolidation-variant（巩固 · 变式）
+    pub round_kind: String,
+    /// D4：变式生成状态："" / model / retried / fallback
+    pub variant: String,
+    /// D4：变式透明度说明（重试/兜底）
+    pub variant_note: String,
+    /// D4：变式题面提示词版本
+    pub variant_prompt: String,
+    /// D4：本轮选中的地图项下标
+    pub item_index: usize,
     /// D1 遗留修复：重启后恢复的已提交点评/作答/复盘（未提交时为 None）。
     pub resumed_feedback: Option<FeedbackView>,
     pub resumed_did: String,
@@ -1062,11 +1125,16 @@ async fn get_round_impl(token: &CancelToken, fresh: bool) -> Result<RoundView, S
         hint_submitted: true,
         hints: Vec::new(),
         misconception_feed: String::new(),
+        round_kind: String::new(),
+        variant: String::new(),
+        variant_note: String::new(),
+        variant_prompt: String::new(),
+        item_index: 0,
         resumed_feedback: None,
         resumed_did: String::new(),
         resumed_review: None,
     };
-    let (idx, item) = match state::next_item(&active) {
+    let selection = match state::select_next_round(&log) {
         Some(v) => v,
         None => {
             state::clear_pending(&active);
@@ -1074,6 +1142,8 @@ async fn get_round_impl(token: &CancelToken, fresh: bool) -> Result<RoundView, S
             return Ok(empty);
         }
     };
+    let idx = selection.index;
+    let item = selection.text.clone();
     let key = format!("{}:{}", active, idx);
     // D1 遗留修复：优先恢复同一未完成题目的持久化 pending（题目快照 + 提示/提交/复盘状态）。
     if let Some(pr) = state::load_pending(&active) {
@@ -1127,6 +1197,11 @@ async fn get_round_impl(token: &CancelToken, fresh: bool) -> Result<RoundView, S
                 hint_submitted: submitted,
                 hints,
                 misconception_feed: pr.misconception_feed.clone(),
+                round_kind: pr.round_kind.clone(),
+                variant: pr.variant.clone(),
+                variant_note: pr.variant_note.clone(),
+                variant_prompt: pr.variant_prompt.clone(),
+                item_index: pr.item_index,
                 resumed_feedback,
                 resumed_did,
                 resumed_review,
@@ -1157,11 +1232,27 @@ async fn get_round_impl(token: &CancelToken, fresh: bool) -> Result<RoundView, S
     let s = state::settings();
     let p = effective_provider(&s);
     let feed = state::misconception_feed(&active);
-    let r = llm::make_round_cancellable_with_context(
+    let prev_round = state::previous_round_for_item(&log, idx, &item);
+    let variant_input = if selection.kind.is_empty() {
+        None
+    } else {
+        Some(llm::VariantInput {
+            kind: selection.kind.clone(),
+            previous_task: prev_round
+                .map(|r| r.task.clone())
+                .unwrap_or_else(|| item.clone()),
+            previous_did: prev_round.map(|r| r.did.clone()).unwrap_or_default(),
+            previous_control: prev_round
+                .map(|r| r.control_summary.clone())
+                .unwrap_or_default(),
+        })
+    };
+    let r = llm::make_round_cancellable_with_variant(
         &log.goal,
         &item,
         &log.recent.join("\n"),
         &feed,
+        variant_input.as_ref(),
         &p,
         token,
     )
@@ -1192,6 +1283,15 @@ async fn get_round_impl(token: &CancelToken, fresh: bool) -> Result<RoundView, S
         hint_submitted: false,
         hints: Vec::new(),
         misconception_feed: feed,
+        round_kind: selection.kind.clone(),
+        variant: r.variant,
+        variant_note: r.variant_note,
+        variant_prompt: if selection.kind.is_empty() {
+            String::new()
+        } else {
+            llm::PROMPT_VERSION_TASK.to_string()
+        },
+        item_index: idx,
         resumed_feedback: None,
         resumed_did: String::new(),
         resumed_review: None,
@@ -1294,7 +1394,37 @@ async fn submit_core_inner(
     let local = control
         .as_ref()
         .and_then(|c| verifier::verify(c, did));
-    let next_idx = state::next_item(active).map(|(i, _)| i);
+    let (coach_idx, round_kind, variant_status, _variant_note, variant_prompt) =
+        coach_round_meta(active, task);
+    let next_idx = coach_idx.or_else(|| state::next_item(active).map(|(i, _)| i));
+    let item_text = next_idx
+        .and_then(|i| items_before.get(i))
+        .map(|i| i.text.clone())
+        .unwrap_or_default();
+    let control_summary = control
+        .as_ref()
+        .map(state::control_summary)
+        .unwrap_or_default();
+    let round_meta = || state::RoundMeta {
+        item_index: next_idx,
+        item_text: item_text.clone(),
+        round_kind: round_kind.clone(),
+        variant: if round_kind.is_empty() {
+            String::new()
+        } else if variant_status.trim().is_empty() {
+            state::VARIANT_MODEL.to_string()
+        } else {
+            variant_status.clone()
+        },
+        variant_prompt: if round_kind.is_empty() {
+            String::new()
+        } else if variant_prompt.trim().is_empty() {
+            llm::PROMPT_VERSION_TASK.to_string()
+        } else {
+            variant_prompt.clone()
+        },
+        control_summary: control_summary.clone(),
+    };
 
     let judge_failed = |msg: String, err: String, verifier_id: &str| FeedbackView {
         feedback: "点评未生成，已保留你的作答".into(),
@@ -1335,7 +1465,7 @@ async fn submit_core_inner(
                 state::mark_item(active, idx, v.passed);
             }
             let attr = offline_attribution();
-            state::append_round_with_context(
+            state::append_round_with_meta(
                 active,
                 task,
                 did,
@@ -1344,6 +1474,7 @@ async fn submit_core_inner(
                 &v.verifier,
                 &hints_state,
                 Some(&attr),
+                &round_meta(),
             )?;
             mark_coach_judged(
                 active,
@@ -1424,7 +1555,7 @@ async fn submit_core_inner(
                 if let Some(idx) = next_idx {
                     state::mark_item(active, idx, passed);
                 }
-                state::append_round_with_context(
+                state::append_round_with_meta(
                     active,
                     task,
                     did,
@@ -1433,6 +1564,7 @@ async fn submit_core_inner(
                     &v.verifier,
                     &hints_state,
                     Some(&attr),
+                    &round_meta(),
                 )?;
                 mark_coach_judged(
                     active,
@@ -1494,7 +1626,7 @@ async fn submit_core_inner(
             };
             let verdict = "离线自评（未计入进度）".to_string();
             let attr = offline_attribution();
-            state::append_round_with_context(
+            state::append_round_with_meta(
                 active,
                 task,
                 did,
@@ -1503,6 +1635,7 @@ async fn submit_core_inner(
                 "offline-self",
                 &hints_state,
                 Some(&attr),
+                &round_meta(),
             )?;
             mark_coach_judged(
                 active,
@@ -1574,7 +1707,7 @@ async fn submit_core_inner(
                 if let Some(idx) = next_idx {
                     state::mark_item(active, idx, passed);
                 }
-                state::append_round_with_context(
+                state::append_round_with_meta(
                     active,
                     task,
                     did,
@@ -1583,6 +1716,7 @@ async fn submit_core_inner(
                     "llm-v1",
                     &hints_state,
                     Some(&attr),
+                    &round_meta(),
                 )?;
                 mark_coach_judged(
                     active,
@@ -1668,12 +1802,15 @@ pub async fn request_hint(
         return Err("还没有方向".into());
     }
     let log = state::parse_log(&active);
-    let (_idx, item) = match state::next_item(&active) {
-        Some(v) => v,
-        None => {
-            emit_phase(&app, "");
-            return Err("当前没有可提示的题目".into());
-        }
+    let item = match state::select_next_round(&log) {
+        Some(v) => v.text,
+        None => match state::next_item(&active) {
+            Some((_, t)) => t,
+            None => {
+                emit_phase(&app, "");
+                return Err("当前没有可提示的题目".into());
+            }
+        },
     };
     let (delivered, submitted, stored_task) = match coach_hint_snapshot(&active, &task) {
         Ok(v) => v,
@@ -3672,6 +3809,113 @@ mod tests {
         ));
         assert!(!view3.ok);
         assert!(view3.main_message.contains("密钥"), "{}", view3.main_message);
+    }
+
+    #[test]
+    fn d4_retry_variant_e2e_offline_log_metadata_and_verifier_precedence() {
+        let (_g, _d) = state::test_root("d4-retry-cmd");
+        clear_round_cache();
+        reset_coach();
+        state::ensure_direction("围棋", "能下完一盘", &["标星位".into(), "数气".into(), "落子".into(), "复盘".into()]).unwrap();
+        state::set_current("围棋");
+        let token = CancelToken::new();
+        // 1) 普通轮离线出题，然后本地确定性判错 -> 地图项进入 [·] 再练。
+        let first = block_on(get_round_impl(&token, true)).unwrap();
+        assert!(first.round_kind.is_empty() && first.variant.is_empty());
+        assert_eq!(first.item_index, 0);
+        let board = serde_json::json!({"type":"board","size":5,"stones":[],"answer":[[2,2]],"multi":false});
+        let wrong = block_on(submit_core("围棋", &first.task, "A1", "", Some(board.clone()), &token)).unwrap();
+        assert!(!wrong.passed);
+        assert_eq!(wrong.verifier, "board-v1");
+        let log1 = state::parse_log("围棋");
+        assert_eq!(log1.items[0].state, "·");
+        assert_eq!(log1.rounds[0].item_index, Some(0));
+        assert_eq!(log1.rounds[0].item_text, "标星位");
+        assert!(log1.rounds[0].round_kind.is_empty());
+        assert!(log1.rounds[0].control_summary.contains("答案 C3"));
+
+        // 2) 下一轮对同一地图项强制变式；离线用本地兜底变式且明确标注。
+        let second = block_on(get_round_impl(&token, true)).unwrap();
+        assert_eq!(second.item_index, 0);
+        assert_eq!(second.round_kind, state::ROUND_KIND_RETRY);
+        assert_eq!(second.variant, state::VARIANT_FALLBACK);
+        assert_eq!(second.variant_prompt, llm::PROMPT_VERSION_TASK);
+        assert!(second.variant_note.contains("本地兜底变式"));
+        assert!(second.task.contains("再练 · 变式"));
+        assert_ne!(second.task, first.task, "变式不得静默复用原题面");
+        assert_eq!(second.items[0].state, "·", "变式不改变地图三项语义");
+
+        // 3) 变式轮本地判对、模型故意返回 retry -> 仍以本地 verifier 为准；日志记录变式元数据。
+        let retry_json = serde_json::json!({
+            "passed": "retry",
+            "feedback": "看起来标错了，但本地已判对。",
+            "error_point": "x",
+            "misconception": "坐标顺序",
+            "next_focus": "y"
+        })
+        .to_string();
+        let (base, _rx) = mock_http(vec![("200 OK", ok_body(&retry_json))]);
+        state::upsert_provider(None, "Mock", &base, "m", "q", Some("sk-x"), false, true).unwrap();
+        let right = block_on(submit_core("围棋", &second.task, "C3", "", Some(board), &token)).unwrap();
+        assert!(right.status == "ok", "{}", right.status);
+        assert!(right.passed, "本地 verifier 判对，变式轮也不得被模型 retry 覆盖");
+        assert_eq!(right.verifier, "board-v1");
+        let log2 = state::parse_log("围棋");
+        assert_eq!(log2.items[0].state, "x");
+        let last = log2.rounds.last().unwrap();
+        assert_eq!(last.item_index, Some(0));
+        assert_eq!(last.round_kind, state::ROUND_KIND_RETRY);
+        assert_eq!(last.variant, state::VARIANT_FALLBACK);
+        assert_eq!(last.variant_prompt, llm::PROMPT_VERSION_TASK);
+        assert!(last.control_summary.contains("答案 C3"));
+        let raw = std::fs::read_to_string(state::logs_dir().join("围棋.md")).unwrap();
+        assert!(raw.contains("- 轮次：再练 · 变式"), "{}", raw);
+        assert!(raw.contains("- 变式：fallback · task-v4"), "{}", raw);
+        assert!(raw.contains("- 地图项：1 · 标星位"), "{}", raw);
+    }
+
+    #[test]
+    fn d4_consolidation_round_selected_from_log_metadata_keeps_map_counts() {
+        let (_g, _d) = state::test_root("d4-consolidation-cmd");
+        clear_round_cache();
+        reset_coach();
+        let items = vec!["标星位".to_string(), "数气".to_string(), "落子".to_string(), "复盘".to_string()];
+        state::ensure_direction("围棋", "能下完一盘", &items).unwrap();
+        state::set_current("围棋");
+        for idx in 0..3 {
+            state::mark_item("围棋", idx, true);
+            let meta = state::RoundMeta {
+                item_index: Some(idx),
+                item_text: items[idx].clone(),
+                round_kind: String::new(),
+                variant: String::new(),
+                variant_prompt: String::new(),
+                control_summary: "text；开放作答".into(),
+            };
+            state::append_round_with_meta(
+                "围棋",
+                &format!("首次题{}", idx),
+                "答",
+                "过",
+                "过（模型判定）",
+                "llm-v1",
+                &[],
+                None,
+                &meta,
+            )
+            .unwrap();
+        }
+        // item0 已通过并隔了 2 轮（item1/item2），应选为巩固变式；地图项数不变。
+        let token = CancelToken::new();
+        let rv = block_on(get_round_impl(&token, true)).unwrap();
+        assert_eq!(rv.item_index, 0);
+        assert_eq!(rv.round_kind, state::ROUND_KIND_CONSOLIDATION);
+        assert_eq!(rv.variant, state::VARIANT_FALLBACK);
+        assert!(rv.task.contains("巩固 · 变式"));
+        assert_eq!(rv.items.len(), 4);
+        assert_eq!(rv.items[0].state, "x", "巩固题沿用同一地图项进度");
+        assert_eq!(rv.done, 3);
+        assert_eq!(state::parse_log("围棋").rounds.len(), 3, "出题不写入轮次日志");
     }
 
 }

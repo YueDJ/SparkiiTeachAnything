@@ -55,6 +55,12 @@
   .task { font-size:16px; line-height:1.85; width:300px; margin-bottom:22px;
     border-left:2px solid var(--accent); padding-left:12px;
     white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word; }
+  .round-kind { display:flex; align-items:center; flex-wrap:wrap; gap:8px; width:300px; margin-bottom:8px; }
+  .kind-badge { font-size:11px; letter-spacing:.08em; color:var(--accent);
+    border:1px solid rgba(156,198,210,.4); border-radius:999px; padding:1px 9px; }
+  .variant-note { font-size:11px; color:var(--warm); line-height:1.5; overflow-wrap:anywhere; }
+  .lg-kind { color:var(--accent); font-size:12px; }
+  .lg-variant-note { color:var(--warm); font-size:11px; }
   .ctrl { display:flex; flex-direction:column; }
   .act { display:flex; align-items:center; justify-content:flex-end; gap:14px; margin-top:16px; }
   .submit { font-size:14px; font-weight:500; letter-spacing:.14em;
@@ -671,7 +677,17 @@
     var feed = String(r.misconception_feed || '').trim();
     var feedNote = feed ? '<div class="coach-feed" data-coach-feed>已带入近期错因：'
       + F.esc(cut(feed.replace(/\n/g, ' · '), 80)) + '</div>' : '';
-    var right = '<div class="b-col">' + degrade + feedNote + '<div class="task">' + F.esc(r.task || '') + '</div>'
+    var rk = String(r.round_kind || '');
+    var kindLabel = rk === 'consolidation-variant' ? '巩固 · 变式'
+      : (rk === 'retry-variant' ? '再练 · 变式' : '');
+    var kindNote = String(r.variant_note || '').trim();
+    if (!kindNote && r.variant === 'retried') kindNote = '首次变式与旧题重复，已重试生成';
+    if (!kindNote && r.variant === 'fallback') kindNote = '已使用本地兜底变式（未复用原题）';
+    var kindHtml = kindLabel ? '<div class="round-kind" data-round-kind="' + F.esc(rk)
+      + '" data-variant="' + F.esc(r.variant || '') + '"><span class="kind-badge">' + F.esc(kindLabel)
+      + '</span>' + (kindNote ? '<span class="variant-note" data-variant-note>' + F.esc(kindNote) + '</span>' : '')
+      + '</div>' : '';
+    var right = '<div class="b-col">' + degrade + feedNote + kindHtml + '<div class="task">' + F.esc(r.task || '') + '</div>'
       + '<div class="ctrl">' + controlHtml(r.control) + '</div>'
       + hintsHtml()
       + '<input class="note" data-field="note" value="' + F.esc(S.note) + '" spellcheck="false">'
@@ -1039,6 +1055,17 @@
           + '<summary><span>' + F.esc(r.ts || '第 ' + (j + 1) + ' 条') + '</span>'
           + '<span class="lg-vd">' + F.esc(r.verdict || '已记录') + '</span></summary>'
           + '<div class="lg-body">'
+          + (function () {
+            var rk = String(r.round_kind || '');
+            if (!rk) return '';
+            var kl = rk === 'consolidation-variant' ? '巩固 · 变式' : (rk === 'retry-variant' ? '再练 · 变式' : '');
+            if (!kl) return '';
+            var v = String(r.variant || '');
+            var vn = v === 'retried' ? '模型变式重试后生成' : (v === 'fallback' ? '本地兜底变式' : (v === 'model' ? '模型生成变式' : ''));
+            return '<p class="lg-kind" data-round-kind="' + F.esc(rk) + '"><b>轮次：</b>' + F.esc(kl)
+              + (vn ? ' <span class="lg-variant-note">（' + F.esc(vn) + (r.variant_prompt ? ' · ' + F.esc(r.variant_prompt) : '') + '）</span>' : '')
+              + (r.item_index != null ? ' · 地图项 #' + F.esc(String(Number(r.item_index) + 1)) : '') + '</p>';
+          })()
           + '<p><b>练的：</b>' + F.esc(r.task || '') + '</p>'
           + '<p><b>我做的：</b>' + F.esc(r.did || '') + '</p>'
           + '<p><b>哪里不对：</b>' + F.esc(r.feedback || '') + '</p>'
