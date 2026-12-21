@@ -81,9 +81,11 @@ function makeState(params) {
     lookOverride: params.get('case') === 'image' ? F.IMAGE_HTML : null,
     judgeFail: params.get('judge_fail') === '1',
     offlineLocal: params.get('offline_local') === '1',
+    d2: params.get('d2') === '1',
+    unstructured: params.get('unstructured') === '1',
     degradedFlag: offline || params.get('degraded') === '1',
     hasDirection: hasRound || dirCount > 0,
-    dirs: [], itemsMap: {}, roundsMap: {}, goalMap: {},
+    dirs: [], itemsMap: {}, roundsMap: {}, goalMap: {}, mergesMap: {}, removedMap: {},
     exported: null, cancelCalls: 0, providerSeq: 10,
     hintUsed: 0, hints: [], hintSubmitted: false, review: null, reviewCalls: 0,
     reviewDelay: Number(params.get('review_delay') || 0),
@@ -94,14 +96,18 @@ function makeState(params) {
       const name = `方向${i}`;
       s.dirs.push({ name, goal: `目标 ${i}`, done: 1, total: 5, last_note: i === 0 ? '上次点评' : '', active: i === 0 });
       s.itemsMap[name] = makeItems(5, ['x', ' ', ' ', ' ', ' ']);
-      s.roundsMap[name] = i === 0 && histCount ? F.historyRounds(histCount) : [];
+      s.roundsMap[name] = i === 0 && histCount
+        ? (s.d2 ? F.d2Rounds().slice(0, histCount) : F.historyRounds(histCount)) : [];
       s.goalMap[name] = `目标 ${i}`;
+      s.mergesMap[name] = []; s.removedMap[name] = [];
     }
   } else if (hasRound) {
     s.dirs.push({ name: '你好', goal: F.clarify('你好').goal, done: 0, total: 8, last_note: '', active: true });
     s.itemsMap['你好'] = F.stateView(true).items;
-    s.roundsMap['你好'] = histCount ? F.historyRounds(histCount) : [];
+    s.roundsMap['你好'] = histCount
+      ? (s.d2 ? F.d2Rounds().slice(0, histCount) : F.historyRounds(histCount)) : [];
     s.goalMap['你好'] = F.clarify('你好').goal;
+    s.mergesMap['你好'] = []; s.removedMap['你好'] = [];
   }
   if (providerFlag) {
     s.providers = [
@@ -150,6 +156,91 @@ function activeDir() {
   return S.dirs.find(d => d.active) || S.dirs[0] || null;
 }
 
+function normTag(raw) {
+  let t = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
+  t = t.replace(/^["'`“”「」【】\[\]《》]+|["'`“”「」【】\[\]《》]+$/g, '').trim();
+  t = t.replace(/[。；;，,.！!？?]+$/g, '').trim();
+  const low = t.toLowerCase();
+  if (['', '无', '没有', '无错因', '无误解', 'none', 'n/a', 'na', 'null', '-', '—'].includes(low)) return '';
+  return t.length > 24 ? t.slice(0, 23) + '…' : t;
+}
+
+function notebookOverrides(name) {
+  return {
+    merges: S.mergesMap[name] || [],
+    removed: (S.removedMap[name] || []).slice()
+  };
+}
+
+function resolveTag(tag, ov) {
+  let cur = normTag(tag);
+  for (let i = 0; i < 16; i++) {
+    let next = '';
+    for (let j = ov.merges.length - 1; j >= 0; j--) {
+      if (ov.merges[j][0] === cur) { next = normTag(ov.merges[j][1]); break; }
+    }
+    if (!next || next === cur) break;
+    cur = next;
+  }
+  return cur;
+}
+
+function deriveNotebook(name) {
+  const ov = notebookOverrides(name);
+  const removed = ov.removed.map(normTag).filter(Boolean);
+  const rounds = S.roundsMap[name] || [];
+  const map = new Map();
+  for (const r of rounds) {
+    const raw = normTag(r.misconception);
+    if (!raw) continue;
+    const tag = resolveTag(raw, ov);
+    if (!tag || removed.includes(tag)) continue;
+    const ep = String(r.error_point || '').trim();
+    if (!map.has(tag)) {
+      map.set(tag, { tag, count: 0, last_error_point: '', error_points: [], last_seen: '' });
+    }
+    const e = map.get(tag);
+    e.count++;
+    if (r.ts) e.last_seen = r.ts;
+    if (ep) {
+      e.last_error_point = ep;
+      e.error_points = [ep].concat(e.error_points.filter(x => x !== ep)).slice(0, 3);
+    }
+  }
+  return Array.from(map.values()).sort((a, b) =>
+    b.count - a.count || String(b.last_seen).localeCompare(String(a.last_seen)) || a.tag.localeCompare(b.tag));
+}
+
+function deriveCurrentPoints(name) {
+  const ov = notebookOverrides(name);
+  const removed = ov.removed.map(normTag).filter(Boolean);
+  const rounds = (S.roundsMap[name] || []).slice().reverse();
+  const out = [];
+  for (const r of rounds) {
+    const ep = String(r.error_point || '').trim();
+    if (!ep) continue;
+    const tag = r.misconception ? resolveTag(r.misconception, ov) : '';
+    if (tag && removed.includes(tag)) continue;
+    out.push({ ts: r.ts || '', tag, error_point: ep });
+    if (out.length >= 5) break;
+  }
+  return out;
+}
+
+function misconceptionFeed(name) {
+  const entries = deriveNotebook(name).slice(0, 3);
+  const lines = [];
+  let total = 0;
+  for (const e of entries) {
+    let line = `- ${e.tag}（错 ${e.count} 次）`;
+    if (e.last_error_point) line += `：${e.last_error_point}`;
+    if (total + line.length + (lines.length ? 1 : 0) > 180) break;
+    total += line.length + (lines.length ? 1 : 0);
+    lines.push(line);
+  }
+  return lines.join('\n');
+}
+
 function stateData() {
   const dirs = S.dirs.map(d => ({ ...d }));
   const a = activeDir();
@@ -167,6 +258,8 @@ function stateData() {
     items,
     recent: [],
     rounds,
+    notebook: a ? deriveNotebook(a.name) : [],
+    current_error_points: a ? deriveCurrentPoints(a.name) : [],
     done,
     total: a ? total : 0,
     last_note: a ? a.last_note : '',
@@ -247,6 +340,7 @@ function roundData() {
   r.hint_remaining = S.hintSubmitted ? 0 : Math.max(0, 2 - S.hintUsed);
   r.hint_submitted = S.hintSubmitted;
   r.hints = S.hints.slice();
+  r.misconception_feed = a ? misconceptionFeed(a.name) : '';
   return r;
 }
 
@@ -321,16 +415,49 @@ function handle(cmd, args) {
           const feedback = `离线本地判定（${v.verifier}）：${v.reason}`;
           return { data: { ...base, feedback, passed: v.passed, status: 'offline', degraded: true,
             verifier: v.verifier, verdict: `${v.passed ? '过' : '再练'}（离线本地判定 ${v.verifier}）`,
-            judge_failed: false, message: '', error: '未配置模型' } };
+            judge_failed: false, message: '', error: '未配置模型',
+            attribution: 'offline', error_point: '', misconception: '', next_focus: '' } };
         }
       }
       if (S.offlineFlag) {
         const fb = args.self_note ? `离线自评（未调用模型）：${args.self_note}` : '离线模式：点评未生成，已保留你的作答（离线自评，未计入进度）';
         return { data: { ...base, feedback: fb, passed: false, status: 'offline', degraded: true,
           verifier: 'offline-self', verdict: '离线自评（未计入进度）', judge_failed: false,
-          message: '离线自评，未计入进度', error: '未配置模型' } };
+          message: '离线自评，未计入进度', error: '未配置模型',
+          attribution: 'offline', error_point: '', misconception: '', next_focus: '' } };
       }
       S.submitted = true;
+      if (S.unstructured) {
+        const fb = args.self_note || '这里还差一点，请对照题目再检查。';
+        if (a) {
+          (S.roundsMap[a.name] = S.roundsMap[a.name] || []).push({
+            ts: '2026-12-02 09:00', task: args.task || '', did: args.did || '', feedback: fb,
+            verdict: '再练（模型判定）', verifier: 'llm-v1', attribution: 'unavailable',
+            error_point: '', misconception: '', next_focus: ''
+          });
+        }
+        return { data: { ...base, feedback: fb, passed: false,
+          status: 'ok', degraded: false, verifier: 'llm-v1', verdict: '再练（模型判定）',
+          judge_failed: false, message: '', error: '',
+          attribution: 'unavailable', error_point: '', misconception: '', next_focus: '' } };
+      }
+      if (S.d2) {
+        const tag = '漏看边界';
+        const ep = '把第 3 行漏掉了';
+        const nf = '先圈出边界再检查';
+        const fb = '第 3 行漏掉了，边界条件没检查到。';
+        if (a) {
+          (S.roundsMap[a.name] = S.roundsMap[a.name] || []).push({
+            ts: '2026-12-02 09:10', task: args.task || '', did: args.did || '', feedback: fb,
+            verdict: '再练（模型判定）', verifier: 'llm-v1', attribution: 'structured',
+            error_point: ep, misconception: tag, next_focus: nf
+          });
+        }
+        return { data: { ...base, feedback: fb, passed: false,
+          status: 'ok', degraded: false, verifier: 'llm-v1', verdict: '再练（模型判定）',
+          judge_failed: false, message: '', error: '',
+          attribution: 'structured', error_point: ep, misconception: tag, next_focus: nf } };
+      }
       return { data: { ...base, feedback: args.self_note || 'D4 不是星位，星位在四线交叉点。', passed: false,
         status: 'ok', degraded: false, verifier: 'llm-v1', verdict: '再练（模型判定）',
         judge_failed: false, message: '', error: '' } };
@@ -502,6 +629,38 @@ function handle(cmd, args) {
       if (d) { d.done = items.filter(i => i.state === 'x').length; d.total = items.length; }
       return { data: stateData() };
     }
+    case 'rename_misconception': {
+      const a = activeDir();
+      const name = args.direction || (a && a.name) || '';
+      const oldTag = normTag(args.old_tag);
+      const newTag = normTag(args.new_tag);
+      if (!name) return { error: '还没有方向' };
+      if (!oldTag) return { error: '原错因标签无效' };
+      if (!newTag) return { error: '新错因标签不能为空' };
+      const entries = deriveNotebook(name);
+      if (!entries.some(e => e.tag === oldTag)) return { error: '错因本中没有这个标签' };
+      if (oldTag === newTag) return { data: stateData() };
+      const ov = notebookOverrides(name);
+      if (resolveTag(newTag, ov) === oldTag) return { error: '不能合并成循环' };
+      const merges = ov.merges.filter(m => m[0] !== oldTag);
+      merges.push([oldTag, newTag]);
+      S.mergesMap[name] = merges;
+      S.removedMap[name] = (S.removedMap[name] || []).filter(t => normTag(t) !== newTag && normTag(t) !== oldTag);
+      return { data: stateData() };
+    }
+    case 'remove_misconception': {
+      const a = activeDir();
+      const name = args.direction || (a && a.name) || '';
+      const tag = normTag(args.tag);
+      if (!name) return { error: '还没有方向' };
+      if (!tag) return { error: '错因标签无效' };
+      const entries = deriveNotebook(name);
+      if (!entries.some(e => e.tag === tag)) return { error: '错因本中没有这个标签' };
+      const removed = (S.removedMap[name] || []).filter(t => normTag(t) !== tag);
+      removed.push(tag);
+      S.removedMap[name] = removed;
+      return { data: stateData() };
+    }
     case 'redraw_map': {
       const name = String(args.name || (activeDir() && activeDir().name) || '');
       if (!name) return { error: '还没有方向' };
@@ -513,6 +672,7 @@ function handle(cmd, args) {
     case 'export_data': {
       const snap = clone({
         dirs: S.dirs, itemsMap: S.itemsMap, roundsMap: S.roundsMap, goalMap: S.goalMap,
+        mergesMap: S.mergesMap, removedMap: S.removedMap,
         hasDirection: S.hasDirection, activeProviderId: S.activeProviderId,
         providers: S.providers, key: S.key, model: S.model, baseUrl: S.baseUrl,
         qualityModel: S.qualityModel, onboardingDone: S.onboardingDone, offlineFlag: S.offlineFlag
@@ -526,7 +686,8 @@ function handle(cmd, args) {
       if (!S.exported) return { error: '找不到导出包' };
       const e = S.exported;
       S.dirs = clone(e.dirs); S.itemsMap = clone(e.itemsMap); S.roundsMap = clone(e.roundsMap);
-      S.goalMap = clone(e.goalMap); S.hasDirection = e.hasDirection;
+      S.goalMap = clone(e.goalMap); S.mergesMap = clone(e.mergesMap || {});
+      S.removedMap = clone(e.removedMap || {}); S.hasDirection = e.hasDirection;
       S.activeProviderId = e.activeProviderId; S.providers = clone(e.providers);
       S.key = e.key; S.model = e.model; S.baseUrl = e.baseUrl; S.qualityModel = e.qualityModel;
       S.onboardingDone = e.onboardingDone; S.offlineFlag = e.offlineFlag;
@@ -554,7 +715,9 @@ const server = http.createServer((req, res) => {
         dirs: S.dirs.map(d => d.name),
         exported: !!S.exported,
         hintUsed: S.hintUsed, hints: S.hints.map(h => ({ ...h })),
-        hintSubmitted: S.hintSubmitted, reviewCalls: S.reviewCalls, review: S.review
+        hintSubmitted: S.hintSubmitted, reviewCalls: S.reviewCalls, review: S.review,
+        notebook: activeDir() ? deriveNotebook(activeDir().name) : [],
+        feed: activeDir() ? misconceptionFeed(activeDir().name) : ''
       }
     }));
     return;

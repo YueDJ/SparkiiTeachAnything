@@ -182,6 +182,8 @@ fn main() {
             commands::rename_direction,
             commands::delete_direction,
             commands::set_item_state,
+            commands::rename_misconception,
+            commands::remove_misconception,
             commands::redraw_map,
             commands::export_data,
             commands::import_data,

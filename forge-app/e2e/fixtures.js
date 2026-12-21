@@ -55,6 +55,8 @@ function stateView(hasDirection) {
     items: hasDirection ? items() : [],
     recent: [],
     rounds: [],
+    notebook: [],
+    current_error_points: [],
     done: 0,
     total: hasDirection ? 8 : 0,
     last_note: '',
@@ -85,7 +87,8 @@ function roundView() {
     hint_used: 0,
     hint_remaining: 2,
     hint_submitted: false,
-    hints: []
+    hints: [],
+    misconception_feed: ''
   };
 }
 
@@ -104,6 +107,46 @@ function historyRounds(n) {
   return out;
 }
 
+function d2Rounds() {
+  return [
+    {
+      ts: '2026-12-01 10:00', task: '数右边一块棋的气', did: '3 口',
+      feedback: '第 2 行把气数成 3 口，漏了右边一路。',
+      verdict: '再练（本地判定 board-v1）', verifier: 'board-v1',
+      attribution: 'structured', error_point: '把第 2 行气数成 3 口', misconception: '漏看气',
+      next_focus: '先按四个方向逐点数'
+    },
+    {
+      ts: '2026-12-01 10:05', task: '数白棋一块的气', did: '2 口',
+      feedback: '右边一路没数进去。',
+      verdict: '再练（本地判定 board-v1）', verifier: 'board-v1',
+      attribution: 'structured', error_point: '漏数右边一路', misconception: '漏看气',
+      next_focus: '标出四个方向的空点再数'
+    },
+    {
+      ts: '2026-12-01 10:10', task: '在棋盘上标出星位', did: '4D',
+      feedback: 'D4 写成 4D，行列反了。',
+      verdict: '再练（本地判定 board-v1）', verifier: 'board-v1',
+      attribution: 'structured', error_point: '把行列写反了', misconception: '坐标顺序',
+      next_focus: '先说列字母再写行号'
+    },
+    {
+      ts: '2026-12-01 10:15', task: '数清三块棋的气', did: '共 6 口',
+      feedback: '这次四个方向都点到了。',
+      verdict: '过（本地判定 board-v1）', verifier: 'board-v1',
+      attribution: 'structured', error_point: '', misconception: '',
+      next_focus: '继续保持逐项数气'
+    },
+    {
+      ts: '2026-12-01 10:20', task: '再数右边一块棋的气', did: '3 口',
+      feedback: '右边一路又漏了。',
+      verdict: '再练（本地判定 board-v1）', verifier: 'board-v1',
+      attribution: 'structured', error_point: '数气漏了右边一路', misconception: '漏看气',
+      next_focus: '先按四个方向逐点数'
+    }
+  ];
+}
+
 const IMAGE_HTML = [
   '<p style="line-height:1.8">下面这张图是术语示意，先看图再动手。',
   '这里补一句足够长的说明文字，用来确认图片和文字都能在承载面里正常换行显示。</p>',
@@ -113,4 +156,4 @@ const IMAGE_HTML = [
   '<script>window.__PWNED = true;</script>'
 ].join('');
 
-module.exports = { FALLBACK_HTML, IMAGE_HTML, MAP, clarify, stateView, roundView, historyRounds };
+module.exports = { FALLBACK_HTML, IMAGE_HTML, MAP, clarify, stateView, roundView, historyRounds, d2Rounds };
