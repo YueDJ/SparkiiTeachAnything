@@ -899,13 +899,18 @@ pub async fn generate_report(
     let (content, tokens) = match result {
         Ok((c, t, _)) => (c, t),
         Err(e) => {
+            let trace_msg = if e.is_cancelled() {
+                "已取消".to_string()
+            } else {
+                e.trace_detail()
+            };
             let msg = if e.is_cancelled() {
                 "已取消".to_string()
             } else {
                 e.summary()
             };
             let res = if e.is_cancelled() { "cancelled" } else { "degraded" };
-            trace_report(started, &model, res, 0, &msg, &note);
+            trace_report(started, &model, res, 0, &trace_msg, &note);
             if e.is_cancelled() {
                 return Err("已取消".into());
             }

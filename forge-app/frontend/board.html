@@ -173,6 +173,9 @@
   .pf-hint { font-size:12px; line-height:1.6; color:var(--muted); overflow-wrap:anywhere; }
   .pf-hint.ok { color:var(--accent); }
   .pf-hint.err { color:var(--warm); }
+  .pf-quality-tip { display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+    font-size:12px; line-height:1.6; color:var(--muted); overflow-wrap:anywhere; }
+  .pf-quality-tip .link { flex:none; font-size:12px; }
   .pf-acts { display:flex; align-items:center; justify-content:flex-end; gap:18px; margin-top:10px; flex-wrap:wrap; }
   .ext-link { font-size:12px; color:var(--accent); text-decoration:none; overflow-wrap:anywhere; }
   .ext-link:hover { text-decoration:underline; }
@@ -351,7 +354,7 @@
     gen: 0, inflight: null, phase: '', judged: false, lastDid: '',
     pf: null, providerHint: '', providerHintOk: false, testing: false,
     pendingDeleteProvider: '', renaming: false, renameVal: '',
-    confirmDeleteDir: false, logMsg: '', clarifyDegraded: false,
+    confirmDeleteDir: false, logMsg: '', clarifyDegraded: false, clarifyMapNote: '',
     cancellable: false, longTimer: null,
     hints: [], hintUsed: 0, hintMax: 2, hintRemaining: 2,
     hintLoading: false, hintError: '', hintSubmitted: false,
@@ -788,6 +791,8 @@
       + '<label class="pf-field">服务地址（base_url）<input data-field="p_base_url" value="' + F.esc(pf.base_url || '') + '" placeholder="https://api.deepseek.com" spellcheck="false"></label>'
       + '<label class="pf-field">主模型<input data-field="p_model" value="' + F.esc(pf.model || '') + '" placeholder="deepseek-flash" spellcheck="false"></label>'
       + '<label class="pf-field">点评模型（质量档，可选）<input data-field="p_quality_model" value="' + F.esc(pf.quality_model || '') + '" placeholder="deepseek-v4-pro" spellcheck="false"></label>'
+      + '<div class="pf-quality-tip" data-quality-hint><span>质量档用于点评/复盘；更强的模型延迟约 1.2s+、费用更高；可点右侧沿用主模型。</span>'
+      + '<span class="link" data-act="quality-same-main">与主模型相同</span></div>'
       + '<label class="pf-field">API Key<input data-field="p_key" type="password" value="' + F.esc(pf.api_key || '') + '" placeholder="'
       + F.esc(keyPh) + '" autocomplete="off" spellcheck="false"></label>'
       + (preset === 'deepseek' || !preset ? '<a class="ext-link" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noreferrer">如何获取 DeepSeek 密钥 → platform.deepseek.com/api_keys</a>' : '')
@@ -859,6 +864,7 @@
   function draftHtml() {
     var h = '<div class="b-single"><div class="e-q dim fade">' + F.esc(S.ask) + '</div>'
       + (S.clarifyDegraded ? '<div class="degrade-badge">离线草稿（未调用模型）</div>' : '')
+      + (S.clarifyMapNote ? '<div class="hint-note" data-map-note>' + F.esc(S.clarifyMapNote) + '</div>' : '')
       + '<div class="e-trans fade">' + F.esc(S.trans) + '</div>'
       + '<div class="e-list fade">';
     for (var i = 0; i < S.draft.length; i++) {
@@ -1334,7 +1340,7 @@
     S.hints = []; S.hintUsed = 0; S.hintMax = 2; S.hintRemaining = 2;
     S.hintLoading = false; S.hintError = ''; S.hintSubmitted = false;
     S.review = null; S.reviewLoading = false; S.reviewError = '';
-    S.ask = ''; S.trans = ''; S.draft = []; S.clarifyDegraded = false;
+    S.ask = ''; S.trans = ''; S.draft = []; S.clarifyDegraded = false; S.clarifyMapNote = '';
     setMsg('');
     S.view = 'entry';
     paint();
@@ -1545,6 +1551,7 @@
         S.goal = c.goal || '';
         S.name = c.suggested_name || '';
         S.clarifyDegraded = !!c.degraded;
+        S.clarifyMapNote = c.map_note || '';
         S.draft = (Array.isArray(c.map) ? c.map : []).map(String);
         setMsg('');
         S.view = 'draft';
@@ -1752,6 +1759,17 @@
       }
       S.providerHint = '';
       paint();
+      return;
+    }
+    if (act === 'quality-same-main') {
+      var mainEl = content.querySelector('[data-field="p_model"]');
+      var qEl = content.querySelector('[data-field="p_quality_model"]');
+      if (qEl) {
+        qEl.value = mainEl ? mainEl.value : '';
+        ensurePf();
+        S.pf.quality_model = qEl.value;
+        if (mainEl) S.pf.model = mainEl.value;
+      }
       return;
     }
     if (act === 'test-provider') { testProviderForm(); return; }

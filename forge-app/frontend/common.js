@@ -85,6 +85,29 @@
     esc: esc,
     num: num,
     bar: bar,
+    // Tauri 2 事件监听（兼容 core.event.listen / event.listen / __TAURI_INTERNALS__）。
+    listen: function (name, fn) {
+      var wrap = function (ev) {
+        var p = ev && ev.payload !== undefined ? ev.payload : ev;
+        fn(p);
+      };
+      var t = window.__TAURI__;
+      try {
+        if (t && t.event && typeof t.event.listen === 'function') { t.event.listen(name, wrap); return; }
+      } catch (e) {}
+      try {
+        if (t && t.core && t.core.event && typeof t.core.event.listen === 'function') {
+          t.core.event.listen(name, wrap); return;
+        }
+      } catch (e) {}
+      try {
+        if (t && t.core && typeof t.core.listen === 'function') { t.core.listen(name, wrap); return; }
+      } catch (e) {}
+      var i = window.__TAURI_INTERNALS__;
+      try {
+        if (i && i.event && typeof i.event.listen === 'function') i.event.listen(name, wrap);
+      } catch (e) {}
+    },
     // Tauri 2：优先 core.invoke，退回 __TAURI_INTERNALS__.invoke；args 缺省传空对象。
     invoke: async function (cmd, args) {
       var a = (args === undefined || args === null) ? {} : args;

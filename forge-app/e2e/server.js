@@ -90,6 +90,7 @@ function makeState(params) {
     fail: params.get('fail') || '',
     lookOverride: params.get('case') === 'image' ? F.IMAGE_HTML : null,
     judgeFail: params.get('judge_fail') === '1',
+    pingFail: params.get('ping_fail') === '1',
     offlineLocal: params.get('offline_local') === '1',
     d2: params.get('d2') === '1',
     unstructured: params.get('unstructured') === '1',
@@ -626,7 +627,7 @@ function applyD4Round(r, name) {
   r.variant_note = '';
   r.variant_prompt = '';
   if (sel.kind) {
-    r.variant_prompt = 'task-v4';
+    r.variant_prompt = 'task-v5';
     const label = sel.kind === 'consolidation-variant' ? '巩固 · 变式' : '再练 · 变式';
     let status = 'model';
     let note = '';
@@ -948,7 +949,7 @@ function handle(cmd, args) {
       if (S.judgeFail) {
         return finishSubmit({ ...base, feedback: '点评未生成，已保留你的作答', passed: false, status: 'judge_failed',
           degraded: false, verifier: '', verdict: '', judge_failed: true,
-          message: 'HTTP 401 · 鉴权失败：请检查 API key', error: 'HTTP 401' });
+          message: 'HTTP 401 · 密钥无效或未授权，请检查 API key', error: 'HTTP 401' });
       }
       if (S.offlineLocal) {
         const v = mockVerify(args.control, args.did);
@@ -1174,6 +1175,11 @@ function handle(cmd, args) {
       const key = (args.api_key !== undefined) ? args.api_key : ((p && p.api_key) || S.key || '');
       if (!key && !isLocalBase(base)) {
         const msg = '未配置 API Key：请填写密钥后再测试连接';
+        return { data: { ok: false, message: msg, ms: 0, main_ok: false, quality_ok: false,
+          main_message: msg, quality_message: msg } };
+      }
+      if (S.pingFail || /sk-bad/.test(key)) {
+        const msg = 'HTTP 401 · 密钥无效或未授权，请检查 API key';
         return { data: { ok: false, message: msg, ms: 0, main_ok: false, quality_ok: false,
           main_message: msg, quality_message: msg } };
       }

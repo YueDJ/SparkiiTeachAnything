@@ -281,7 +281,7 @@ async function layerVisual(browser) {
 // ---------------------------------------------------------------- Layer 2d: DeepSeek config
 async function layerProvider(browser) {
   // 真实 sysMenu 窗口实测为 272x514（展开配置编辑器后），用同样尺寸才看得见裁切。
-  const page = await browser.newPage({ viewport: { width: 272, height: 514 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: 272, height: 600 }, deviceScaleFactor: 1 });
   await page.request.get(`http://127.0.0.1:${PORT}/__reset`);
   await page.goto(`http://127.0.0.1:${PORT}/panel.html`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(350);
@@ -316,6 +316,17 @@ async function layerProvider(browser) {
     f.base_url === 'https://api.deepseek.com' && f.model === 'deepseek-flash'
       && f.key === '' && f.quality_model === 'deepseek-flash',
     JSON.stringify(f));
+  const qHint = (await page.locator('[data-quality-hint]').textContent().catch(() => '')) || '';
+  check('config editor explains quality model latency/cost and offers same-as-main',
+    /延迟/.test(qHint) && /费用/.test(qHint) && await page.locator('[data-act="quality-same-main"]').count() === 1,
+    qHint.replace(/\s+/g, ' ').slice(0, 90));
+  await page.locator('[data-field="model"]').fill('deepseek-chat');
+  await page.locator('[data-act="quality-same-main"]').click();
+  const qCopied = await page.locator('[data-field="quality_model"]').inputValue().catch(() => '');
+  check('panel one-click same-as-main copies main model into quality model',
+    qCopied === 'deepseek-chat', `quality="${qCopied}"`);
+  await page.locator('[data-field="model"]').fill('deepseek-flash');
+  await page.locator('[data-act="quality-same-main"]').click();
   await page.screenshot({ path: path.join(OUT, 'config-editor.png') });
 
   await page.locator('[data-field="key"]').fill('sk-e2e-test');
@@ -340,7 +351,7 @@ async function layerProvider(browser) {
   const sv = c2.calls.filter(x => x.cmd === 'set_settings').pop();
   check('"保存" writes all four provider settings',
     !!sv && sv.args.api_key === 'sk-e2e-test' && sv.args.model === 'deepseek-flash'
-      && sv.args.base_url === 'https://api.deepseek.com' && !!sv.args.quality_model,
+      && sv.args.base_url === 'https://api.deepseek.com' && sv.args.quality_model === 'deepseek-flash',
     sv ? JSON.stringify(sv.args) : 'not called');
   const rm = c2.calls.filter(x => x.cmd === 'resize_menu');
   check('expanded config auto-resizes its window', rm.length > 0 && rm[rm.length - 1].args.h > 300,
@@ -355,6 +366,68 @@ async function layerProvider(browser) {
   check('top rows are NOT clipped by the rounded menu edge', clip.bad.length === 0,
     `menu=${JSON.stringify(clip.menu)}, clipped=${JSON.stringify(clip.bad)}`);
   await page.close();
+
+  // 测试连接失败：只显示归类后的简短中文原因 + 状态码，不展示上游长 JSON。
+  const bad = await browser.newPage({ viewport: { width: 272, height: 600 }, deviceScaleFactor: 1 });
+  await bad.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=entry&ping_fail=1`);
+  await bad.goto(`http://127.0.0.1:${PORT}/panel.html`, { waitUntil: 'networkidle' });
+  await bad.waitForTimeout(300);
+  await bad.locator('[data-act="edit"]').click();
+  await bad.waitForTimeout(200);
+  await bad.locator('[data-field="key"]').fill('sk-e2e-test');
+  await bad.locator('[data-act="test"]').click();
+  await bad.waitForTimeout(320);
+  const badHint = (await bad.locator('.m-hint').textContent().catch(() => '')) || '';
+  check('failed connection test shows concise categorized reason without raw upstream JSON',
+    /HTTP 401/.test(badHint) && /密钥无效或未授权/.test(badHint)
+      && !/[{}\[\]]/.test(badHint) && !/"error"/.test(badHint) && badHint.length < 90,
+    `hint="${badHint}" len=${badHint.length}`);
+  check('failed connection test keeps the menu open with the form intact',
+    (await calls(bad)).calls.filter(x => x.cmd === 'hide_sys_menu').length === 0
+      && await bad.locator('[data-field="key"]').inputValue().catch(() => '') === 'sk-e2e-test',
+    'still open');
+  await bad.close();
+}
+
+// ---------------------------------------------------------------- Layer 2d2: menus refresh on show (backend event)
+async function layerMenuRefresh(browser) {
+  // sysMenu: 外部窗口改了 provider/model 后，收到 show 刷新事件立即更新，不依赖 focus。
+  const panel = await browser.newPage({ viewport: { width: 272, height: 640 }, deviceScaleFactor: 1 });
+  await panel.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=entry&providers=1`);
+  await panel.goto(`http://127.0.0.1:${PORT}/panel.html`, { waitUntil: 'networkidle' });
+  await panel.waitForTimeout(300);
+  const beforeModel = (((await panel.locator('.model').textContent()) || '')).trim();
+  await panel.request.post(`http://127.0.0.1:${PORT}/__invoke`, {
+    data: { cmd: 'save_provider', args: { id: 'p1', name: 'DeepSeek', base_url: 'https://api.deepseek.com',
+      model: 'deepseek-v4', quality_model: 'deepseek-v4-pro', make_active: true } }
+  });
+  const sysBefore = (await calls(panel)).calls.filter(x => x.cmd === 'system').length;
+  await panel.evaluate(() => window.__FORGE_EMIT('forge-menu-refresh', 'sysMenu'));
+  await panel.waitForTimeout(280);
+  const afterModel = (((await panel.locator('.model').textContent()) || '')).trim();
+  const sysAfter = (await calls(panel)).calls.filter(x => x.cmd === 'system').length;
+  check('sysMenu refreshes immediately on backend show event (no focus event needed)',
+    beforeModel === 'deepseek-flash' && afterModel === 'deepseek-v4' && sysAfter > sysBefore,
+    `model ${beforeModel} -> ${afterModel}, system calls ${sysBefore} -> ${sysAfter}`);
+  await panel.close();
+
+  // petMenu: 外部切换方向后，收到 show 刷新事件立即更新当前方向标记。
+  const pet = await browser.newPage({ viewport: { width: 272, height: 360 }, deviceScaleFactor: 1 });
+  await pet.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&directions=5`);
+  await pet.goto(`http://127.0.0.1:${PORT}/pet-menu.html`, { waitUntil: 'networkidle' });
+  await pet.waitForTimeout(300);
+  await pet.request.post(`http://127.0.0.1:${PORT}/__invoke`, {
+    data: { cmd: 'switch_direction', args: { name: '方向3' } }
+  });
+  const stateBefore = (await calls(pet)).calls.filter(x => x.cmd === 'get_state').length;
+  await pet.evaluate(() => window.__FORGE_EMIT('forge-menu-refresh', 'petMenu'));
+  await pet.waitForTimeout(280);
+  const activeName = (((await pet.locator('.m-row.on .nm').textContent().catch(() => '')) || '')).trim();
+  const stateAfter = (await calls(pet)).calls.filter(x => x.cmd === 'get_state').length;
+  check('petMenu refreshes immediately on backend show event (no focus event needed)',
+    activeName === '方向3' && stateAfter > stateBefore,
+    `active="${activeName}", get_state ${stateBefore} -> ${stateAfter}`);
+  await pet.close();
 }
 
 // ---------------------------------------------------------------- Layer 2e: menu actions never toggle away
@@ -622,6 +695,11 @@ async function layerOnboardingProviders(browser) {
   check('onboarding defaults to DeepSeek preset and allows offline trial',
     pre.base === 'https://api.deepseek.com' && pre.model === 'deepseek-flash'
       && pre.quality === 'deepseek-v4-pro' && pre.offlineBtn, JSON.stringify(pre));
+  const onbQHint = (await page.locator('[data-quality-hint]').textContent().catch(() => '')) || '';
+  check('onboarding explains quality-model latency/cost and offers one-click same-as-main',
+    /延迟/.test(onbQHint) && /费用/.test(onbQHint)
+      && await page.locator('[data-act="quality-same-main"]').count() === 1,
+    onbQHint.replace(/\s+/g, ' ').slice(0, 90));
   await page.locator('[data-field="p_key"]').fill('sk-e2e-onboard');
   await page.locator('[data-act="test-provider"]').click();
   await page.waitForTimeout(350);
@@ -632,12 +710,19 @@ async function layerOnboardingProviders(browser) {
     /已连通/.test(hint) && !!tc && tc.args.api_key === 'sk-e2e-onboard'
       && tc.args.model === 'deepseek-flash' && tc.args.quality_model === 'deepseek-v4-pro',
     `hint="${hint}", args=${tc ? JSON.stringify(tc.args) : 'none'}`);
+  await page.locator('[data-field="p_model"]').fill('deepseek-flash');
+  await page.locator('[data-act="quality-same-main"]').click();
+  await page.waitForTimeout(120);
+  const onbQSame = await page.locator('[data-field="p_quality_model"]').inputValue().catch(() => '');
+  check('onboarding one-click same-as-main sets quality model to main model',
+    onbQSame === 'deepseek-flash', `quality="${onbQSame}"`);
   await page.locator('[data-act="save-provider"]').click();
   await page.waitForTimeout(400);
   const c2 = await calls(page);
   const sv = c2.calls.filter(x => x.cmd === 'save_provider').pop();
   check('onboarding save writes provider config and enters product',
-    !!sv && sv.args.api_key === 'sk-e2e-onboard' && sv.args.base_url === 'https://api.deepseek.com',
+    !!sv && sv.args.api_key === 'sk-e2e-onboard' && sv.args.base_url === 'https://api.deepseek.com'
+      && sv.args.quality_model === 'deepseek-flash',
     sv ? JSON.stringify(sv.args) : 'not called');
   check('after onboarding entry shows configured provider badge, not offline',
     await page.locator('[data-field="ask"]').count() === 1
@@ -762,7 +847,7 @@ async function layerOnboardingProviders(browser) {
   await prov.close();
 
   // 3) 托盘面板也能清除密钥 / 进入模型配置
-  const panel = await browser.newPage({ viewport: { width: 272, height: 560 }, deviceScaleFactor: 1 });
+  const panel = await browser.newPage({ viewport: { width: 272, height: 640 }, deviceScaleFactor: 1 });
   await panel.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=entry&providers=1`);
   await panel.goto(`http://127.0.0.1:${PORT}/panel.html`, { waitUntil: 'networkidle' });
   await panel.waitForTimeout(300);
@@ -999,8 +1084,9 @@ async function layerReliability(browser) {
   const sub1 = cjf.calls.filter(x => x.cmd === 'submit_round').pop();
   check('judge failure clearly says feedback not generated + answer kept',
     /点评未生成，已保留你的作答/.test(foot) && /HTTP 401/.test(foot)
+      && /密钥无效或未授权/.test(foot) && !/[{}\[\]]/.test(foot)
       && await jf.locator('[data-field="did"]').inputValue() === '我的作答保留',
-    foot.slice(0, 80));
+    foot.slice(0, 100));
   check('judge failure does not render a pass/retry verdict',
     !/再练/.test(foot) && await jf.locator('.verdict.pass').count() === 0, 'no verdict');
   check('submit passes the round control to backend for local grading',
@@ -1833,14 +1919,14 @@ async function layerVariationConsolidation(browser) {
   const lastRound1 = (st1b.state.roundsMap['你好'] || []).slice(-1)[0] || {};
   check('D4 variant submission keeps same map item and records variant metadata',
     lastRound1.item_index === 0 && lastRound1.round_kind === 'retry-variant'
-      && lastRound1.variant === 'retried' && lastRound1.variant_prompt === 'task-v4'
+      && lastRound1.variant === 'retried' && lastRound1.variant_prompt === 'task-v5'
       && lastRound1.control_summary && st1b.state.itemsMap['你好'][0].state === 'x',
     JSON.stringify({ item: lastRound1.item_index, kind: lastRound1.round_kind, variant: lastRound1.variant }));
   await page.evaluate(() => window.__FORGE_EMIT('forge-view', 'log'));
   await page.waitForTimeout(400);
   const logKind1 = (await page.locator('.lg-round .lg-kind').textContent().catch(() => '')) || '';
   check('D4 log view shows the round was a retry variant with prompt/fallback transparency',
-    /轮次：再练 · 变式/.test(logKind1) && /重试/.test(logKind1) && /task-v4/.test(logKind1),
+    /轮次：再练 · 变式/.test(logKind1) && /重试/.test(logKind1) && /task-v5/.test(logKind1),
     logKind1.replace(/\s+/g, ' ').slice(0, 110));
   check('no JS errors in D4 retry variant flow', errors.length === 0, errors.join(' | ').slice(0, 160));
   await page.screenshot({ path: path.join(OUT, 'd4-retry-variant.png') });
@@ -1872,7 +1958,7 @@ async function layerVariationConsolidation(browser) {
   await fb.evaluate(() => window.__FORGE_EMIT('forge-view', 'log'));
   await fb.waitForTimeout(350);
   const fbLog = (await fb.locator('.lg-round .lg-kind').textContent().catch(() => '')) || '';
-  check('D4 fallback variant is transparent in log view (local fallback + task-v4)',
+  check('D4 fallback variant is transparent in log view (local fallback + task-v5)',
     /轮次：再练 · 变式/.test(fbLog) && /本地兜底变式/.test(fbLog),
     fbLog.replace(/\s+/g, ' ').slice(0, 100));
   check('no JS errors in D4 fallback variant flow', ferr.length === 0, ferr.join(' | ').slice(0, 160));
@@ -1904,13 +1990,13 @@ async function layerVariationConsolidation(browser) {
     csSt2.state.itemsMap['你好'].length === 8
       && csSt2.state.itemsMap['你好'][0].state === 'x'
       && csLast.item_index === 0 && csLast.round_kind === 'consolidation-variant'
-      && csLast.variant === 'model' && csLast.variant_prompt === 'task-v4',
+      && csLast.variant === 'model' && csLast.variant_prompt === 'task-v5',
     JSON.stringify({ len: csSt2.state.itemsMap['你好'].length, kind: csLast.round_kind, variant: csLast.variant }));
   await cs.evaluate(() => window.__FORGE_EMIT('forge-view', 'log'));
   await cs.waitForTimeout(380);
   const csLog = (await cs.locator('.lg-round .lg-kind').textContent().catch(() => '')) || '';
   check('D4 log view labels the consolidation variant round',
-    /轮次：巩固 · 变式/.test(csLog) && /模型生成变式/.test(csLog) && /task-v4/.test(csLog),
+    /轮次：巩固 · 变式/.test(csLog) && /模型生成变式/.test(csLog) && /task-v5/.test(csLog),
     csLog.replace(/\s+/g, ' ').slice(0, 110));
   check('no JS errors in D4 consolidation flow', cerr.length === 0, cerr.join(' | ').slice(0, 160));
   await cs.screenshot({ path: path.join(OUT, 'd4-consolidation.png') });
@@ -2090,6 +2176,8 @@ async function layerJourney(browser) {
     await layerVisual(browser);
     console.log('\n--- Layer 2d: DeepSeek configuration flow ---');
     await layerProvider(browser);
+    console.log('\n--- Layer 2d2: menu refresh on show event ---');
+    await layerMenuRefresh(browser);
     console.log('\n--- Layer 2e: menu actions ---');
     await layerMenuActions(browser);
     console.log('\n--- Layer 2j: entry intent routing ---');

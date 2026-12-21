@@ -9,10 +9,10 @@ use serde_json::{json, Value};
 use crate::cancel::CancelToken;
 use crate::state::{self, ProviderConfig};
 
-pub const PROMPT_VERSION_CLARIFY: &str = "clarify-v1";
+pub const PROMPT_VERSION_CLARIFY: &str = "clarify-v2";
 pub const PROMPT_VERSION_LOOK: &str = "look-v1";
-pub const PROMPT_VERSION_TASK: &str = "task-v4";
-pub const PROMPT_VERSION_JUDGE: &str = "judge-v4";
+pub const PROMPT_VERSION_TASK: &str = "task-v5";
+pub const PROMPT_VERSION_JUDGE: &str = "judge-v5";
 pub const PROMPT_VERSION_HINT: &str = "hint-v1";
 pub const PROMPT_VERSION_REVIEW: &str = "review-v1";
 pub const PROMPT_VERSION_REPORT: &str = "report-v1";
@@ -30,6 +30,8 @@ pub struct ClarifyResult {
     pub tokens: u64,
     pub degraded: bool,
     pub error: String,
+    /// 本地校验改写入门地图项时的说明（空表示未改写）
+    pub map_note: String,
 }
 
 pub struct RoundSpec {
@@ -142,7 +144,10 @@ pub struct LlmError {
     pub kind: &'static str,
     pub status: Option<u16>,
     pub retryable: bool,
+    /// 给用户看的简明中文原因（不含上游整段 JSON / 密钥）
     pub message: String,
+    /// 只写进 trace 的原始细节（已脱敏，输出时截断到 ≤200 字符）
+    pub detail: String,
 }
 
 impl LlmError {
@@ -152,6 +157,7 @@ impl LlmError {
             status: None,
             retryable: false,
             message: "已取消".into(),
+            detail: "已取消".into(),
         }
     }
     pub fn no_key() -> Self {
@@ -160,21 +166,45 @@ impl LlmError {
             status: None,
             retryable: false,
             message: "还没填密钥".into(),
+            detail: "未配置 API Key".into(),
         }
     }
     pub fn parse(message: impl Into<String>) -> Self {
+        let m = message.into();
         LlmError {
             kind: "parse",
             status: None,
             retryable: false,
-            message: message.into(),
+            detail: m.clone(),
+            message: m,
+        }
+    }
+    /// 上游返回无法解析/空内容：用户只看到归类后的格式异常，原始细节进 trace。
+    pub fn parse_format(detail: impl Into<String>) -> Self {
+        LlmError {
+            kind: "parse",
+            status: None,
+            retryable: false,
+            message: "模型返回格式异常，请稍后重试或更换模型".into(),
+            detail: detail.into(),
         }
     }
     pub fn is_cancelled(&self) -> bool {
         self.kind == "cancelled"
     }
+    /// 用户可见的简明原因（所有 UI / toast / 结果字段都应使用它）。
     pub fn summary(&self) -> String {
         short(&self.message, 180)
+    }
+    /// trace 专用原始细节：脱敏 + 截断到 ≤200 字符。
+    pub fn trace_detail(&self) -> String {
+        let raw = if self.detail.trim().is_empty() {
+            self.message.as_str()
+        } else {
+            self.detail.as_str()
+        };
+        let sanitized = redact_secret_patterns(raw);
+        cap_chars(&sanitized, 200)
     }
 }
 
@@ -213,42 +243,144 @@ fn ping_policy() -> RetryPolicy {
     }
 }
 
-fn http_error(status: u16, body_snip: &str) -> LlmError {
-    let (what, retryable) = match status {
-        401 | 403 => ("鉴权失败：请检查 API key 是否正确、是否有效或有权限", false),
-        402 => ("余额不足或额度用尽：请检查账户余额", false),
-        400 => ("请求被拒绝：请检查模型名和参数", false),
-        404 => ("接口或模型不存在：请检查服务地址和模型名", false),
-        429 => ("服务限流：请稍后再试", true),
-        500..=599 => ("模型服务暂时不可用", true),
-        _ => ("请求失败", false),
-    };
-    let mut msg = format!("HTTP {} · {}", status, what);
-    if !body_snip.trim().is_empty() {
-        msg.push_str(&format!(" · {}", body_snip.trim()));
+fn cap_chars(s: &str, max: usize) -> String {
+    let t = s.trim();
+    if t.chars().count() <= max {
+        return t.to_string();
     }
+    let mut out: String = t.chars().take(max.saturating_sub(1)).collect();
+    out.push('…');
+    out
+}
+
+/// 脱敏：兜底抹掉 sk-… / Bearer … 形式，避免上游回显或错误串泄漏。
+fn redact_secret_patterns(input: &str) -> String {
+    let chars: Vec<char> = input.chars().collect();
+    let mut out = String::with_capacity(input.len());
+    let mut i = 0usize;
+    while i < chars.len() {
+        let rest = &chars[i..];
+        let prev_is_token = i > 0
+            && (chars[i - 1].is_ascii_alphanumeric() || chars[i - 1] == '_' || chars[i - 1] == '-');
+        if !prev_is_token
+            && rest.len() >= 3
+            && rest[0] == 's'
+            && rest[1] == 'k'
+            && rest[2] == '-'
+        {
+            out.push_str("[REDACTED]");
+            i += 3;
+            while i < chars.len()
+                && (chars[i].is_ascii_alphanumeric() || chars[i] == '_' || chars[i] == '-')
+            {
+                i += 1;
+            }
+            continue;
+        }
+        if rest.len() >= 7 {
+            let head: String = rest[..7].iter().collect();
+            if head.eq_ignore_ascii_case("bearer ") {
+                out.push_str("Bearer [REDACTED]");
+                i += 7;
+                while i < chars.len()
+                    && !chars[i].is_whitespace()
+                    && !matches!(chars[i], '"' | '\'' | ',' | '}' | ']' | ')')
+                {
+                    i += 1;
+                }
+                continue;
+            }
+        }
+        out.push(chars[i]);
+        i += 1;
+    }
+    out
+}
+
+fn redact_with_key(input: &str, api_key: &str) -> String {
+    let k = api_key.trim();
+    let stripped = if k.chars().count() >= 4 {
+        input.replace(k, "[REDACTED]")
+    } else {
+        input.to_string()
+    };
+    redact_secret_patterns(&stripped)
+}
+
+fn body_mentions_model_missing(lower: &str) -> bool {
+    [
+        "model_not_found",
+        "model not found",
+        "model does not exist",
+        "no such model",
+        "unknown model",
+        "invalid model",
+        "model_not_exist",
+        "模型不存在",
+    ]
+    .iter()
+    .any(|k| lower.contains(k))
+}
+
+fn http_error(status: u16, raw_body: &str, api_key: &str) -> LlmError {
+    let body = raw_body.trim();
+    let lower = body.to_lowercase();
+    let model_missing = body_mentions_model_missing(&lower);
+    let (what, retryable) = match status {
+        401 | 403 => ("密钥无效或未授权，请检查 API key", false),
+        402 => ("余额不足或额度用尽，请检查账户余额", false),
+        404 => ("模型不存在或地址有误，请检查模型名与服务地址", false),
+        400 => {
+            if model_missing {
+                ("模型不存在，请检查模型名", false)
+            } else {
+                ("请求被拒绝，请检查模型名和参数", false)
+            }
+        }
+        429 => ("请求过于频繁（限流），请稍后再试", true),
+        500..=599 => ("模型服务暂时不可用，请稍后再试", true),
+        _ => {
+            if model_missing {
+                ("模型不存在，请检查模型名", false)
+            } else {
+                ("请求失败", false)
+            }
+        }
+    };
+    let message = format!("HTTP {} · {}", status, what);
+    // 原始细节只进 trace：脱敏后截断，稳定 ≤200 字符。
+    let detail_body = redact_with_key(&cap_chars(body, 180), api_key);
+    let detail = if detail_body.is_empty() {
+        format!("HTTP {} · {}", status, what)
+    } else {
+        format!("HTTP {} · {}", status, detail_body)
+    };
     LlmError {
         kind: "http",
         status: Some(status),
         retryable,
-        message: msg,
+        message,
+        detail: cap_chars(&detail, 200),
     }
 }
 
-fn classify_reqwest(e: reqwest::Error, timeout: Duration) -> LlmError {
+fn classify_reqwest(e: reqwest::Error, timeout: Duration, api_key: &str) -> LlmError {
     if e.is_timeout() {
         return LlmError {
             kind: "timeout",
             status: None,
             retryable: true,
-            message: format!("请求超时（{}s）", timeout.as_secs().max(1)),
+            message: format!("请求超时（{}s），请稍后重试", timeout.as_secs().max(1)),
+            detail: redact_with_key(&format!("请求超时（{}s）：{}", timeout.as_secs().max(1), e), api_key),
         };
     }
+    let raw = redact_with_key(&e.to_string(), api_key);
     LlmError {
         kind: "network",
         status: None,
         retryable: true,
-        message: format!("网络错误：{}", short(&e.to_string(), 140)),
+        message: "地址不可达或网络失败，请检查服务地址与网络".into(),
+        detail: raw,
     }
 }
 
@@ -314,7 +446,7 @@ async fn do_once(
     let client = reqwest::Client::builder()
         .timeout(timeout)
         .build()
-        .map_err(|e| LlmError::parse(format!("HTTP 客户端初始化失败：{}", e)))?;
+        .map_err(|e| LlmError::parse(format!("HTTP 客户端初始化失败：{}", redact_with_key(&e.to_string(), api_key))))?;
     let mut req = client.post(url).json(body);
     if !api_key.trim().is_empty() {
         req = req.bearer_auth(api_key.trim());
@@ -322,17 +454,23 @@ async fn do_once(
     let resp = req
         .send()
         .await
-        .map_err(|e| classify_reqwest(e, timeout))?;
+        .map_err(|e| classify_reqwest(e, timeout, api_key))?;
     let status = resp.status();
     let text = resp
         .text()
         .await
-        .map_err(|e| classify_reqwest(e, timeout))?;
+        .map_err(|e| classify_reqwest(e, timeout, api_key))?;
     if !status.is_success() {
-        return Err(http_error(status.as_u16(), &short(&text, 160)));
+        return Err(http_error(status.as_u16(), &text, api_key));
     }
     let v: Value = serde_json::from_str(&text)
-        .map_err(|e| LlmError::parse(format!("响应不是合法 JSON：{}", short(&e.to_string(), 80))))?;
+        .map_err(|e| {
+            LlmError::parse_format(format!(
+                "响应不是合法 JSON：{}；响应：{}",
+                cap_chars(&redact_with_key(&e.to_string(), api_key), 120),
+                cap_chars(&redact_with_key(&text, api_key), 120)
+            ))
+        })?;
     let tokens = v
         .pointer("/usage/total_tokens")
         .and_then(|x| x.as_u64())
@@ -344,7 +482,16 @@ async fn do_once(
         .trim()
         .to_string();
     if content.is_empty() {
-        return Err(LlmError::parse("模型返回空内容"));
+        return Err(LlmError {
+            kind: "parse",
+            status: None,
+            retryable: false,
+            message: "模型返回格式异常：模型返回空内容".into(),
+            detail: format!(
+                "模型返回空内容；响应：{}",
+                cap_chars(&redact_with_key(&text, api_key), 160)
+            ),
+        });
     }
     Ok((content, tokens))
 }
@@ -385,7 +532,8 @@ pub(crate) async fn ask_with_policy(
                 kind: "timeout",
                 status: None,
                 retryable: false,
-                message: format!("请求总时长超过 {}s 上限", policy.max_total.as_secs()),
+                message: format!("请求超时（超过 {}s），请稍后重试", policy.max_total.as_secs()),
+                detail: format!("请求总时长超过 {}s 上限", policy.max_total.as_secs()),
             });
         }
         let remaining = policy.max_total - elapsed;
@@ -749,6 +897,87 @@ fn fallback_clarify(text: &str) -> Clarify {
         map,
         suggested_name,
     }
+}
+
+const LEARNING_ACTION_HINTS: &[&str] = &[
+    "练习", "写出", "说出", "标出", "画出", "完成", "做出", "讲解", "复述", "分析", "计算",
+    "判断", "比较", "整理", "设计", "调试", "运行", "跑通", "实现", "回答", "做题", "演练",
+    "演示", "复盘", "总结", "拆解", "读懂", "阅读", "观察", "找出", "记录", "改掉", "重做",
+    "讲给", "解释", "核对", "检查", "验证", "默写", "翻译", "举例", "推导", "证明", "搭建",
+    "编写", "口述", "临摹", "评估", "测试", "理解", "说明", "列举", "列出", "归纳", "对比",
+    "修改", "重写", "复现", "实操", "写", "画", "说", "做", "练", "读", "听", "看", "改",
+    "答", "算", "译", "讲", "记", "标", "评", "测", "查", "找", "选", "举", "列",
+];
+
+fn has_learning_action(item: &str) -> bool {
+    LEARNING_ACTION_HINTS.iter().any(|k| item.contains(k))
+}
+
+/// 识别「纯注册/下载/购买/关注类且不含学习动作」的地图项。安装环境/依赖不直接拦，
+/// 只有「安装软件/客户端/工具」且没有学习动作才算外部步骤，避免误杀学软件类方向。
+fn non_practice_reason(item: &str) -> Option<&'static str> {
+    let t = item.trim();
+    if t.is_empty() || has_learning_action(t) {
+        return None;
+    }
+    if t.contains("安装")
+        && ["软件", "应用", "APP", "App", "app", "客户端", "工具", "驱动", "插件"]
+            .iter()
+            .any(|k| t.contains(k))
+    {
+        return Some("安装软件");
+    }
+    for k in [
+        "注册", "下载", "购买", "加微信", "加群", "进群", "关注公众号", "关注", "扫码",
+        "充值", "付费", "订阅", "开通会员", "下单", "支付", "领资料", "领取资料", "绑定手机",
+    ] {
+        if t.contains(k) {
+            return Some(k);
+        }
+    }
+    None
+}
+
+pub fn is_non_practice_map_item(item: &str) -> bool {
+    non_practice_reason(item).is_some()
+}
+
+fn practiceable_replacement(item: &str) -> String {
+    let mut text = item.trim().to_string();
+    for w in [
+        "注册账号", "绑定手机号", "注册", "下载", "安装", "购买", "加微信", "进群", "加群",
+        "关注公众号", "关注", "扫码", "充值", "付费", "订阅", "开通会员", "领资料", "领取资料",
+        "软件", "应用", "客户端", "到电脑", "并",
+    ] {
+        text = text.replace(w, " ");
+    }
+    let core: String = text
+        .chars()
+        .filter(|c| !c.is_whitespace() && !matches!(c, '，' | '。' | '、' | '；' | '：' | ',' | '.'))
+        .collect();
+    if core.chars().count() >= 2 {
+        format!(
+            "练习「{}」：写出 3 条判断依据并说明理由（已改为可练习项）",
+            cap_chars(&core, 14)
+        )
+    } else {
+        "写出这件事要准备的 3 条判断依据并说明理由（已改为可练习项）".to_string()
+    }
+}
+
+/// 本地确定性清洗：把纯账号/下载/购买/关注类地图项替换为可练习表述，并返回原条目用于标注。
+fn sanitize_clarify_map(map: &[String]) -> (Vec<String>, Vec<String>) {
+    let mut out = Vec::with_capacity(map.len());
+    let mut replaced = Vec::new();
+    for item in map {
+        if is_non_practice_map_item(item) {
+            replaced.push(item.clone());
+            out.push(practiceable_replacement(item));
+        } else {
+            out.push(item.clone());
+        }
+    }
+    (out, replaced)
 }
 
 fn boardish(item: &str, goal: &str) -> bool {
@@ -1125,6 +1354,7 @@ const CLARIFY_TPL: &str = "有人只给了一句模糊的方向：「__TEXT__」
 请把它翻译成一句可验收的结果：学完能做成什么、拿什么算做成了。禁止用「入门/进阶/精通/了解/掌握」这类等级词，也不要写成知识点或章节名。
 顺带亮出这个方向常见的 3-5 个大分项（名词短语，不是任务）。
 再给 6-8 件动词开头、今天就能动手做的具体任务，由易到难，覆盖这些分项，作为草稿地图；不要编号、不要解释、不要给答案。
+地图项必须是可练习、可验收的能力动作（如说出/写出/标出/画出一张/复盘/对照找出），不能是账号或消费步骤：禁止把「注册账号、下载/安装软件、购买器材、加微信/进群、关注公众号、扫码、充值/付费/订阅」当成地图项。若学某软件确实需要准备环境，要写成可练习的能力动作（例如「安装环境并跑通第一个示例，写出报错原因」），不能只写安装或下载。
 长度硬约束：goal ≤30 字，reply ≤40 字，sections 每条 ≤8 字，map 每条 ≤24 字。只写结果，不写推理过程。
 __PERSONA__
 只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：
@@ -1168,6 +1398,7 @@ __FEEDBACK_EXAMPLE__
 - misconception：误解标签/短句（≤16 字，如「漏看气」「坐标顺序」）；通过且无问题时必须为空字符串，不要编造；同一类错误尽量用同一个标签。
 - next_focus：一句具体下一步（≤30 字）。
 - passed：只能是 \"pass\" 或 \"retry\"；若本地判定已给出，必须与本地判定一致。__LOCAL_HINT__
+点评文字必须用自然、通顺的中文和题目/领域里的正常术语；不要自造术语、生僻怪词、错别字或乱码，不要连续堆叠重复字符或异常符号（如连续感叹号、重复「黑黑黑黑」）。拿不准就用平实直白的说法。
 只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字，不要输出 JSON 以外的「过/再练」：
 {\"passed\":\"pass|retry\",\"feedback\":\"...\",\"error_point\":\"...\",\"misconception\":\"...\",\"next_focus\":\"...\"}";
 
@@ -1213,7 +1444,7 @@ fn variant_block(v: &VariantInput, stronger: bool) -> String {
     let prev_did = cap_plain_chars(&v.previous_did, 100);
     let prev_ctl = cap_plain_chars(&v.previous_control, 140);
     let mut out = format!(
-        "\n这是同一地图项的变式题（原因：{}）。保持考查的同一能力与难度不变，但必须更换表面情境（换数字/换角色/换案例/换提问角度），不能只是原题换皮、改标点或复述原题；不要直接给答案。\n上一次题目：{}\n上一次作答：{}\n上一次控件/答案摘要：{}\n",
+        "\n这是同一地图项的变式题（原因：{}）。保持考查的同一能力与难度不变，但必须先换情境再出题：先选定一个全新的角色/案例/场景（至少改换 2 个要素），再围绕同一能力重新命题；不能只是原题换皮、改标点或复述原题，禁止只换数字、同义词、语序或错别字的近似改写；不要直接给答案。\n上一次题目：{}\n上一次作答：{}\n上一次控件/答案摘要：{}\n",
         variant_reason_label(&v.kind),
         if prev_task.trim().is_empty() { "（无记录）" } else { &prev_task },
         if prev_did.trim().is_empty() { "（无记录）" } else { &prev_did },
@@ -1256,6 +1487,32 @@ fn prompt_task_full(
             ("__TASK_EXAMPLE__", EXAMPLE_TASK),
         ],
     )
+}
+
+/// 变式被判重后的强化重试 prompt：既带上前一次重复生成结果，也保留原题，避免来回换皮。
+fn prompt_task_retry(
+    goal: &str,
+    item: &str,
+    recent: &str,
+    misconceptions: &str,
+    variant: Option<&VariantInput>,
+    duplicate_task: &str,
+) -> String {
+    let base = prompt_task_full(goal, item, recent, misconceptions, variant, true);
+    let extra = format!(
+        "\n上一次生成的变式（已被本地去重判重，禁止照搬其用词、句式与答案）：{}\n",
+        cap_plain_chars(duplicate_task.trim(), 180)
+    );
+    let marker = "只负责「今天这一件事";
+    if let Some(pos) = base.find(marker) {
+        let mut out = String::with_capacity(base.len() + extra.len());
+        out.push_str(&base[..pos]);
+        out.push_str(&extra);
+        out.push_str(&base[pos..]);
+        out
+    } else {
+        format!("{}{}", base, extra)
+    }
 }
 
 fn prompt_judge_with_style(
@@ -1349,8 +1606,76 @@ fn take_sentences_plain(s: &str, max_sentences: usize) -> String {
     out.trim().to_string()
 }
 
+/// 轻量清洗模型输出：去掉控制/零宽/替换字符，折叠异常重复符号（≥3）与重复字符（≥4）。
+fn sanitize_model_text(raw: &str) -> String {
+    let mut filtered = String::with_capacity(raw.len());
+    for c in raw.chars() {
+        let code = c as u32;
+        let drop = c == '\u{FFFD}'
+            || c == '\u{FEFF}'
+            || ((code < 32) && !matches!(c, '\n' | '\r' | '\t'))
+            || code == 0x7F
+            || (0x200B..=0x200F).contains(&code)
+            || (0x202A..=0x202E).contains(&code)
+            || (0x2060..=0x2064).contains(&code)
+            || (0xE000..=0xF8FF).contains(&code);
+        if !drop {
+            filtered.push(c);
+        }
+    }
+    let chars: Vec<char> = filtered.chars().collect();
+    let mut out = String::with_capacity(filtered.len());
+    let mut i = 0usize;
+    while i < chars.len() {
+        let c = chars[i];
+        let mut j = i + 1;
+        while j < chars.len() && chars[j] == c {
+            j += 1;
+        }
+        let run = j - i;
+        let punct = !c.is_alphanumeric() && !c.is_whitespace();
+        if punct && run > 2 {
+            if matches!(c, '.' | '。' | '…') {
+                out.push('…');
+            } else {
+                out.push(c);
+            }
+        } else if !punct && run >= 4 {
+            out.push(c);
+        } else {
+            for _ in 0..run {
+                out.push(c);
+            }
+        }
+        i = j;
+    }
+    out
+}
+
+/// 仅在棋类上下文修正明显的领域怪词（如把「棋盘」写成「黑盘」）。
+fn repair_judge_terms(j: &mut Judge, goal: &str, task: &str) {
+    let ctx = format!("{} {}", goal, task);
+    if !ctx.contains('棋') {
+        return;
+    }
+    for field in [
+        &mut j.feedback,
+        &mut j.error_point,
+        &mut j.misconception,
+        &mut j.next_focus,
+    ] {
+        if field.contains("黑盘") {
+            *field = field.replace("黑盘", "棋盘");
+        }
+        if field.contains("白盘") {
+            *field = field.replace("白盘", "棋盘");
+        }
+    }
+}
+
 fn normalize_feedback_with_style(raw: &str, style: FeedbackStyle) -> String {
-    let flat = raw
+    let cleaned = sanitize_model_text(raw);
+    let flat = cleaned
         .replace("```", " ")
         .split_whitespace()
         .collect::<Vec<_>>()
@@ -1368,7 +1693,8 @@ fn normalize_feedback_with_style(raw: &str, style: FeedbackStyle) -> String {
 
 
 fn clean_attr_field(raw: &str, max: usize) -> String {
-    let flat = raw
+    let cleaned = sanitize_model_text(raw);
+    let flat = cleaned
         .replace(['\r', '\n', '\t'], " ")
         .split_whitespace()
         .collect::<Vec<_>>()
@@ -1445,50 +1771,96 @@ pub fn parse_judge_output_with_style(
     }
     if let Some(v) = json_object(trimmed) {
         let fb_field = json_str_field(&v, "feedback");
-        if let Ok(Some(fb_raw)) = fb_field {
-            let feedback = normalize_feedback_with_style(&fb_raw, style);
-            if !feedback.is_empty() {
-                let ep = json_str_field(&v, "error_point");
-                let mc = json_str_field(&v, "misconception");
-                let nf = json_str_field(&v, "next_focus");
-                let passed_field = v.get("passed").and_then(parse_passed_value);
-                let all_present = matches!(&ep, Ok(Some(_)))
-                    && matches!(&mc, Ok(Some(_)))
-                    && matches!(&nf, Ok(Some(_)));
-                let structured = all_present && passed_field.is_some();
-                let (error_point, misconception, next_focus, attribution) = if structured {
-                    let ep_s = clean_attr_field(&ep.unwrap().unwrap_or_default(), MAX_ERROR_POINT_CHARS);
-                    let mc_s = crate::state::normalize_tag(&mc.unwrap().unwrap_or_default());
-                    let nf_s = clean_attr_field(&nf.unwrap().unwrap_or_default(), MAX_NEXT_FOCUS_CHARS);
-                    (
-                        ep_s,
-                        mc_s,
-                        nf_s,
-                        ATTRIBUTION_STRUCTURED.to_string(),
-                    )
-                } else {
-                    (
-                        String::new(),
-                        String::new(),
-                        String::new(),
-                        ATTRIBUTION_UNAVAILABLE.to_string(),
-                    )
-                };
-                let mut passed = passed_field.unwrap_or_else(|| {
-                    strip_trailing_verdict(&fb_raw).1.unwrap_or(false)
-                });
-                if let Some(l) = local {
-                    passed = l.passed;
-                }
-                return Ok(Judge {
-                    feedback,
-                    passed,
-                    error_point,
-                    misconception,
-                    next_focus,
-                    attribution,
-                });
+        let fb_present = v.get("feedback").is_some();
+        let fb_raw = match &fb_field {
+            Ok(Some(s)) => s.clone(),
+            _ => String::new(),
+        };
+        let ep = json_str_field(&v, "error_point");
+        let mc = json_str_field(&v, "misconception");
+        let nf = json_str_field(&v, "next_focus");
+        let passed_field = v.get("passed").and_then(parse_passed_value);
+        let all_present = matches!(&ep, Ok(Some(_)))
+            && matches!(&mc, Ok(Some(_)))
+            && matches!(&nf, Ok(Some(_)));
+        let structured = all_present && passed_field.is_some();
+        let feedback = normalize_feedback_with_style(&fb_raw, style);
+        let ep_raw = ep.as_ref().ok().and_then(|x| x.clone()).unwrap_or_default();
+        let ep_s = clean_attr_field(&ep_raw, MAX_ERROR_POINT_CHARS);
+        let nf_raw = nf.as_ref().ok().and_then(|x| x.clone()).unwrap_or_default();
+        let nf_s = clean_attr_field(&nf_raw, MAX_NEXT_FOCUS_CHARS);
+        if structured {
+            let mc_raw = mc.as_ref().ok().and_then(|x| x.clone()).unwrap_or_default();
+            let mc_clean = sanitize_model_text(&mc_raw);
+            let (error_point, misconception, next_focus, attribution) = (
+                ep_s,
+                crate::state::normalize_tag(&mc_clean),
+                nf_s,
+                ATTRIBUTION_STRUCTURED.to_string(),
+            );
+            let fallback_feedback = if !error_point.is_empty() {
+                error_point.clone()
+            } else if !next_focus.is_empty() {
+                next_focus.clone()
+            } else {
+                "模型未返回具体点评，已保留判定。".to_string()
+            };
+            let feedback = if feedback.is_empty() {
+                cap_plain_chars(&fallback_feedback, style.max_chars)
+            } else {
+                feedback
+            };
+            let mut passed = passed_field
+                .unwrap_or_else(|| strip_trailing_verdict(&fb_raw).1.unwrap_or(false));
+            if let Some(l) = local {
+                passed = l.passed;
             }
+            return Ok(Judge {
+                feedback,
+                passed,
+                error_point,
+                misconception,
+                next_focus,
+                attribution,
+            });
+        }
+        if !feedback.is_empty() && matches!(&fb_field, Ok(Some(_))) {
+            let mut passed = passed_field
+                .unwrap_or_else(|| strip_trailing_verdict(&fb_raw).1.unwrap_or(false));
+            if let Some(l) = local {
+                passed = l.passed;
+            }
+            return Ok(Judge {
+                feedback,
+                passed,
+                error_point: String::new(),
+                misconception: String::new(),
+                next_focus: String::new(),
+                attribution: ATTRIBUTION_UNAVAILABLE.to_string(),
+            });
+        }
+        if fb_present {
+            // JSON 点评字段为空或字段不完整：回退到可用归因字段或自然中文提示，
+            // 绝不把整段 JSON 当点评展示给用户。
+            let fallback_feedback = if !ep_s.is_empty() {
+                ep_s
+            } else if !nf_s.is_empty() {
+                nf_s
+            } else {
+                "模型未返回具体点评，请稍后重试。".to_string()
+            };
+            let mut passed = passed_field.unwrap_or(false);
+            if let Some(l) = local {
+                passed = l.passed;
+            }
+            return Ok(Judge {
+                feedback: cap_plain_chars(&fallback_feedback, style.max_chars),
+                passed,
+                error_point: String::new(),
+                misconception: String::new(),
+                next_focus: String::new(),
+                attribution: ATTRIBUTION_UNAVAILABLE.to_string(),
+            });
         }
     }
     // 旧纯文本格式 / 非 JSON / JSON 不完整：降级为纯文本点评，不报错。
@@ -1536,6 +1908,7 @@ pub async fn clarify_cancellable(
             tokens: 0,
             degraded: true,
             error: "未配置模型".into(),
+            map_note: String::new(),
         });
     }
     let res = ask(&prompt_clarify(text), p, cancel).await;
@@ -1553,7 +1926,7 @@ pub async fn clarify_cancellable(
                 return Err(e);
             }
             state::trace_event(
-                state::TraceEvent::new("clarify", "degraded", 0, &e.summary())
+                state::TraceEvent::new("clarify", "degraded", 0, &e.trace_detail())
                     .duration(duration_ms)
                     .model(&model)
                     .prompt(PROMPT_VERSION_CLARIFY),
@@ -1563,6 +1936,7 @@ pub async fn clarify_cancellable(
                 tokens: 0,
                 degraded: true,
                 error: e.summary(),
+                map_note: String::new(),
             });
         }
     };
@@ -1590,18 +1964,39 @@ pub async fn clarify_cancellable(
         }
     });
     match c {
-        Some(c) => {
+        Some(mut c) => {
+            let (cleaned_map, replaced) = sanitize_clarify_map(&c.map);
+            c.map = cleaned_map;
+            let map_note = if replaced.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    "已把 {} 个非练习地图项改写为可练习表述：{}",
+                    replaced.len(),
+                    replaced
+                        .iter()
+                        .map(|x| short(x, 18))
+                        .collect::<Vec<_>>()
+                        .join("、")
+                )
+            };
             state::trace_event(
                 state::TraceEvent::new("clarify", "ok", tokens, "")
                     .duration(duration_ms)
                     .model(&model)
-                    .prompt(PROMPT_VERSION_CLARIFY),
+                    .prompt(PROMPT_VERSION_CLARIFY)
+                    .note(&if map_note.is_empty() {
+                        String::new()
+                    } else {
+                        format!("map_cleaned={} items={}", replaced.len(), replaced.join(" / "))
+                    }),
             );
             Ok(ClarifyResult {
                 clarify: c,
                 tokens,
                 degraded: false,
                 error: String::new(),
+                map_note,
             })
         }
         None => {
@@ -1616,6 +2011,7 @@ pub async fn clarify_cancellable(
                 tokens,
                 degraded: true,
                 error: "模型 JSON/schema 不合规".into(),
+                map_note: String::new(),
             })
         }
     }
@@ -1801,7 +2197,7 @@ pub async fn make_round_cancellable_with_variant(
             look_degraded = true;
             errors.push(format!("板书段：{}", e.summary()));
             state::trace_event(
-                state::TraceEvent::new("round.look", "degraded", 0, &e.summary())
+                state::TraceEvent::new("round.look", "degraded", 0, &e.trace_detail())
                     .duration(look_dur)
                     .model(&model)
                     .prompt(PROMPT_VERSION_LOOK),
@@ -1849,7 +2245,7 @@ pub async fn make_round_cancellable_with_variant(
         Err(e) => {
             task_degraded = true;
             errors.push(format!("题目段：{}", e.summary()));
-            task_trace_degraded_note = Some(e.summary());
+            task_trace_degraded_note = Some(format!("题目段：{}", e.trace_detail()));
             if let Some(vi) = variant {
                 let fb = local_variant_round(goal, item, vi);
                 (fb.task, fb.control)
@@ -1886,7 +2282,8 @@ pub async fn make_round_cancellable_with_variant(
                 );
                 while duplicate && retries < VARIANT_MAX_RETRIES {
                     retries += 1;
-                    let strong_prompt = prompt_task_full(goal, item, recent, misconceptions, variant, true);
+                    let duplicate_so_far = task.clone();
+                    let strong_prompt = prompt_task_retry(goal, item, recent, misconceptions, variant, &duplicate_so_far);
                     let t0 = Instant::now();
                     let res = ask(&strong_prompt, p, cancel).await;
                     task_duration = task_duration.saturating_add(t0.elapsed().as_millis() as u64);
@@ -1928,6 +2325,12 @@ pub async fn make_round_cancellable_with_variant(
                                 return Err(LlmError::cancelled());
                             }
                             errors.push(format!("变式重试：{}", e.summary()));
+                            state::trace_event(
+                                state::TraceEvent::new("round.variant", "error", 0, &e.trace_detail())
+                                    .duration(task_duration)
+                                    .model(&model)
+                                    .prompt(PROMPT_VERSION_TASK),
+                            );
                         }
                     }
                 }
@@ -2091,7 +2494,7 @@ pub async fn judge_cancellable_with_style(
         Err(e) => {
             let result = if e.is_cancelled() { "cancelled" } else { "error" };
             state::trace_event(
-                state::TraceEvent::new("judge", result, 0, &e.summary())
+                state::TraceEvent::new("judge", result, 0, &e.trace_detail())
                     .duration(duration_ms)
                     .model(&model)
                     .prompt(PROMPT_VERSION_JUDGE)
@@ -2103,7 +2506,7 @@ pub async fn judge_cancellable_with_style(
     if content.trim().is_empty() {
         let e = LlmError::parse("模型返回空点评");
         state::trace_event(
-            state::TraceEvent::new("judge", "error", tokens, &e.summary())
+            state::TraceEvent::new("judge", "error", tokens, &e.trace_detail())
                 .duration(duration_ms)
                 .model(&model)
                 .prompt(PROMPT_VERSION_JUDGE)
@@ -2114,11 +2517,11 @@ pub async fn judge_cancellable_with_style(
 
     // 结构化 JSON / 旧纯文本格式 / 部分字段都在 parse_judge_output_with_style 里归一化；
     // 本地确定性判定优先，模型不得覆盖 passed；反馈简洁度按本地策略截断。
-    let judge = match parse_judge_output_with_style(&content, local, style) {
+    let mut judge = match parse_judge_output_with_style(&content, local, style) {
         Ok(j) => j,
         Err(e) => {
             state::trace_event(
-                state::TraceEvent::new("judge", "error", tokens, &e.summary())
+                state::TraceEvent::new("judge", "error", tokens, &e.trace_detail())
                     .duration(duration_ms)
                     .model(&model)
                     .prompt(PROMPT_VERSION_JUDGE)
@@ -2127,6 +2530,7 @@ pub async fn judge_cancellable_with_style(
             return Err(e);
         }
     };
+    repair_judge_terms(&mut judge, goal, task);
     let note = format!(
         "attribution={};tier={};policy={}",
         judge.attribution, style.tier, style.policy_version
@@ -2747,7 +3151,7 @@ mod tests {
                 && e["note"].as_str().unwrap_or("").contains("attribution=unavailable"))
             .expect("应有降级 judge trace");
         assert_eq!(un["result"], "ok");
-        assert!(un["prompt_version"].as_str().unwrap_or("").contains("judge-v4"));
+        assert!(un["prompt_version"].as_str().unwrap_or("").contains("judge-v5"));
         assert!(events.iter().any(|e| e["stage"] == "judge"
             && e["note"].as_str().unwrap_or("").contains("attribution=structured")));
     }
@@ -2898,7 +3302,8 @@ mod tests {
         let task = prompt_task_full("能下完一盘", "数气", "", "", Some(&vi), false);
         assert!(task.contains("PREV_TASK_MARK") && task.contains("PREV_DID_MARK"));
         assert!(task.contains("PREV_CTL_MARK"));
-        assert!(task.contains("更换表面情境") && task.contains("不能只是原题换皮"));
+        assert!(task.contains("先换情境再出题") && task.contains("不能只是原题换皮"));
+        assert!(task.contains("禁止只换数字、同义词、语序或错别字"));
         assert!(task.contains("不要直接给答案"));
         let strong = prompt_task_full("能下完一盘", "数气", "", "", Some(&vi), true);
         assert!(strong.contains("彻底更换情境") && strong.contains("本地去重"));
@@ -2963,18 +3368,23 @@ mod tests {
         assert_eq!(look_reqs.len(), 1, "板书段只调用一次");
         assert!(variant_reqs.iter().all(|r| r.contains(prev_task) && r.contains(prev_ctl)));
         assert!(variant_reqs.iter().any(|r| r.contains("彻底更换情境")));
+        assert!(
+            variant_reqs[1].contains("上一次生成的变式") && variant_reqs[1].contains("禁止照搬"),
+            "mutating retry prompt should include the duplicate variant text: {}",
+            variant_reqs[1]
+        );
         assert!(!look_reqs[0].contains("D4 J10") && !look_reqs[0].contains(prev_task));
         let trace = std::fs::read_to_string(d.join("trace.jsonl")).unwrap();
         let events: Vec<Value> = trace.trim().lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).collect();
         assert!(events.iter().any(|e| e["stage"] == "round.variant"
             && e["result"] == "retry"
-            && e["prompt_version"].as_str().unwrap_or("").contains("task-v4")));
+            && e["prompt_version"].as_str().unwrap_or("").contains("task-v5")));
         assert!(events.iter().any(|e| e["stage"] == "round.variant"
             && e["result"] == "ok"
             && e["note"].as_str().unwrap_or("").contains("variant=retried")));
         assert!(events.iter().any(|e| e["stage"] == "round.task"
             && e["note"].as_str().unwrap_or("").contains("variant=retried")
-            && e["prompt_version"].as_str().unwrap_or("").contains("task-v4")));
+            && e["prompt_version"].as_str().unwrap_or("").contains("task-v5")));
     }
 
     #[test]
@@ -3122,10 +3532,223 @@ mod tests {
         let last: Value = serde_json::from_str(trace.trim().lines().last().unwrap()).unwrap();
         assert_eq!(last["stage"], "judge");
         assert_eq!(last["prompt_version"], PROMPT_VERSION_JUDGE);
-        assert_eq!(last["prompt_version"], "judge-v4");
+        assert_eq!(last["prompt_version"], "judge-v5");
         let note = last["note"].as_str().unwrap_or("");
         assert!(note.contains("attribution=structured"), "{}", note);
         assert!(note.contains("tier=concise"), "{}", note);
         assert!(note.contains("policy=scaffold-v1"), "{}", note);
     }
+    // ---- Batch 6：真实模型质量约束、离线回归夹具与错误呈现 ----
+
+    #[test]
+    fn real_model_regression_fixtures_cover_variant_clarify_and_judge() {
+        let raw = include_str!("../fixtures/real_model_regression.json");
+        let fx: Value = serde_json::from_str(raw).expect("fixture json");
+        let variants = fx["variant_reskin_samples"].as_array().unwrap();
+        assert!(!variants.is_empty());
+        for s in variants {
+            let id = s["id"].as_str().unwrap_or("");
+            let prev = s["previous_task"].as_str().unwrap();
+            let summary = s["previous_control_summary"].as_str().unwrap();
+            let new_task = s["new_task"].as_str().unwrap();
+            let new_control = &s["new_control"];
+            assert!(
+                is_duplicate_variant(prev, summary, new_task, new_control),
+                "fixture variant reskin not detected: {}",
+                id
+            );
+        }
+        let map_items = fx["clarify_non_practice_map_items"].as_array().unwrap();
+        assert!(!map_items.is_empty());
+        for s in map_items {
+            let id = s["id"].as_str().unwrap_or("");
+            let item = s["item"].as_str().unwrap();
+            let should = s["should_reject"].as_bool().unwrap();
+            assert_eq!(is_non_practice_map_item(item), should, "fixture {}: {}", id, item);
+            if should {
+                let (cleaned, replaced) = sanitize_clarify_map(&[item.to_string()]);
+                assert_eq!(replaced.len(), 1, "{}", id);
+                assert!(cleaned[0].contains("已改为可练习项"), "{} -> {}", id, cleaned[0]);
+                assert!(!is_non_practice_map_item(&cleaned[0]), "cleaned still non-practice: {}", cleaned[0]);
+            }
+        }
+        let judges = fx["judge_malformed_samples"].as_array().unwrap();
+        assert!(!judges.is_empty());
+        for s in judges {
+            let id = s["id"].as_str().unwrap_or("");
+            let raw = s["raw"].to_string();
+            let mut j = parse_judge_output_with_style(&raw, None, FeedbackStyle::standard())
+                .expect("fixture should parse");
+            let ctx = s["context"].as_str().unwrap_or("");
+            let mut parts = ctx.split(" · ");
+            if let (Some(g), Some(t)) = (parts.next(), parts.next()) {
+                repair_judge_terms(&mut j, g, t);
+            }
+            assert_eq!(
+                j.attribution,
+                s["expect_attribution"].as_str().unwrap(),
+                "fixture {}",
+                id
+            );
+            for c in s["expect_feedback_contains"].as_array().unwrap() {
+                assert!(j.feedback.contains(c.as_str().unwrap()), "fixture {} missing {}: {}", id, c, j.feedback);
+            }
+            for c in s["expect_feedback_not_contains"].as_array().unwrap() {
+                assert!(!j.feedback.contains(c.as_str().unwrap()), "fixture {} leaked {}: {}", id, c, j.feedback);
+            }
+            assert!(j.feedback.chars().count() <= MAX_FEEDBACK_CHARS);
+            assert!(j.error_point.chars().count() <= MAX_ERROR_POINT_CHARS);
+        }
+    }
+
+    #[test]
+    fn clarify_prompt_and_local_cleaner_guard_non_practice_actions() {
+        let prompt = prompt_clarify("想学围棋");
+        assert!(prompt.contains("可练习、可验收"), "{}", prompt);
+        assert!(prompt.contains("禁止") && prompt.contains("注册账号") && prompt.contains("下载/安装软件"));
+        assert!(prompt.contains("安装环境并跑通第一个示例"), "安装环境合理场景要保留说明");
+
+        let (_g, d) = state::test_root("clarify-map-clean");
+        let inner = json!({
+            "suggested_name": "围棋",
+            "goal": "能独立下完一盘并说清依据",
+            "reply": "先按这几项练。",
+            "sections": ["气", "死活"],
+            "map": [
+                "注册账号并绑定手机号",
+                "下载打谱软件并安装到电脑",
+                "数清一块棋的气",
+                "安装环境并跑通示例"
+            ]
+        })
+        .to_string();
+        let (base, rx) = mock_server(vec![(openai_ok(&inner), "200 OK".into())]);
+        let p = online_provider(base);
+        let r = block_on(clarify("想学围棋", &p)).unwrap();
+        assert!(!r.degraded);
+        assert!(r.map_note.contains("2 个非练习地图项"), "{}", r.map_note);
+        assert!(r.clarify.map[0].contains("已改为可练习项"), "{}", r.clarify.map[0]);
+        assert!(r.clarify.map[1].contains("已改为可练习项"), "{}", r.clarify.map[1]);
+        assert!(!r.clarify.map[0].contains("注册账号") && !r.clarify.map[1].contains("下载"));
+        assert_eq!(r.clarify.map[2], "数清一块棋的气");
+        assert_eq!(r.clarify.map[3], "安装环境并跑通示例");
+        let req = rx.recv_timeout(Duration::from_secs(3)).unwrap();
+        assert!(req.contains("clarify-v2") || req.contains("可练习、可验收"));
+        let trace = std::fs::read_to_string(d.join("trace.jsonl")).unwrap();
+        let last: Value = serde_json::from_str(trace.trim().lines().last().unwrap()).unwrap();
+        assert_eq!(last["stage"], "clarify");
+        assert_eq!(last["result"], "ok");
+        assert_eq!(last["prompt_version"], "clarify-v2");
+        assert!(last["note"].as_str().unwrap_or("").contains("map_cleaned=2"));
+    }
+
+    #[test]
+    fn judge_v5_prompt_and_malformed_output_are_cleaned() {
+        let prompt = prompt_judge("能下完一盘", "在棋盘上数气", "3 口", "", None);
+        assert!(prompt.contains("自然、通顺的中文"), "{}", prompt);
+        assert!(prompt.contains("不要自造术语") && prompt.contains("乱码"), "{}", prompt);
+        assert!(prompt.contains("不要连续堆叠重复字符"), "{}", prompt);
+
+        let (_g, d) = state::test_root("judge-v5-clean");
+        let raw = json!({
+            "passed": "retry",
+            "feedback": "第 2 行把气数成 3 口！！！！！！黑黑黑黑盘漏了右边一路。",
+            "error_point": "漏数右边一路",
+            "misconception": "漏看气",
+            "next_focus": "先按四个方向逐点数气"
+        })
+        .to_string();
+        let (base, rx) = mock_server(vec![(openai_ok(&raw), "200 OK".into())]);
+        let p = online_provider(base);
+        let out = block_on(judge("能下完一盘", "在棋盘上数气", "3 口", "", &p, None)).unwrap();
+        assert_eq!(out.judge.attribution, ATTRIBUTION_STRUCTURED);
+        assert!(out.judge.feedback.contains("棋盘"), "{}", out.judge.feedback);
+        assert!(!out.judge.feedback.contains("黑盘"), "{}", out.judge.feedback);
+        assert!(!out.judge.feedback.contains("！！！！！！"), "{}", out.judge.feedback);
+        assert!(!out.judge.feedback.contains("黑黑黑黑"), "{}", out.judge.feedback);
+        assert_eq!(out.judge.error_point, "漏数右边一路");
+        let _req = rx.recv_timeout(Duration::from_secs(3)).unwrap();
+        let trace = std::fs::read_to_string(d.join("trace.jsonl")).unwrap();
+        let last: Value = serde_json::from_str(trace.trim().lines().last().unwrap()).unwrap();
+        assert_eq!(last["stage"], "judge");
+        assert_eq!(last["prompt_version"], "judge-v5");
+    }
+
+    #[test]
+    fn error_messages_are_classified_concisely_and_detail_is_redacted_capped_in_trace() {
+        let long_body = format!(
+            "{{\"error\":{{\"message\":\"invalid api key\",\"echo\":\"sk-forge-e2e\",\"pad\":\"{}\"}}}}",
+            "x".repeat(500)
+        );
+        let e401 = http_error(401, &long_body, "sk-forge-e2e");
+        assert!(e401.summary().starts_with("HTTP 401"), "{}", e401.summary());
+        assert!(e401.summary().contains("密钥无效或未授权"), "{}", e401.summary());
+        assert!(e401.summary().contains("API key"), "{}", e401.summary());
+        assert!(!e401.summary().contains('{') && !e401.summary().contains("invalid api key"));
+        let d = e401.trace_detail();
+        assert!(d.chars().count() <= 200, "trace detail too long: {}", d.chars().count());
+        assert!(d.contains("HTTP 401"));
+        assert!(!d.contains("sk-forge-e2e"), "trace detail leaked key: {}", d);
+        assert!(d.contains("[REDACTED]"), "trace detail should mark redaction: {}", d);
+
+        // 脱敏只抹掉真正的 sk- token，不要把 prompt 版本名（task-v5）误伤。
+        let marker = LlmError {
+            kind: "http",
+            status: Some(500),
+            retryable: false,
+            message: "x".into(),
+            detail: "task-v5 failed; echo sk-abc12345".into(),
+        };
+        let md = marker.trace_detail();
+        assert!(md.contains("task-v5"), "{}", md);
+        assert!(md.contains("[REDACTED]") && !md.contains("sk-abc12345"), "{}", md);
+
+        assert!(http_error(402, "", "sk-x").summary().contains("余额不足"));
+        assert!(http_error(404, "", "sk-x").summary().contains("模型不存在"));
+        assert!(http_error(400, "{\"error\":{\"code\":\"model_not_found\"}}", "sk-x")
+            .summary()
+            .contains("模型不存在"));
+        assert!(http_error(400, "bad param", "sk-x").summary().contains("模型名"));
+        let e429 = http_error(429, "rate limited", "sk-x");
+        assert!(e429.summary().contains("限流") && e429.retryable);
+        let e500 = http_error(500, "boom", "sk-x");
+        assert!(e500.summary().contains("暂时不可用") && e500.retryable);
+        assert!(!http_error(403, "forbidden", "sk-x").retryable);
+
+        // 普通请求失败路径：clarify 降级 error 只给简短原因，trace 保留 ≤200 字符脱敏细节。
+        let (_g, d) = state::test_root("error-detail-trace");
+        let (base, _rx) = mock_server(vec![(long_body, "401 Unauthorized".into())]);
+        let p = online_provider(base);
+        let r = block_on(clarify("想学围棋", &p)).unwrap();
+        assert!(r.degraded && r.tokens == 0);
+        assert!(r.error.contains("HTTP 401") && r.error.contains("密钥无效"));
+        assert!(!r.error.contains('{') && !r.error.contains("sk-forge-e2e"));
+        let trace = std::fs::read_to_string(d.join("trace.jsonl")).unwrap();
+        let ev: Value = serde_json::from_str(trace.trim().lines().last().unwrap()).unwrap();
+        let ev_err = ev["error"].as_str().unwrap_or("");
+        assert!(ev_err.chars().count() <= 200, "{}", ev_err.chars().count());
+        assert!(ev_err.contains("HTTP 401") && !ev_err.contains("sk-forge-e2e"));
+        assert!(ev_err.contains("[REDACTED]"), "{}", ev_err);
+
+        // 返回格式异常：用户只看到归类原因，原始非 JSON 内容只进 detail。
+        let (base2, rx2) = mock_server(vec![("not-json-body-marker".to_string(), "200 OK".into())]);
+        let p2 = online_provider(base2);
+        let e = block_on(ping(&p2)).unwrap_err();
+        assert_eq!(e.kind, "parse");
+        assert!(e.summary().contains("格式异常"), "{}", e.summary());
+        assert!(!e.summary().contains("not-json-body-marker"));
+        assert!(e.trace_detail().contains("not-json-body-marker"));
+        let _ = rx2.recv_timeout(Duration::from_secs(3));
+
+        // 地址不可达/网络失败：不把 reqwest 底层英文串给用户。
+        let p3 = online_provider("http://127.0.0.1:1".into());
+        let e3 = block_on(ping(&p3)).unwrap_err();
+        assert_ne!(e3.summary(), "", "{}", e3);
+        assert!(e3.trace_detail().chars().count() <= 200);
+        if e3.kind == "network" {
+            assert!(e3.summary().contains("地址不可达或网络失败"), "{}", e3.summary());
+            assert!(!e3.summary().contains("127.0.0.1"), "{}", e3.summary());
+        }
+    }
+
 }

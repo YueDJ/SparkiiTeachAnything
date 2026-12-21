@@ -531,7 +531,7 @@ fn deepseek_live_validation() {
                             && v.next_focus.chars().count() <= llm::MAX_NEXT_FOCUS_CHARS
                             && v.misconception.chars().count() <= state::MAX_TAG_CHARS;
                         h.check(
-                            &format!("{} submit_round (judge-v4 + verifier)", tag),
+                            &format!("{} submit_round (judge-v5 + verifier)", tag),
                             v.status == "ok"
                                 && !v.degraded
                                 && !v.feedback.trim().is_empty()
@@ -641,7 +641,7 @@ fn deepseek_live_validation() {
                     }
                 }
 
-                // 变式轮（task-v4 + 本地去重）
+                // 变式轮（task-v5 + 本地去重）
                 let vi = llm::VariantInput {
                     kind: state::ROUND_KIND_RETRY.to_string(),
                     previous_task: rr.spec.task.clone(),
@@ -671,7 +671,7 @@ fn deepseek_live_validation() {
                             Some("text") | Some("choice") | Some("board")
                         );
                         h.check(
-                            &format!("{} variant round (dedupe + task-v4)", tag),
+                            &format!("{} variant round (dedupe + task-v5)", tag),
                             vr.tokens > 0
                                 && !vr.degraded()
                                 && !vr.spec.task.trim().is_empty()
@@ -791,7 +791,7 @@ fn deepseek_live_validation() {
                         let chars = jr.judge.feedback.chars().count();
                         let sents = sentence_count(&jr.judge.feedback);
                         h.check(
-                            &format!("{} judge-v4 structured JSON", tag),
+                            &format!("{} judge-v5 structured JSON", tag),
                             jr.tokens > 0
                                 && !jr.judge.feedback.trim().is_empty()
                                 && chars <= llm::MAX_FEEDBACK_CHARS
@@ -816,7 +816,7 @@ fn deepseek_live_validation() {
                         );
                     }
                     Err(e) => h.check(
-                        &format!("{} judge-v4 structured JSON", tag),
+                        &format!("{} judge-v5 structured JSON", tag),
                         false,
                         &format!("Err {}", e.summary()),
                     ),
@@ -1026,9 +1026,9 @@ fn deepseek_live_validation() {
         "trace records real model names, prompt versions and token usage",
         trace_lines > 0
             && trace_tokens > 0
-            && trace_prompts.iter().any(|x| x == "judge-v4")
+            && trace_prompts.iter().any(|x| x == "judge-v5")
             && trace_prompts.iter().any(|x| x == "report-v1")
-            && trace_prompts.iter().any(|x| x == "task-v4")
+            && trace_prompts.iter().any(|x| x == "task-v5")
             && trace_models.iter().all(|m| m == &p.model || m == &p.quality_model),
         &format!(
             "lines={} total_tokens={} models={} prompts={}",
