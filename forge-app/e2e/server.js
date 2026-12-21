@@ -106,6 +106,7 @@ function makeState(params) {
     pendingMap: {}, backupPath: '', lastBackup: null,
     reportsMap: {}, reportCalls: 0,
     reportDelay: Number(params.get('report_delay') || 0),
+    exportPathDelay: Number(params.get('export_path_delay') || 0),
     reportFail: params.get('report_fail') === '1',
     reportPolishFail: params.get('report_polish_fail') === '1',
     d4: params.get('d4') === '1',
@@ -1318,7 +1319,7 @@ function handle(cmd, args) {
       return { data: stateData() };
     }
     case 'default_export_path': {
-      return { data: 'C:\\Users\\YDJ\\Downloads\\sparky-export-20261203-100000.zip' };
+      return { data: 'C:\\Users\\YDJ\\Downloads\\sparky-export-20261203-100000.zip', delay: S.exportPathDelay || undefined };
     }
     case 'default_import_path': {
       return { data: 'C:\\Users\\YDJ\\AppData\\Roaming\\com.forge.desktop\\forge\\forge-export.zip' };

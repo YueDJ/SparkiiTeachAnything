@@ -810,17 +810,18 @@ pub fn validate_report_polish(text: &str, allowed_rounds: &[usize]) -> Result<()
     if text.trim().is_empty() {
         return Err("内容为空".into());
     }
-    const BANNED: [&str; 10] = [
+    // 只拦截“改判/新判定”的断言；允许模型在润色里如实引用已有轮次的判定
+    // （如“第 1 轮判定为再练”——真实模型常用这种复盘句式，不能误杀整段润色）。
+    const BANNED: [&str; 9] = [
         "判定改为",
         "改为过",
         "改为再练",
         "重新判定",
-        "判定：过",
-        "判定：再练",
-        "判定为过",
-        "判定为再练",
+        "改判为",
         "你通过了",
         "你已通过",
+        "本轮判为过",
+        "本轮判为再练",
     ];
     for b in BANNED {
         if text.contains(b) {
@@ -1305,6 +1306,9 @@ mod tests {
 
         // 2) 模型输出含新判定/不存在轮次 -> 校验拒绝并回退。
         assert!(validate_report_polish("你这次判定改为过。", &[1, 2, 5]).is_err());
+        assert!(validate_report_polish("重新判定：你已通过。", &[1, 2, 5]).is_err());
+        // 实机模型如实引用已有判定（“第 1 轮判定为再练”）不应被误杀。
+        assert!(validate_report_polish("第 1 轮判定为再练，第 2 轮判定为过，先补第 1 轮的坐标。", &[1, 2, 5]).is_ok());
         assert!(validate_report_polish("参见第 99 轮。", &[1, 2, 5]).is_err());
         assert!(validate_report_polish("结合第 1 轮和第 5 轮，建议先逐项核对。", &[1, 2, 5]).is_ok());
         let (base2, _rx2) = mock_http(vec![(

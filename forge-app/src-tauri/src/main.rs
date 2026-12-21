@@ -10,6 +10,9 @@ mod state;
 mod verifier;
 mod zipmini;
 
+#[cfg(test)]
+mod live_tests;
+
 use std::io::Write;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
@@ -122,11 +125,11 @@ fn main() {
     tauri::Builder::default()
         .setup(|app| {
             mark("setup entered");
-            let dir = app
+            let app_config = app
                 .path()
                 .app_config_dir()
-                .unwrap_or_else(|_| std::path::PathBuf::from("."))
-                .join("forge");
+                .unwrap_or_else(|_| std::path::PathBuf::from("."));
+            let dir = state::resolve_data_dir(app_config);
             std::fs::create_dir_all(dir.join("logs")).ok();
             state::init(dir);
             mark("state initialized");

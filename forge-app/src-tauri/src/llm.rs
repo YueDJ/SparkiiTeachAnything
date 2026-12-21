@@ -64,6 +64,9 @@ pub struct VariantInput {
 pub const VARIANT_MAX_RETRIES: u32 = 1;
 /// D4：题面字频相似度（0–1）阈值；仅在同答案时用于判断原题换皮。
 pub const VARIANT_SIMILARITY_THRESHOLD: f64 = 0.78;
+/// D4：相邻二字片段（bigram）Dice 相似度阈值。字频相似度对“只改几个词/换语序”的真实
+/// 模型换皮不够敏感（实测两题仅 0.77 左右）；同答案时 bigram 相似度超过此阈值也判重。
+pub const VARIANT_BIGRAM_THRESHOLD: f64 = 0.58;
 
 impl RoundResult {
     pub fn degraded(&self) -> bool {
@@ -957,6 +960,32 @@ fn char_multiset_similarity(a: &str, b: &str) -> f64 {
     }
 }
 
+/// 字符 bigram 多重集 Dice 相似度（0–1）：比字频更看重词组/句式是否照搬。
+fn bigram_dice_similarity(a: &str, b: &str) -> f64 {
+    let grams = |s: &str| -> std::collections::HashMap<String, usize> {
+        let chars: Vec<char> = s.chars().collect();
+        let mut m = std::collections::HashMap::new();
+        for w in chars.windows(2) {
+            let k: String = w.iter().collect();
+            *m.entry(k).or_insert(0) += 1;
+        }
+        m
+    };
+    let ca = grams(a);
+    let cb = grams(b);
+    let total: usize = ca.values().sum::<usize>() + cb.values().sum::<usize>();
+    if total == 0 {
+        return 0.0;
+    }
+    let mut inter = 0usize;
+    for (k, n) in &ca {
+        if let Some(m) = cb.get(k) {
+            inter += (*n).min(*m);
+        }
+    }
+    (2 * inter) as f64 / total as f64
+}
+
 fn coord_label(r: u64, c: u64) -> String {
     if c < 26 {
         format!("{}{}", (b'A' + c as u8) as char, r + 1)
@@ -1049,7 +1078,9 @@ pub fn is_duplicate_variant(
     let (prev_kind, prev_ans) = summary_answer_key(prev_control_summary);
     let new_ans = control_answer_key(new_control);
     if !prev_kind.is_empty() && !prev_ans.is_empty() && prev_ans == new_ans {
-        return char_multiset_similarity(&a, &b) >= VARIANT_SIMILARITY_THRESHOLD;
+        // 字频相似度对“改几个词但句式/主体照搬”的换皮不够敏感：叠加 bigram 相似度。
+        return char_multiset_similarity(&a, &b) >= VARIANT_SIMILARITY_THRESHOLD
+            || bigram_dice_similarity(&a, &b) >= VARIANT_BIGRAM_THRESHOLD;
     }
     false
 }
@@ -2825,7 +2856,15 @@ mod tests {
             "请你在棋盘上标出九个星位和天元",
             &board
         ));
-        // 同答案但情境已换（字符相似度低）→ 合法变式，不判重。
+        // 实机 DeepSeek 变式只换几个词的换皮（字频 0.77 + 词组高度相似）也必须判重。
+        let nine = json!({"type":"board","size":19,"answer":[[3,3],[3,9],[3,15],[9,3],[9,9],[9,15],[15,3],[15,9],[15,15]],"multi":true});
+        assert!(is_duplicate_variant(
+            "在空棋盘上标出九个常见开局点，每个点要说明它常在什么局面下使用。",
+            "board 19 路；答案 D4 J4 P4 D10 J10 P10 D16 J16 P16；多选",
+            "在黑盘上标出九个常见开局点，每个点写得清它常在哪种局面下用。",
+            &nine
+        ));
+        // 同答案但情境已换（字符/词组相似度低）→ 合法变式，不判重。
         assert!(!is_duplicate_variant(
             "计算 9 加 7 等于多少",
             "choice；选项：15 / 16 / 17；答案：16",

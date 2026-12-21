@@ -599,6 +599,16 @@ async function layerOnboardingProviders(browser) {
   const lead = (await page.locator('.onb-lead').textContent()) || '';
   check('first run shows onboarding with one-sentence product intro',
     /Sparky Learn Anything/.test(lead) && /把任何领域/.test(lead), `lead="${lead}"`);
+  // 真机开面板会先发 forge-view(round)：首次运行不能被它抢走引导或触发无方向的 get_round。
+  await page.evaluate(() => window.__FORGE_EMIT('forge-view', 'round'));
+  await page.waitForTimeout(300);
+  const cOnb = await calls(page);
+  check('forge-view(round) during first run keeps onboarding (does not call get_round/ui_error)',
+    await page.locator('.onb-lead').count() === 1
+      && await page.locator('[data-field="p_key"]').count() === 1
+      && cOnb.calls.filter(x => x.cmd === 'get_round').length === 0
+      && cOnb.calls.filter(x => x.cmd === 'ui_error').length === 0,
+    `get_round=${cOnb.calls.filter(x => x.cmd === 'get_round').length}, ui_error=${cOnb.calls.filter(x => x.cmd === 'ui_error').length}`);
   const chips = await page.locator('.pf-chip').count();
   const link = await page.locator('.ext-link').getAttribute('href').catch(() => '');
   check('onboarding offers 3 presets and DeepSeek key link',
@@ -949,6 +959,30 @@ async function layerDirectionsAndLog(browser) {
 }
 
 // ---------------------------------------------------------------- Layer 2m: round reliability + deterministic UI
+async function layerExportPathRace(browser) {
+  const page = await browser.newPage({ viewport: { width: 900, height: 760 }, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&directions=1&export_path_delay=350`);
+  await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(300);
+  await page.evaluate(() => window.__FORGE_EMIT('forge-view', 'log'));
+  await page.waitForTimeout(350);
+  const custom = 'C:\\Users\\YDJ\\Downloads\\custom-fast-typing.zip';
+  await page.locator('[data-act="export-data"]').click();
+  await page.locator('[data-field="export_path"]').fill(custom);
+  await page.waitForTimeout(650);
+  const kept = await page.locator('[data-field="export_path"]').inputValue();
+  check('typing a custom export path before the slow default resolves is NOT overwritten', kept === custom, `kept="${kept}"`);
+  await page.locator('[data-act="export-confirm"]').click();
+  await page.waitForTimeout(300);
+  const c = await calls(page);
+  const exp = c.calls.filter(x => x.cmd === 'export_data').pop();
+  check('export uses the user-typed path after slow default resolution', !!exp && exp.args.path === custom, exp ? exp.args.path : 'no call');
+  check('no JS errors in export path race flow', errors.length === 0, errors.join(' | ').slice(0, 160));
+  await page.close();
+}
+
 async function layerReliability(browser) {
   // judge failure: preserve answer, explicit message, no pass/retry verdict, retry judging
   const jf = await browser.newPage({ viewport: { width: 820, height: 700 }, deviceScaleFactor: 1 });
@@ -2072,6 +2106,8 @@ async function layerJourney(browser) {
     await layerOnboardingProviders(browser);
     console.log('\n--- Layer 2l: directions + full log + export/import ---');
     await layerDirectionsAndLog(browser);
+    console.log('\n--- Layer 2l2: export path race ---');
+    await layerExportPathRace(browser);
     console.log('\n--- Layer 2m: round reliability + deterministic grading ---');
     await layerReliability(browser);
     console.log('\n--- Layer 2n: D1 hints + review ---');

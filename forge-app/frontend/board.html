@@ -1220,6 +1220,13 @@
   function invalidateRound() { ++S.gen; S.inflight = null; }
 
   function loadRound(fresh) {
+    if (S.state && S.state.needs_onboarding) {
+      // 首次运行必须先走引导，不能被 forge-view(round) 抢先拉题目（后端此时还没有方向）。
+      if (!S.pf) S.pf = presetFields('deepseek');
+      S.view = 'onboarding';
+      paint();
+      return Promise.resolve();
+    }
     if (S.inflight) return S.inflight;
     var g = ++S.gen;
     S.did = ''; S.note = ''; S.picks = []; S.feedback = null;
@@ -1338,6 +1345,17 @@
     else if (v === 'log') loadLog();
     else if (v === 'providers') openProviders();
     else if (v === 'round') {
+      // 启动早期事件可能早于 state 加载：先刷 state，再决定引导/题目，避免首启引导被覆盖。
+      if (!S.state) {
+        refreshState().then(function () { onView('round'); });
+        return;
+      }
+      if (S.state.needs_onboarding) {
+        if (!S.pf) S.pf = presetFields('deepseek');
+        S.view = 'onboarding';
+        paint();
+        return;
+      }
       if (S.inflight || (S.view === 'round' && S.round)) return;
       loadRound();
     }
@@ -2002,7 +2020,8 @@
       paint();
       if (!S.exportPath) {
         call('default_export_path').then(function (p) {
-          if (!S.exportOpen) return;
+          // 用户可能在默认路径返回前已经开始输入自定义路径：不能覆盖。
+          if (!S.exportOpen || String(S.exportPath || '').trim()) return;
           S.exportPath = String(p || '');
           paint();
         }, function () {});
