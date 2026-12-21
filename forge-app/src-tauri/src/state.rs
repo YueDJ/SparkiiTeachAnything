@@ -293,6 +293,264 @@ pub fn report_path(name: &str) -> Option<PathBuf> {
     }
 }
 
+// ---------------------------------------------------------------- 当前轮进度（pending，持久化）
+
+/// D1 遗留修复：当前未完成题目的运行态（题目快照 + 已给提示 + 提交/判后/复盘状态）。
+/// 独立存于 `logs/pending/<方向>.json`，不污染每轮 md 块，随导出/导入一起打包。
+#[derive(Clone, serde::Serialize, serde::Deserialize, Debug, Default, PartialEq)]
+pub struct PendingHint {
+    #[serde(default)]
+    pub level: u32,
+    #[serde(default)]
+    pub text: String,
+    #[serde(default)]
+    pub source: String,
+    #[serde(default)]
+    pub offline: bool,
+    #[serde(default)]
+    pub leak_filtered: bool,
+    #[serde(default)]
+    pub degraded: bool,
+    #[serde(default)]
+    pub error: String,
+}
+
+/// 提交后供重启恢复的点评视图快照（不替代 md 真相）。
+#[derive(Clone, serde::Serialize, serde::Deserialize, Debug, Default, PartialEq)]
+pub struct PendingFeedback {
+    #[serde(default)]
+    pub feedback: String,
+    #[serde(default)]
+    pub passed: bool,
+    #[serde(default)]
+    pub status: String,
+    #[serde(default)]
+    pub degraded: bool,
+    #[serde(default)]
+    pub verifier: String,
+    #[serde(default)]
+    pub verdict: String,
+    #[serde(default)]
+    pub judge_failed: bool,
+    #[serde(default)]
+    pub message: String,
+    #[serde(default)]
+    pub error: String,
+    #[serde(default)]
+    pub attribution: String,
+    #[serde(default)]
+    pub error_point: String,
+    #[serde(default)]
+    pub misconception: String,
+    #[serde(default)]
+    pub next_focus: String,
+    #[serde(default)]
+    pub did: String,
+}
+
+#[derive(Clone, serde::Serialize, serde::Deserialize, Debug, Default, PartialEq)]
+pub struct PendingJudged {
+    #[serde(default)]
+    pub direction: String,
+    #[serde(default)]
+    pub goal: String,
+    #[serde(default)]
+    pub task: String,
+    #[serde(default)]
+    pub did: String,
+    #[serde(default)]
+    pub feedback: String,
+    #[serde(default)]
+    pub verdict: String,
+    #[serde(default)]
+    pub passed: bool,
+    #[serde(default)]
+    pub verifier: String,
+    #[serde(default)]
+    pub control: serde_json::Value,
+    #[serde(default)]
+    pub hint_count: u32,
+}
+
+#[derive(Clone, serde::Serialize, serde::Deserialize, Debug, Default, PartialEq)]
+pub struct PendingReview {
+    #[serde(default)]
+    pub text: String,
+    #[serde(default)]
+    pub tokens: u64,
+    #[serde(default)]
+    pub source: String,
+    #[serde(default)]
+    pub offline: bool,
+    #[serde(default)]
+    pub degraded: bool,
+    #[serde(default)]
+    pub error: String,
+}
+
+#[derive(Clone, serde::Serialize, serde::Deserialize, Debug, Default, PartialEq)]
+pub struct PendingRound {
+    #[serde(default)]
+    pub direction: String,
+    #[serde(default)]
+    pub item_index: usize,
+    #[serde(default)]
+    pub task: String,
+    #[serde(default)]
+    pub look_html: String,
+    #[serde(default)]
+    pub control: serde_json::Value,
+    #[serde(default)]
+    pub look_degraded: bool,
+    #[serde(default)]
+    pub task_degraded: bool,
+    #[serde(default)]
+    pub degraded: bool,
+    #[serde(default)]
+    pub error: String,
+    #[serde(default)]
+    pub misconception_feed: String,
+    #[serde(default)]
+    pub hints: Vec<PendingHint>,
+    #[serde(default)]
+    pub submitted: bool,
+    #[serde(default)]
+    pub judged: Option<PendingJudged>,
+    #[serde(default)]
+    pub feedback: Option<PendingFeedback>,
+    #[serde(default)]
+    pub review: Option<PendingReview>,
+    #[serde(default)]
+    pub updated_at: String,
+}
+
+pub fn pending_dir() -> PathBuf {
+    logs_dir().join("pending")
+}
+
+pub fn pending_path(name: &str) -> Option<PathBuf> {
+    let safe = safe_name(name);
+    if safe.is_empty() {
+        None
+    } else {
+        Some(pending_dir().join(format!("{}.json", safe)))
+    }
+}
+
+pub fn load_pending(name: &str) -> Option<PendingRound> {
+    let path = pending_path(name)?;
+    let text = read_text_recover(&path, valid_json_text)?;
+    let pr: PendingRound = serde_json::from_str(&text).ok()?;
+    if pr.task.trim().is_empty() && pr.look_html.trim().is_empty() {
+        return None;
+    }
+    Some(pr)
+}
+
+pub fn save_pending(pr: &PendingRound) -> Result<(), String> {
+    let safe = safe_name(&pr.direction);
+    if safe.is_empty() {
+        return Err("方向名不能为空".into());
+    }
+    let path = pending_path(&safe).ok_or_else(|| "pending 路径无效".to_string())?;
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| format!("建 pending 目录失败：{}", e))?;
+    }
+    let mut out = pr.clone();
+    out.direction = safe;
+    out.updated_at = chrono::Utc::now().to_rfc3339();
+    let body = serde_json::to_string_pretty(&out).map_err(|e| format!("序列化 pending 失败：{}", e))?;
+    atomic_write(&path, body.as_bytes()).map_err(|e| format!("写 pending 失败：{}", e))
+}
+
+pub fn clear_pending(name: &str) {
+    let Some(path) = pending_path(name) else {
+        return;
+    };
+    for p in [
+        path.clone(),
+        backup_path(&path),
+        tmp_path(&path, "write"),
+        tmp_path(&path, "bak"),
+    ] {
+        if p.exists() {
+            let _ = std::fs::remove_file(&p);
+        }
+    }
+}
+
+pub fn clear_all_pending() {
+    let dir = pending_dir();
+    if let Ok(rd) = std::fs::read_dir(&dir) {
+        for e in rd.flatten() {
+            let p = e.path();
+            if p.is_file() {
+                let _ = std::fs::remove_file(&p);
+            }
+        }
+    }
+}
+
+/// D1 遗留修复：导出默认目标改为可编辑的 timestamped 文件名，优先用户下载目录。
+pub fn default_export_path() -> PathBuf {
+    let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S").to_string();
+    let dir = user_export_dir();
+    let mut n = 0u32;
+    loop {
+        let name = if n == 0 {
+            format!("sparky-export-{}.zip", stamp)
+        } else {
+            format!("sparky-export-{}-{}.zip", stamp, n)
+        };
+        let candidate = dir.join(name);
+        if !candidate.exists() {
+            return candidate;
+        }
+        n += 1;
+    }
+}
+
+pub fn default_export_filename() -> String {
+    let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S").to_string();
+    format!("sparky-export-{}.zip", stamp)
+}
+
+fn user_export_dir() -> PathBuf {
+    if let Ok(home) = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME")) {
+        let dl = PathBuf::from(home).join("Downloads");
+        if dl.is_dir() {
+            return dl;
+        }
+    }
+    root()
+}
+
+/// 兼容旧导入默认路径（用户可在 UI 里改成任意 zip 路径）。
+pub fn default_import_path() -> PathBuf {
+    root().join("forge-export.zip")
+}
+
+/// 测试/导入兼容：旧路径下没有任何 zip 时，找 root 下最新的 zip 作为默认导入候选。
+pub fn latest_export_path() -> PathBuf {
+    let dir = root();
+    let mut best: Option<(std::time::SystemTime, PathBuf)> = None;
+    if let Ok(rd) = std::fs::read_dir(&dir) {
+        for e in rd.flatten() {
+            let p = e.path();
+            if p.extension().and_then(|x| x.to_str()) == Some("zip") {
+                if let Ok(md) = e.metadata() {
+                    if let Ok(t) = md.modified() {
+                        if best.as_ref().map(|(bt, _)| t > *bt).unwrap_or(true) {
+                            best = Some((t, p));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    best.map(|(_, p)| p).unwrap_or_else(default_import_path)
+}
+
 // ---------------------------------------------------------------- Provider 配置
 
 #[derive(Clone, serde::Serialize, serde::Deserialize, Debug, PartialEq)]
@@ -315,9 +573,13 @@ impl ProviderConfig {
     pub fn has_key(&self) -> bool {
         !self.api_key.trim().is_empty()
     }
-    /// 有密钥即视为可用真实模型（本地端点也需填一个占位密钥，如 ollama）。
+    /// 本地 OpenAI 兼容端点（Ollama 等）无需密钥也视为可用；远端端点仍必须有密钥。
+    pub fn is_local(&self) -> bool {
+        is_local_base_url(&self.base_url)
+    }
+    /// 有密钥，或是本地端点，即视为可用真实模型（失败再走正常错误/降级路径）。
     pub fn configured(&self) -> bool {
-        self.has_key()
+        self.has_key() || self.is_local()
     }
     pub fn kind(&self) -> String {
         provider_name(&self.base_url)
@@ -345,14 +607,31 @@ impl ProviderConfig {
     }
 }
 
+pub fn is_local_base_url(base: &str) -> bool {
+    let b = base.trim().to_ascii_lowercase();
+    let rest = b
+        .strip_prefix("http://")
+        .or_else(|| b.strip_prefix("https://"))
+        .unwrap_or(&b);
+    let authority = rest.split('/').next().unwrap_or("");
+    let authority = authority.rsplit('@').next().unwrap_or(authority);
+    let host = if let Some(r) = authority.strip_prefix('[') {
+        r.split(']').next().unwrap_or("")
+    } else {
+        authority.split(':').next().unwrap_or("")
+    };
+    matches!(host, "localhost" | "127.0.0.1" | "0.0.0.0" | "::1")
+        || host.starts_with("127.")
+}
+
 pub fn provider_name(base: &str) -> String {
     let b = base.to_ascii_lowercase();
-    if b.contains("deepseek") {
+    if is_local_base_url(base) {
+        "本地".into()
+    } else if b.contains("deepseek") {
         "DeepSeek".into()
     } else if b.contains("openai.com") {
         "OpenAI".into()
-    } else if b.contains("127.0.0.1") || b.contains("localhost") || b.contains("0.0.0.0") {
-        "本地".into()
     } else {
         "自定义".into()
     }
@@ -1077,10 +1356,14 @@ fn read_log_text(name: &str) -> Option<String> {
 }
 
 pub fn parse_log(name: &str) -> Log {
-    let text = match read_log_text(name) {
-        Some(t) => t,
-        None => return empty_log(),
-    };
+    match read_log_text(name) {
+        Some(t) => parse_log_text(&t),
+        None => empty_log(),
+    }
+}
+
+/// 纯文本解析（供导入预览等不落盘场景复用同一套规则）。
+pub fn parse_log_text(text: &str) -> Log {
     let lines: Vec<&str> = text.split('\n').collect();
     let refs: Vec<&str> = lines.iter().map(|l| l.trim_end_matches('\r')).collect();
     let (start, end) = map_bounds(&refs);
@@ -1643,8 +1926,11 @@ pub fn append_round_review(name: &str, review: &str) -> Result<(), String> {
     let block_end = (header + 1..lines.len())
         .find(|&j| lines[j].trim_start().starts_with("## "))
         .unwrap_or(lines.len());
-    // 已有复盘行就替换，避免重复写。
-    if let Some(i) = (header + 1..block_end).find(|&j| lines[j].trim().starts_with("- 复盘：")) {
+    // 已有复盘行就替换（含旧格式 `- 复盘（离线）：`），避免重复写。
+    if let Some(i) = (header + 1..block_end).find(|&j| {
+        let t = lines[j].trim();
+        t.starts_with("- 复盘：") || t.starts_with("- 复盘（离线）：")
+    }) {
         lines[i] = review_line;
     } else {
         let mut ins = block_end;
@@ -2020,6 +2306,28 @@ pub fn remove_misconception(name: &str, tag: &str) -> Result<(), String> {
     write_notebook_overrides(name, &ov)
 }
 
+/// 当前方向被移除的标签（UI 展示 + 可恢复）；不改轮次日志。
+pub fn removed_misconceptions(name: &str) -> Vec<String> {
+    let ov = parse_notebook_overrides(name);
+    notebook_removed(&ov)
+}
+
+/// D2 遗留修复：恢复已移除标签（删掉对应的 `- 移除：[标签]` 覆盖行），
+/// 保留全部 rename/merge 链；恢复后按现有聚合/当前错点/feed-forward 语义重新出现。
+pub fn restore_misconception(name: &str, tag: &str) -> Result<(), String> {
+    let tag = normalize_tag(tag);
+    if tag.is_empty() {
+        return Err("错因标签无效".into());
+    }
+    let mut ov = parse_notebook_overrides(name);
+    let before = ov.removed.len();
+    ov.removed.retain(|t| normalize_tag(t) != tag);
+    if ov.removed.len() == before {
+        return Err("错因本中没有这个被移除的标签".into());
+    }
+    write_notebook_overrides(name, &ov)
+}
+
 pub fn replace_map(name: &str, map: &[String]) -> Result<(), String> {
     let safe = safe_name(name);
     let path = log_path(&safe).ok_or_else(|| "方向名无效".to_string())?;
@@ -2094,6 +2402,9 @@ pub fn rename_direction(old_name: &str, new_name: &str) -> Result<String, String
             let _ = rename_replace(&old_rep_bak, &new_rep_bak);
         }
     }
+    // 重命名属于「清 pending」场景：旧/新方向的当前轮状态都清掉，避免运行态串名。
+    clear_pending(&old_safe);
+    clear_pending(&new_safe);
     let mut s = settings();
     if s.active == old_safe {
         s.active = new_safe.clone();
@@ -2127,6 +2438,7 @@ pub fn delete_direction(name: &str) -> Result<(), String> {
         let _ = std::fs::remove_file(tmp_path(&rep, "write"));
         let _ = std::fs::remove_file(tmp_path(&rep, "bak"));
     }
+    clear_pending(&safe);
     let mut s = settings();
     if s.active == safe {
         s.active.clear();
@@ -2196,15 +2508,44 @@ pub fn export_entries() -> Result<Vec<(String, Vec<u8>)>, String> {
             }
         }
     }
+    // D1 遗留修复：当前轮 pending 状态随 logs/ 一并导出（不含密钥）。
+    let pdir = pending_dir();
+    if let Ok(rd) = std::fs::read_dir(&pdir) {
+        let mut files: Vec<PathBuf> = rd
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.extension().and_then(|x| x.to_str()) == Some("json"))
+            .collect();
+        files.sort();
+        for p in files {
+            if let Some(name) = p.file_name().and_then(|x| x.to_str()) {
+                if let Ok(bytes) = std::fs::read(&p) {
+                    entries.push((format!("logs/pending/{}", name), bytes));
+                }
+            }
+        }
+    }
     Ok(entries)
 }
 
-pub fn import_entries(entries: &[(String, Vec<u8>)]) -> Result<(), String> {
+pub struct ParsedImport {
+    pub exported_at: String,
+    pub settings_val: Option<serde_json::Value>,
+    pub usage_val: Option<serde_json::Value>,
+    pub logs: Vec<(String, Vec<u8>)>,
+    pub reports: Vec<(String, Vec<u8>)>,
+    pub pending: Vec<(String, Vec<u8>)>,
+}
+
+/// 校验并拆分导出包内容；预览与实际导入共用同一套规则。
+pub fn parse_import_entries(entries: &[(String, Vec<u8>)]) -> Result<ParsedImport, String> {
     let mut manifest_ok = false;
+    let mut exported_at = String::new();
     let mut settings_val: Option<serde_json::Value> = None;
     let mut usage_val: Option<serde_json::Value> = None;
     let mut logs: Vec<(String, Vec<u8>)> = Vec::new();
     let mut reports: Vec<(String, Vec<u8>)> = Vec::new();
+    let mut pending: Vec<(String, Vec<u8>)> = Vec::new();
     for (name, bytes) in entries {
         let clean = name.replace('\\', "/");
         if clean.starts_with('/') || clean.contains("..") {
@@ -2215,6 +2556,11 @@ pub fn import_entries(entries: &[(String, Vec<u8>)]) -> Result<(), String> {
                 serde_json::from_slice(bytes).map_err(|_| "备份 manifest 损坏".to_string())?;
             if v.get("format").and_then(|x| x.as_str()) == Some("sparky-export") {
                 manifest_ok = true;
+                exported_at = v
+                    .get("exported_at")
+                    .and_then(|x| x.as_str())
+                    .unwrap_or("")
+                    .to_string();
             }
         } else if clean == "settings.json" {
             settings_val = serde_json::from_slice(bytes).ok();
@@ -2225,6 +2571,10 @@ pub fn import_entries(entries: &[(String, Vec<u8>)]) -> Result<(), String> {
                 if rname.ends_with(".md") && !rname.contains('/') && !rname.is_empty() {
                     reports.push((rname.to_string(), bytes.clone()));
                 }
+            } else if let Some(pname) = rest.strip_prefix("pending/") {
+                if pname.ends_with(".json") && !pname.contains('/') && !pname.is_empty() {
+                    pending.push((pname.to_string(), bytes.clone()));
+                }
             } else if rest.ends_with(".md") && !rest.contains('/') && !rest.is_empty() {
                 logs.push((rest.to_string(), bytes.clone()));
             }
@@ -2233,6 +2583,117 @@ pub fn import_entries(entries: &[(String, Vec<u8>)]) -> Result<(), String> {
     if !manifest_ok {
         return Err("不是有效的 Sparky 导出包（缺少 manifest）".into());
     }
+    let _ = manifest_ok;
+    Ok(ParsedImport {
+        exported_at,
+        settings_val,
+        usage_val,
+        logs,
+        reports,
+        pending,
+    })
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct ImportPreviewData {
+    pub exported_at: String,
+    pub directions: Vec<String>,
+    pub round_count: usize,
+    pub report_count: usize,
+    pub pending_count: usize,
+    pub replace_directions: Vec<String>,
+    pub new_directions: Vec<String>,
+}
+
+fn imported_direction_names(parsed: &ParsedImport) -> Vec<String> {
+    let mut names: Vec<String> = parsed
+        .logs
+        .iter()
+        .filter_map(|(fname, _)| fname.strip_suffix(".md").map(|x| x.to_string()))
+        .collect();
+    names.sort();
+    names.dedup();
+    names
+}
+
+pub fn preview_import_entries(entries: &[(String, Vec<u8>)]) -> Result<ImportPreviewData, String> {
+    let parsed = parse_import_entries(entries)?;
+    let directions = imported_direction_names(&parsed);
+    let round_count = parsed
+        .logs
+        .iter()
+        .map(|(_, bytes)| {
+            let text = String::from_utf8_lossy(bytes);
+            parse_log_text(&text).rounds.len()
+        })
+        .sum();
+    let existing: Vec<String> = list_directions().into_iter().map(|d| d.name).collect();
+    let mut replace_directions: Vec<String> = directions
+        .iter()
+        .filter(|n| existing.iter().any(|e| e == *n))
+        .cloned()
+        .collect();
+    let mut new_directions: Vec<String> = directions
+        .iter()
+        .filter(|n| !existing.iter().any(|e| e == *n))
+        .cloned()
+        .collect();
+    replace_directions.sort();
+    new_directions.sort();
+    Ok(ImportPreviewData {
+        exported_at: parsed.exported_at,
+        directions,
+        round_count,
+        report_count: parsed.reports.len(),
+        pending_count: parsed.pending.len(),
+        replace_directions,
+        new_directions,
+    })
+}
+
+/// 导入覆盖前把当前日志/设置/复盘/pending 打包备份到 `config/backups/`（不含密钥）。
+fn create_import_backup() -> Result<PathBuf, String> {
+    let entries = export_entries()?;
+    let bytes = crate::zipmini::write_zip(&entries)?;
+    let dir = root().join("backups");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("建备份目录失败：{}", e))?;
+    let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S").to_string();
+    let mut n = 0u32;
+    let path = loop {
+        let name = if n == 0 {
+            format!("sparky-import-backup-{}.zip", stamp)
+        } else {
+            format!("sparky-import-backup-{}-{}.zip", stamp, n)
+        };
+        let p = dir.join(name);
+        if !p.exists() {
+            break p;
+        }
+        n += 1;
+    };
+    atomic_write(&path, &bytes).map_err(|e| format!("写导入前备份失败：{}", e))?;
+    Ok(path)
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct ImportOutcome {
+    pub backup_path: String,
+    pub direction_count: usize,
+    pub round_count: usize,
+    pub report_count: usize,
+    pub replaced_directions: Vec<String>,
+    pub added_directions: Vec<String>,
+}
+
+pub fn import_entries(entries: &[(String, Vec<u8>)]) -> Result<(), String> {
+    import_entries_with_outcome(entries).map(|_| ())
+}
+
+pub fn import_entries_with_outcome(entries: &[(String, Vec<u8>)]) -> Result<ImportOutcome, String> {
+    let parsed = parse_import_entries(entries)?;
+    let preview = preview_import_entries(entries)?;
+    // 先做安全备份，再覆盖本地日志；取消/校验失败不会走到这里。
+    let backup = create_import_backup()?;
     let dir = logs_dir();
     std::fs::create_dir_all(&dir).map_err(|e| format!("建日志目录失败：{}", e))?;
     // 导入覆盖日志目录：移除现有 md 与备份，再写入包内方向。
@@ -2245,9 +2706,9 @@ pub fn import_entries(entries: &[(String, Vec<u8>)]) -> Result<(), String> {
             }
         }
     }
-    for (fname, bytes) in logs {
-        let path = dir.join(&fname);
-        atomic_write(&path, &bytes).map_err(|e| format!("导入日志失败：{}", e))?;
+    for (fname, bytes) in &parsed.logs {
+        let path = dir.join(fname);
+        atomic_write(&path, bytes).map_err(|e| format!("导入日志失败：{}", e))?;
     }
     // 导入覆盖报告目录：先把现有报告与备份清掉，再写入包内报告（旧包没有报告时自然为空）。
     let rdir = reports_dir();
@@ -2261,12 +2722,22 @@ pub fn import_entries(entries: &[(String, Vec<u8>)]) -> Result<(), String> {
             }
         }
     }
-    for (fname, bytes) in reports {
-        let path = rdir.join(&fname);
-        atomic_write(&path, &bytes).map_err(|e| format!("导入阶段复盘失败：{}", e))?;
+    for (fname, bytes) in &parsed.reports {
+        let path = rdir.join(fname);
+        atomic_write(&path, bytes).map_err(|e| format!("导入阶段复盘失败：{}", e))?;
+    }
+    // 导入覆盖 pending 目录：旧 pending 不残留；包内 pending 原样恢复。
+    clear_all_pending();
+    if !parsed.pending.is_empty() {
+        let pdir = pending_dir();
+        let _ = std::fs::create_dir_all(&pdir);
+        for (fname, bytes) in &parsed.pending {
+            let path = pdir.join(fname);
+            atomic_write(&path, bytes).map_err(|e| format!("导入 pending 失败：{}", e))?;
+        }
     }
     let mut imported_settings: Option<Settings> = None;
-    if let Some(v) = settings_val {
+    if let Some(v) = parsed.settings_val {
         let (mut s, _) = parse_settings_value(&v);
         for p in s.providers.iter_mut() {
             p.api_key.clear();
@@ -2281,15 +2752,21 @@ pub fn import_entries(entries: &[(String, Vec<u8>)]) -> Result<(), String> {
     if let Some(s) = imported_settings {
         save_settings(&s)?;
     }
-    if let Some(u) = usage_val {
+    if let Some(u) = parsed.usage_val {
         let body = serde_json::to_string_pretty(&u).map_err(|e| e.to_string())?;
         atomic_write(&root().join("usage.json"), body.as_bytes())
             .map_err(|e| format!("导入用量失败：{}", e))?;
     }
-    Ok(())
+    Ok(ImportOutcome {
+        backup_path: backup.to_string_lossy().to_string(),
+        direction_count: preview.directions.len(),
+        round_count: preview.round_count,
+        report_count: preview.report_count,
+        replaced_directions: preview.replace_directions,
+        added_directions: preview.new_directions,
+    })
 }
 
-#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -2879,4 +3356,262 @@ mod tests {
         append_round_meta("无错因", "题", "答", "旧点评", "再练", "llm-v1").unwrap();
         assert_eq!(misconception_feed("无错因"), "");
     }
+
+    #[test]
+    fn local_endpoint_without_key_is_online_and_remote_requires_key() {
+        let (_g, _d) = test_root("local-endpoint");
+        assert!(is_local_base_url("http://localhost:11434/v1"));
+        assert!(is_local_base_url("http://127.0.0.1:11434/v1"));
+        assert!(is_local_base_url("http://127.0.0.2:8000/v1"));
+        assert!(is_local_base_url("http://[::1]:11434/v1"));
+        assert!(!is_local_base_url("https://api.deepseek.com"));
+        assert!(!is_local_base_url("https://api.openai.com/v1"));
+
+        let s = upsert_provider(
+            None,
+            "Local",
+            "http://127.0.0.1:11434/v1",
+            "qwen2.5:7b",
+            "qwen2.5:7b",
+            Some(""),
+            false,
+            true,
+        )
+        .unwrap();
+        assert!(s.online(), "本地端点空 key 应视为在线");
+        let p = s.active_provider().unwrap();
+        assert!(p.is_local() && p.configured() && !p.has_key());
+
+        // 旧占位密钥 ollama 仍工作。
+        let s = upsert_provider(
+            None,
+            "LocalOld",
+            "http://localhost:11434/v1",
+            "qwen",
+            "qwen",
+            Some("ollama"),
+            false,
+            true,
+        )
+        .unwrap();
+        assert!(s.online());
+        assert_eq!(s.active_provider().unwrap().api_key, "ollama");
+
+        // 远端空 key 仍是离线。
+        let id = s.active_provider_id.clone();
+        let s = upsert_provider(
+            Some(&id),
+            "Remote",
+            "https://api.deepseek.com",
+            "deepseek-flash",
+            "deepseek-flash",
+            Some(""),
+            true,
+            true,
+        )
+        .unwrap();
+        assert!(!s.online(), "远端空 key 必须保持离线");
+        assert!(!s.active_provider().unwrap().configured());
+    }
+
+    #[test]
+    fn pending_round_persists_export_imports_and_clears_on_rename_delete() {
+        let (_g, _d) = test_root("pending-src");
+        ensure_direction("围棋", "能下完一盘", &["数气".into(), "落子".into()]).unwrap();
+        let pr = PendingRound {
+            direction: "围棋".into(),
+            item_index: 0,
+            task: "数气".into(),
+            look_html: "<p>看这里</p>".into(),
+            control: serde_json::json!({"type":"text"}),
+            look_degraded: false,
+            task_degraded: false,
+            degraded: false,
+            error: String::new(),
+            misconception_feed: "- 漏看气（错 1 次）".into(),
+            hints: vec![
+                PendingHint {
+                    level: 1,
+                    text: "先数气".into(),
+                    source: "model".into(),
+                    offline: false,
+                    leak_filtered: false,
+                    degraded: false,
+                    error: String::new(),
+                },
+                PendingHint {
+                    level: 2,
+                    text: "按四个方向数".into(),
+                    source: "offline".into(),
+                    offline: true,
+                    leak_filtered: false,
+                    degraded: true,
+                    error: "未配置模型".into(),
+                },
+            ],
+            submitted: true,
+            judged: Some(PendingJudged {
+                direction: "围棋".into(),
+                goal: "能下完一盘".into(),
+                task: "数气".into(),
+                did: "3 口".into(),
+                feedback: "漏了右边一路".into(),
+                verdict: "再练（模型判定）".into(),
+                passed: false,
+                verifier: "llm-v1".into(),
+                control: serde_json::json!({"type":"text"}),
+                hint_count: 2,
+            }),
+            feedback: None,
+            review: Some(PendingReview {
+                text: "复盘：先按四方向数气。".into(),
+                tokens: 12,
+                source: "model".into(),
+                offline: false,
+                degraded: false,
+                error: String::new(),
+            }),
+            updated_at: String::new(),
+        };
+        save_pending(&pr).unwrap();
+        let loaded = load_pending("围棋").unwrap();
+        assert_eq!(loaded.task, "数气");
+        assert_eq!(loaded.hints.len(), 2);
+        assert_eq!(loaded.hints[1].source, "offline");
+        assert!(loaded.submitted);
+        assert_eq!(loaded.judged.as_ref().unwrap().did, "3 口");
+        assert_eq!(loaded.review.as_ref().unwrap().text, "复盘：先按四方向数气。");
+        // pending 是独立文件，不污染每轮 md（尚无轮次记录）。
+        assert_eq!(parse_log("围棋").rounds.len(), 0);
+
+        let entries = export_entries().unwrap();
+        assert!(entries.iter().any(|(n, _)| n == "logs/pending/围棋.json"));
+        let bytes = crate::zipmini::write_zip(&entries).unwrap();
+
+        let _d2 = set_root_for_test("pending-dst");
+        ensure_direction("旧方向", "旧目标", &["旧题".into()]).unwrap();
+        save_pending(&PendingRound {
+            direction: "旧方向".into(),
+            item_index: 0,
+            task: "旧题".into(),
+            ..Default::default()
+        })
+        .unwrap();
+        let parsed = crate::zipmini::read_zip(&bytes).unwrap();
+        import_entries(&parsed).unwrap();
+        assert!(load_pending("旧方向").is_none(), "导入应清掉包外的旧 pending");
+        let imported = load_pending("围棋").unwrap();
+        assert_eq!(imported.hints.len(), 2);
+        assert!(imported.submitted);
+        assert_eq!(imported.review.unwrap().text, "复盘：先按四方向数气。");
+
+        // 重命名清 pending（新/旧名都不残留）。
+        rename_direction("围棋", "新围棋").unwrap();
+        assert!(load_pending("新围棋").is_none());
+        assert!(load_pending("围棋").is_none());
+        // 删除清 pending。
+        save_pending(&PendingRound {
+            direction: "新围棋".into(),
+            item_index: 0,
+            task: "数气".into(),
+            ..Default::default()
+        })
+        .unwrap();
+        delete_direction("新围棋").unwrap();
+        assert!(load_pending("新围棋").is_none());
+    }
+
+    #[test]
+    fn removed_misconception_restores_with_merge_chain_intact() {
+        let (_g, _d) = test_root("restore-tag");
+        ensure_direction("围棋", "能下完一盘", &["数气".into()]).unwrap();
+        append_attr("围棋", 1, "漏看气", "把第 2 行气数成 3 口");
+        append_attr("围棋", 2, "漏看气", "漏数右边一路");
+        append_attr("围棋", 3, "坐标顺序", "把行列写反了");
+        rename_misconception("围棋", "漏看气", "边界漏看").unwrap();
+        remove_misconception("围棋", "边界漏看").unwrap();
+        let nb1 = notebook_entries("围棋");
+        assert_eq!(nb1.len(), 1);
+        assert_eq!(nb1[0].tag, "坐标顺序");
+        assert_eq!(removed_misconceptions("围棋"), vec!["边界漏看".to_string()]);
+        assert!(!misconception_feed("围棋").contains("边界漏看"));
+        assert!(current_error_points("围棋").iter().all(|p| p.tag != "边界漏看"));
+        let raw = std::fs::read_to_string(log_path("围棋").unwrap()).unwrap();
+        assert!(raw.contains("- 移除：[边界漏看]"), "{}", raw);
+
+        restore_misconception("围棋", "边界漏看").unwrap();
+        let raw2 = std::fs::read_to_string(log_path("围棋").unwrap()).unwrap();
+        assert!(!raw2.contains("- 移除：[边界漏看]"), "{}", raw2);
+        assert!(raw2.contains("- 合并：[漏看气] => [边界漏看]"), "{}", raw2);
+        let nb = notebook_entries("围棋");
+        assert_eq!(nb.len(), 2);
+        assert_eq!((nb[0].tag.as_str(), nb[0].count), ("边界漏看", 2));
+        assert!(misconception_feed("围棋").contains("边界漏看"));
+        let points = current_error_points("围棋");
+        assert!(points.iter().any(|p| p.tag == "边界漏看"));
+        // 轮次日志里的原始标签保持不动；重复恢复报错。
+        assert!(parse_log("围棋").rounds.iter().any(|r| r.misconception == "漏看气"));
+        assert!(restore_misconception("围棋", "边界漏看").is_err());
+    }
+
+    #[test]
+    fn import_preview_and_backup_preserve_old_logs_and_redact_keys() {
+        let (_g, _d) = test_root("import-safe");
+        ensure_direction("围棋", "能下完一盘", &["数气".into()]).unwrap();
+        append_round_meta("围棋", "数气", "3 口", "旧点评", "再练", "board-v1").unwrap();
+        upsert_provider(
+            None,
+            "DeepSeek",
+            "https://api.deepseek.com",
+            "deepseek-flash",
+            "deepseek-v4-pro",
+            Some("sk-import-secret"),
+            false,
+            true,
+        )
+        .unwrap();
+        let entries = export_entries().unwrap();
+        let bytes = crate::zipmini::write_zip(&entries).unwrap();
+        let files = crate::zipmini::read_zip(&bytes).unwrap();
+
+        // 当前状态：有同名方向「围棋」+ 额外方向「吉他」。
+        append_round_meta("围棋", "第二题", "D4", "第二评", "过", "board-v1").unwrap();
+        ensure_direction("吉他", "弹一首歌", &["和弦".into()]).unwrap();
+        append_round_meta("吉他", "和弦", "C", "吉他去留", "过", "llm-v1").unwrap();
+
+        let preview = preview_import_entries(&files).unwrap();
+        assert_eq!(preview.directions, vec!["围棋".to_string()]);
+        assert_eq!(preview.round_count, 1);
+        assert_eq!(preview.replace_directions, vec!["围棋".to_string()]);
+        assert!(preview.new_directions.is_empty());
+
+        let outcome = import_entries_with_outcome(&files).unwrap();
+        assert_eq!(outcome.direction_count, 1);
+        assert_eq!(outcome.round_count, 1);
+        assert_eq!(outcome.replaced_directions, vec!["围棋".to_string()]);
+        assert!(outcome.added_directions.is_empty());
+        let backup_path = std::path::PathBuf::from(&outcome.backup_path);
+        assert!(backup_path.exists(), "导入前必须生成备份: {}", outcome.backup_path);
+        let backup_bytes = std::fs::read(&backup_path).unwrap();
+        assert!(
+            !backup_bytes
+                .windows(b"sk-import-secret".len())
+                .any(|w| w == b"sk-import-secret"),
+            "备份也不得包含明文密钥"
+        );
+        let backup_entries = crate::zipmini::read_zip(&backup_bytes).unwrap();
+        assert!(
+            backup_entries
+                .iter()
+                .any(|(n, b)| n == "logs/吉他.md" && String::from_utf8_lossy(b).contains("吉他去留")),
+            "备份应保留导入前的旧方向日志"
+        );
+        // 导入后只保留包内方向/轮次，密钥被清空。
+        assert!(direction_exists("围棋"));
+        assert!(!direction_exists("吉他"));
+        assert_eq!(parse_log("围棋").rounds.len(), 1);
+        assert!(parse_log("围棋").rounds[0].did != "D4");
+        assert_eq!(settings().providers[0].api_key, "");
+    }
+
 }
