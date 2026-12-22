@@ -1386,15 +1386,15 @@ fn contract_rules() -> &'static str {
     r##"## Thin contract (agent-page-1) — HARD requirements
 - Output ONE self-contained HTML document with inline CSS/JS/SVG only. NO external URLs (http:// or https://, except SVG xmlns if needed), no external scripts/fonts/images, no fetch/XMLHttpRequest/WebSocket/sendBeacon, no localStorage/sessionStorage/cookie/indexedDB, no Tauri APIs, no parent/top DOM access or navigation. Use window.sparky bridge only.
 - Host injects design tokens (:root --sp-*), base CSS, window.sparky bridge and probe before your scripts. Sandboxed iframe sandbox="allow-scripts" + CSP default-src 'none'; connect-src 'none'.
-- Use host tokens (var(--sp-*), at least 3 uses; dark glass Sparky aesthetic). ALL visible text including SVG <text> >= 12px (body >= 14px), contrast >= 4.5:1, outer padding >= 12px, no edge hugging, no horizontal overflow at 1280x800 and 900x700, hit targets >= 30px, responsive @media (max-width:760px).
+- Use host tokens (var(--sp-*), at least 3 uses). v3 visual contract: the lesson page renders on a warm-paper workbench (bridge defaults html[data-sp-surface="paper"], use --sp-paper* / --sp-text / --sp-surface / --sp-pass-ink / --sp-warn-ink), with calm cards, thin borders and a clear primary exercise. ALL visible text including SVG <text> >= 12px (body >= 14px), contrast >= 4.5:1, outer padding >= 24px (>=16px at narrow), no edge hugging, no horizontal overflow at 1280x800 and 900x700, hit targets >= 32px, responsive @media (max-width:760px).
 - FIRST-SCREEN HARD RULE: the iframe viewport is about 1080x450 at 1280x800 and ~840x390 at 900x700. Put the main exercise container id="exercise" (or data-sp-exercise), main diagram/demo, task text, answer controls, submit button id="submit-btn" and feedback area id="page-feedback" ALL visible inside the FIRST viewport at BOTH 840x390 and 1080x450 WITHOUT scrolling. No tall intro/knowledge cards before the exercise; keep header compact (<= ~80px). Vertical scroll is allowed only for secondary material. Aim <= 18KB page HTML (max 64KB).
 - Bridge API: call window.sparky.ready({step:"..."}) once when interactive (REQUIRED). Call window.sparky.submit(payload) on EVERY submission (REQUIRED), including resubmission after a wrong answer. NEVER lock the exercise after submitting: no submitted/answered guard, do not disable inputs/buttons after submit, do not freeze the selection. Wrong then correct must produce different payloads and stay editable/resubmittable.
 - Single task (legacy): manifest verifier {type,spec} + answer_key; page submits {type:"<verifier type>", value:<verifier payload>}.
 - DEFAULT SINGLE EXERCISE: strongly prefer ONE clear single-answer exercise (legacy verifier + answer_key). Only use manifest `"tasks"` multi-question when the step explicitly needs 2 independent short answers and each has its own unambiguous prompt/input (max 2 tasks); NEVER share one ambiguous diagram/marker between tasks, NEVER make multi-select board tasks ("click all liberties/气"), and NEVER put multiple white groups/shared symbols that make "this group" ambiguous. If a step goal lists several skills, pick the single clearest exercise that satisfies the acceptance criteria instead of cramming everything into one page. When multi-task is used: `"tasks":[{"id":"t1","prompt":"...","verifier":{"type":"...","spec":{...}},"answer_key":{...}}, ...]` (2 tasks); page collects ALL sub-question answers and submits {type:"multi", value:{answers:[{id:"t1",type:"...",value:...},{id:"t2",type:"...",value:...}]}}. Every sub-task answer must be included; each task verifier/answer_key must agree; do NOT omit numeric/text sub-answers.
 - Manifest MUST include `domain`, `unit_id`, `step_id` EXACTLY as given by the orchestrator (do not invent a different step_id), `title`, `task` (student-visible, specific, no answer leak), `size_mode` ("compact"|"standard"|"fullscreen"), `verifier`/`tasks`, `answer_key`, `hints` (1-3 progressive non-answer-leaking strings), `sources` (array; may be empty), `teaching_approach` (1-3 Chinese sentences), optional `adaptation`.
 - Verifier types: board {points:[{x,y,side}],default_side?} <= payload {points:[{x,y,side}]}; numeric {expected,tolerance?,unit?} <= payload {value:number}; choice {expected:[..]} <= payload {choice}/{choices}; text {accept_any?/keywords?} <= payload {text}; order {order} <= payload {order}; regions/match; rubric {rubric,reference_answer} <= payload {text}. answer_key MUST agree exactly with verifier.spec.
-- In-page Grader feedback (REQUIRED): subscribe with window.sparky.onHostMessage(fn). On message type "feedback", payload contains {attempt_id, verdict:"pass"|"retry"|"partial", correct, feedback, error_attribution, error_attribution_zh, next_step, score}. Render it visibly INSIDE the page in a dedicated area id="page-feedback" (result/coach card inside the layout, not a side panel/toast). Show pass/retry styling, concrete Chinese feedback, localized attribution (prefer payload.error_attribution_zh, never only raw English enum), and next_step when present. After rendering call window.sparky.event("feedback_rendered", {attempt_id: payload.attempt_id, rendered: true}). Keep #page-feedback visible in first viewport (reserve compact space or scroll-free card).
-- Unified in-page learner feedback channel (REQUIRED): ONE compact in-page area with input id="learner-feedback-input", send button id="learner-feedback-send", AND quick chips with data-sp-feedback-chip (texts: "没听懂", "换个例子", "太简单"). On chip click or send, emit window.sparky.event("learner_feedback", {text:<text>}) and show small in-page confirmation "已发送，老师会据此调整本页". No second side panel.
+- In-page Grader feedback (REQUIRED): keep a visible dedicated container id="page-feedback" (above-the-fold, in the main flow below the task — not a side input column or modal). Subscribe with window.sparky.onHostMessage(fn). On message type "feedback", payload contains {attempt_id, attempt_index?, verdict:"pass"|"retry"|"partial", correct, feedback, error_attribution, error_attribution_zh, next_step, score}. The host bridge already renders a standard warm-paper feedback card via window.sparky.renderFeedback(payload) into #page-feedback; you may call renderFeedback(payload) yourself or render your own card with the same pass/retry icon+text+color semantics. Always show concrete Chinese feedback, localized attribution label (归因：payload.error_attribution_zh, never only raw English enum), and next_step when present. After rendering call window.sparky.event("feedback_rendered", {attempt_id: payload.attempt_id, rendered: true}). Wrong feedback must NOT lock the exercise: keep it editable and resubmittable.
+- Unified in-page learner feedback channel (REQUIRED): ONE compact inline/dock area with input id="learner-feedback-input", send button id="learner-feedback-send", AND quick chips with data-sp-feedback-chip (must include "没听懂", "换个例子", "太简单"; optional "换个图", "讲慢一点", "其他"). On chip click or send, emit window.sparky.event("learner_feedback", {text:<text>}) and show small in-page confirmation "已发送，老师会据此调整本页". No second side panel or host chat column.
 - Optional host messages: "hint" (show small in-page hint note), "theme" (bridge auto-sets data-sp-theme), "reset" (clear answer/feedback/confirmation).
 - NO answer leakage before submission: never display answer_key or mark/highlight/ring/arrow/color-dot the correct answer/option/point before submission. Hints scaffold without stating the answer.
 - Domain correctness is #1: independently recompute every fact, rule, diagram connection, calculation, coordinate, unit, and the answer key before writing. An independent expert Reviewer will reject semantically wrong pages. Keep ONE main exercise + at most one compact main diagram; no extra bonus mini-diagrams unless required.
@@ -2528,34 +2528,30 @@ pub fn build_fallback_page(title: &str, task: &str, goal: &str, hints: &[String]
     };
     format!(
         r##"<!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-sp-surface="paper">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <style>
 *{{box-sizing:border-box}}
-html,body{{margin:0;padding:0;background:transparent;color:var(--sp-text);font-family:var(--sp-font);font-size:15px;line-height:1.6}}
-body{{padding:18px}}
-.card{{background:var(--sp-surface);border:1px solid var(--sp-line);border-radius:var(--sp-radius);padding:16px 18px;box-shadow:var(--sp-shadow)}}
-h1{{font-size:20px;line-height:1.3;margin:0 0 6px;color:var(--sp-text)}}
-.task{{font-size:15px;margin:0 0 10px;color:var(--sp-text)}}
-.goal{{font-size:14px;color:var(--sp-muted);margin-bottom:10px}}
-textarea{{width:100%;min-height:78px;background:var(--sp-surface-2);color:var(--sp-text);border:1px solid var(--sp-line-strong);border-radius:var(--sp-radius-sm);padding:10px 12px;font:inherit}}
+html,body{{margin:0;padding:0;background:transparent;color:var(--sp-paper-ink,#1E252B);font-family:var(--sp-font);font-size:15px;line-height:1.65}}
+body{{padding:24px}}
+.card{{background:rgba(255,252,245,.72);border:1px solid var(--sp-paper-line,rgba(73,54,32,.16));border-radius:16px;padding:18px 20px;box-shadow:var(--sp-paper-shadow,0 2px 6px rgba(73,54,32,.12))}}
+h1{{font-size:22px;line-height:1.3;margin:0 0 6px;color:var(--sp-paper-ink,#1E252B)}}
+.task{{font-size:15px;margin:0 0 10px;color:var(--sp-paper-soft,#4C4237)}}
+.goal{{font-size:12.5px;color:var(--sp-paper-muted,#6B5B47);margin-bottom:10px}}
+textarea{{width:100%;min-height:84px;background:rgba(255,254,250,.9);color:var(--sp-paper-ink,#1E252B);border:1px solid var(--sp-paper-line-strong,rgba(73,54,32,.30));border-radius:11px;padding:10px 12px;font:inherit}}
 .row{{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}}
-button{{min-height:34px;padding:6px 14px;border-radius:var(--sp-radius-sm);border:1px solid var(--sp-line-strong);background:var(--sp-surface-2);color:var(--sp-text);font:inherit;cursor:pointer}}
-button.primary{{background:var(--sp-accent-soft);border-color:var(--sp-accent);color:var(--sp-accent)}}
-.chip{{font-size:13px;min-height:30px;padding:4px 10px;color:var(--sp-muted)}}
-#page-feedback{{margin-top:10px;padding:10px 12px;border-radius:var(--sp-radius-sm);border:1px solid var(--sp-line-strong);font-size:14px;display:none}}
+button{{min-height:34px;padding:6px 14px;border-radius:10px;border:1px solid var(--sp-paper-line-strong,rgba(73,54,32,.30));background:rgba(255,252,245,.7);color:var(--sp-paper-ink,#1E252B);font:inherit;cursor:pointer}}
+button.primary{{background:var(--sp-accent,#2E6F84);border-color:transparent;color:var(--sp-accent-ink,#F7FAFA);font-weight:600}}
+.chip{{font-size:12.5px;min-height:30px;padding:4px 10px;color:var(--sp-paper-muted,#6B5B47)}}
+#page-feedback{{margin-top:10px;font-size:13px;display:none}}
 #page-feedback.show{{display:block}}
-#page-feedback[data-verdict="pass"]{{border-color:var(--sp-pass);color:var(--sp-pass)}}
-#page-feedback[data-verdict="retry"]{{border-color:var(--sp-retry);color:var(--sp-retry)}}
-.fb-msg{{color:var(--sp-text);margin-top:4px}}
-.fb-meta{{font-size:13px;color:var(--sp-muted);margin-top:4px}}
-#learner-feedback{{margin-top:10px;border-top:1px solid var(--sp-line);padding-top:8px}}
-#learner-feedback input{{flex:1;min-width:160px;min-height:32px;background:var(--sp-surface-2);color:var(--sp-text);border:1px solid var(--sp-line-strong);border-radius:var(--sp-radius-sm);padding:6px 10px;font:inherit}}
-.note{{font-size:12px;color:var(--sp-muted)}}
-details.hints{{font-size:13px;color:var(--sp-muted);margin-bottom:8px}}
+#learner-feedback{{margin-top:12px;border-top:1px solid var(--sp-paper-line,rgba(73,54,32,.16));padding-top:8px}}
+#learner-feedback input{{flex:1;min-width:160px;min-height:34px;background:rgba(255,254,250,.9);color:var(--sp-paper-ink,#1E252B);border:1px solid var(--sp-paper-line-strong,rgba(73,54,32,.30));border-radius:10px;padding:6px 10px;font:inherit}}
+.note{{font-size:12px;color:var(--sp-paper-muted,#6B5B47)}}
+details.hints{{font-size:12.5px;color:var(--sp-paper-muted,#6B5B47);margin-bottom:8px}}
 </style>
 </head>
 <body>
@@ -2604,14 +2600,12 @@ details.hints{{font-size:13px;color:var(--sp-muted);margin-bottom:8px}}
       var p = msg.payload;
       fb.className = 'show';
       fb.setAttribute('data-verdict', p.verdict || 'retry');
-      var zh = p.error_attribution_zh || (p.correct ? '无（回答正确）' : '待改进');
-      fb.innerHTML = '';
-      var head = document.createElement('div');
-      head.textContent = p.verdict === 'pass' ? '教练反馈 · 通过' : (p.verdict === 'partial' ? '教练反馈 · 部分正确' : '教练反馈 · 再试一次');
-      var msgEl = document.createElement('div'); msgEl.className = 'fb-msg'; msgEl.textContent = p.feedback || '';
-      var meta = document.createElement('div'); meta.className = 'fb-meta';
-      meta.textContent = '归因：' + zh + (p.next_step ? ' · 下一步：' + p.next_step : '');
-      fb.appendChild(head); fb.appendChild(msgEl); fb.appendChild(meta);
+      if (window.sparky && window.sparky.renderFeedback) {{
+        window.sparky.renderFeedback(p);
+      }} else {{
+        var zh = p.error_attribution_zh || (p.correct ? '无（回答正确）' : '待改进');
+        fb.textContent = (p.feedback || '') + ' · 归因：' + zh + (p.next_step ? ' · 下一步：' + p.next_step : '');
+      }}
       window.sparky.event('feedback_rendered', {{ attempt_id: p.attempt_id || '', rendered: true }});
       status.textContent = '可继续修改答案再提交。';
     }} else if (msg.type === 'hint' && msg.payload && msg.payload.text) {{

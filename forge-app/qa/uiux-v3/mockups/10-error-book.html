@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10 · 学习记录与错因本</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  .archive-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .archive-head { flex: none; display: flex; align-items: center; gap: 14px; padding: 12px 24px 0; border-bottom: 1px solid var(--sp-line-soft); }
+  .tabs { display: flex; align-items: center; gap: 4px; }
+  .tab { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 12px; font-size: 13px; color: var(--sp-muted); border-radius: 9px 9px 0 0; }
+  .tab .ic { width: 15px; height: 15px; }
+  .tab:hover { color: var(--sp-text-soft); }
+  .tab.on { color: var(--sp-text); font-weight: 500; }
+  .tab.on::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--sp-accent); }
+  .archive-head .right { margin-left: auto; display: flex; align-items: center; gap: 8px; padding-bottom: 6px; }
+  .mini-search { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--sp-line); font-size: 12px; color: var(--sp-muted); width: 148px; }
+  .mini-search .ic { width: 14px; height: 14px; }
+  .recent-strip { display: none; }
+  .archive-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 286px minmax(0, 1fr); gap: 16px; padding: 14px 24px 16px; }
+  .timeline { min-height: 0; overflow-y: auto; border-radius: 14px; border: 1px solid var(--sp-line); background: rgba(255, 255, 255, 0.018); padding: 13px 14px; }
+  .tl-title { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: var(--sp-muted); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+  .tl-title .ic { width: 14px; height: 14px; color: var(--sp-accent); }
+  .tl-item { position: relative; padding: 0 0 16px 18px; }
+  .tl-item:last-child { padding-bottom: 2px; }
+  .tl-item::before { content: ""; position: absolute; left: 3px; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--sp-bg-2); border: 1.5px solid var(--sp-line-strong); }
+  .tl-item.done::before { background: var(--sp-pass); border-color: var(--sp-pass); }
+  .tl-item.now::before { background: var(--sp-accent); border-color: var(--sp-accent); box-shadow: 0 0 0 3px rgba(156, 198, 210, 0.14); }
+  .tl-item::after { content: ""; position: absolute; left: 6.5px; top: 16px; bottom: 0; width: 1px; background: var(--sp-line-soft); }
+  .tl-item:last-child::after { display: none; }
+  .tl-time { font-size: 11px; color: var(--sp-faint); }
+  .tl-t { font-size: 12.5px; font-weight: 500; color: var(--sp-text-soft); line-height: 1.5; margin-top: 2px; }
+  .tl-d { font-size: 11.5px; color: var(--sp-muted); line-height: 1.55; margin-top: 2px; }
+  .tl-tag { display: inline-flex; align-items: center; gap: 4px; margin-top: 5px; font-size: 10.5px; padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.04); color: var(--sp-muted); }
+  .tl-tag.pass { color: var(--sp-pass); background: var(--sp-pass-soft); }
+  .tl-tag.accent { color: var(--sp-accent); background: var(--sp-accent-soft); }
+
+  .err-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .err-head { flex: none; display: flex; align-items: flex-end; gap: 12px; margin-bottom: 10px; }
+  .err-head h1 { font-family: var(--sp-font-display); font-size: 21px; font-weight: 640; line-height: 1.3; }
+  .err-head p { font-size: 12px; color: var(--sp-muted); margin-top: 3px; }
+  .err-head .stat { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; padding-bottom: 2px; }
+  .err-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; padding-bottom: 2px; }
+  .err-card { border-radius: 13px; border: 1px solid var(--sp-line); background: rgba(255, 255, 255, 0.02); padding: 12px 13px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .err-card.open { border-color: var(--sp-warn-line); background: linear-gradient(180deg, var(--sp-warn-soft), rgba(255, 255, 255, 0.012)); }
+  .err-card.done { border-color: var(--sp-pass-line); background: linear-gradient(180deg, var(--sp-pass-soft), rgba(255, 255, 255, 0.01)); }
+  .err-top { display: flex; align-items: center; gap: 8px; }
+  .err-top b { font-size: 13.5px; font-weight: 600; color: var(--sp-text); line-height: 1.4; }
+  .err-top .cnt { font-size: 11px; color: var(--sp-muted); }
+  .err-top .utag { margin-left: auto; }
+  .err-body { display: flex; gap: 11px; align-items: flex-start; }
+  .mini-board { width: 62px; height: 62px; border-radius: 8px; overflow: hidden; flex: none; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25); }
+  .mini-board svg { display: block; width: 100%; height: 100%; }
+  .err-text { min-width: 0; font-size: 12px; line-height: 1.6; color: var(--sp-text-soft); }
+  .err-text .ex { color: var(--sp-muted); display: block; margin-bottom: 2px; }
+  .err-text b { color: var(--sp-text); font-weight: 600; }
+  .err-foot { display: flex; align-items: center; gap: 7px; margin-top: auto; }
+  .err-foot .note { font-size: 11px; color: var(--sp-faint); margin-left: auto; }
+  .utag { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 999px; font-size: 10.5px; font-weight: 500; white-space: nowrap; }
+  .utag.warn { color: var(--sp-warn); border: 1px solid var(--sp-warn-line); background: var(--sp-warn-soft); }
+  .utag.pass { color: var(--sp-pass); border: 1px solid var(--sp-pass-line); background: var(--sp-pass-soft); }
+  @media (max-width: 1000px) {
+    .archive-head { padding: 8px 18px 0; }
+    .archive-head .right { display: none; }
+    .recent-strip { display: flex; gap: 8px; padding: 8px 20px 0; flex-wrap: wrap; }
+    .recent-strip .chip { height: 24px; font-size: 11px; }
+    .archive-grid { grid-template-columns: minmax(0, 1fr); padding: 10px 20px 12px; }
+    .timeline { display: none; }
+    .err-grid { gap: 8px; }
+    .err-card { padding: 10px 11px; gap: 6px; }
+    .mini-board { width: 52px; height: 52px; }
+  }
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-spark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><path d="M12 2.4v2.6M12 19v2.6M2.4 12H5M19 12h2.6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/></symbol>
+  <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 16.5v-5M12 16.5V7M17 16.5v-8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</svg>
+
+<div class="desktop">
+  <div class="window" style="--win-w:1180px;--win-h:688px">
+    <div class="topbar">
+      <div class="brand"><svg class="ic"><use href="#i-spark"/></svg>Sparky</div>
+      <div class="ctx"><span>学习档案</span><b>围棋入门</b></div>
+      <div class="top-actions">
+        <span class="chip"><span class="dot accent"></span>本地保存</span>
+        <button class="iconbtn" title="设置" aria-label="设置"><svg class="ic"><use href="#i-spark"/></svg></button>
+      </div>
+    </div>
+
+    <div class="win-body archive-body">
+      <div class="archive-head">
+        <div class="tabs">
+          <button class="tab"><svg class="ic"><use href="#i-clock"/></svg>学习记录</button>
+          <button class="tab on"><svg class="ic"><use href="#i-notebook"/></svg>错因本</button>
+          <button class="tab"><svg class="ic"><use href="#i-chart"/></svg>学习报告</button>
+        </div>
+        <div class="right">
+          <div class="mini-search"><svg class="ic"><use href="#i-search"/></svg>搜索错因或题目</div>
+          <span class="chip plain">全部方向</span>
+        </div>
+      </div>
+      <div class="recent-strip">
+        <span class="chip"><svg class="ic"><use href="#i-clock"/></svg>今天 · 气与提子 · 3 次提交</span>
+        <span class="chip plain">昨天 · 计划修订 v2</span>
+      </div>
+
+      <div class="archive-grid">
+        <aside class="timeline scroll">
+          <div class="tl-title"><svg class="ic"><use href="#i-clock"/></svg>学习时间线</div>
+          <div class="tl-item now">
+            <div class="tl-time">今天 21:12 · 12 分钟</div>
+            <div class="tl-t">围棋入门 · 第 1 步「气与提子」</div>
+            <div class="tl-d">提交 3 次 · 用过 1 次提示 · 首次错因：落点没有紧到白棋的气</div>
+            <span class="tl-tag accent">进行中</span>
+          </div>
+          <div class="tl-item done">
+            <div class="tl-time">昨天 20:05 · 计划协商</div>
+            <div class="tl-t">计划修订到 v2</div>
+            <div class="tl-d">跳过礼仪与术语 · 新增「打吃与逃跑」 · 保留 2 个单元</div>
+            <span class="tl-tag pass">已确认</span>
+          </div>
+          <div class="tl-item">
+            <div class="tl-time">2 天前 · 8 分钟</div>
+            <div class="tl-t">围棋入门 · 第 1 步 初步尝试</div>
+            <div class="tl-d">中途暂停，学习记录已保留</div>
+            <span class="tl-tag">已暂停</span>
+          </div>
+          <div class="tl-item done">
+            <div class="tl-time">5 天前 · 1 分钟</div>
+            <div class="tl-t">新建方向「围棋入门」</div>
+            <div class="tl-d">调研与计划 v1 生成完成</div>
+            <span class="tl-tag">已归档</span>
+          </div>
+        </aside>
+
+        <main class="err-main">
+          <div class="err-head">
+            <div>
+              <h1>错因本</h1>
+              <p>把每次卡住的地方记下来，下一次就不会再错。点「再练一次」会生成一道同类题。</p>
+            </div>
+            <div class="stat">
+              <span class="chip pass"><svg class="ic"><use href="#i-check"/></svg>已攻克 2</span>
+              <span class="chip warn">待巩固 2</span>
+            </div>
+          </div>
+
+          <div class="err-grid scroll">
+            <article class="err-card open">
+              <div class="err-top">
+                <b>把气数错</b><span class="cnt">出现 2 次</span>
+                <span class="utag warn">待巩固</span>
+              </div>
+              <div class="err-body">
+                <div class="mini-board">
+                  <svg viewBox="0 0 120 120" aria-hidden="true">
+                    <rect width="120" height="120" fill="#D8B98C"/>
+                    <g stroke="#5A4836" stroke-width="1.2" opacity=".8">
+                      <path d="M18 18H102M18 39H102M18 60H102M18 81H102M18 102H102M18 18V102M39 18V102M60 18V102M81 18V102M102 18V102"/>
+                    </g>
+                    <circle cx="39" cy="39" r="9" fill="#F3F0E7" stroke="#B9AF9C"/>
+                    <circle cx="39" cy="60" r="9" fill="#F3F0E7" stroke="#B9AF9C"/>
+                    <circle cx="18" cy="39" r="9" fill="#232C33"/>
+                    <circle cx="60" cy="39" r="9" fill="#232C33"/>
+                    <circle cx="18" cy="60" r="9" fill="#232C33"/>
+                    <circle cx="60" cy="81" r="9" fill="#232C33" opacity=".45"/>
+                    <circle cx="60" cy="81" r="11" fill="none" stroke="#955813" stroke-width="2" stroke-dasharray="3 2.5"/>
+                  </svg>
+                </div>
+                <div class="err-text">
+                  <span class="ex">「气与提子」· 你的落点 C6</span>
+                  C6 不是白棋的气；角上白棋 △ 只剩 <b>C7、B6</b> 两口气。把棋子下在紧挨白棋的空点，才算紧气。
+                </div>
+              </div>
+              <div class="err-foot">
+                <button class="btn sm soft">再练一次<svg class="ic"><use href="#i-arrow-right"/></svg></button>
+                <button class="btn sm ghost">已掌握</button>
+                <span class="note">最近：今天 21:12</span>
+              </div>
+            </article>
+
+            <article class="err-card open">
+              <div class="err-top">
+                <b>打吃方向反了</b><span class="cnt">出现 1 次</span>
+                <span class="utag warn">待巩固</span>
+              </div>
+              <div class="err-body">
+                <div class="mini-board">
+                  <svg viewBox="0 0 120 120" aria-hidden="true">
+                    <rect width="120" height="120" fill="#D8B98C"/>
+                    <g stroke="#5A4836" stroke-width="1.2" opacity=".8">
+                      <path d="M18 18H102M18 39H102M18 60H102M18 81H102M18 102H102M18 18V102M39 18V102M60 18V102M81 18V102M102 18V102"/>
+                    </g>
+                    <circle cx="39" cy="39" r="9" fill="#F3F0E7" stroke="#B9AF9C"/>
+                    <circle cx="60" cy="39" r="9" fill="#F3F0E7" stroke="#B9AF9C"/>
+                    <circle cx="39" cy="60" r="9" fill="#F3F0E7" stroke="#B9AF9C"/>
+                    <circle cx="60" cy="60" r="9" fill="#232C33"/>
+                    <circle cx="81" cy="60" r="9" fill="#232C33" opacity=".45"/>
+                    <circle cx="81" cy="60" r="11" fill="none" stroke="#955813" stroke-width="2" stroke-dasharray="3 2.5"/>
+                  </svg>
+                </div>
+                <div class="err-text">
+                  <span class="ex">「打吃与逃跑」· 你的落点 G5</span>
+                  落子离白棋隔了一格，没有紧到气。先找白棋上下左右的空点，再把黑子放上去。
+                </div>
+              </div>
+              <div class="err-foot">
+                <button class="btn sm soft">再练一次<svg class="ic"><use href="#i-arrow-right"/></svg></button>
+                <button class="btn sm ghost">已掌握</button>
+                <span class="note">最近：昨天 20:18</span>
+              </div>
+            </article>
+
+            <article class="err-card done">
+              <div class="err-top">
+                <b>提子条件</b><span class="cnt">已连续答对 2 次</span>
+                <span class="utag pass"><svg class="ic"><use href="#i-check"/></svg>已攻克</span>
+              </div>
+              <div class="err-body">
+                <div class="mini-board">
+                  <svg viewBox="0 0 120 120" aria-hidden="true">
+                    <rect width="120" height="120" fill="#D8B98C"/>
+                    <g stroke="#5A4836" stroke-width="1.2" opacity=".8">
+                      <path d="M18 18H102M18 39H102M18 60H102M18 81H102M18 102H102M18 18V102M39 18V102M60 18V102M81 18V102M102 18V102"/>
+                    </g>
+                    <circle cx="39" cy="39" r="9" fill="#F3F0E7" stroke="#B9AF9C"/>
+                    <circle cx="18" cy="39" r="9" fill="#232C33"/>
+                    <circle cx="60" cy="39" r="9" fill="#232C33"/>
+                    <circle cx="39" cy="60" r="9" fill="#232C33"/>
+                    <circle cx="39" cy="39" r="12" fill="none" stroke="#2F6E52" stroke-width="2"/>
+                  </svg>
+                </div>
+                <div class="err-text">
+                  <span class="ex">「气与提子」· 判断顺序</span>
+                  先数气，再落子：白棋的气变成 0 才能提子；只剩 1 口是打吃，不是提子。
+                </div>
+              </div>
+              <div class="err-foot">
+                <button class="btn sm ghost">再看一次</button>
+                <button class="btn sm ghost">移出错因本</button>
+                <span class="note">已掌握</span>
+              </div>
+            </article>
+
+            <article class="err-card done">
+              <div class="err-top">
+                <b>漏看禁入点</b><span class="cnt">已连续答对 2 次</span>
+                <span class="utag pass"><svg class="ic"><use href="#i-check"/></svg>已攻克</span>
+              </div>
+              <div class="err-body">
+                <div class="mini-board">
+                  <svg viewBox="0 0 120 120" aria-hidden="true">
+                    <rect width="120" height="120" fill="#D8B98C"/>
+                    <g stroke="#5A4836" stroke-width="1.2" opacity=".8">
+                      <path d="M18 18H102M18 39H102M18 60H102M18 81H102M18 102H102M18 18V102M39 18V102M60 18V102M81 18V102M102 18V102"/>
+                    </g>
+                    <circle cx="39" cy="21" r="9" fill="#F3F0E7" stroke="#B9AF9C"/>
+                    <circle cx="18" cy="39" r="9" fill="#232C33"/>
+                    <circle cx="39" cy="39" r="9" fill="#F3F0E7" stroke="#B9AF9C"/>
+                    <circle cx="60" cy="39" r="9" fill="#232C33"/>
+                    <circle cx="39" cy="60" r="9" fill="#232C33"/>
+                  </svg>
+                </div>
+                <div class="err-text">
+                  <span class="ex">「连接与切断」· 规则辨析</span>
+                  落子后自己没有气、又不能提掉对方，就是禁入点。先看自己的气，再看对方的气。
+                </div>
+              </div>
+              <div class="err-foot">
+                <button class="btn sm ghost">再看一次</button>
+                <button class="btn sm ghost">移出错因本</button>
+                <span class="note">已掌握</span>
+              </div>
+            </article>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <div class="pet" aria-label="Sparky 桌宠">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <circle class="wave w3" cx="24" cy="24" r="9"/>
+      <circle class="wave w2" cx="24" cy="24" r="9"/>
+      <circle class="wave" cx="24" cy="24" r="9"/>
+      <circle class="core" cx="24" cy="24" r="4.6"/>
+    </svg>
+  </div>
+</div>
+</body>
+</html>

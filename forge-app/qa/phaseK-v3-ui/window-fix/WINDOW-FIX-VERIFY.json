@@ -1,0 +1,654 @@
+{
+  "started_at": "2026-12-22T16:37:12.504Z",
+  "app": "src-tauri\\target\\debug\\forge.exe",
+  "data_dir_isolated": true,
+  "assertions": {
+    "window_visible_and_min_size": true,
+    "tauri_window_flags": true,
+    "onboarding_no_square_shadow_and_layout": true,
+    "entry_no_square_shadow_and_layout": true,
+    "min_size_clamp_760x600": true,
+    "geometry_saved_on_move_resize": true,
+    "geometry_restored_after_restart": true,
+    "restored_window_rounded_no_shadow": true,
+    "restored_layout_no_overflow": true,
+    "real_webview_drag_region_and_8_handles": true,
+    "quit_clean": true
+  },
+  "stages": {
+    "initial": {
+      "workArea": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 1032,
+        "screenW": 1920,
+        "screenH": 1080
+      },
+      "board": {
+        "title": "Sparky · 黑板",
+        "class": "Tauri Window",
+        "pid": 16728,
+        "hwnd": 659392,
+        "visible": true,
+        "x": 644,
+        "y": 168,
+        "w": 1180,
+        "h": 760
+      }
+    },
+    "onboarding": [
+      {
+        "size": "760x600",
+        "inner": {
+          "w": 760,
+          "h": 600
+        },
+        "win": {
+          "title": "Sparky · 黑板",
+          "class": "Tauri Window",
+          "pid": 16728,
+          "hwnd": 659392,
+          "visible": true,
+          "x": 100,
+          "y": 80,
+          "w": 760,
+          "h": 600
+        },
+        "shell": {
+          "l": 0,
+          "t": 0,
+          "w": 760,
+          "h": 600
+        },
+        "overflow": false,
+        "controlsIn": true,
+        "radius": 22,
+        "shadow": "rgba(226, 240, 250, 0.075) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.067) 0px 1px 0px 0px inset",
+        "drag": "deep",
+        "handles": 8,
+        "dpr": 1,
+        "shot": "qa\\phaseK-v3-ui\\window-fix\\screenshots\\desktop-onboarding_760x600.png",
+        "alpha": {
+          "corners": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "edges": [
+            236,
+            232,
+            232,
+            232
+          ],
+          "outsideMax": 0,
+          "outsideOpaque": 0
+        },
+        "ok": true
+      },
+      {
+        "size": "900x700",
+        "inner": {
+          "w": 900,
+          "h": 700
+        },
+        "win": {
+          "title": "Sparky · 黑板",
+          "class": "Tauri Window",
+          "pid": 16728,
+          "hwnd": 659392,
+          "visible": true,
+          "x": 100,
+          "y": 80,
+          "w": 900,
+          "h": 700
+        },
+        "shell": {
+          "l": 0,
+          "t": 0,
+          "w": 900,
+          "h": 700
+        },
+        "overflow": false,
+        "controlsIn": true,
+        "radius": 22,
+        "shadow": "rgba(226, 240, 250, 0.075) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.067) 0px 1px 0px 0px inset",
+        "drag": "deep",
+        "handles": 8,
+        "dpr": 1,
+        "shot": "qa\\phaseK-v3-ui\\window-fix\\screenshots\\desktop-onboarding_900x700.png",
+        "alpha": {
+          "corners": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "edges": [
+            236,
+            232,
+            232,
+            232
+          ],
+          "outsideMax": 0,
+          "outsideOpaque": 0
+        },
+        "ok": true
+      },
+      {
+        "size": "1100x760",
+        "inner": {
+          "w": 1100,
+          "h": 760
+        },
+        "win": {
+          "title": "Sparky · 黑板",
+          "class": "Tauri Window",
+          "pid": 16728,
+          "hwnd": 659392,
+          "visible": true,
+          "x": 100,
+          "y": 80,
+          "w": 1100,
+          "h": 760
+        },
+        "shell": {
+          "l": 0,
+          "t": 0,
+          "w": 1100,
+          "h": 760
+        },
+        "overflow": false,
+        "controlsIn": true,
+        "radius": 22,
+        "shadow": "rgba(226, 240, 250, 0.075) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.067) 0px 1px 0px 0px inset",
+        "drag": "deep",
+        "handles": 8,
+        "dpr": 1,
+        "shot": "qa\\phaseK-v3-ui\\window-fix\\screenshots\\desktop-onboarding_1100x760.png",
+        "alpha": {
+          "corners": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "edges": [
+            236,
+            232,
+            232,
+            232
+          ],
+          "outsideMax": 0,
+          "outsideOpaque": 0
+        },
+        "ok": true
+      },
+      {
+        "size": "1280x800",
+        "inner": {
+          "w": 1280,
+          "h": 800
+        },
+        "win": {
+          "title": "Sparky · 黑板",
+          "class": "Tauri Window",
+          "pid": 16728,
+          "hwnd": 659392,
+          "visible": true,
+          "x": 100,
+          "y": 80,
+          "w": 1280,
+          "h": 800
+        },
+        "shell": {
+          "l": 0,
+          "t": 0,
+          "w": 1280,
+          "h": 800
+        },
+        "overflow": false,
+        "controlsIn": true,
+        "radius": 22,
+        "shadow": "rgba(226, 240, 250, 0.075) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.067) 0px 1px 0px 0px inset",
+        "drag": "deep",
+        "handles": 8,
+        "dpr": 1,
+        "shot": "qa\\phaseK-v3-ui\\window-fix\\screenshots\\desktop-onboarding_1280x800.png",
+        "alpha": {
+          "corners": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "edges": [
+            236,
+            232,
+            232,
+            232
+          ],
+          "outsideMax": 0,
+          "outsideOpaque": 0
+        },
+        "ok": true
+      },
+      {
+        "size": "1400x900",
+        "inner": {
+          "w": 1400,
+          "h": 900
+        },
+        "win": {
+          "title": "Sparky · 黑板",
+          "class": "Tauri Window",
+          "pid": 16728,
+          "hwnd": 659392,
+          "visible": true,
+          "x": 100,
+          "y": 80,
+          "w": 1400,
+          "h": 900
+        },
+        "shell": {
+          "l": 0,
+          "t": 0,
+          "w": 1400,
+          "h": 900
+        },
+        "overflow": false,
+        "controlsIn": true,
+        "radius": 22,
+        "shadow": "rgba(226, 240, 250, 0.075) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.067) 0px 1px 0px 0px inset",
+        "drag": "deep",
+        "handles": 8,
+        "dpr": 1,
+        "shot": "qa\\phaseK-v3-ui\\window-fix\\screenshots\\desktop-onboarding_1400x900.png",
+        "alpha": {
+          "corners": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "edges": [
+            236,
+            232,
+            232,
+            232
+          ],
+          "outsideMax": 0,
+          "outsideOpaque": 0
+        },
+        "ok": true
+      }
+    ],
+    "entry": [
+      {
+        "size": "760x600",
+        "inner": {
+          "w": 760,
+          "h": 600
+        },
+        "win": {
+          "title": "Sparky · 黑板",
+          "class": "Tauri Window",
+          "pid": 16728,
+          "hwnd": 659392,
+          "visible": true,
+          "x": 100,
+          "y": 80,
+          "w": 760,
+          "h": 600
+        },
+        "shell": {
+          "l": 0,
+          "t": 0,
+          "w": 760,
+          "h": 600
+        },
+        "overflow": false,
+        "controlsIn": true,
+        "radius": 22,
+        "shadow": "rgba(226, 240, 250, 0.075) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.067) 0px 1px 0px 0px inset",
+        "drag": "deep",
+        "handles": 8,
+        "dpr": 1,
+        "shot": "qa\\phaseK-v3-ui\\window-fix\\screenshots\\desktop-entry_760x600.png",
+        "alpha": {
+          "corners": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "edges": [
+            233,
+            235,
+            233,
+            233
+          ],
+          "outsideMax": 0,
+          "outsideOpaque": 0
+        },
+        "ok": true
+      },
+      {
+        "size": "900x700",
+        "inner": {
+          "w": 900,
+          "h": 700
+        },
+        "win": {
+          "title": "Sparky · 黑板",
+          "class": "Tauri Window",
+          "pid": 16728,
+          "hwnd": 659392,
+          "visible": true,
+          "x": 100,
+          "y": 80,
+          "w": 900,
+          "h": 700
+        },
+        "shell": {
+          "l": 0,
+          "t": 0,
+          "w": 900,
+          "h": 700
+        },
+        "overflow": false,
+        "controlsIn": true,
+        "radius": 22,
+        "shadow": "rgba(226, 240, 250, 0.075) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.067) 0px 1px 0px 0px inset",
+        "drag": "deep",
+        "handles": 8,
+        "dpr": 1,
+        "shot": "qa\\phaseK-v3-ui\\window-fix\\screenshots\\desktop-entry_900x700.png",
+        "alpha": {
+          "corners": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "edges": [
+            233,
+            235,
+            233,
+            233
+          ],
+          "outsideMax": 0,
+          "outsideOpaque": 0
+        },
+        "ok": true
+      },
+      {
+        "size": "1100x760",
+        "inner": {
+          "w": 1100,
+          "h": 760
+        },
+        "win": {
+          "title": "Sparky · 黑板",
+          "class": "Tauri Window",
+          "pid": 16728,
+          "hwnd": 659392,
+          "visible": true,
+          "x": 100,
+          "y": 80,
+          "w": 1100,
+          "h": 760
+        },
+        "shell": {
+          "l": 0,
+          "t": 0,
+          "w": 1100,
+          "h": 760
+        },
+        "overflow": false,
+        "controlsIn": true,
+        "radius": 22,
+        "shadow": "rgba(226, 240, 250, 0.075) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.067) 0px 1px 0px 0px inset",
+        "drag": "deep",
+        "handles": 8,
+        "dpr": 1,
+        "shot": "qa\\phaseK-v3-ui\\window-fix\\screenshots\\desktop-entry_1100x760.png",
+        "alpha": {
+          "corners": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "edges": [
+            233,
+            235,
+            233,
+            233
+          ],
+          "outsideMax": 0,
+          "outsideOpaque": 0
+        },
+        "ok": true
+      },
+      {
+        "size": "1280x800",
+        "inner": {
+          "w": 1280,
+          "h": 800
+        },
+        "win": {
+          "title": "Sparky · 黑板",
+          "class": "Tauri Window",
+          "pid": 16728,
+          "hwnd": 659392,
+          "visible": true,
+          "x": 100,
+          "y": 80,
+          "w": 1280,
+          "h": 800
+        },
+        "shell": {
+          "l": 0,
+          "t": 0,
+          "w": 1280,
+          "h": 800
+        },
+        "overflow": false,
+        "controlsIn": true,
+        "radius": 22,
+        "shadow": "rgba(226, 240, 250, 0.075) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.067) 0px 1px 0px 0px inset",
+        "drag": "deep",
+        "handles": 8,
+        "dpr": 1,
+        "shot": "qa\\phaseK-v3-ui\\window-fix\\screenshots\\desktop-entry_1280x800.png",
+        "alpha": {
+          "corners": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "edges": [
+            233,
+            235,
+            233,
+            233
+          ],
+          "outsideMax": 0,
+          "outsideOpaque": 0
+        },
+        "ok": true
+      },
+      {
+        "size": "1400x900",
+        "inner": {
+          "w": 1400,
+          "h": 900
+        },
+        "win": {
+          "title": "Sparky · 黑板",
+          "class": "Tauri Window",
+          "pid": 16728,
+          "hwnd": 659392,
+          "visible": true,
+          "x": 100,
+          "y": 80,
+          "w": 1400,
+          "h": 900
+        },
+        "shell": {
+          "l": 0,
+          "t": 0,
+          "w": 1400,
+          "h": 900
+        },
+        "overflow": false,
+        "controlsIn": true,
+        "radius": 22,
+        "shadow": "rgba(226, 240, 250, 0.075) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.067) 0px 1px 0px 0px inset",
+        "drag": "deep",
+        "handles": 8,
+        "dpr": 1,
+        "shot": "qa\\phaseK-v3-ui\\window-fix\\screenshots\\desktop-entry_1400x900.png",
+        "alpha": {
+          "corners": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "edges": [
+            233,
+            235,
+            233,
+            233
+          ],
+          "outsideMax": 0,
+          "outsideOpaque": 0
+        },
+        "ok": true
+      }
+    ],
+    "min_size_clamp": {
+      "w": 760,
+      "h": 600
+    },
+    "geometry": {
+      "target": {
+        "x": 120,
+        "y": 90,
+        "w": 980,
+        "h": 680
+      },
+      "actual": {
+        "title": "Sparky · 黑板",
+        "class": "Tauri Window",
+        "pid": 16728,
+        "hwnd": 659392,
+        "visible": true,
+        "x": 120,
+        "y": 90,
+        "w": 980,
+        "h": 680
+      },
+      "saved": {
+        "x": 120,
+        "y": 90,
+        "w": 980,
+        "h": 680
+      }
+    },
+    "restart": {
+      "exit_code": 0,
+      "restored_window": {
+        "title": "Sparky · 黑板",
+        "class": "Tauri Window",
+        "pid": 26492,
+        "hwnd": 2559174,
+        "visible": true,
+        "x": 120,
+        "y": 90,
+        "w": 980,
+        "h": 680
+      },
+      "probe": {
+        "viewport": {
+          "w": 980,
+          "h": 680
+        },
+        "shell": {
+          "l": 0,
+          "t": 0,
+          "w": 980,
+          "h": 680
+        },
+        "radius": 22,
+        "shadow": "rgba(226, 240, 250, 0.075) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.067) 0px 1px 0px 0px inset",
+        "bodyBg": "rgba(0, 0, 0, 0)",
+        "bodyPad": "0px",
+        "overflow": false,
+        "drag": "deep",
+        "handles": 8,
+        "controlsIn": true,
+        "dpr": 1
+      }
+    },
+    "chrome": {
+      "drag": "deep",
+      "topCursor": "grab",
+      "handles": [
+        {
+          "dir": "North",
+          "cursor": "ns-resize",
+          "pe": "auto"
+        },
+        {
+          "dir": "South",
+          "cursor": "ns-resize",
+          "pe": "auto"
+        },
+        {
+          "dir": "East",
+          "cursor": "ew-resize",
+          "pe": "auto"
+        },
+        {
+          "dir": "West",
+          "cursor": "ew-resize",
+          "pe": "auto"
+        },
+        {
+          "dir": "NorthEast",
+          "cursor": "nesw-resize",
+          "pe": "auto"
+        },
+        {
+          "dir": "NorthWest",
+          "cursor": "nwse-resize",
+          "pe": "auto"
+        },
+        {
+          "dir": "SouthEast",
+          "cursor": "nwse-resize",
+          "pe": "auto"
+        },
+        {
+          "dir": "SouthWest",
+          "cursor": "nesw-resize",
+          "pe": "auto"
+        }
+      ],
+      "cursorsOk": true,
+      "tauriWindowApi": true
+    },
+    "quit": {
+      "before": 10,
+      "lingering": 0,
+      "exit_code": 0
+    }
+  },
+  "failures": [],
+  "ok": true
+}

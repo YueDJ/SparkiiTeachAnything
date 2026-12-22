@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · 新方向入口 + 桌宠</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  .entry-body { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 28px 22px; }
+  .entry-inner { width: 100%; max-width: 720px; display: flex; flex-direction: column; }
+  .entry-head { text-align: center; margin-bottom: 20px; }
+  .entry-head h1 { font-family: var(--sp-font-display); font-size: 31px; font-weight: 630; letter-spacing: 0.01em; line-height: 1.25; }
+  .entry-head p { margin-top: 8px; font-size: 14px; color: var(--sp-muted); line-height: 1.65; }
+  .composer { position: relative; border-radius: 16px; border: 1px solid var(--sp-accent-line); background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015)), rgba(10, 16, 22, 0.55); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.26), 0 0 0 3px rgba(156, 198, 210, 0.055); padding: 16px 16px 12px; }
+  .composer-text { font-size: 16px; line-height: 1.7; color: var(--sp-text); min-height: 54px; }
+  .composer-text .caret { display: inline-block; width: 1.5px; height: 18px; background: var(--sp-accent); vertical-align: -3px; margin-left: 2px; border-radius: 1px; }
+  .composer-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--sp-line-soft); }
+  .composer-hint { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--sp-muted); }
+  .composer-hint .ic { width: 13px; height: 13px; color: var(--sp-accent); }
+  .chips-row { display: flex; align-items: center; gap: 7px; margin-top: 12px; flex-wrap: wrap; }
+  .chips-row .lbl { font-size: 12px; color: var(--sp-muted); margin-right: 2px; }
+  .qchip { height: 30px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--sp-line); background: rgba(255, 255, 255, 0.022); font-size: 12.5px; color: var(--sp-text-soft); transition: border-color var(--sp-dur-fast), background var(--sp-dur-fast), color var(--sp-dur-fast); }
+  .qchip:hover { border-color: var(--sp-accent-line); background: var(--sp-accent-soft); color: var(--sp-accent-hi); }
+  .lower-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 12px; margin-top: 22px; }
+  .resume-card { border-radius: 14px; border: 1px solid var(--sp-line); background: rgba(255, 255, 255, 0.025); padding: 14px 16px; display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+  .resume-top { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--sp-muted); }
+  .resume-top .ic { width: 14px; height: 14px; color: var(--sp-accent); }
+  .resume-title { font-size: 14.5px; font-weight: 600; color: var(--sp-text); line-height: 1.4; }
+  .resume-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--sp-muted); }
+  .resume-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 2px; }
+  .recent-card { border-radius: 14px; border: 1px solid var(--sp-line); background: rgba(255, 255, 255, 0.018); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+  .recent-card .rt { font-size: 11.5px; color: var(--sp-muted); padding: 2px 2px 7px; }
+  .recent-row { display: flex; align-items: center; gap: 9px; padding: 7px 2px; border-top: 1px solid var(--sp-line-soft); font-size: 12.5px; color: var(--sp-text-soft); }
+  .recent-row .ic { width: 14px; height: 14px; color: var(--sp-muted); }
+  .recent-row .time { margin-left: auto; font-size: 11px; color: var(--sp-faint); }
+  .recent-row .st { font-size: 11px; color: var(--sp-accent); }
+  @media (max-width: 1000px) {
+    .entry-body { padding: 24px 20px 16px; }
+    .entry-head h1 { font-size: 27px; }
+    .entry-head { margin-bottom: 16px; }
+    .lower-grid { margin-top: 16px; }
+  }
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-spark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><path d="M12 2.4v2.6M12 19v2.6M2.4 12H5M19 12h2.6"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4.5 5.5A2.5 2.5 0 017 3h12.5v15.5H7a2.5 2.5 0 00-2.5 2.5z"/><path d="M4.5 5.5v15.5M8 7.5h7"/></symbol>
+  <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h4"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-corner" viewBox="0 0 24 24"><path d="M5 5v9a3 3 0 003 3h11M14 12l5 5-5 5" transform="translate(0 -3)"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 4h10a1 1 0 011 1v15l-6-4-6 4V5a1 1 0 011-1z"/></symbol>
+</svg>
+
+<div class="desktop">
+  <div class="window" style="--win-w:1040px;--win-h:620px">
+    <div class="topbar">
+      <div class="brand"><svg class="ic"><use href="#i-spark"/></svg>Sparky Learn Anything</div>
+      <div class="top-actions">
+        <span class="chip pass"><span class="dot"></span>deepseek-flash · 在线</span>
+        <button class="iconbtn" title="学习记录" aria-label="学习记录"><svg class="ic"><use href="#i-clock"/></svg></button>
+        <button class="iconbtn" title="错因本" aria-label="错因本"><svg class="ic"><use href="#i-notebook"/></svg></button>
+        <button class="iconbtn" title="设置" aria-label="设置"><svg class="ic"><use href="#i-settings"/></svg></button>
+      </div>
+    </div>
+
+    <div class="win-body entry-body">
+      <div class="entry-inner">
+        <div class="entry-head">
+          <h1>今天想学点什么？</h1>
+          <p>说一句话就行。Sparky 会先梳理知识脉络、排出学习计划，再把每一步做成一页能动手练的课堂。</p>
+        </div>
+
+        <div class="composer">
+          <div class="composer-text">我想用两周入门围棋，能看懂对局、知道什么时候该吃子。<span class="caret"></span></div>
+          <div class="composer-foot">
+            <span class="composer-hint"><svg class="ic"><use href="#i-spark"/></svg>不用写得很完整，计划出来后可以随时用自然语言改</span>
+            <button class="btn primary">生成学习计划<svg class="ic"><use href="#i-arrow-right"/></svg></button>
+          </div>
+        </div>
+
+        <div class="chips-row">
+          <span class="lbl">或者试试</span>
+          <button class="qchip">围棋入门</button>
+          <button class="qchip">电路基础</button>
+          <button class="qchip">摄影构图</button>
+          <button class="qchip">吉他和弦</button>
+          <button class="qchip">Excel 函数</button>
+        </div>
+
+        <div class="lower-grid">
+          <div class="resume-card">
+            <div class="resume-top"><svg class="ic"><use href="#i-book"/></svg>继续上次学习</div>
+            <div class="resume-title">围棋入门 · 第 1 步「气与提子」</div>
+            <div class="resume-meta">
+              <span class="ticks"><i class="done"></i><i class="now"></i><i></i><i></i></span>
+              <span>已完成 1 / 4 步 · 上次学到 2 天前</span>
+            </div>
+            <div class="resume-bottom">
+              <span class="note">下一步：连接与切断</span>
+              <button class="btn sm soft">继续学习<svg class="ic"><use href="#i-arrow-right"/></svg></button>
+            </div>
+          </div>
+          <div class="recent-card">
+            <div class="rt">最近的方向</div>
+            <div class="recent-row"><svg class="ic"><use href="#i-bookmark"/></svg>围棋入门<span class="st">学习中</span><span class="time">今天</span></div>
+            <div class="recent-row"><svg class="ic"><use href="#i-bookmark"/></svg>电路基础<span class="st" style="color:var(--sp-muted)">计划中</span><span class="time">3 天前</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pet hover" aria-label="Sparky 桌宠">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <circle class="wave w3" cx="24" cy="24" r="9"/>
+      <circle class="wave w2" cx="24" cy="24" r="9"/>
+      <circle class="wave" cx="24" cy="24" r="9"/>
+      <circle class="core" cx="24" cy="24" r="4.6"/>
+    </svg>
+  </div>
+  <div class="pet-tip"><svg class="ic sm" style="color:var(--sp-accent)"><use href="#i-spark"/></svg>点击打开 / 收起课堂 · 右键菜单</div>
+</div>
+</body>
+</html>

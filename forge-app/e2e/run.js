@@ -172,13 +172,13 @@ async function layerLayout(browser) {
   check('resize_board called (auto-sizing wired)', !!last,
     last ? `last w=${last.args.w} h=${last.args.h}, count=${rz.length}` : 'never called');
   if (last) {
-    // body 四周 18px 透明边距用于承载悬浮阴影，窗口 = 内容 + 36 + 2。
+    // 圆角窗体填满窗口（无外部阴影留白）；仅兼容旧视图按内容自适应请求尺寸。
     check('requested window width matches content, not the 1000px cap',
-      last.args.w >= 420 && last.args.w < 1000 && Math.abs(last.args.w - (L.surface.w + 38)) <= 6,
-      `w=${last.args.w}, surface width=${L.surface.w}, shadow inset=38`);
+      last.args.w >= 420 && last.args.w < 1000 && last.args.w <= L.surface.w + 2,
+      `w=${last.args.w}, surface width=${L.surface.w}`);
     check('requested window height covers content (no vertical clipping after resize)',
-      Math.abs(last.args.h - (L.surface.scrollHeight + 38)) <= 8,
-      `h=${last.args.h}, content height=${Math.round(L.surface.scrollHeight)}, shadow inset=38`);
+      last.args.h >= Math.min(820, L.surface.scrollHeight) - 2,
+      `h=${last.args.h}, content height=${Math.round(L.surface.scrollHeight)}`);
   }
   await page.close();
   return L;
@@ -2470,8 +2470,9 @@ async function layerAgentMode(browser) {
     check('agent: sandboxed iframe is allow-scripts only (no allow-same-origin) and opaque to host',
       hostLayout.sandbox === 'allow-scripts' && (hostLayout.hostLeak === 'blocked' || hostLayout.hostLeak === false),
       JSON.stringify({ sandbox: hostLayout.sandbox, hostLeak: hostLayout.hostLeak }));
-    check('agent: host shell margins >=24px and no horizontal overflow at 1280x800',
-      hostLayout.shell.l >= 24 && hostLayout.shell.t >= 24 && hostLayout.shell.r <= hostLayout.vw - 24 && hostLayout.noOuterOverflow,
+    check('agent: host shell fills the rounded window with no horizontal overflow at 1280x800',
+      Math.abs(hostLayout.shell.l) <= 1 && Math.abs(hostLayout.shell.t) <= 1
+        && Math.abs(hostLayout.shell.r - hostLayout.vw) <= 2 && Math.abs(hostLayout.shell.b - hostLayout.vh) <= 2 && hostLayout.noOuterOverflow,
       JSON.stringify(hostLayout.shell));
     const f1 = agentFrame(page);
     const frameProbe = await f1.evaluate(() => {
@@ -2659,8 +2660,9 @@ async function layerAgentMode(browser) {
       const fr = document.querySelector('#agent-frame').getBoundingClientRect();
       return { vw: innerWidth, vh: innerHeight, shell: { l: shell.left, t: shell.top, r: shell.right, b: shell.bottom }, frame: { w: fr.width, h: fr.height }, overflow: document.documentElement.scrollWidth > innerWidth + 1 };
     });
-    check('agent 900x700: host shell margins >=24px, no horizontal overflow',
-      host.shell.l >= 24 && host.shell.t >= 24 && host.shell.r <= host.vw - 24 && host.shell.b <= host.vh + 1 && !host.overflow, JSON.stringify(host));
+    check('agent 900x700: host shell fills the rounded window, no horizontal overflow',
+      Math.abs(host.shell.l) <= 1 && Math.abs(host.shell.t) <= 1
+        && Math.abs(host.shell.r - host.vw) <= 2 && Math.abs(host.shell.b - host.vh) <= 2 && !host.overflow, JSON.stringify(host));
     const f = agentFrame(page);
     const fp = await f.evaluate(() => {
       const r = id => { const e = document.querySelector(id); const x = e.getBoundingClientRect(); return { l: x.left, t: x.top, r: x.right, b: x.bottom }; };
@@ -3062,6 +3064,751 @@ async function layerPhaseJ(browser) {
   }
 }
 
+// ---------------------------------------------------------------- Layer 4c: Phase K v3 visual/behavior contracts
+async function layerPhaseK(browser) {
+  console.log('\n--- Phase K: v3 design system, calm surfaces, paper artboard, menus, states ---');
+  const tokensOf = async page => page.evaluate(() => {
+    const cs = getComputedStyle(document.documentElement);
+    return {
+      accent: cs.getPropertyValue('--sp-accent').trim(),
+      paper: cs.getPropertyValue('--sp-paper').trim(),
+      radius: cs.getPropertyValue('--sp-radius-xl').trim(),
+      font: getComputedStyle(document.body).fontFamily || ''
+    };
+  });
+
+  // 1) onboarding 01: tokens, two-column staged card, unified Flash note, key wrap, offline option
+  {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: 1 });
+    const errs = [];
+    page.on('pageerror', e => errs.push(String(e)));
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=entry&onboarding=1`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('.b-onboarding', { timeout: 10000 });
+    const info = await page.evaluate(() => {
+      const ob = document.querySelector('.b-onboarding');
+      const cs = getComputedStyle(ob);
+      const kw = document.querySelector('.pf-keywrap');
+      const note = document.querySelector('.sp-promo-note');
+      return {
+        dir: cs.flexDirection,
+        orb: !!document.querySelector('.sp-ob-orb svg'),
+        steps: document.querySelectorAll('.sp-ob-steps li').length,
+        note: (note && note.innerText) || '',
+        keyH: kw ? Math.round(kw.getBoundingClientRect().height) : 0,
+        link: (document.querySelector('.ext-link') || {}).getAttribute ? document.querySelector('.ext-link').getAttribute('href') : '',
+        offline: !!document.querySelector('[data-act="offline-trial"]'),
+        legacy: document.querySelectorAll('.b-cols, .b-single .e-input').length,
+        tokens: null
+      };
+    });
+    const tk = await tokensOf(page);
+    check('phaseK: design tokens active app-wide (cold-cyan accent / warm paper / 22px window radius)',
+      tk.accent === '#9CC6D2' && tk.paper === '#F0E8DA' && tk.radius === '22px' && /Segoe UI|YaHei|PingFang|Noto Sans/i.test(tk.font),
+      JSON.stringify(tk));
+    check('phaseK: onboarding 01 uses two-column staged card, Flash note, 44px key field, offline option, no legacy UI',
+      info.dir === 'row' && info.orb && info.steps === 3 && /deepseek-flash/.test(info.note)
+        && info.keyH >= 42 && /platform\.deepseek\.com/.test(info.link) && info.offline && info.legacy === 0 && errs.length === 0,
+      JSON.stringify(info));
+    await page.close();
+  }
+
+  // 2) entry 02: composer + quick chips + resume/recent cards
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    const errs = [];
+    page.on('pageerror', e => errs.push(String(e)));
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=60`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-agent-entry]', { timeout: 12000 });
+    const entry = await page.evaluate(() => {
+      const sh = document.querySelector('.ag-shell').getBoundingClientRect();
+      return {
+        composer: !!document.querySelector('.sp-composer'),
+        chips: document.querySelectorAll('.sp-quickrow .qchip').length,
+        lower: !!document.querySelector('.sp-lower-grid'),
+        head: (document.querySelector('.sp-entry-head h1') || {}).textContent || '',
+        topH: Math.round(document.querySelector('.ag-topbar').getBoundingClientRect().height),
+        shell: { l: Math.round(sh.left), t: Math.round(sh.top), r: Math.round(sh.right) },
+        legacy: document.querySelectorAll('.b-cols, .b-single').length
+      };
+    });
+    await page.locator('.sp-quickrow .qchip').first().click();
+    const filled = await page.locator('input[data-field=ask]').inputValue();
+    check('phaseK: entry 02 is a calm composer with quick chips + lower cards, 54px topbar, no legacy view',
+      entry.composer && entry.chips >= 5 && entry.lower && /今天想学点什么/.test(entry.head)
+        && entry.topH === 54 && Math.abs(entry.shell.l) <= 1 && Math.abs(entry.shell.t) <= 1 && Math.abs(entry.shell.r - 1280) <= 2 && entry.legacy === 0 && /围棋入门/.test(filled) && errs.length === 0,
+      JSON.stringify({ ...entry, filled }));
+    await page.close();
+  }
+
+  // 3) research progress 03: calm stage checklist, thin spinner/line, no skeleton, cancel
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    const errs = [];
+    page.on('pageerror', e => errs.push(String(e)));
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=700`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.locator('input[data-field=ask]').fill('电子电路');
+    await page.locator('[data-agent-act="start-plan"]').click();
+    await page.waitForSelector('[data-agent-progress-title]', { timeout: 8000 });
+    const prog = await page.evaluate(() => {
+      const card = document.querySelector('.sp-progress-card');
+      const spin = document.querySelector('.ag-tstep.active .ag-spinner');
+      const row = document.querySelector('.ag-tstep.active .row-progress i');
+      const csSpin = spin ? getComputedStyle(spin) : null;
+      const csRow = row ? getComputedStyle(row) : null;
+      const sk = getComputedStyle(card);
+      return {
+        rows: document.querySelectorAll('.ag-tstep').length,
+        orb: !!document.querySelector('.sp-think-orb'),
+        cardClass: card && card.classList.contains('ag-progress-card'),
+        spinW: csSpin ? parseFloat(csSpin.width) : 0,
+        spinBorder: csSpin ? csSpin.borderTopWidth : '',
+        rowH: row ? Math.round(row.getBoundingClientRect().height) : 0,
+        anim: csRow ? csRow.animationName : '',
+        cardAnim: sk.animationName,
+        skel: document.querySelectorAll('.ag-skel, .ag-sk-box, .ag-sk-line, .sk-l, .sk-box').length,
+        cancel: !!document.querySelector('[data-agent-act="cancel"]'),
+        reassure: (document.querySelector('.sp-reassure') || {}).innerText || ''
+      };
+    });
+    check('phaseK: research 03 uses calm stage checklist + 17px thin ring + 2px soft line, no skeleton blocks',
+      prog.rows === 5 && prog.orb && prog.cardClass && prog.spinW === 17 && parseFloat(prog.spinBorder) <= 2
+        && prog.rowH <= 2 && /spLine/.test(prog.anim) && prog.cardAnim === 'none' && prog.skel === 0
+        && prog.cancel && /基于模型知识/.test(prog.reassure) && errs.length === 0,
+      JSON.stringify(prog));
+    await page.close();
+  }
+
+  // 4) plan 04: grid + dock, four-state diff labels, historical version banner/disabled confirm, 900x700 fit
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    const errs = [];
+    page.on('pageerror', e => errs.push(String(e)));
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=40`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.locator('input[data-field=ask]').fill('电子电路');
+    await page.locator('[data-agent-act="start-plan"]').click();
+    await page.waitForSelector('[data-agent-plan-status]', { timeout: 15000 });
+    const plan0 = await page.evaluate(() => {
+      const btn = document.querySelector('[data-agent-act="confirm-plan"]').getBoundingClientRect();
+      return {
+        grid: !!document.querySelector('.sp-plan-grid'), head: !!document.querySelector('.sp-plan-head'),
+        dock: !!document.querySelector('.sp-plan-dock'), confirmInView: btn.top >= 0 && btn.bottom <= innerHeight,
+        rail: !!document.querySelector('.sp-plan-rail')
+      };
+    });
+    await page.locator('#agent-plan-feedback-input').fill('太基础，跳过入门，直接练串并联');
+    await page.locator('[data-agent-act="send-plan-feedback"]').click();
+    await page.waitForSelector('[data-agent-diff]', { timeout: 12000 });
+    const diff = await page.evaluate(() => ({
+      banner: !!document.querySelector('.sp-diff-banner'),
+      modTags: Array.from(document.querySelectorAll('.sp-utag.mod')).map(x => x.textContent).join('|'),
+      removedCard: (document.querySelector('.sp-unit-removed') || {}).innerText || '',
+      removedTag: Array.from(document.querySelectorAll('.sp-utag.removed')).map(x => x.textContent).join('|'),
+      diffChips: Array.from(document.querySelectorAll('.sp-diff-counts .sp-dc')).map(x => x.textContent.replace(/\s+/g, ' ').trim()).join('|')
+    }));
+    await page.locator('[data-agent-act="plan-version"][data-version="1"]').click();
+    await page.waitForSelector('.sp-hist-banner', { timeout: 8000 });
+    const hist = await page.evaluate(() => ({
+      banner: (document.querySelector('.sp-hist-banner') || {}).innerText || '',
+      confirmDisabled: document.querySelector('[data-agent-act="confirm-plan"]').disabled
+    }));
+    check('phaseK: plan 04 has grid+side rail+dock with four-state diff tags/cards and historical version banner',
+      plan0.grid && plan0.head && plan0.dock && plan0.confirmInView && plan0.rail
+        && diff.banner && /已调整/.test(diff.modTags) && /u3/.test(diff.removedCard) && /已移除/.test(diff.removedTag)
+        && /保留/.test(diff.diffChips) && /修改/.test(diff.diffChips) && /新增/.test(diff.diffChips) && /移除/.test(diff.diffChips)
+        && /正在查看历史版本 v1/.test(hist.banner) && hist.confirmDisabled && errs.length === 0,
+      JSON.stringify({ plan0, diff, hist }));
+    await page.close();
+  }
+  {
+    const page = await browser.newPage({ viewport: { width: 900, height: 700 }, deviceScaleFactor: 1 });
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=30`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.locator('input[data-field=ask]').fill('电子电路');
+    await page.locator('[data-agent-act="start-plan"]').click();
+    await page.waitForSelector('[data-agent-plan-status]', { timeout: 15000 });
+    const fit900 = await page.evaluate(() => {
+      const btn = document.querySelector('[data-agent-act="confirm-plan"]').getBoundingClientRect();
+      const inp = document.querySelector('#agent-plan-feedback-input').getBoundingClientRect();
+      const rail = getComputedStyle(document.querySelector('.sp-plan-rail')).display;
+      return {
+        confirmInView: btn.top >= 0 && btn.bottom <= innerHeight && btn.right <= innerWidth,
+        inputInView: inp.top >= 0 && inp.bottom <= innerHeight,
+        railHidden: rail === 'none',
+        overflow: document.documentElement.scrollWidth > innerWidth + 1
+      };
+    });
+    check('phaseK: plan 04 at 900x700 keeps confirm/input in viewport and collapses the research rail',
+      fit900.confirmInView && fit900.inputInView && fit900.railHidden && !fit900.overflow, JSON.stringify(fit900));
+    await page.close();
+  }
+
+  // 5) lesson shell 06 + in-page feedback 07/08 + host fallback + local revision 09
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    const errs = [];
+    page.on('pageerror', e => errs.push(String(e)));
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=30`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.locator('input[data-field=ask]').fill('电子电路');
+    await page.locator('[data-agent-act="start-plan"]').click();
+    await page.waitForSelector('[data-agent-plan-status]', { timeout: 15000 });
+    await page.locator('[data-agent-act="confirm-plan"]').click();
+    await page.waitForSelector('#agent-frame', { timeout: 20000 });
+    const fl = page.frameLocator('#agent-frame');
+    await fl.locator('#exercise').waitFor({ timeout: 20000 });
+    await page.waitForFunction(() => document.querySelector('#ag-page-loading') && document.querySelector('#ag-page-loading').hidden, null, { timeout: 20000 });
+    const shell = await page.evaluate(() => {
+      const sh = document.querySelector('.ag-shell').getBoundingClientRect();
+      const art = document.querySelector('.sp-artboard');
+      const bar = document.querySelector('.sp-shell-bar');
+      const csArt = getComputedStyle(art);
+      return {
+        shell: { l: Math.round(sh.left), t: Math.round(sh.top), r: Math.round(sh.right), b: Math.round(sh.bottom) },
+        topH: Math.round(document.querySelector('.ag-topbar').getBoundingClientRect().height),
+        segs: document.querySelectorAll('.sp-seg [data-agent-act="size-mode"]').length,
+        tools: ['hint', 'reset', 'revise', 'next'].map(a => !!document.querySelector('[data-agent-act="' + a + '"]')),
+        artBg: csArt.backgroundImage,
+        statusbar: !!document.querySelector('.sp-statusbar'),
+        overflow: document.documentElement.scrollWidth > innerWidth + 1
+      };
+    });
+    const frameInfo = await fl.locator('html').evaluate(el => ({
+      surface: el.getAttribute('data-sp-surface'),
+      paper: getComputedStyle(el).getPropertyValue('--sp-paper').trim(),
+      bodyBg: getComputedStyle(document.body).backgroundColor
+    }));
+    check('phaseK: lesson 06 shell fills window, 54px topbar, size seg + tools, warm-paper artboard iframe, no overflow',
+      Math.abs(shell.shell.l) <= 1 && Math.abs(shell.shell.t) <= 1 && Math.abs(shell.shell.r - 1280) <= 2 && Math.abs(shell.shell.b - 800) <= 2
+        && shell.topH === 54 && shell.segs === 3 && shell.tools.every(Boolean) && shell.statusbar
+        && /244,\s*237,\s*224|rgb\(244/.test(shell.artBg) && !shell.overflow
+        && frameInfo.surface === 'paper' && frameInfo.paper === '#F0E8DA'
+        && (frameInfo.bodyBg === 'rgba(0, 0, 0, 0)' || frameInfo.bodyBg === 'transparent') && errs.length === 0,
+      JSON.stringify({ shell, frameInfo }));
+    // wrong feedback (in-page standard card)
+    await fl.locator('#choice-A').click();
+    await fl.locator('#answer-num').fill('9');
+    await fl.locator('#submit-btn').click();
+    await page.waitForFunction(() => document.querySelector('#ag-attempt-text').textContent.indexOf('1 次提交') >= 0, null, { timeout: 12000 });
+    await fl.locator('#page-feedback .sp-fb-card.wrong').waitFor({ timeout: 12000 });
+    const wrong = await fl.locator('#page-feedback').evaluate(el => {
+      const card = el.querySelector('.sp-fb-card');
+      const badge = el.querySelector('.sp-fb-badge');
+      return {
+        cls: card && card.className,
+        attr: (el.querySelector('.sp-fb-attr') || {}).innerText || '',
+        next: (el.querySelector('.sp-fb-next') || {}).innerText || '',
+        badgeIcon: !!(badge && badge.querySelector('svg')),
+        color: badge ? getComputedStyle(badge).color : ''
+      };
+    });
+    await fl.locator('#choice-B').click();
+    await fl.locator('#answer-num').fill('10');
+    await fl.locator('#submit-btn').click();
+    await page.waitForFunction(() => document.querySelector('#ag-attempt-text').textContent.indexOf('2 次提交') >= 0 && !document.querySelector('#ag-next-btn').disabled, null, { timeout: 12000 });
+    await fl.locator('#page-feedback .sp-fb-card.correct').waitFor({ timeout: 12000 });
+    const correct = await fl.locator('#page-feedback').evaluate(el => ({
+      cls: (el.querySelector('.sp-fb-card') || {}).className || '',
+      attr: (el.querySelector('.sp-fb-attr') || {}).innerText || '',
+      badgeIcon: !!(el.querySelector('.sp-fb-badge svg'))
+    }));
+    check('phaseK: grading 07/08 renders standard in-page pass/retry cards (icon+text+color+归因+下一步)',
+      /wrong/.test(wrong.cls) && /归因：选项错误/.test(wrong.attr) && /下一步/.test(wrong.next) && wrong.badgeIcon
+        && /correct/.test(correct.cls) && /归因：无/.test(correct.attr) && correct.badgeIcon,
+      JSON.stringify({ wrong, correct }));
+    // local revision sheet 09
+    await page.locator('[data-agent-act="revise"]').click();
+    await page.waitForSelector('#ag-rev-sheet:not([hidden])', { timeout: 6000 });
+    const sheet = await page.evaluate(() => ({
+      title: (document.querySelector('#ag-rev-sheet .sp-rev-head .title') || {}).innerText || '',
+      keep: (document.querySelector('#ag-rev-sheet .sp-rev-keep') || {}).innerText || '',
+      chips: document.querySelectorAll('#ag-rev-sheet .rev-chip').length,
+      hasInput: !!document.querySelector('#agent-revise-input'),
+      hidden: document.querySelector('#ag-rev-sheet').hidden
+    }));
+    await page.locator('#ag-rev-sheet .rev-chip[data-text="换个例子"]').click();
+    await page.locator('[data-agent-act="rev-submit"]').click();
+    await page.waitForFunction(() => /正在按你的反馈|专家正在审校修订后的页面/.test(document.body.innerText || ''), null, { timeout: 8000 });
+    await page.waitForFunction(() => !document.querySelector('#ag-rev-sheet') || document.querySelector('#ag-rev-sheet').hidden, null, { timeout: 20000 });
+    await page.waitForSelector('#agent-frame', { timeout: 20000 });
+    await page.frameLocator('#agent-frame').locator('h1').filter({ hasText: '修订版' }).waitFor({ timeout: 20000 });
+    check('phaseK: local revision 09 sheet has chips/input/keep-note and updates only current page with toast',
+      /想怎么调整这一页/.test(sheet.title) && /只重讲这一页/.test(sheet.keep) && sheet.chips >= 5 && sheet.hasInput && !sheet.hidden,
+      JSON.stringify(sheet));
+    await page.close();
+  }
+  // host fallback card same visual contract (no ack)
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=30&agent_no_ack=1`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.locator('input[data-field=ask]').fill('电子电路');
+    await page.locator('[data-agent-act="start-plan"]').click();
+    await page.waitForSelector('[data-agent-plan-status]', { timeout: 15000 });
+    await page.locator('[data-agent-act="confirm-plan"]').click();
+    await page.waitForSelector('#agent-frame', { timeout: 20000 });
+    const fl = page.frameLocator('#agent-frame');
+    await fl.locator('#exercise').waitFor({ timeout: 20000 });
+    await fl.locator('#choice-A').click();
+    await fl.locator('#answer-num').fill('9');
+    await fl.locator('#submit-btn').click();
+    await page.waitForSelector('#ag-fb-fallback:not([hidden]) .sp-fb-card.wrong', { timeout: 8000 });
+    const fb = await page.evaluate(() => {
+      const box = document.querySelector('#ag-fb-fallback');
+      const wrap = document.querySelector('#ag-frame-wrap');
+      return {
+        inside: wrap.contains(box), verdict: box.getAttribute('data-verdict'),
+        icon: !!box.querySelector('.sp-fb-badge svg'),
+        attr: (box.querySelector('.sp-fb-attr') || {}).innerText || '',
+        text: box.innerText
+      };
+    });
+    check('phaseK: host fallback feedback uses the same paper card contract (icon+归因)',
+      fb.inside && fb.verdict === 'retry' && fb.icon && /归因：选项错误/.test(fb.attr) && /下一步/.test(fb.text),
+      JSON.stringify(fb).slice(0, 200));
+    await page.close();
+  }
+
+  // 6) archive 10/11 + settings 12 v3 layouts
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+    const errs = [];
+    page.on('pageerror', e => errs.push(String(e)));
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&d2=1&history=5&providers=1`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => window.__FORGE_EMIT('forge-view', 'log'));
+    await page.waitForTimeout(400);
+    const arch = await page.evaluate(() => ({
+      wrap: !!document.querySelector('.b-log.sp-archive'),
+      tabs: document.querySelectorAll('.sp-tabs .sp-tab').length,
+      grid: !!document.querySelector('.sp-archive-grid'),
+      notebook: !!document.querySelector('[data-notebook] .nb-row'),
+      current: !!document.querySelector('[data-current-points] .nb-point'),
+      report: !!document.querySelector('[data-report-section]'),
+      ctx: !!document.querySelector('[data-direction-context]'),
+      cols: getComputedStyle(document.querySelector('.sp-archive-grid')).gridTemplateColumns.split(' ').length
+    }));
+    check('phaseK: archive 10/11 uses v3 tabs + two-column cards while keeping notebook/current-points/report/context',
+      arch.wrap && arch.tabs === 3 && arch.grid && arch.notebook && arch.current && arch.report && arch.ctx && arch.cols === 2 && errs.length === 0,
+      JSON.stringify(arch));
+    await page.close();
+  }
+  {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 820 }, deviceScaleFactor: 1 });
+    const errs = [];
+    page.on('pageerror', e => errs.push(String(e)));
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=entry&providers=1`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(300);
+    await page.locator('[data-act="open-providers"]').click();
+    await page.waitForSelector('.b-providers.sp-settings', { timeout: 10000 });
+    const set = await page.evaluate(() => ({
+      nav: document.querySelectorAll('.sp-set-nav .item').length,
+      cards: document.querySelectorAll('.sp-set-card').length,
+      toggles: document.querySelectorAll('.sp-toggle').length,
+      foot: !!document.querySelector('.sp-set-foot'),
+      flashNote: /deepseek-flash/.test(document.body.innerText),
+      overflow: document.documentElement.scrollWidth > innerWidth + 1
+    }));
+    await page.locator('[data-act="pref-toggle"][data-pref="reduceMotion"]').click();
+    const rm = await page.evaluate(() => document.documentElement.getAttribute('data-sp-reduce-motion'));
+    await page.locator('[data-act="pref-toggle"][data-pref="reduceMotion"]').click();
+    const rm2 = await page.evaluate(() => document.documentElement.getAttribute('data-sp-reduce-motion'));
+    check('phaseK: settings 12 uses nav + cards + switches + sticky footer, all-Flash note, reduced-motion pref toggles',
+      set.nav >= 4 && set.cards >= 3 && set.toggles >= 5 && set.foot && set.flashNote && !set.overflow
+        && rm === '1' && !rm2 && errs.length === 0,
+      JSON.stringify({ set, rm, rm2 }));
+    await page.close();
+  }
+
+  // 7) menus 13/14 + pet v3
+  {
+    const page = await browser.newPage({ viewport: { width: 292, height: 640 }, deviceScaleFactor: 1 });
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&directions=2&providers=1`);
+    await page.goto(`http://127.0.0.1:${PORT}/panel.html`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('.m-quit', { timeout: 8000 });
+    const sys = await page.evaluate(() => {
+      const menu = document.querySelector('#menu');
+      const rows = Array.from(menu.children);
+      const quit = menu.querySelector('[data-act="quit"]');
+      return {
+        head: !!menu.querySelector('.m-head'),
+        items: ['logs', 'notebook', 'report', 'providers', 'open-board', 'resume', 'newdir'].map(a => !!menu.querySelector('[data-act="' + a + '"]')),
+        quitIcon: !!(quit && quit.querySelector('.ic')),
+        quitText: (quit && quit.innerText) || '',
+        isLast: rows[rows.length - 1] === quit,
+        rowH: Math.round((menu.querySelector('.m-row:not(.m-quit)') || menu).getBoundingClientRect().height)
+      };
+    });
+    check('phaseK: sys/tray menu has unified items, 退出 Sparky with power icon as last item, 38px rows',
+      sys.head && sys.items.every(Boolean) && sys.quitIcon && /退出 Sparky/.test(sys.quitText) && sys.isLast && sys.rowH >= 34,
+      JSON.stringify(sys));
+    await page.close();
+    const pm = await browser.newPage({ viewport: { width: 292, height: 640 }, deviceScaleFactor: 1 });
+    await pm.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=round&directions=2`);
+    await pm.goto(`http://127.0.0.1:${PORT}/pet-menu.html`, { waitUntil: 'networkidle' });
+    await pm.waitForSelector('.m-quit', { timeout: 8000 });
+    const petMenu = await pm.evaluate(() => {
+      const menu = document.querySelector('#menu');
+      const rows = Array.from(menu.children);
+      const quit = menu.querySelector('[data-act="quit"]');
+      return {
+        items: ['collapse', 'resume', 'newdir', 'dir', 'logs', 'notebook', 'report', 'quit'].map(a => !!menu.querySelector('[data-act="' + a + '"]')),
+        quitIcon: !!(quit && quit.querySelector('.ic')),
+        isLast: rows[rows.length - 1] === quit,
+        quitText: (quit && quit.innerText) || ''
+      };
+    });
+    check('phaseK: pet menu uses the same item model with 收起课堂 and 退出 Sparky last',
+      petMenu.items.every(Boolean) && petMenu.quitIcon && petMenu.isLast && /退出 Sparky/.test(petMenu.quitText),
+      JSON.stringify(petMenu));
+    await pm.close();
+    const pet = await browser.newPage({ viewport: { width: 140, height: 140 }, deviceScaleFactor: 1 });
+    await pet.goto(`http://127.0.0.1:${PORT}/pet.html`, { waitUntil: 'networkidle' });
+    await pet.waitForTimeout(120);
+    const orb = await pet.evaluate(() => {
+      const o = document.querySelector('.orb');
+      const r = o.getBoundingClientRect();
+      return {
+        w: Math.round(r.width), h: Math.round(r.height),
+        waves: document.querySelectorAll('.dot-wave').length,
+        coreAnim: getComputedStyle(document.querySelector('.dot-core')).animationName,
+        bg: getComputedStyle(o).backgroundImage,
+        label: (document.querySelector('#stage') || {}).getAttribute ? document.querySelector('#stage').getAttribute('aria-label') : ''
+      };
+    });
+    check('phaseK: pet orb is a 58px glass concentric-circle breathing orb with accessible label',
+      orb.w >= 56 && orb.h >= 56 && orb.w <= 60 && orb.waves === 3 && orb.coreAnim === 'core'
+        && /radial-gradient/.test(orb.bg) && /桌宠/.test(orb.label || ''),
+      JSON.stringify(orb));
+    await pet.close();
+  }
+
+  // 8) offline 15 + error/cancelled states 16
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    const errs = [];
+    page.on('pageerror', e => errs.push(String(e)));
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&offline=1&directions=1`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-agent-offline]', { timeout: 12000 });
+    const off = await page.evaluate(() => ({
+      banner: (document.querySelector('.sp-off-banner') || {}).innerText || '',
+      chip: Array.from(document.querySelectorAll('.ag-badge.warn')).map(x => x.textContent).join('|'),
+      reconnect: !!document.querySelector('[data-agent-act="reconnect"]'),
+      checkKey: !!document.querySelector('[data-agent-offline] [data-agent-act="open-providers"]'),
+      legacy: document.querySelectorAll('.b-cols').length
+    }));
+    check('phaseK: offline 15 explicitly labelled 离线简化模式 · 非 Agent with calm banner and reconnect/check-key',
+      /暂时连不上 DeepSeek/.test(off.banner) && /离线简化模式 · 非 Agent/.test(off.chip)
+        && off.reconnect && off.checkKey && off.legacy === 0 && errs.length === 0,
+      JSON.stringify(off));
+    await page.close();
+  }
+  {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 760 }, deviceScaleFactor: 1 });
+    const errs = [];
+    page.on('pageerror', e => errs.push(String(e)));
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=10&fail=agent_start`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.locator('input[data-field=ask]').fill('电子电路');
+    await page.locator('[data-agent-act="start-plan"]').click();
+    await page.waitForSelector('.sp-state-card[role="alert"]', { timeout: 12000 });
+    const errCard = await page.evaluate(() => ({
+      role: document.querySelector('.sp-state-card').getAttribute('role'),
+      icon: !!document.querySelector('.sp-state-ic svg'),
+      title: (document.querySelector('.ag-title') || {}).textContent || '',
+      retry: !!document.querySelector('[data-agent-act="retry-flow"]'),
+      home: !!document.querySelector('[data-agent-act="home-entry"]'),
+      largeRed: Array.from(document.querySelectorAll('.sp-state-card')).some(el => {
+        const c = getComputedStyle(el).backgroundColor; const m = c.match(/rgba?\(([^)]+)\)/); return m && m[1].split(',').slice(0,3).map(Number).every(v => v > 120) && m[1].split(',').slice(0,3).map(Number)[0] > m[1].split(',').slice(0,3).map(Number)[1] * 1.4;
+      }),
+      text: document.body.innerText
+    }));
+    check('phaseK: error/timeout state 16 is a calm role=alert card with icon + recover actions, no large red block',
+      errCard.role === 'alert' && errCard.icon && errCard.retry && errCard.home && !errCard.largeRed
+        && /原计划|计划与学习记录不会丢|再试一次/.test(errCard.text) && errs.length === 0,
+      JSON.stringify(errCard).slice(0, 260));
+    await page.close();
+  }
+}
+
+// ---------------------------------------------------------------- Layer 4d: Phase K2 window chrome
+async function layerWindowFix(browser) {
+  console.log('\n--- Phase K2: borderless window chrome (drag/resize/no square shadow/responsive) ---');
+  const onlyInset = css => !css || css === 'none' || css.split(/,(?![^(]*\))/).every(part => /inset/.test(part));
+  const fills = (r, w, h) => r && Math.abs(r.l) <= 1 && Math.abs(r.t) <= 1 && Math.abs(r.w - w) <= 2 && Math.abs(r.h - h) <= 2;
+  const root = path.resolve(__dirname, '..');
+  const mainRs = fs.readFileSync(path.join(root, 'src-tauri', 'src', 'main.rs'), 'utf8');
+  const caps = fs.readFileSync(path.join(root, 'src-tauri', 'capabilities', 'default.json'), 'utf8');
+  const boardHtml = fs.readFileSync(path.join(root, 'frontend', 'board.html'), 'utf8');
+  const agentJs = fs.readFileSync(path.join(root, 'frontend', 'agent.js'), 'utf8');
+  const tokensCss = fs.readFileSync(path.join(root, 'frontend', 'tokens.css'), 'utf8');
+  const boardSeg = mainRs.slice(mainRs.indexOf('WebviewWindowBuilder::new(app, "board"'), mainRs.indexOf('WebviewWindowBuilder::new(app, "petMenu"'));
+  const tokenVal = name => { const m = tokensCss.match(new RegExp('--' + name + ':([^;]+);')); return m ? m[1].replace(/\s+/g, ' ') : ''; };
+
+  check('window-fix: board window is transparent, borderless, shadowless, resizable with min 760x600',
+    /\.transparent\(true\)/.test(boardSeg) && /\.decorations\(false\)/.test(boardSeg) && /\.shadow\(false\)/.test(boardSeg)
+      && /\.resizable\(true\)/.test(boardSeg) && /\.min_inner_size\([^)]*760[^)]*600/.test(boardSeg),
+    boardSeg.replace(/\s+/g, ' ').slice(0, 260));
+  check('window-fix: capabilities allow drag + 8-direction resize dragging',
+    caps.includes('core:window:allow-start-dragging') && caps.includes('core:window:allow-start-resize-dragging'),
+    caps.replace(/\s+/g, ' ').slice(0, 220));
+  const winShadowToken = tokenVal('sp-shadow-window');
+  check('window-fix: window shadow token is inset-only and shells never apply an exterior window shadow',
+    /inset/.test(winShadowToken) && !/0\s+32px\s+96px/.test(winShadowToken)
+      && !/box-shadow\s*:\s*var\(--sp-shadow-window/.test(boardHtml)
+      && !/box-shadow\s*:\s*var\(--sp-shadow-window/.test(agentJs),
+    `token=${winShadowToken.slice(0, 120)}`);
+
+  // 1) onboarding window: fills viewport, rounded, transparent corners, no exterior shadow, drag topbar, 8 handles
+  {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: 1 });
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=entry&onboarding=1`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('.b-onboarding', { timeout: 10000 });
+    await page.waitForTimeout(350);
+    const info = await page.evaluate(() => {
+      const s = document.querySelector('#surface');
+      const cs = getComputedStyle(s);
+      const r = s.getBoundingClientRect();
+      const body = getComputedStyle(document.body);
+      const top = document.querySelector('.sp-topbar');
+      return {
+        bodyBg: body.backgroundColor, bodyPad: body.padding,
+        surface: { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), radius: parseFloat(cs.borderTopLeftRadius), shadow: cs.boxShadow },
+        drag: top ? top.getAttribute('data-tauri-drag-region') : null,
+        handles: Array.from(document.querySelectorAll('[data-resize-dir]')).map(el => ({ dir: el.getAttribute('data-resize-dir'), cursor: getComputedStyle(el).cursor, pe: getComputedStyle(el).pointerEvents })),
+        overflow: document.documentElement.scrollWidth > innerWidth + 1
+      };
+    });
+    check('window-fix: onboarding surface fills window with rounded corners, transparent body and inset-only shadow',
+      info.bodyBg === 'rgba(0, 0, 0, 0)' && info.bodyPad === '0px' && fills(info.surface, 1200, 800)
+        && info.surface.radius >= 20 && onlyInset(info.surface.shadow) && !info.overflow,
+      JSON.stringify(info.surface) + ` body=${info.bodyBg}/${info.bodyPad}`);
+    check('window-fix: board topbar has data-tauri-drag-region and 8 resize handles with proper cursors',
+      info.drag === 'deep' && info.handles.length === 8
+        && ['North', 'South', 'East', 'West', 'NorthEast', 'NorthWest', 'SouthEast', 'SouthWest'].every(d => info.handles.some(h => h.dir === d))
+        && info.handles.every(h => h.pe === 'auto'),
+      JSON.stringify({ drag: info.drag, handles: info.handles }));
+    await page.close();
+  }
+
+  // 2) onboarding reflow at 760x600
+  {
+    const page = await browser.newPage({ viewport: { width: 760, height: 600 }, deviceScaleFactor: 1 });
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=entry&onboarding=1`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('.b-onboarding', { timeout: 10000 });
+    await page.waitForTimeout(250);
+    const ob = await page.evaluate(() => {
+      const r = document.querySelector('#surface').getBoundingClientRect();
+      const key = document.querySelector('.pf-keywrap').getBoundingClientRect();
+      const cta = document.querySelector('[data-act="save-provider"]').getBoundingClientRect();
+      const form = document.querySelector('.sp-ob-form');
+      return {
+        shell: { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) },
+        keyIn: key.left >= 0 && key.right <= innerWidth, ctaIn: cta.left >= 0 && cta.right <= innerWidth,
+        formScroll: getComputedStyle(form).overflowY,
+        overflow: document.documentElement.scrollWidth > innerWidth + 1 || document.body.scrollWidth > innerWidth + 1
+      };
+    });
+    check('window-fix: onboarding reflows at 760x600 without horizontal overflow and scrolls the form',
+      fills(ob.shell, 760, 600) && ob.keyIn && ob.ctaIn && /auto|scroll/.test(ob.formScroll) && !ob.overflow, JSON.stringify(ob));
+    await page.close();
+  }
+
+  // 3) agent entry: drag region, button exclusion, 8-direction resize handle wiring, no snap-back resize, 5 sizes
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    const errs = [];
+    page.on('pageerror', e => errs.push(String(e)));
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=30`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-agent-entry]', { timeout: 12000 });
+    await page.waitForTimeout(200);
+    const sh = await page.evaluate(() => {
+      const s = document.querySelector('.ag-shell');
+      const r = s.getBoundingClientRect();
+      const cs = getComputedStyle(s);
+      const top = document.querySelector('.ag-topbar');
+      const handles = Array.from(document.querySelectorAll('[data-resize-dir]'));
+      const expected = { North: 'ns-resize', South: 'ns-resize', East: 'ew-resize', West: 'ew-resize', NorthEast: 'nesw-resize', SouthWest: 'nesw-resize', NorthWest: 'nwse-resize', SouthEast: 'nwse-resize' };
+      const center = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+      return {
+        shell: { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) },
+        radius: parseFloat(cs.borderTopLeftRadius), shadow: cs.boxShadow,
+        drag: top ? top.getAttribute('data-tauri-drag-region') : null,
+        handles: handles.map(el => ({ dir: el.getAttribute('data-resize-dir'), cursor: getComputedStyle(el).cursor, w: Math.round(el.getBoundingClientRect().width), h: Math.round(el.getBoundingClientRect().height) })),
+        cursorsOk: handles.length === 8 && handles.every(el => expected[el.getAttribute('data-resize-dir')] === getComputedStyle(el).cursor),
+        centerIsHandle: !!(center && center.closest && center.closest('[data-resize-dir]')),
+        bodyBg: getComputedStyle(document.body).backgroundColor,
+        overflow: document.documentElement.scrollWidth > innerWidth + 1
+      };
+    });
+    check('window-fix: agent shell fills window with rounded corners and inset-only shadow (no square backing)',
+      fills(sh.shell, 1280, 800) && sh.radius >= 20 && onlyInset(sh.shadow) && sh.bodyBg === 'rgba(0, 0, 0, 0)' && !sh.overflow,
+      JSON.stringify(sh.shell) + ` radius=${sh.radius} shadow=${sh.shadow}`);
+    check('window-fix: agent topbar drag region + 8 resize handles with correct cursors and center reachable',
+      sh.drag === 'deep' && sh.handles.length === 8 && sh.cursorsOk && !sh.centerIsHandle, JSON.stringify({ drag: sh.drag, handles: sh.handles }));
+
+    const brand = await page.locator('.ag-topbar .sp-brand span').first().boundingBox();
+    await page.mouse.move(brand.x + brand.width / 2, brand.y + brand.height / 2);
+    await page.mouse.down(); await page.mouse.up();
+    await page.waitForTimeout(250);
+    const dragCalls = (await calls(page)).calls.filter(x => x.cmd === 'plugin:window|start_dragging');
+    check('window-fix: mousedown on topbar drag region invokes Tauri start_dragging', dragCalls.length >= 1, `calls=${dragCalls.length}`);
+    const beforeBtnDrag = (await calls(page)).calls.filter(x => x.cmd === 'plugin:window|start_dragging').length;
+    const hideBox = await page.locator('.ag-topbar [data-agent-act="hide-board"]').boundingBox();
+    await page.mouse.move(hideBox.x + hideBox.width / 2, hideBox.y + hideBox.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(200);
+    const afterBtnDrag = (await calls(page)).calls.filter(x => x.cmd === 'plugin:window|start_dragging').length;
+    await page.mouse.up();
+    check('window-fix: topbar buttons are excluded from the drag region', afterBtnDrag === beforeBtnDrag, `${beforeBtnDrag}->${afterBtnDrag}`);
+
+    const beforeRz = (await calls(page)).calls.filter(x => x.cmd === 'plugin:window|start_resize_dragging').length;
+    await page.evaluate(() => {
+      document.querySelectorAll('[data-resize-dir]').forEach(el => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerId: 1 })));
+    });
+    await page.waitForTimeout(300);
+    const rzCalls = (await calls(page)).calls.filter(x => x.cmd === 'plugin:window|start_resize_dragging').slice(beforeRz);
+    const rzDirs = rzCalls.map(x => x.args && x.args.value);
+    check('window-fix: every resize handle calls start_resize_dragging with its direction',
+      ['North', 'South', 'East', 'West', 'NorthEast', 'NorthWest', 'SouthEast', 'SouthWest'].every(d => rzDirs.includes(d)), JSON.stringify(rzDirs));
+
+    const beforeAuto = (await calls(page)).calls.filter(x => x.cmd === 'resize_board').length;
+    await page.setViewportSize({ width: 760, height: 600 });
+    await page.waitForTimeout(300);
+    const afterAuto = (await calls(page)).calls.filter(x => x.cmd === 'resize_board').length;
+    check('window-fix: user window resize does not trigger auto resize_board snap-back', afterAuto === beforeAuto, `${beforeAuto}->${afterAuto}`);
+
+    for (const [w, h] of [[760, 600], [900, 700], [1100, 760], [1280, 800], [1400, 900]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(120);
+      const p = await page.evaluate(() => {
+        const sr = document.querySelector('.ag-shell').getBoundingClientRect();
+        const inp = document.querySelector('input[data-field="ask"]').getBoundingClientRect();
+        const btn = document.querySelector('[data-agent-act="start-plan"]').getBoundingClientRect();
+        const top = document.querySelector('.ag-topbar').getBoundingClientRect();
+        const actions = Array.from(document.querySelectorAll('.ag-topbar .sp-top-actions > *')).filter(el => el.offsetWidth > 0).map(el => el.getBoundingClientRect());
+        return {
+          shell: { l: Math.round(sr.left), t: Math.round(sr.top), w: Math.round(sr.width), h: Math.round(sr.height) },
+          overflow: document.documentElement.scrollWidth > innerWidth + 1 || document.body.scrollWidth > innerWidth + 1,
+          inView: inp.left >= 0 && inp.right <= innerWidth && btn.left >= 0 && btn.right <= innerWidth && btn.top >= 0 && btn.bottom <= innerHeight,
+          topRight: Math.round(top.right), actionsRight: Math.round(Math.max.apply(null, actions.map(r => r.right).concat([0]))),
+          vw: innerWidth
+        };
+      });
+      check(`window-fix: entry reflows at ${w}x${h} (shell fills, no overflow, composer/CTA in view, topbar actions inside)`,
+        fills(p.shell, w, h) && !p.overflow && p.inView && p.topRight <= p.vw + 1 && p.actionsRight <= p.vw + 1, JSON.stringify(p));
+    }
+    check('window-fix: entry keeps zero page errors through resize/drag checks', errs.length === 0, errs.join(' | ').slice(0, 160));
+    await page.close();
+  }
+
+  // 4) plan reflow at 760x600 and 1400x900
+  {
+    const page = await browser.newPage({ viewport: { width: 760, height: 600 }, deviceScaleFactor: 1 });
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=30`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.locator('input[data-field=ask]').fill('电子电路');
+    await page.locator('[data-agent-act="start-plan"]').click();
+    await page.waitForSelector('[data-agent-plan-status]', { timeout: 15000 });
+    await page.waitForTimeout(150);
+    const probe = async () => page.evaluate(() => {
+      const sr = document.querySelector('.ag-shell').getBoundingClientRect();
+      const btn = document.querySelector('[data-agent-act="confirm-plan"]').getBoundingClientRect();
+      const inp = document.querySelector('#agent-plan-feedback-input').getBoundingClientRect();
+      const rail = getComputedStyle(document.querySelector('.sp-plan-rail')).display;
+      return {
+        shell: { l: Math.round(sr.left), t: Math.round(sr.top), w: Math.round(sr.width), h: Math.round(sr.height) },
+        overflow: document.documentElement.scrollWidth > innerWidth + 1 || document.body.scrollWidth > innerWidth + 1,
+        confirmIn: btn.left >= 0 && btn.right <= innerWidth && btn.top >= 0 && btn.bottom <= innerHeight,
+        inputIn: inp.left >= 0 && inp.right <= innerWidth && inp.top >= 0 && inp.bottom <= innerHeight,
+        rail
+      };
+    });
+    const p760 = await probe();
+    check('window-fix: plan reflows at 760x600 (shell fills, no overflow, dock controls visible, rail hidden)',
+      fills(p760.shell, 760, 600) && !p760.overflow && p760.confirmIn && p760.inputIn && p760.rail === 'none', JSON.stringify(p760));
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.waitForTimeout(200);
+    const p1400 = await probe();
+    check('window-fix: plan reflows at 1400x900 (shell fills, rail visible, no overflow)',
+      fills(p1400.shell, 1400, 900) && !p1400.overflow && p1400.confirmIn && p1400.inputIn && p1400.rail !== 'none', JSON.stringify(p1400));
+    await page.close();
+  }
+
+  // 5) lesson shell reflow at 760x600
+  {
+    const page = await browser.newPage({ viewport: { width: 760, height: 600 }, deviceScaleFactor: 1 });
+    const errs = [];
+    page.on('pageerror', e => errs.push(String(e)));
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=30`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.locator('input[data-field=ask]').fill('电子电路');
+    await page.locator('[data-agent-act="start-plan"]').click();
+    await page.waitForSelector('[data-agent-plan-status]', { timeout: 15000 });
+    await page.locator('[data-agent-act="confirm-plan"]').click();
+    await page.waitForSelector('#agent-frame', { timeout: 20000 });
+    await page.frameLocator('#agent-frame').locator('#exercise').waitFor({ timeout: 20000 });
+    await page.waitForFunction(() => document.querySelector('#ag-page-loading') && document.querySelector('#ag-page-loading').hidden, null, { timeout: 20000 });
+    await page.waitForTimeout(200);
+    const step = await page.evaluate(() => {
+      const sr = document.querySelector('.ag-shell').getBoundingClientRect();
+      const top = document.querySelector('.ag-topbar').getBoundingClientRect();
+      const bar = document.querySelector('.sp-shell-bar').getBoundingClientRect();
+      const art = document.querySelector('.sp-artboard').getBoundingClientRect();
+      const actions = Array.from(document.querySelectorAll('.ag-topbar .sp-top-actions > *')).filter(el => el.offsetWidth > 0).map(el => el.getBoundingClientRect());
+      const barControls = Array.from(document.querySelectorAll('.sp-shell-bar button')).filter(el => el.offsetWidth > 0).map(el => el.getBoundingClientRect());
+      return {
+        shell: { l: Math.round(sr.left), t: Math.round(sr.top), w: Math.round(sr.width), h: Math.round(sr.height) },
+        overflow: document.documentElement.scrollWidth > innerWidth + 1 || document.body.scrollWidth > innerWidth + 1,
+        topRight: Math.round(top.right), actionsRight: Math.round(Math.max.apply(null, actions.map(r => r.right).concat([0]))),
+        barRight: Math.round(bar.right), barControlsRight: Math.round(Math.max.apply(null, barControls.map(r => r.right).concat([0]))),
+        art: { w: Math.round(art.width), h: Math.round(art.height), l: Math.round(art.left), r: Math.round(art.right), b: Math.round(art.bottom) },
+        vw: innerWidth, vh: innerHeight
+      };
+    });
+    check('window-fix: lesson shell reflows at 760x600 (no overflow, toolbar/header controls inside, artboard visible)',
+      fills(step.shell, 760, 600) && !step.overflow && step.topRight <= step.vw + 1 && step.actionsRight <= step.vw + 1
+        && step.barRight <= step.vw + 1 && step.barControlsRight <= step.vw + 1
+        && step.art.w >= 400 && step.art.h >= 200 && step.art.l >= 0 && step.art.r <= step.vw + 1 && step.art.b <= step.vh + 1 && errs.length === 0,
+      JSON.stringify(step));
+    await page.close();
+  }
+
+  // 6) settings at 760x600
+  {
+    const page = await browser.newPage({ viewport: { width: 760, height: 600 }, deviceScaleFactor: 1 });
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=entry&providers=1`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(250);
+    await page.locator('[data-act="open-providers"]').click();
+    await page.waitForSelector('.b-providers.sp-settings', { timeout: 10000 });
+    await page.waitForTimeout(200);
+    const set = await page.evaluate(() => {
+      const sr = document.querySelector('#surface').getBoundingClientRect();
+      const scroll = document.querySelector('.sp-set-scroll');
+      const foot = document.querySelector('.sp-set-foot').getBoundingClientRect();
+      return {
+        shell: { l: Math.round(sr.left), t: Math.round(sr.top), w: Math.round(sr.width), h: Math.round(sr.height) },
+        overflow: document.documentElement.scrollWidth > innerWidth + 1 || document.body.scrollWidth > innerWidth + 1,
+        scrollY: getComputedStyle(scroll).overflowY, footIn: foot.bottom <= innerHeight + 1 && foot.top >= 0
+      };
+    });
+    check('window-fix: settings reflows at 760x600 (no horizontal overflow, sticky footer in view, scroll area)',
+      fills(set.shell, 760, 600) && !set.overflow && /auto|scroll/.test(set.scrollY) && set.footIn, JSON.stringify(set));
+    await page.close();
+  }
+}
+
+
   if (!skipWindow) { console.log('--- Layer 1: real Win32 windows ---'); layerWindow(); }
   else console.log('--- Layer 1: skipped (--no-window) ---');
 
@@ -3121,6 +3868,8 @@ async function layerPhaseJ(browser) {
     await layerJourney(browser);
     await layerAgentMode(browser);
     await layerPhaseJ(browser);
+    await layerPhaseK(browser);
+    await layerWindowFix(browser);
   } finally {
     await browser.close();
     server.close();

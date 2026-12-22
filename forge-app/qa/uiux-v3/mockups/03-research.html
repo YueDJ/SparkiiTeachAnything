@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · 调研与生成计划进度</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  .research-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; padding: 26px 32px 18px; overflow: hidden; }
+  .research-body::before { content: ""; position: absolute; width: 640px; height: 360px; left: 50%; top: -160px; transform: translateX(-50%); background: radial-gradient(closest-side, rgba(156, 198, 210, 0.12), transparent); pointer-events: none; }
+  .research-inner { position: relative; width: 100%; max-width: 640px; display: flex; flex-direction: column; align-items: center; }
+  .think-orb { width: 58px; height: 58px; margin-bottom: 12px; position: relative; }
+  .think-orb svg { width: 58px; height: 58px; overflow: visible; }
+  .research-inner h1 { font-family: var(--sp-font-display); font-size: 24px; font-weight: 630; letter-spacing: 0.01em; line-height: 1.35; text-align: center; }
+  .research-inner .sub { margin-top: 7px; font-size: 13.5px; color: var(--sp-muted); text-align: center; max-width: 46ch; line-height: 1.65; }
+  .stage-card { width: 100%; margin-top: 22px; border-radius: 16px; border: 1px solid var(--sp-line); background: rgba(255, 255, 255, 0.022); overflow: hidden; }
+  .stage-row { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 16px; min-height: 54px; }
+  .stage-row + .stage-row { border-top: 1px solid var(--sp-line-soft); }
+  .stage-row.active { background: linear-gradient(90deg, rgba(156, 198, 210, 0.065), rgba(156, 198, 210, 0.015) 62%, transparent); }
+  .st-mark { width: 22px; height: 22px; flex: none; display: grid; place-items: center; }
+  .st-mark .done-ic { width: 18px; height: 18px; border-radius: 50%; background: var(--sp-pass-soft); color: var(--sp-pass); display: grid; place-items: center; }
+  .st-mark .done-ic .ic { width: 11px; height: 11px; stroke-width: 2.2; }
+  .st-mark .idx { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--sp-line-strong); font-size: 10px; color: var(--sp-muted); display: grid; place-items: center; }
+  .spinner { width: 17px; height: 17px; border-radius: 50%; border: 1.6px solid rgba(156, 198, 210, 0.24); border-top-color: var(--sp-accent); border-right-color: var(--sp-accent); }
+  .st-text { min-width: 0; flex: 1; }
+  .st-text b { display: block; font-size: 13.5px; font-weight: 500; color: var(--sp-text); line-height: 1.4; }
+  .stage-row:not(.active):not(.done) .st-text b { color: var(--sp-text-soft); }
+  .st-text small { display: block; font-size: 12px; color: var(--sp-muted); line-height: 1.5; margin-top: 1px; }
+  .st-right { flex: none; font-size: 11.5px; color: var(--sp-muted); white-space: nowrap; }
+  .stage-row.active .st-right { color: var(--sp-accent); }
+  .row-progress { position: absolute; left: 16px; right: 16px; bottom: 0; height: 2px; border-radius: 2px; background: rgba(196, 212, 224, 0.06); overflow: hidden; }
+  .row-progress i { display: block; width: 42%; height: 100%; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--sp-accent) 35%, var(--sp-accent-hi) 65%, transparent); opacity: 0.85; }
+  .reassure { width: 100%; display: flex; align-items: flex-start; gap: 9px; margin-top: 14px; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--sp-line-soft); background: rgba(255, 255, 255, 0.015); font-size: 12px; line-height: 1.6; color: var(--sp-muted); }
+  .reassure .ic { width: 14px; height: 14px; color: var(--sp-accent); margin-top: 2px; }
+  .reassure b { color: var(--sp-text-soft); font-weight: 500; }
+  .research-foot { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+  .live-note { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sp-muted); }
+  .live-note .d1, .live-note .d2, .live-note .d3 { width: 3px; height: 3px; border-radius: 50%; background: var(--sp-accent); display: inline-block; }
+  .live-note .d1 { opacity: 0.85; } .live-note .d2 { opacity: 0.5; } .live-note .d3 { opacity: 0.25; }
+  .elapsed { font-size: 11.5px; color: var(--sp-faint); margin-left: 4px; }
+  @media (max-width: 1000px) {
+    .research-body { padding: 22px 24px 14px; }
+    .stage-card { margin-top: 16px; }
+    .stage-row { padding: 9px 14px; min-height: 49px; }
+    .reassure { margin-top: 11px; }
+    .research-foot { margin-top: 11px; }
+  }
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-spark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><path d="M12 2.4v2.6M12 19v2.6M2.4 12H5M19 12h2.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.4M12 7.7v.3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></symbol>
+</svg>
+
+<div class="desktop">
+  <div class="window" style="--win-w:920px;--win-h:636px">
+    <div class="topbar">
+      <div class="brand"><svg class="ic"><use href="#i-spark"/></svg>Sparky</div>
+      <div class="ctx"><span>新方向</span><b>围棋入门</b></div>
+      <div class="top-actions">
+        <span class="chip accent"><span class="dot accent"></span>正在规划</span>
+      </div>
+    </div>
+
+    <div class="win-body research-body">
+      <div class="research-inner">
+        <div class="think-orb" aria-hidden="true">
+          <svg viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="30" fill="rgba(156,198,210,.05)"/>
+            <circle cx="32" cy="32" r="21" fill="none" stroke="#9CC6D2" stroke-opacity=".18"/>
+            <circle cx="32" cy="32" r="13" fill="none" stroke="#9CC6D2" stroke-opacity=".34"/>
+            <circle cx="32" cy="32" r="5" fill="#9CC6D2"/>
+            <circle cx="50" cy="22" r="2" fill="#BEE3EC"/>
+            <circle cx="15" cy="40" r="1.5" fill="#9CC6D2" opacity=".6"/>
+          </svg>
+        </div>
+        <h1>正在梳理「围棋入门」的学习路线</h1>
+        <p class="sub">先弄清要学什么、按什么顺序学，再把每一步做成一页可以动手练的互动课堂。</p>
+
+        <div class="stage-card">
+          <div class="stage-row done">
+            <span class="st-mark"><span class="done-ic"><svg class="ic"><use href="#i-check"/></svg></span></span>
+            <span class="st-text"><b>理解你的目标</b><small>零基础 · 两周 · 能看懂对局，知道什么时候该吃子</small></span>
+            <span class="st-right">已完成</span>
+          </div>
+          <div class="stage-row active">
+            <span class="st-mark"><span class="spinner"></span></span>
+            <span class="st-text"><b>梳理领域脉络</b><small>正在整理核心概念、学习顺序与常见误区</small></span>
+            <span class="st-right">进行中</span>
+            <span class="row-progress"><i></i></span>
+          </div>
+          <div class="stage-row">
+            <span class="st-mark"><span class="idx">3</span></span>
+            <span class="st-text"><b>设计学习单元</b><small>4–5 个由浅入深的小单元，每单元 8–12 分钟</small></span>
+            <span class="st-right">等待中</span>
+          </div>
+          <div class="stage-row">
+            <span class="st-mark"><span class="idx">4</span></span>
+            <span class="st-text"><b>准备互动课堂</b><small>每个单元配一页可操作的练习与即时反馈</small></span>
+            <span class="st-right">等待中</span>
+          </div>
+        </div>
+
+        <div class="reassure">
+          <svg class="ic"><use href="#i-info"/></svg>
+          <div>暂时无法联网核对资料也没关系：Sparky 会<b>基于模型知识继续生成计划</b>，并在计划中如实注明资料来源。</div>
+        </div>
+
+        <div class="research-foot">
+          <button class="btn ghost sm"><svg class="ic"><use href="#i-stop"/></svg>先停一下</button>
+          <div class="live-note"><span class="d1"></span><span class="d2"></span><span class="d3"></span><span>正在比较不同的入门路径</span><span class="elapsed">已用时 12 秒 · 通常 20–60 秒</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pet" aria-label="Sparky 桌宠">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <circle class="wave w3" cx="24" cy="24" r="9"/>
+      <circle class="wave w2" cx="24" cy="24" r="9"/>
+      <circle class="wave" cx="24" cy="24" r="9"/>
+      <circle class="core" cx="24" cy="24" r="4.6"/>
+    </svg>
+  </div>
+</div>
+</body>
+</html>

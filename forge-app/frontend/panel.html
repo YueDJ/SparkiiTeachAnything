@@ -4,92 +4,101 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sparky Learn Anything</title>
+<link rel="stylesheet" href="tokens.css">
 <script src="common.js"></script>
 <style>
-  html, body { width:100%; height:100%; margin:0; padding:0; overflow:hidden; background:transparent; }
-  body { -webkit-user-select:none; user-select:none; padding:12px; }
+  html, body { width:100%; height:100%; margin:0; padding:0; overflow-x:hidden; overflow-y:auto; background:transparent; }
+  body { -webkit-user-select:none; user-select:none; padding:10px; }
   ::-webkit-scrollbar { display:none; }
   #menu {
-    position:fixed; left:12px; top:12px; width:calc(100% - 24px);
-    height:max-content; min-height:calc(100% - 24px);
-    border-radius:var(--radius); overflow:hidden;
-    background:var(--glass), var(--menu-surface);
-    backdrop-filter:blur(30px) saturate(1.3); -webkit-backdrop-filter:blur(30px) saturate(1.3);
-    box-shadow:var(--shadow), var(--edge), var(--hi);
+    position:absolute; left:10px; top:10px; width:calc(100% - 20px);
+    height:max-content; min-height:calc(100% - 20px); max-height:none;
+    border-radius:16px; overflow:hidden; padding:6px;
+    background:var(--sp-glass-menu,rgba(16,22,29,.92));
+    -webkit-backdrop-filter:blur(24px) saturate(1.25); backdrop-filter:blur(24px) saturate(1.25);
+    box-shadow:var(--sp-shadow-menu,0 22px 64px rgba(0,0,0,.56),0 4px 14px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.07));
     transform-origin:100% 100%;
-    animation:forge-emerge .22s cubic-bezier(.16,1,.3,1) both;
+    animation:forge-emerge 320ms cubic-bezier(.16,1,.3,1) both;
+    color:var(--sp-text);
   }
-  .m-dirs { max-height:180px; overflow-y:auto; }
+  .m-head { display:flex; align-items:center; gap:9px; padding:8px 9px 8px; }
+  .m-head .ic { width:20px; height:20px; color:var(--sp-accent); flex:none; }
+  .m-htitle { font-size:13px; font-weight:600; color:var(--sp-text); line-height:1.35; }
+  .m-hsub { font-size:11px; color:var(--sp-muted); line-height:1.4; margin-top:1px; display:flex; align-items:center; gap:5px; }
+  .m-hsub .sp-dot { width:5px; height:5px; }
   .m-row {
-    display:flex; align-items:center; gap:10px; padding:11px 12px; margin:0 6px;
-    border-left:2px solid transparent; border-radius:var(--radius-sm); cursor:pointer;
-    transition:background .18s ease;
+    display:flex; align-items:center; gap:9px; min-height:38px; padding:0 9px; margin:0;
+    border-radius:9px; cursor:pointer; transition:background 120ms ease, color 120ms ease;
+    font-size:13px; color:var(--sp-text-soft);
   }
-  .m-row:hover { background:rgba(226,240,250,.045); }
-  .m-row.on { background:linear-gradient(90deg, rgba(156,198,210,.11), transparent 65%); }
-  .m-row .nm { font-size:14px; letter-spacing:.06em; flex:1; white-space:nowrap; }
-  .m-row.on .nm { color:var(--accent); }
-  .m-row .st {
-    font-size:13px; color:var(--muted); white-space:nowrap; flex:none;
-    max-width:60px; overflow:hidden; text-overflow:ellipsis;
-  }
-  .m-hint { padding:2px 16px 8px; font-size:13px; color:var(--muted); line-height:1.6; overflow-wrap:anywhere; }
-  .m-hint.ok { color:var(--accent); }
-  .m-empty { padding:8px 14px; font-size:12px; color:var(--muted); }
-  .m-line { height:1px; background:var(--line); margin:4px 14px; }
+  .m-row:hover { background:rgba(226,240,250,.06); color:var(--sp-text); }
+  .m-row.on { background:linear-gradient(90deg,rgba(156,198,210,.11),transparent 70%); color:var(--sp-accent); }
+  .m-row .ic { width:16px; height:16px; color:var(--sp-muted); flex:none; }
+  .m-row.on .ic { color:var(--sp-accent); }
+  .m-row .nm { font-size:13px; font-weight:450; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .m-row.on .nm { color:var(--sp-accent); }
+  .m-row .st { font-size:11px; color:var(--sp-muted); white-space:nowrap; flex:none; max-width:66px; overflow:hidden; text-overflow:ellipsis; }
+  .m-row .k { margin-left:auto; font-size:11px; color:var(--sp-faint); flex:none; white-space:nowrap; }
+  .m-row.danger { color:var(--sp-danger); }
+  .m-row.danger .ic { color:var(--sp-danger); }
+  .m-row.danger:hover { background:var(--sp-danger-soft); color:#F0A0A0; }
+  .m-quit { display:flex; flex-direction:column; align-items:stretch; justify-content:center; min-height:44px; padding:6px 9px; gap:2px; }
+  .m-quit .qtop { display:flex; align-items:center; gap:9px; }
+  .m-quit .qnote { font-size:10.5px; color:var(--sp-faint); line-height:1.45; padding-left:25px; white-space:normal; }
+  .m-dirs { max-height:150px; overflow-y:auto; }
+  .m-dirs-cap { font-size:10.5px; letter-spacing:.04em; color:var(--sp-faint); padding:5px 9px 3px; }
+  .m-line { height:1px; background:var(--sp-line); margin:5px 7px; }
+  .m-hint { padding:5px 9px 7px; font-size:11.5px; color:var(--sp-muted); line-height:1.55; overflow-wrap:anywhere; }
+  .m-hint.ok { color:var(--sp-pass); }
+  .m-hint.err { color:var(--sp-warn); }
+  .m-empty { padding:6px 9px; font-size:11.5px; color:var(--sp-muted); }
   .m-plus { width:11px; height:11px; position:relative; flex:none; opacity:.6; }
-  .m-plus:before, .m-plus:after { content:""; position:absolute; background:var(--muted); }
+  .m-plus:before, .m-plus:after { content:""; position:absolute; background:var(--sp-muted); }
   .m-plus:before { left:0; top:5px; width:11px; height:1px; }
   .m-plus:after { top:0; left:5px; width:1px; height:11px; }
-  .m-meta { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 16px; }
-  .m-meta .num { font-size:14px; font-weight:500; letter-spacing:.08em; }
-  .m-meta .unit { font-size:13px; color:var(--muted); letter-spacing:.08em; }
-  .m-meta .model { font-size:13px; color:var(--muted); cursor:pointer; transition:color .2s ease; }
-  .m-meta .model:hover, .m-meta .model.on { color:var(--accent); }
-  .m-prov { display:flex; align-items:center; gap:7px; padding:2px 16px 10px; }
-  .m-prov i { width:5px; height:5px; border-radius:50%; background:var(--muted); flex:none; }
-  .m-prov i.on { background:var(--accent); box-shadow:0 0 8px var(--accent); }
-  .m-prov .pv-name { font-size:13px; letter-spacing:.06em; color:var(--text); flex:none; }
-  .m-prov .model { font-size:12px; color:var(--muted); cursor:pointer; flex:1; min-width:0;
-    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; transition:color .2s ease; }
-  .m-prov .model:hover, .m-prov .model.on { color:var(--accent); }
-  .m-prov .pv-state { font-size:12px; color:var(--muted); flex:none; }
-  .m-prov .pv-state.off { color:var(--warm); }
-  .m-provlist { display:flex; flex-direction:column; padding:0 10px 6px; gap:2px; }
-  .m-prow { display:flex; align-items:center; gap:8px; padding:5px 8px; border-radius:8px;
-    font-size:12px; color:var(--muted); cursor:pointer; }
-  .m-prow:hover { background:rgba(226,240,250,.04); color:var(--text); }
-  .m-prow.on { color:var(--accent); }
+  .m-meta { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 9px 4px; }
+  .m-meta .num { font-size:12.5px; font-weight:500; letter-spacing:.04em; color:var(--sp-text-soft); }
+  .m-meta .unit { font-size:10.5px; color:var(--sp-muted); letter-spacing:.02em; }
+  .m-prov { display:flex; align-items:center; gap:7px; padding:5px 9px 7px; min-width:0; }
+  .m-prov i { width:5px; height:5px; border-radius:50%; background:var(--sp-muted); flex:none; }
+  .m-prov i.on { background:var(--sp-pass); box-shadow:0 0 0 3px rgba(143,199,168,.14); }
+  .m-prov .pv-name { font-size:12px; color:var(--sp-text-soft); flex:none; white-space:nowrap; }
+  .m-prov .model { font-size:11.5px; color:var(--sp-muted); cursor:pointer; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; transition:color 120ms ease; }
+  .m-prov .model:hover, .m-prov .model.on { color:var(--sp-accent); }
+  .m-prov .pv-state { font-size:11px; color:var(--sp-muted); flex:none; white-space:nowrap; }
+  .m-prov .pv-state.off { color:var(--sp-warn); }
+  .m-provlist { display:flex; flex-direction:column; padding:0 4px 5px; gap:2px; }
+  .m-prow { display:flex; align-items:center; gap:8px; padding:5px 8px; border-radius:8px; font-size:11.5px; color:var(--sp-muted); cursor:pointer; min-width:0; }
+  .m-prow:hover { background:rgba(226,240,250,.045); color:var(--sp-text); }
+  .m-prow.on { color:var(--sp-accent); }
   .m-prow .pnm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .m-edit { padding:6px 16px 10px; display:flex; flex-direction:column; gap:9px; }
-  .m-edit .lab { display:flex; flex-direction:column; gap:2px; font-size:12px; color:var(--muted); letter-spacing:.08em; }
+  .m-edit { padding:4px 9px 8px; display:flex; flex-direction:column; gap:7px; }
+  .m-edit .lab { display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--sp-muted); letter-spacing:.02em; }
   .m-edit input {
-    width:100%; background:transparent; border:0; border-bottom:1px solid var(--line-strong);
-    font-size:13px; padding:4px 0; outline:none; -webkit-user-select:text; user-select:text;
-    letter-spacing:0;
+    width:100%; box-sizing:border-box; background:rgba(6,10,14,.38); border:1px solid var(--sp-line-strong);
+    border-radius:9px; font-size:12px; padding:6px 8px; color:var(--sp-text); outline:none; -webkit-user-select:text; user-select:text;
+    letter-spacing:0; height:32px;
   }
-  .m-edit input:focus { border-bottom-color:var(--accent); }
-  .m-edit input::placeholder { color:var(--muted); opacity:.7; }
-  .m-edit .acts { display:flex; align-items:center; justify-content:flex-end; gap:14px; margin-top:2px; flex-wrap:wrap; }
+  .m-edit input:focus { border-color:var(--sp-accent-line); box-shadow:0 0 0 3px rgba(156,198,210,.10); }
+  .m-edit input::placeholder { color:var(--sp-faint); }
+  .m-edit .acts { display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-top:2px; flex-wrap:wrap; }
   .m-edit .lnk, .m-edit .save {
-    font-size:13px; letter-spacing:.12em; color:var(--muted);
-    background:transparent; border:0; padding:2px 0; cursor:pointer;
+    font-size:12px; color:var(--sp-muted); background:transparent; border:0; padding:4px 2px; cursor:pointer;
   }
-  .m-edit .save { color:var(--accent); }
-  .m-edit .lnk:hover, .m-edit .save:hover { opacity:.75; }
-  .m-edit .hint { font-size:13px; color:var(--muted); line-height:1.6; overflow-wrap:anywhere; }
-  .m-edit .hint.ok { color:var(--accent); }
-  .m-edit .q-tip { display:flex; align-items:flex-start; justify-content:space-between; gap:10px;
-    font-size:12px; color:var(--muted); line-height:1.55; }
-  .m-edit .q-tip .lnk { flex:none; font-size:12px; }
-  .m-foot { display:flex; align-items:center; justify-content:space-between; padding:10px 16px 12px; }
-  .link { font-size:13px; letter-spacing:.14em; color:var(--muted); cursor:pointer; transition:color .2s ease; }
-  .link:hover { color:var(--accent); }
-  .link.danger { color:var(--warm); }
+  .m-edit .save { color:var(--sp-accent); font-weight:600; }
+  .m-edit .lnk:hover, .m-edit .save:hover { color:var(--sp-accent-hi); }
+  .m-edit .hint { font-size:11.5px; color:var(--sp-muted); line-height:1.55; overflow-wrap:anywhere; }
+  .m-edit .hint.ok { color:var(--sp-pass); }
+  .m-edit .q-tip { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; font-size:10.5px; color:var(--sp-muted); line-height:1.5; }
+  .m-edit .q-tip .lnk { flex:none; font-size:11px; color:var(--sp-accent); }
+  .m-foot { display:flex; align-items:center; justify-content:space-between; padding:6px 9px 8px; }
+  .link { font-size:12px; color:var(--sp-muted); cursor:pointer; transition:color 120ms ease; }
+  .link:hover { color:var(--sp-accent); }
+  .link.danger { color:var(--sp-warn); }
 </style>
 </head>
 <body>
-<div id="menu"></div>
+<div id="menu" role="menu" aria-label="Sparky 菜单"></div>
 <script>
 (function () {
   'use strict';
@@ -121,34 +130,45 @@
   function fit() {
     var send = function () {
       F.invoke('resize_menu', {
-        label: 'sysMenu', w: 272, h: Math.ceil(menu.scrollHeight) + 26
+        label: 'sysMenu', w: 292, h: Math.min(700, Math.ceil(menu.scrollHeight) + 20)
       }).catch(function () {});
     };
     send();
     setTimeout(send, 90);
   }
+  function icon(name, cls) { return F.icon ? F.icon(name, cls) : ''; }
 
   function render() {
     var v = view || {};
     var dirs = Array.isArray(v.directions) ? v.directions : [];
-    var h = '<div class="m-dirs">';
-    for (var i = 0; i < dirs.length; i++) {
-      var d = dirs[i] || {};
-      var name = String(d.name || '');
-      var on = d.active || name === v.active;
-      h += '<div class="m-row' + (on ? ' on' : '') + '" data-act="dir" data-name="' + F.esc(name) + '">'
-        + '<span class="nm">' + F.esc(name) + '</span>'
-        + F.bar(d.done, d.total, true)
-        + '<span class="st">' + F.esc(cut(d.last_note, 6)) + '</span></div>';
+    var online = !!(v.has_key && !v.offline);
+    var h = '<div class="m-head">' + icon('spark') + '<div><div class="m-htitle">Sparky Learn Anything</div>'
+      + '<div class="m-hsub"><span class="sp-dot ' + (online ? '' : 'warn') + '"></span>' + (online ? '在线' : '离线') + ' · ' + F.esc(v.model || 'deepseek-flash') + '</div></div></div>';
+    h += '<div class="m-row" data-act="open-board" role="menuitem">' + icon('layout') + '<span class="nm">' + (online ? '打开课堂' : '打开课堂 · 配置模型') + '</span><span class="k">点击桌宠</span></div>';
+    h += '<div class="m-row" data-act="resume" role="menuitem">' + icon('play') + '<span class="nm">继续上次</span><span class="st">' + F.esc(cut(v.active || '', 8)) + '</span></div>';
+    h += '<div class="m-row" data-act="newdir" role="menuitem">' + icon('folder-plus') + '<span class="nm">新建方向…</span></div>';
+    h += '<div class="m-line"></div>';
+    if (dirs.length) {
+      h += '<div class="m-dirs-cap">学习方向</div><div class="m-dirs">';
+      for (var i = 0; i < dirs.length; i++) {
+        var d = dirs[i] || {};
+        var name = String(d.name || '');
+        var on = d.active || name === v.active;
+        h += '<div class="m-row' + (on ? ' on' : '') + '" data-act="dir" data-name="' + F.esc(name) + '" role="menuitem">'
+          + icon('bookmark') + '<span class="nm">' + F.esc(name) + '</span>'
+          + F.bar(d.done, d.total, true)
+          + '<span class="st">' + F.esc(cut(d.last_note, 6)) + '</span></div>';
+      }
+      h += '</div><div class="m-line"></div>';
+    } else {
+      h += '<div class="m-empty">还没有方向，点「新建方向」开始。</div>';
     }
-    if (!dirs.length) {
-      h += '<div class="m-empty">还没有方向，点下面「新方向」开始。</div>';
-    }
-    h += '</div>';
-    h += '<div class="m-line"></div>'
-      + '<div class="m-row" data-act="newdir"><span class="m-plus"></span><span class="nm">新方向</span></div>'
-      + '<div class="m-line"></div>'
-      + '<div class="m-meta"><span><span class="num">' + tk(v.month_tokens) + '</span>'
+    h += '<div class="m-row" data-act="logs" role="menuitem">' + icon('clock') + '<span class="nm">学习记录</span></div>'
+      + '<div class="m-row" data-act="notebook" role="menuitem">' + icon('notebook') + '<span class="nm">错因本</span></div>'
+      + '<div class="m-row" data-act="report" role="menuitem">' + icon('chart') + '<span class="nm">学习报告</span></div>'
+      + '<div class="m-row" data-act="providers" role="menuitem">' + icon('settings') + '<span class="nm">设置…</span><span class="k">模型与窗口</span></div>'
+      + '<div class="m-line"></div>';
+    h += '<div class="m-meta"><span><span class="num">' + tk(v.month_tokens) + '</span>'
       + '<span class="unit">tk · ' + F.esc(v.month || '') + '</span></span>'
       + '<span class="unit">' + tk(v.total_tokens) + ' 总 · ' + F.num(v.calls) + ' 次</span></div>'
       + '<div class="m-prov"><i class="' + (v.has_key ? 'on' : '') + '"></i>'
@@ -166,7 +186,7 @@
       }
       h += '</div>';
     }
-    if (hint) h += '<div class="m-hint' + (hintOk ? ' ok' : '') + '">' + F.esc(hint) + '</div>';
+    if (hint) h += '<div class="m-hint' + (hintOk ? ' ok' : ' err') + '">' + F.esc(hint) + '</div>';
     if (editor) {
       h += '<div class="m-edit">'
         + '<label class="lab">服务地址<input data-field="base_url" value="' + F.esc(val('base_url', v.base_url))
@@ -180,20 +200,16 @@
         + F.esc(val('quality_model', v.quality_model))
         + '" placeholder="' + F.esc(v.model || '') + ' / ' + F.esc(v.quality_model_hint || '')
         + '" spellcheck="false"></label>'
-        + '<div class="q-tip" data-quality-hint><span>质量档用于点评/复盘；更强模型延迟与费用更高，可一键沿用主模型。</span>'
+        + '<div class="q-tip" data-quality-hint><span>质量档用于点评/复盘；更强模型延迟约 1.2s+、费用更高，可一键沿用主模型。</span>'
         + '<span class="lnk" data-act="quality-same-main">与主模型相同</span></div>'
         + '<div class="acts">'
         + (v.has_key ? '<span class="lnk danger" data-act="clear-key">清除密钥</span>' : '')
-        + '<span class="lnk" data-act="test">测试</span>'
+        + '<span class="lnk" data-act="test">测试连接</span>'
         + '<button class="save" data-act="save">保存</button></div></div>';
     }
     h += '<div class="m-line"></div>'
-      + '<div class="m-foot"><span class="link" data-act="logs">日志</span>'
-      + '<span class="link" data-act="providers">模型配置</span>'
-      + (v.pet_hidden ? '<span class="link" data-act="wake">显示桌面形象</span>' : '')
-      + '</div>'
-      + '<div class="m-line"></div>'
-      + '<div class="m-row" data-act="quit"><span class="nm" style="color:var(--warm)">退出</span></div>';
+      + '<div class="m-row danger m-quit" data-act="quit" role="menuitem"><span class="qtop">' + icon('power') + '<span class="nm">退出 Sparky</span></span>'
+      + '<span class="qnote">退出后会关闭课堂与桌宠，并停止后台学习提醒。只想暂时隐藏窗口？按 Esc 或选「最小化到托盘」。</span></div>';
     menu.innerHTML = h;
     fit();
   }
@@ -236,7 +252,7 @@
         model: f.model || undefined,
         quality_model: f.quality_model || undefined
       });
-      setHint(r.message || (r.ok ? '已连通' : '失败'), !!r.ok);
+      setHint(r.message || (r.ok ? '已连通' : '连接失败'), !!r.ok);
     } catch (e) {
       setHint(String((e && (e.message || e)) || '连接失败'), false);
     }
@@ -257,10 +273,7 @@
     if (act === 'quality-same-main') {
       var mainEl = menu.querySelector('[data-field="model"]');
       var qEl = menu.querySelector('[data-field="quality_model"]');
-      if (qEl) {
-        qEl.value = mainEl ? mainEl.value : '';
-        collect();
-      }
+      if (qEl) { qEl.value = mainEl ? mainEl.value : ''; collect(); }
       return;
     }
     if (act === 'save') { await save(); return; }
@@ -295,13 +308,19 @@
       await call('hide_sys_menu').catch(function () {});
       return;
     }
-    if (act === 'dir') {
+    if (act === 'open-board') {
+      await call('open_board').catch(function () {});
+      await call('hide_sys_menu').catch(function () {});
+    } else if (act === 'resume') {
+      await call('open_board').catch(function () {});
+      await call('hide_sys_menu').catch(function () {});
+    } else if (act === 'dir') {
       await call('switch_direction', { name: el.getAttribute('data-name') || '' });
       await call('hide_sys_menu');
     } else if (act === 'newdir') {
       await call('new_direction');
       await call('hide_sys_menu');
-    } else if (act === 'logs') {
+    } else if (act === 'logs' || act === 'notebook' || act === 'report') {
       await call('show_log_view');
       await call('hide_sys_menu');
     } else if (act === 'wake') {

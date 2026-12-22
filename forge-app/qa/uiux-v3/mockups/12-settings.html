@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12 · 设置与模型服务</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  .settings-body { flex: 1; min-height: 0; display: flex; flex-direction: row; }
+  .set-nav { width: 196px; flex: none; border-right: 1px solid var(--sp-line-soft); padding: 16px 12px; display: flex; flex-direction: column; gap: 2px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.015), transparent); }
+  .set-nav .item { display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 10px; border-radius: 9px; font-size: 13px; color: var(--sp-muted); }
+  .set-nav .item .ic { width: 16px; height: 16px; }
+  .set-nav .item:hover { color: var(--sp-text-soft); background: var(--sp-surface-hover); }
+  .set-nav .item.on { color: var(--sp-text); background: var(--sp-surface-active); box-shadow: inset 0 0 0 1px var(--sp-line); }
+  .set-nav .item.on .ic { color: var(--sp-accent); }
+  .set-nav .ver { margin-top: auto; padding: 10px 10px 2px; font-size: 11px; color: var(--sp-faint); line-height: 1.55; }
+  .set-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .set-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 22px 26px; display: flex; flex-direction: column; gap: 12px; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 26px), transparent 100%); mask-image: linear-gradient(180deg, #000 calc(100% - 26px), transparent 100%); }
+  .set-scroll h1 { font-family: var(--sp-font-display); font-size: 21px; font-weight: 640; line-height: 1.3; }
+  .set-scroll .lead { font-size: 12.5px; color: var(--sp-muted); margin-top: 3px; line-height: 1.6; }
+  .set-card { border-radius: 14px; border: 1px solid var(--sp-line); background: rgba(255, 255, 255, 0.02); padding: 13px 15px; }
+  .set-card-title { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: var(--sp-muted); margin-bottom: 10px; }
+  .set-card-title .ic { width: 14px; height: 14px; color: var(--sp-accent); }
+  .set-card-title .r { margin-left: auto; font-weight: 400; font-size: 11.5px; letter-spacing: 0; color: var(--sp-muted); }
+  .prov-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .prov-logo { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--sp-line); background: rgba(156, 198, 210, 0.08); display: grid; place-items: center; color: var(--sp-accent); }
+  .prov-logo .ic { width: 18px; height: 18px; }
+  .prov-name { font-size: 14px; font-weight: 600; color: var(--sp-text); }
+  .prov-sub { font-size: 11.5px; color: var(--sp-muted); margin-top: 1px; }
+  .prov-head .chip { margin-left: auto; }
+  .field-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .field-head label { font-size: 12px; font-weight: 500; color: var(--sp-text-soft); }
+  .field-head a { font-size: 11.5px; display: inline-flex; align-items: center; gap: 4px; color: var(--sp-accent); }
+  .key-row { display: flex; align-items: center; gap: 8px; }
+  .key-input { flex: 1; min-width: 0; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 11px; border-radius: 10px; border: 1px solid var(--sp-line-strong); background: rgba(6, 10, 14, 0.38); }
+  .key-input .ic { width: 15px; height: 15px; color: var(--sp-muted); }
+  .key-input .val { flex: 1; font-family: var(--sp-mono); font-size: 12px; letter-spacing: 0.04em; color: var(--sp-text-soft); overflow: hidden; white-space: nowrap; }
+  .model-row { display: flex; align-items: center; gap: 9px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--sp-line-soft); }
+  .model-row .lbl { font-size: 12px; color: var(--sp-muted); width: 74px; flex: none; }
+  .model-val { font-family: var(--sp-mono); font-size: 12px; color: var(--sp-text); padding: 3px 8px; border-radius: 7px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--sp-line); }
+  .model-row .note { font-size: 11.5px; margin-left: auto; }
+  .set-note { font-size: 11.5px; color: var(--sp-muted); line-height: 1.6; margin-top: 8px; display: flex; align-items: flex-start; gap: 6px; }
+  .set-note .ic { width: 13px; height: 13px; color: var(--sp-accent); margin-top: 2px; flex: none; }
+  .toggle-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
+  .toggle-row + .toggle-row { border-top: 1px solid var(--sp-line-soft); }
+  .toggle-row .tt { font-size: 12.5px; font-weight: 500; color: var(--sp-text-soft); line-height: 1.45; }
+  .toggle-row .td { font-size: 11.5px; color: var(--sp-muted); line-height: 1.55; margin-top: 2px; }
+  .toggle-row .tg { margin-left: auto; flex: none; }
+  .toggle { width: 36px; height: 20px; border-radius: 999px; background: rgba(196, 212, 224, 0.18); position: relative; flex: none; transition: background var(--sp-dur-fast); }
+  .toggle::after { content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #A7B4C0; transition: transform var(--sp-dur-fast), background var(--sp-dur-fast); }
+  .toggle.on { background: var(--sp-accent); }
+  .toggle.on::after { transform: translateX(16px); background: #0B161B; }
+  .set-foot { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 22px 12px; border-top: 1px solid var(--sp-line-soft); background: rgba(10, 15, 20, 0.3); }
+  .set-foot .note { font-size: 11.5px; color: var(--sp-faint); }
+  @media (max-width: 1000px) {
+    .set-nav { width: 156px; padding: 12px 8px; }
+    .set-nav .item { height: 34px; font-size: 12.5px; padding: 0 8px; }
+    .set-scroll { padding: 12px 16px 8px; gap: 9px; }
+    .set-card { padding: 11px 12px; }
+    .set-foot { padding: 9px 16px 10px; }
+    .toggle-row { padding: 7px 0; }
+  }
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-spark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><path d="M12 2.4v2.6M12 19v2.6M2.4 12H5M19 12h2.6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="3.6"/><path d="M10.6 12.4L19 4M15.5 7.5l2.5 2.5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.6 12S6.1 5.9 12 5.9 21.4 12 21.4 12 17.9 18.1 12 18.1 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.7"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M13 5h6v6M19 5l-8 8M11 5H6a1.6 1.6 0 00-1.6 1.6v10.8A1.6 1.6 0 006 19h10.8a1.6 1.6 0 001.6-1.6V13"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/></symbol>
+  <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9h17M9 9v10.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.5 10.5V7.8a3.5 3.5 0 017 0v2.7"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.4M12 7.7v.3"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 114 2c-.9.7-1.6 1.2-1.6 2.3M12 16.8v.3"/></symbol>
+</svg>
+
+<div class="desktop">
+  <div class="window" style="--win-w:1040px;--win-h:640px">
+    <div class="topbar">
+      <div class="brand"><svg class="ic"><use href="#i-spark"/></svg>Sparky</div>
+      <div class="ctx"><span>设置</span><b>模型服务</b></div>
+      <div class="top-actions">
+        <button class="iconbtn" title="关闭设置" aria-label="关闭设置"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+    </div>
+
+    <div class="win-body settings-body">
+      <nav class="set-nav" aria-label="设置导航">
+        <div class="item on"><svg class="ic"><use href="#i-key"/></svg>模型服务</div>
+        <div class="item"><svg class="ic"><use href="#i-sun"/></svg>外观</div>
+        <div class="item"><svg class="ic"><use href="#i-layout"/></svg>课堂与窗口</div>
+        <div class="item"><svg class="ic"><use href="#i-lock"/></svg>数据与隐私</div>
+        <div class="item"><svg class="ic"><use href="#i-help"/></svg>关于</div>
+        <div class="ver">Sparky Learn Anything<br>v3 · deepseek-flash</div>
+      </nav>
+
+      <div class="set-main">
+        <div class="set-scroll scroll">
+          <div>
+            <h1>模型服务</h1>
+            <p class="lead">Sparky 使用 DeepSeek 完成调研、计划、互动课堂生成与批改。所有环节统一使用 deepseek-flash。</p>
+          </div>
+
+          <section class="set-card">
+            <div class="prov-head">
+              <span class="prov-logo"><svg class="ic"><use href="#i-spark"/></svg></span>
+              <div>
+                <div class="prov-name">DeepSeek</div>
+                <div class="prov-sub">模型服务提供方 · 全部 Agent 环节</div>
+              </div>
+              <span class="chip pass"><span class="dot"></span>已连接 · 延迟 420ms</span>
+            </div>
+            <div class="field-head">
+              <label for="api-key">API Key</label>
+              <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noreferrer">去 DeepSeek 获取密钥<svg class="ic" style="width:12px;height:12px"><use href="#i-external"/></svg></a>
+            </div>
+            <div class="key-row">
+              <div class="key-input">
+                <svg class="ic"><use href="#i-key"/></svg>
+                <span class="val" id="api-key">sk-••••••••••••••••••••••7f3a</span>
+                <button class="iconbtn" style="width:28px;height:28px" title="显示或隐藏 Key" aria-label="显示或隐藏 Key"><svg class="ic"><use href="#i-eye"/></svg></button>
+              </div>
+              <button class="btn sm">测试连接</button>
+            </div>
+            <div class="model-row">
+              <span class="lbl">默认模型</span>
+              <span class="model-val">deepseek-flash</span>
+              <span class="chip accent">全部环节统一使用</span>
+              <span class="note">暂不支持切换其他模型</span>
+            </div>
+            <div class="set-note"><svg class="ic"><use href="#i-lock"/></svg>Key 只保存在这台电脑上，不会上传到 Sparky 服务器；更换 Key 后需要重新测试连接。</div>
+          </section>
+
+          <section class="set-card">
+            <div class="set-card-title"><svg class="ic"><use href="#i-layout"/></svg>窗口与桌宠</div>
+            <div class="toggle-row">
+              <div>
+                <div class="tt">点击桌面不收起课堂</div>
+                <div class="td">只有点击桌宠、菜单里的「收起黑板」或按 Esc 才会收起；避免切窗口时课堂突然消失。</div>
+              </div>
+              <span class="tg toggle on"></span>
+            </div>
+            <div class="toggle-row">
+              <div>
+                <div class="tt">打开课堂时窗口置顶</div>
+                <div class="td">课堂窗口保持在最前；需要看资料时可以按 Esc 收起，或从托盘暂时隐藏。</div>
+              </div>
+              <span class="tg toggle on"></span>
+            </div>
+            <div class="toggle-row">
+              <div>
+                <div class="tt">桌宠吸附屏幕边缘</div>
+                <div class="td">拖动松开后自动贴边，并记住上次位置。</div>
+              </div>
+              <span class="tg toggle on"></span>
+            </div>
+            <div class="toggle-row">
+              <div>
+                <div class="tt">减少动效</div>
+                <div class="td">降低过渡与光效，保留必要的加载反馈。</div>
+              </div>
+              <span class="tg toggle"></span>
+            </div>
+          </section>
+
+          <section class="set-card">
+            <div class="set-card-title"><svg class="ic"><use href="#i-lock"/></svg>连接与离线</div>
+            <div class="toggle-row">
+              <div>
+                <div class="tt">网络不可用时自动切换离线简化练习</div>
+                <div class="td">已生成的计划与课堂会保留；离线练习不调用 Agent，也不会写入错因本。</div>
+              </div>
+              <span class="tg toggle on"></span>
+            </div>
+          </section>
+        </div>
+
+        <div class="set-foot">
+          <span class="note">更改会自动保存在本机</span>
+          <span class="grow"></span>
+          <button class="btn sm ghost">恢复默认</button>
+          <button class="btn sm primary">保存更改</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pet" aria-label="Sparky 桌宠">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <circle class="wave w3" cx="24" cy="24" r="9"/>
+      <circle class="wave w2" cx="24" cy="24" r="9"/>
+      <circle class="wave" cx="24" cy="24" r="9"/>
+      <circle class="core" cx="24" cy="24" r="4.6"/>
+    </svg>
+  </div>
+</div>
+</body>
+</html>

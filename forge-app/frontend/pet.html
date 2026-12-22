@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sparky Learn Anything</title>
+<link rel="stylesheet" href="tokens.css">
 <script src="common.js"></script>
 <style>
   html, body { width:140px; height:140px; margin:0; padding:0; overflow:hidden; background:transparent; }
@@ -14,36 +15,61 @@
     display:flex; align-items:center; justify-content:center;
     cursor:grab; -webkit-user-drag:none;
   }
-  #art { display:block; width:46px; height:46px; overflow:visible; pointer-events:none; }
+  #stage:active { cursor:grabbing; }
+  .orb {
+    width:58px; height:58px; border-radius:50%;
+    display:grid; place-items:center; position:relative;
+    background:radial-gradient(circle at 34% 26%, rgba(255,255,255,.16), transparent 48%), rgba(17,24,31,.80);
+    -webkit-backdrop-filter:blur(18px) saturate(1.2); backdrop-filter:blur(18px) saturate(1.2);
+    border:1px solid rgba(196,212,224,.16);
+    box-shadow:var(--sp-shadow-orb,0 8px 28px rgba(0,0,0,.46),0 0 0 1px rgba(196,212,224,.10)), inset 0 1px 0 rgba(255,255,255,.10);
+    transition:border-color 120ms ease, box-shadow 180ms ease, transform 120ms ease;
+    pointer-events:none;
+  }
+  #stage:hover .orb {
+    border-color:var(--sp-accent-line,rgba(156,198,210,.42));
+    box-shadow:0 8px 30px rgba(0,0,0,.5), 0 0 0 4px rgba(156,198,210,.12), inset 0 1px 0 rgba(255,255,255,.12);
+  }
+  #stage:active .orb { transform:scale(1.04); }
+  .orb svg { width:42px; height:42px; overflow:visible; display:block; }
   .dot-wave {
     transform-box:view-box; transform-origin:24px 24px;
+    fill:none; stroke:#9CC6D2; stroke-width:0.9;
     opacity:0; animation:wave 6s ease-out infinite;
   }
   .dot-wave.w2 { animation-delay:2s; }
   .dot-wave.w3 { animation-delay:4s; }
   @keyframes wave {
-    0%   { transform:scale(.62); opacity:.18; }
-    70%  { opacity:.05; }
+    0%   { transform:scale(.72); opacity:.34; }
+    70%  { opacity:.10; }
     100% { transform:scale(1.9); opacity:0; }
   }
   .dot-core {
     transform-box:view-box; transform-origin:24px 24px;
+    fill:#9CC6D2;
+    filter:drop-shadow(0 0 6px rgba(156,198,210,.55));
     animation:core 6.4s ease-in-out infinite;
   }
   @keyframes core {
-    0%, 100% { transform:scale(1); opacity:.82; }
-    50%      { transform:scale(1.07); opacity:.96; }
+    0%, 100% { transform:scale(1); opacity:.86; }
+    50%      { transform:scale(1.07); opacity:.98; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dot-wave, .dot-core { animation:none !important; }
+    .dot-wave { opacity:.18; }
   }
 </style>
 </head>
 <body>
-<div id="stage" data-tauri-drag-region>
-  <svg id="art" viewBox="0 0 48 48" aria-hidden="true">
-    <circle class="dot-wave w1" cx="24" cy="24" r="9" fill="none" stroke="#9CC6D2" stroke-width="1"/>
-    <circle class="dot-wave w2" cx="24" cy="24" r="9" fill="none" stroke="#9CC6D2" stroke-width="1"/>
-    <circle class="dot-wave w3" cx="24" cy="24" r="9" fill="none" stroke="#9CC6D2" stroke-width="1"/>
-    <circle class="dot-core" cx="24" cy="24" r="4.5" fill="#9CC6D2"/>
-  </svg>
+<div id="stage" data-tauri-drag-region title="点击打开 / 收起课堂 · 右键菜单" aria-label="Sparky 桌宠">
+  <div class="orb">
+    <svg id="art" viewBox="0 0 48 48" aria-hidden="true">
+      <circle class="dot-wave w1" cx="24" cy="24" r="9"/>
+      <circle class="dot-wave w2" cx="24" cy="24" r="9"/>
+      <circle class="dot-wave w3" cx="24" cy="24" r="9"/>
+      <circle class="dot-core" cx="24" cy="24" r="4.6"/>
+    </svg>
+  </div>
 </div>
 <script>
 (function () {
@@ -81,7 +107,7 @@
     var dx = e.clientX - (r.left + r.width / 2);
     var dy = e.clientY - (r.top + r.height / 2);
     if (dx * dx + dy * dy > HIT * HIT) return;
-    // Debounce rapid clicks (e.g. double-click) so the board toggles once, not show-then-hide.
+    // Debounce rapid clicks (double-click) so the board toggles once, not show-then-hide.
     var now = Date.now();
     if (now - lastToggleAt < 450) return;
     lastToggleAt = now;

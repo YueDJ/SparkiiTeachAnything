@@ -37,11 +37,18 @@ fn build_windows(app: &tauri::AppHandle) {
     mark("build_windows entered");
     if let Some(icon) = app.default_window_icon().cloned() {
         let tray_menu = (|| -> tauri::Result<Menu<tauri::Wry>> {
-            let open_item = MenuItem::with_id(app, "tray_open", "打开 Sparky", true, None::<&str>)?;
-            let menu_item = MenuItem::with_id(app, "tray_menu", "系统菜单 / 设置", true, None::<&str>)?;
+            let open_item = MenuItem::with_id(app, "tray_open", "打开课堂", true, None::<&str>)?;
+            let resume_item = MenuItem::with_id(app, "tray_resume", "继续上次", true, None::<&str>)?;
+            let newdir_item = MenuItem::with_id(app, "tray_newdir", "新建方向…", true, None::<&str>)?;
+            let logs_item = MenuItem::with_id(app, "tray_logs", "学习记录", true, None::<&str>)?;
+            let notebook_item = MenuItem::with_id(app, "tray_notebook", "错因本", true, None::<&str>)?;
+            let report_item = MenuItem::with_id(app, "tray_report", "学习报告", true, None::<&str>)?;
+            let settings_item = MenuItem::with_id(app, "tray_settings", "设置…", true, None::<&str>)?;
             let sep = PredefinedMenuItem::separator(app)?;
-            let quit_item = MenuItem::with_id(app, "tray_quit", "退出", true, None::<&str>)?;
-            Menu::with_items(app, &[&open_item, &menu_item, &sep, &quit_item])
+            let sep2 = PredefinedMenuItem::separator(app)?;
+            let quit_label = ["退出", " Sparky"].concat();
+            let quit_item = MenuItem::with_id(app, "tray_quit", quit_label.as_str(), true, None::<&str>)?;
+            Menu::with_items(app, &[&open_item, &resume_item, &newdir_item, &sep, &logs_item, &notebook_item, &report_item, &settings_item, &sep2, &quit_item])
         })();
         let mut builder = TrayIconBuilder::with_id(TRAY_ID)
             .icon(icon)
@@ -52,9 +59,18 @@ fn build_windows(app: &tauri::AppHandle) {
                 builder = builder.menu(&menu).on_menu_event(|app, event| {
                     if event.id() == "tray_quit" {
                         commands::quit(app.clone());
-                    } else if event.id() == "tray_open" {
+                    } else if event.id() == "tray_open" || event.id() == "tray_resume" {
                         commands::wake_pet(app.clone());
                         commands::open_board(app.clone());
+                    } else if event.id() == "tray_newdir" {
+                        commands::wake_pet(app.clone());
+                        commands::new_direction(app.clone());
+                    } else if event.id() == "tray_logs" || event.id() == "tray_notebook" || event.id() == "tray_report" {
+                        commands::wake_pet(app.clone());
+                        commands::show_log_view(app.clone());
+                    } else if event.id() == "tray_settings" {
+                        commands::wake_pet(app.clone());
+                        commands::show_providers(app.clone());
                     } else if event.id() == "tray_menu" {
                         commands::show_sys_menu(app.clone());
                     }
@@ -97,7 +113,8 @@ fn build_windows(app: &tauri::AppHandle) {
         Err(e) => mark(&format!("pet failed: {}", e)),
     }
 
-    let board = WebviewWindowBuilder::new(app, "board", WebviewUrl::App("board.html".into()))
+    let saved_board = commands::restore_board_geometry(app);
+    let mut board_builder = WebviewWindowBuilder::new(app, "board", WebviewUrl::App("board.html".into()))
         .title("Sparky · 黑板")
         .transparent(true)
         .decorations(false)
@@ -105,11 +122,18 @@ fn build_windows(app: &tauri::AppHandle) {
         .skip_taskbar(true)
         .visible(false)
         .resizable(true)
-        .inner_size(760.0, 520.0)
-        .build();
-    match board {
-        Ok(_) => {
-            commands::place_board(app);
+        .min_inner_size(760.0, 600.0);
+    board_builder = match saved_board {
+        Some(g) => board_builder.inner_size(g.w, g.h),
+        None => board_builder.inner_size(commands::BOARD_DEFAULT_WIDTH, commands::BOARD_DEFAULT_HEIGHT),
+    };
+    match board_builder.build() {
+        Ok(w) => {
+            if let Some(g) = saved_board {
+                let _ = w.set_position(tauri::LogicalPosition::new(g.x, g.y));
+            } else {
+                commands::place_board(app);
+            }
             mark("board created");
         }
         Err(e) => mark(&format!("board failed: {}", e)),
@@ -124,7 +148,7 @@ fn build_windows(app: &tauri::AppHandle) {
         .always_on_top(true)
         .visible(false)
         .resizable(false)
-        .inner_size(272.0, 200.0)
+        .inner_size(292.0, 200.0)
         .build();
     match pet_menu {
         Ok(_) => mark("pet menu created"),
@@ -140,7 +164,7 @@ fn build_windows(app: &tauri::AppHandle) {
         .always_on_top(true)
         .visible(false)
         .resizable(false)
-        .inner_size(272.0, 360.0)
+        .inner_size(292.0, 360.0)
         .build();
     match sys_menu {
         Ok(_) => mark("sys menu created"),
@@ -168,9 +192,30 @@ fn main() {
             mark("setup returned");
             Ok(())
         })
-        .on_window_event(|_window, event| {
-            if let tauri::WindowEvent::CloseRequested { .. } = event {
-                commands::cancel_inflight();
+        .on_window_event(|window, event| {
+            match event {
+                tauri::WindowEvent::CloseRequested { .. } => {
+                    commands::cancel_inflight();
+                }
+                tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) => {
+                    if window.label() == "board" {
+                        if let (Ok(pos), Ok(size), Ok(scale)) = (
+                            window.outer_position(),
+                            window.inner_size(),
+                            window.scale_factor(),
+                        ) {
+                            commands::observe_board_window(
+                                window.label(),
+                                scale,
+                                (pos.x, pos.y),
+                                (size.width, size.height),
+                                window.is_maximized().unwrap_or(false),
+                                window.is_minimized().unwrap_or(false),
+                            );
+                        }
+                    }
+                }
+                _ => {}
             }
         })
         .on_tray_icon_event(|app, event| {

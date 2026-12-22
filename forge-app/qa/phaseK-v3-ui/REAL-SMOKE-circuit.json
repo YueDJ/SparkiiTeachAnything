@@ -1,0 +1,263 @@
+{
+  "started_at": "2026-12-22T16:06:05.132Z",
+  "domain_input": "电子电路：看懂电路图并会算串并联",
+  "key_scrubbed": true,
+  "checks": {
+    "tokens_loaded_in_real_webview": true,
+    "onboarding_v3": true,
+    "entry_v3": true,
+    "progress_v3": true,
+    "plan_v3": true,
+    "plan_diff_v3": true,
+    "step1_generated": true,
+    "step_shell_compact": true,
+    "step_shell_standard": true,
+    "step_shell_900_emulated": true,
+    "wrong_feedback_in_page": true,
+    "correct_feedback_in_page": true,
+    "local_revision_same_step": true,
+    "archive_v3": true,
+    "report_generated": true,
+    "settings_v3": true,
+    "menus_v3": true,
+    "quit_clean_exit": true,
+    "all_flash_only": true,
+    "no_board_page_errors": true
+  },
+  "stages": {
+    "onboarding": {
+      "tokens": {
+        "accent": "#9CC6D2",
+        "paper": "#F0E8DA",
+        "font": "\"Segoe UI Variable Text\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", system-ui, sans-serif"
+      },
+      "onboardInfo": {
+        "onboarding": true,
+        "twoCol": true,
+        "keyH": 44,
+        "flashNote": true,
+        "offline": true
+      }
+    },
+    "plan": {
+      "grid": true,
+      "units": 6,
+      "researchStatus": "已基于模型知识生成计划（未联网检索）",
+      "networkUsed": "false",
+      "dock": true,
+      "legacy": 0
+    },
+    "plan_diff": {
+      "negotiation_ok": true,
+      "negotiation_note": "",
+      "banner": true,
+      "mod": 1,
+      "removed": 1,
+      "versions": [
+        "v1 · 初稿",
+        "v2 · 当前"
+      ],
+      "confirmInView": true
+    },
+    "step1": {
+      "step_id": "v2-u2-s1",
+      "unit_id": "u2",
+      "title": "找节点、看两端：R1 与 R2 是串联还是并联？",
+      "degraded": false,
+      "page_html_len": 10974
+    },
+    "layout": {
+      "compact": {
+        "inner": {
+          "viewport": {
+            "w": 748,
+            "h": 432
+          },
+          "paper": "paper",
+          "exercise": {
+            "l": 16,
+            "t": 47,
+            "r": 722,
+            "b": 436,
+            "w": 706,
+            "h": 389
+          },
+          "submit": {
+            "l": 33,
+            "t": 370,
+            "r": 135,
+            "b": 411,
+            "w": 102,
+            "h": 41
+          },
+          "overflow": false,
+          "bodyText": "找节点、看两端：R1 与 R2 是串联还是并联？\nu2 · 第 1 步\n\n看下面的电路图：先找节点（A、B、C），再看 R1 和 R2 的两端分别接在哪些节点上，判断 R1 与 R2 是串联还是并联，并选出最符合的依据。\n\nA\nB\nC\nR1\nR2\nA. 并联：R1 和 R2 的两端分别接在同一对节点上，电压相同。\nB. 串联：R1 和 R2 在同一支路上首尾相接，中间没有分支，电流相同。\nC. 并联：R1 和 R2 都接在节点 A 上，所以是并联。\nD. 串联：R1 和 R2 都接在节点 C 上，所以是串联。\n提交答案\n发送\n没听懂\n换个例子\n太简单\n换个图\n讲慢一点"
+        },
+        "outer": {
+          "viewport": {
+            "w": 832,
+            "h": 640
+          },
+          "shell": {
+            "l": 26,
+            "t": 26,
+            "r": 806,
+            "b": 614
+          },
+          "artBg": "radial-gradient(120% 90% at 92% -10%, rgba(255, 255, 255, 0.55), rgba(0, 0, 0, 0) 55%), radial-gradient(90% 80% at 0% 105%, rgba(199, 163, 119, 0.22), rgba(0, 0, 0, 0) 60%), linear-gradient(160deg, rgb(244, 237, 224) 0%, rgb(239, 230, 213) 52%, rgb(231, 218, 197) 100%)",
+          "topbarH": 50,
+          "stepId": "u2 · v2-u2-s1",
+          "title": "找节点、看两端：R1 与 R2 是串联还是并联？",
+          "overflow": false
+        },
+        "firstOk": true
+      },
+      "standard": {
+        "inner": {
+          "viewport": {
+            "w": 1208,
+            "h": 540
+          },
+          "paper": "paper",
+          "exercise": {
+            "l": 108,
+            "t": 49,
+            "r": 1100,
+            "b": 357,
+            "w": 992,
+            "h": 308
+          },
+          "submit": {
+            "l": 125,
+            "t": 291,
+            "r": 227,
+            "b": 332,
+            "w": 102,
+            "h": 41
+          },
+          "overflow": false,
+          "bodyText": "找节点、看两端：R1 与 R2 是串联还是并联？\nu2 · 第 1 步\n\n看下面的电路图：先找节点（A、B、C），再看 R1 和 R2 的两端分别接在哪些节点上，判断 R1 与 R2 是串联还是并联，并选出最符合的依据。\n\nA\nB\nC\nR1\nR2\nA. 并联：R1 和 R2 的两端分别接在同一对节点上，电压相同。\nB. 串联：R1 和 R2 在同一支路上首尾相接，中间没有分支，电流相同。\nC. 并联：R1 和 R2 都接在节点 A 上，所以是并联。\nD. 串联：R1 和 R2 都接在节点 C 上，所以是串联。\n提交答案\n发送\n没听懂\n换个例子\n太简单\n换个图\n讲慢一点"
+        },
+        "outer": {
+          "viewport": {
+            "w": 1292,
+            "h": 752
+          },
+          "shell": {
+            "l": 26,
+            "t": 26,
+            "r": 1266,
+            "b": 726
+          },
+          "artBg": "radial-gradient(120% 90% at 92% -10%, rgba(255, 255, 255, 0.55), rgba(0, 0, 0, 0) 55%), radial-gradient(90% 80% at 0% 105%, rgba(199, 163, 119, 0.22), rgba(0, 0, 0, 0) 60%), linear-gradient(160deg, rgb(244, 237, 224) 0%, rgb(239, 230, 213) 52%, rgb(231, 218, 197) 100%)",
+          "topbarH": 54,
+          "stepId": "u2 · v2-u2-s1",
+          "title": "找节点、看两端：R1 与 R2 是串联还是并联？",
+          "overflow": false
+        },
+        "firstOk": true
+      },
+      "at900": {
+        "inner": {
+          "viewport": {
+            "w": 816,
+            "h": 432
+          },
+          "paper": "paper",
+          "exercise": {
+            "l": 24,
+            "t": 49,
+            "r": 782,
+            "b": 438,
+            "w": 758,
+            "h": 389
+          },
+          "submit": {
+            "l": 41,
+            "t": 372,
+            "r": 143,
+            "b": 413,
+            "w": 102,
+            "h": 41
+          },
+          "overflow": false,
+          "bodyText": "找节点、看两端：R1 与 R2 是串联还是并联？\nu2 · 第 1 步\n\n看下面的电路图：先找节点（A、B、C），再看 R1 和 R2 的两端分别接在哪些节点上，判断 R1 与 R2 是串联还是并联，并选出最符合的依据。\n\nA\nB\nC\nR1\nR2\nA. 并联：R1 和 R2 的两端分别接在同一对节点上，电压相同。\nB. 串联：R1 和 R2 在同一支路上首尾相接，中间没有分支，电流相同。\nC. 并联：R1 和 R2 都接在节点 A 上，所以是并联。\nD. 串联：R1 和 R2 都接在节点 C 上，所以是串联。\n提交答案\n发送\n没听懂\n换个例子\n太简单\n换个图\n讲慢一点"
+        },
+        "outer": {
+          "viewport": {
+            "w": 900,
+            "h": 700
+          },
+          "shell": {
+            "l": 26,
+            "t": 26,
+            "r": 874,
+            "b": 614
+          },
+          "artBg": "radial-gradient(120% 90% at 92% -10%, rgba(255, 255, 255, 0.55), rgba(0, 0, 0, 0) 55%), radial-gradient(90% 80% at 0% 105%, rgba(199, 163, 119, 0.22), rgba(0, 0, 0, 0) 60%), linear-gradient(160deg, rgb(244, 237, 224) 0%, rgb(239, 230, 213) 52%, rgb(231, 218, 197) 100%)",
+          "topbarH": 50,
+          "stepId": "u2 · v2-u2-s1",
+          "title": "找节点、看两端：R1 与 R2 是串联还是并联？",
+          "overflow": false
+        },
+        "firstOk": true
+      }
+    },
+    "grading": {
+      "wrong_verdict": "retry",
+      "correct_verdict": "pass",
+      "feedback_mode": "page",
+      "wrong_feedback_head": "✗ 再想想\n你选了 A（并联），但图中 R1 与 R2 首尾相接、中间没有分支，属于同一支路，是串联，电流相同。判断并联要看两端是否分别接在同一对节点上，这里并不满足。\n归因：选项错误\n下一步：按“找节点—看两端”重做：标出 A、B、C，再逐个写出 R1、R2 两端各接哪两个节点，确认是否共用同一对节点。",
+      "correct_feedback_head": "✓ 答对了\n这次选对了 B：R1 与 R2 首尾相接、中间没有分支，处于同一支路，属于串联，电流相同。你已从上次的“并联”误区纠正过来，抓住了“同一支路”这一关键依据。\n归因：无（回答正确）\n下一步：下一步试着在图中标出 A、B、C 三个节点，并说明 R1、R2 各自两端落在哪两个节点上，巩固“看两端”的方法。"
+    },
+    "revision": {
+      "step_id_same": true,
+      "page_changed": true,
+      "local_revision_count": 1
+    },
+    "archive": {
+      "archive": true,
+      "tabs": 3,
+      "rounds": 2,
+      "items": 5,
+      "notebook": 1,
+      "report": true,
+      "legacy": 0
+    },
+    "report": {
+      "panel": true,
+      "label": "本地统计版 + 模型润色",
+      "textLen": 1870
+    },
+    "menus": {
+      "petMenuInfo": {
+        "quit": true,
+        "last": true,
+        "icons": true
+      },
+      "sysMenuInfo": {
+        "quit": true,
+        "last": true,
+        "items": [
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    "quit": {
+      "app_exit_code": 0,
+      "exited": true,
+      "before_quit_processes": 12,
+      "lingering_processes": 0
+    },
+    "trace": {
+      "events": 11,
+      "models": [
+        "deepseek-flash"
+      ],
+      "responses": 10
+    }
+  }
+}

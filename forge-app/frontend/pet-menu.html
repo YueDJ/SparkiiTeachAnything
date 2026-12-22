@@ -4,76 +4,116 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sparky Learn Anything</title>
+<link rel="stylesheet" href="tokens.css">
 <script src="common.js"></script>
 <style>
-  html, body { width:100%; height:100%; margin:0; padding:0; overflow:hidden; background:transparent; }
-  body { -webkit-user-select:none; user-select:none; padding:12px; }
+  html, body { width:100%; height:100%; margin:0; padding:0; overflow-x:hidden; overflow-y:auto; background:transparent; }
+  body { -webkit-user-select:none; user-select:none; padding:10px; }
   ::-webkit-scrollbar { display:none; }
   #menu {
-    position:fixed; left:12px; top:12px; width:calc(100% - 24px);
-    height:max-content; min-height:calc(100% - 24px);
-    border-radius:var(--radius); overflow:hidden; padding:6px 0;
-    background:var(--glass), var(--menu-surface);
-    backdrop-filter:blur(30px) saturate(1.3); -webkit-backdrop-filter:blur(30px) saturate(1.3);
-    box-shadow:var(--shadow), var(--edge), var(--hi);
+    position:absolute; left:10px; top:10px; width:calc(100% - 20px);
+    height:max-content; min-height:calc(100% - 20px);
+    border-radius:16px; overflow:hidden; padding:6px;
+    background:var(--sp-glass-menu,rgba(16,22,29,.92));
+    -webkit-backdrop-filter:blur(24px) saturate(1.25); backdrop-filter:blur(24px) saturate(1.25);
+    box-shadow:var(--sp-shadow-menu,0 22px 64px rgba(0,0,0,.56),0 4px 14px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.07));
     transform-origin:100% 100%;
-    animation:forge-emerge .22s cubic-bezier(.16,1,.3,1) both;
+    animation:forge-emerge 320ms cubic-bezier(.16,1,.3,1) both;
+    color:var(--sp-text);
   }
+  .m-head { display:flex; align-items:center; gap:9px; padding:8px 9px 8px; }
+  .m-head .ic { width:20px; height:20px; color:var(--sp-accent); flex:none; }
+  .m-htitle { font-size:13px; font-weight:600; color:var(--sp-text); line-height:1.35; }
+  .m-hsub { font-size:11px; color:var(--sp-muted); line-height:1.4; margin-top:1px; display:flex; align-items:center; gap:5px; }
+  .m-hsub .sp-dot { width:5px; height:5px; }
   .m-row {
-    display:flex; align-items:center; gap:12px; padding:11px 12px; margin:0 6px;
-    border-left:2px solid transparent; border-radius:var(--radius-sm); cursor:pointer;
-    transition:background .18s ease;
+    display:flex; align-items:center; gap:9px; min-height:38px; padding:0 9px;
+    border-radius:9px; cursor:pointer; transition:background 120ms ease, color 120ms ease;
+    font-size:13px; color:var(--sp-text-soft);
   }
-  .m-row:hover { background:rgba(226,240,250,.045); }
-  .m-row.on { background:linear-gradient(90deg, rgba(156,198,210,.11), transparent 65%); }
-  .m-row .nm { font-size:14px; font-weight:400; letter-spacing:.06em; flex:1; white-space:nowrap; }
-  .m-row.on .nm { color:var(--accent); }
-  .m-dot { width:4px; height:4px; border-radius:50%; background:var(--accent); flex:none; }
-  .m-dirs { max-height:180px; overflow-y:auto; }
-  .m-line { height:1px; background:var(--line); margin:4px 14px; }
+  .m-row:hover { background:rgba(226,240,250,.06); color:var(--sp-text); }
+  .m-row.on { background:linear-gradient(90deg,rgba(156,198,210,.11),transparent 70%); color:var(--sp-accent); }
+  .m-row .ic { width:16px; height:16px; color:var(--sp-muted); flex:none; }
+  .m-row .nm { font-size:13px; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .m-row.on .nm { color:var(--sp-accent); }
+  .m-dot { width:4px; height:4px; border-radius:50%; background:var(--sp-accent); flex:none; }
+  .m-dirs { max-height:170px; overflow-y:auto; }
+  .m-dirs-cap { font-size:10.5px; letter-spacing:.04em; color:var(--sp-faint); padding:5px 9px 3px; }
+  .m-line { height:1px; background:var(--sp-line); margin:5px 7px; }
+  .m-row.danger { color:var(--sp-danger); }
+  .m-row.danger .ic { color:var(--sp-danger); }
+  .m-row.danger:hover { background:var(--sp-danger-soft); color:#F0A0A0; }
+  .m-quit { display:flex; flex-direction:column; align-items:stretch; justify-content:center; min-height:44px; padding:6px 9px; gap:2px; }
+  .m-quit .qtop { display:flex; align-items:center; gap:9px; }
+  .m-quit .qnote { font-size:10.5px; color:var(--sp-faint); line-height:1.45; padding-left:25px; white-space:normal; }
+  .m-two { display:flex; flex-direction:column; justify-content:center; min-width:0; padding:5px 0; line-height:1.35; }
+  .m-two b { font-weight:500; color:var(--sp-text); font-size:13px; }
+  .m-two span { font-size:11px; color:var(--sp-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:200px; }
+  .m-row .k { margin-left:auto; font-size:11px; color:var(--sp-faint); white-space:nowrap; flex:none; }
 </style>
 </head>
 <body>
-<div id="menu"></div>
+<div id="menu" role="menu" aria-label="桌宠菜单"></div>
 <script>
 (function () {
   'use strict';
   var menu = document.getElementById('menu');
   var view = null;
-
+  function icon(name, cls) { return F.icon ? F.icon(name, cls) : ''; }
+  function cut(s, n) { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) : s; }
+  function fit() {
+    var send = function () {
+      F.invoke('resize_menu', { label: 'petMenu', w: 292, h: Math.min(680, Math.ceil(menu.scrollHeight) + 20) }).catch(function () {});
+    };
+    send();
+    setTimeout(send, 90);
+  }
   function render() {
     var st = view || {};
     var dirs = Array.isArray(st.directions) ? st.directions : [];
-    var h = '<div class="m-dirs">';
-    for (var i = 0; i < dirs.length; i++) {
-      var d = dirs[i] || {};
-      var name = String(d.name || '');
-      var on = d.active || name === st.active;
-      h += '<div class="m-row' + (on ? ' on' : '') + '" data-act="dir" data-name="' + F.esc(name) + '">'
-        + '<span class="nm">' + F.esc(name) + '</span>'
-        + (on ? '<i class="m-dot"></i>' : '')
-        + '</div>';
+    var online = !!(st.has_key && !st.offline);
+    var active = String(st.active || '');
+    var activeDir = null;
+    for (var i = 0; i < dirs.length; i++) if (dirs[i] && String(dirs[i].name || '') === active) activeDir = dirs[i];
+    if (!activeDir && dirs.length && dirs[0].active) activeDir = dirs[0];
+    var pendingNb = Array.isArray(st.notebook) ? st.notebook.length : 0;
+    var h = '<div class="m-head">' + icon('spark') + '<div><div class="m-htitle">Sparky Learn Anything</div>'
+      + '<div class="m-hsub"><span class="sp-dot ' + (online ? '' : 'warn') + '"></span>' + (online ? ('在线 · ' + F.esc(st.provider_name || 'DeepSeek')) : '离线模式') + '</div></div></div>';
+    h += '<div class="m-row" data-act="collapse" role="menuitem">' + icon('layout') + '<span class="nm">收起课堂</span><span class="k">Esc</span></div>';
+    h += '<div class="m-row" data-act="resume" role="menuitem">' + icon('play') + '<span class="m-two"><b>继续上次</b><span>' + F.esc(active ? (active + (st.goal ? ' · ' + cut(st.goal, 18) : '')) : '开始今天的学习') + '</span></span></div>';
+    h += '<div class="m-row" data-act="newdir" role="menuitem">' + icon('folder-plus') + '<span class="nm">新建方向…</span></div>';
+    h += '<div class="m-line"></div>';
+    if (dirs.length) {
+      h += '<div class="m-dirs-cap">学习方向</div><div class="m-dirs">';
+      for (var j = 0; j < dirs.length; j++) {
+        var d = dirs[j] || {};
+        var name = String(d.name || '');
+        var on = d.active || name === active;
+        h += '<div class="m-row' + (on ? ' on' : '') + '" data-act="dir" data-name="' + F.esc(name) + '" role="menuitem">'
+          + icon('bookmark') + '<span class="nm">' + F.esc(name) + '</span>'
+          + (on ? '<i class="m-dot"></i>' : '') + '</div>';
+      }
+      h += '</div>';
+    } else {
+      h += '<div class="m-row" style="cursor:default"><span class="nm" style="color:var(--sp-muted)">还没有方向</span></div>';
     }
-    if (!dirs.length) h += '<div class="m-row" style="cursor:default"><span class="nm" style="color:var(--muted)">还没有方向</span></div>';
-    h += '</div>';
     h += '<div class="m-line"></div>'
-      + '<div class="m-row" data-act="resume"><span class="nm">继续</span></div>'
-      + '<div class="m-row" data-act="last"><span class="nm">上一笔</span></div>'
+      + '<div class="m-row" data-act="logs" role="menuitem">' + icon('clock') + '<span class="nm">学习记录</span></div>'
+      + '<div class="m-row" data-act="notebook" role="menuitem">' + icon('notebook') + '<span class="nm">错因本</span>' + (pendingNb ? '<span class="k">' + pendingNb + ' 类待巩固</span>' : '') + '</div>'
+      + '<div class="m-row" data-act="report" role="menuitem">' + icon('chart') + '<span class="nm">学习报告</span></div>'
+      + '<div class="m-row" data-act="providers" role="menuitem">' + icon('settings') + '<span class="nm">设置…</span></div>'
       + '<div class="m-line"></div>'
-      + '<div class="m-row" data-act="close"><span class="nm">关闭</span></div>'
-      + '<div class="m-line"></div>'
-      + '<div class="m-row" data-act="quit"><span class="nm" style="color:var(--warm)">退出</span></div>';
+      + '<div class="m-row danger m-quit" data-act="quit" role="menuitem"><span class="qtop">' + icon('power') + '<span class="nm">退出 Sparky</span></span>'
+      + '<span class="qnote">退出后会关闭课堂与桌宠，并停止后台学习提醒。</span></div>';
     menu.innerHTML = h;
+    fit();
   }
-
-  function hide() { F.invoke('hide_pet_menu').catch(function () {}); }
+  function hide() { return F.invoke('hide_pet_menu').catch(function () {}); }
   function call(cmd, args) { return F.invoke(cmd, args).catch(function () {}); }
-
   async function load() {
     try { view = await F.invoke('get_state'); } catch (e) { view = null; }
     render();
   }
-
   menu.addEventListener('click', async function (e) {
     e.stopPropagation();
     var el = (e.target && e.target.closest) ? e.target.closest('[data-act]') : null;
@@ -86,25 +126,28 @@
     } else if (act === 'resume') {
       await call('open_board');
       await call('hide_pet_menu');
-    } else if (act === 'last') {
+    } else if (act === 'collapse') {
+      await call('hide_board');
+      await call('hide_pet_menu');
+    } else if (act === 'newdir') {
+      await call('new_direction');
+      await call('hide_pet_menu');
+    } else if (act === 'logs' || act === 'notebook' || act === 'report') {
       await call('show_log_view');
       await call('hide_pet_menu');
-    } else if (act === 'close') {
-      await call('hide_pet');
+    } else if (act === 'providers') {
+      await call('show_providers');
       await call('hide_pet_menu');
     } else if (act === 'quit') {
       await call('quit');
     }
   });
-
   document.addEventListener('click', function (e) {
     var path = e.composedPath ? e.composedPath() : [];
     if (path.indexOf(menu) >= 0 || menu.contains(e.target)) return;
     hide();
   });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') hide();
-  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   window.addEventListener('blur', function () {
     setTimeout(function () { if (!document.hasFocus()) hide(); }, 160);
@@ -114,7 +157,6 @@
   if (F.listen) F.listen('forge-menu-refresh', function (label) {
     if (!label || label === 'petMenu') load();
   });
-
   load();
 })();
 </script>

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>15 · 离线简化模式（清晰标注）</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  .off-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 14px 24px 16px; gap: 12px; overflow-y: auto; }
+  .off-banner { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 13px; border: 1px solid var(--sp-warn-line); background: linear-gradient(180deg, var(--sp-warn-soft), rgba(255, 255, 255, 0.012)); }
+  .off-banner .bi { width: 34px; height: 34px; border-radius: 10px; background: rgba(232, 161, 93, 0.14); color: var(--sp-warn); display: grid; place-items: center; flex: none; }
+  .off-banner .bi .ic { width: 18px; height: 18px; }
+  .off-banner .bt { min-width: 0; flex: 1; }
+  .off-banner .bt b { display: block; font-size: 13px; font-weight: 600; color: var(--sp-text); line-height: 1.45; }
+  .off-banner .bt span { display: block; font-size: 11.5px; color: var(--sp-muted); line-height: 1.55; margin-top: 2px; }
+  .off-banner .ba { display: flex; align-items: center; gap: 8px; flex: none; }
+  .off-main { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  .quiz-card { width: 100%; max-width: 760px; border-radius: 16px; border: 1px solid var(--sp-line); background: rgba(255, 255, 255, 0.022); padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .quiz-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .quiz-top .chip { height: 23px; font-size: 11px; }
+  .quiz-top .step { margin-left: auto; font-size: 11.5px; color: var(--sp-muted); }
+  .quiz-head { display: flex; align-items: center; gap: 16px; }
+  .quiz-board { width: 128px; height: 128px; flex: none; border-radius: 11px; overflow: hidden; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28); }
+  .quiz-board svg { display: block; width: 100%; height: 100%; }
+  .quiz-q h2 { font-family: var(--sp-font-display); font-size: 19px; font-weight: 640; line-height: 1.4; }
+  .quiz-q p { font-size: 12.5px; line-height: 1.65; color: var(--sp-muted); margin-top: 5px; }
+  .opts { display: flex; flex-direction: column; gap: 6px; }
+  .opt { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--sp-line); background: rgba(255, 255, 255, 0.012); font-size: 13px; color: var(--sp-text-soft); text-align: left; width: 100%; transition: border-color var(--sp-dur-fast), background var(--sp-dur-fast); }
+  .opt:hover { border-color: var(--sp-accent-line); }
+  .opt .radio { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--sp-line-strong); flex: none; display: grid; place-items: center; }
+  .opt .radio i { width: 8px; height: 8px; border-radius: 50%; background: transparent; display: block; }
+  .opt.on { border-color: var(--sp-accent-line); background: var(--sp-accent-soft); color: var(--sp-text); }
+  .opt.on .radio { border-color: var(--sp-accent); }
+  .opt.on .radio i { background: var(--sp-accent); }
+  .opt .key { font-family: var(--sp-mono); font-size: 11px; color: var(--sp-muted); width: 14px; }
+  .quiz-foot { display: flex; align-items: center; gap: 9px; }
+  .quiz-foot .note { margin-left: auto; font-size: 11px; color: var(--sp-faint); }
+  @media (max-width: 1000px) {
+    .off-body { padding: 10px 18px 12px; gap: 9px; }
+    .off-banner { padding: 9px 11px; gap: 9px; }
+    .off-banner .bt b { font-size: 12.5px; }
+    .off-banner .bt span { font-size: 11px; }
+    .off-banner .bi { width: 30px; height: 30px; }
+    .quiz-card { padding: 13px 14px 12px; gap: 8px; }
+    .quiz-board { width: 104px; height: 104px; }
+    .quiz-q h2 { font-size: 17px; }
+    .opt { min-height: 34px; }
+  }
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-spark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><path d="M12 2.4v2.6M12 19v2.6M2.4 12H5M19 12h2.6"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3 3l18 18M8.2 8.4A10.5 10.5 0 0119.5 9M5.2 12.3a8 8 0 013.4-1.9M15.7 12.7a8 8 0 011.1.8M8.8 15.4a4 4 0 016.4 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.4 6.4M20 4v7h-7"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.4M12 7.7v.3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></symbol>
+</svg>
+
+<div class="desktop">
+  <div class="window" style="--win-w:980px;--win-h:636px">
+    <div class="topbar">
+      <div class="brand"><svg class="ic"><use href="#i-spark"/></svg>Sparky</div>
+      <div class="ctx"><span>离线学习</span><b>围棋入门</b></div>
+      <div class="top-actions">
+        <span class="chip warn"><svg class="ic"><use href="#i-wifi-off"/></svg>离线简化模式 · 非 Agent</span>
+        <button class="iconbtn" title="设置" aria-label="设置"><svg class="ic"><use href="#i-settings"/></svg></button>
+      </div>
+    </div>
+
+    <div class="win-body off-body">
+      <div class="off-banner">
+        <span class="bi"><svg class="ic"><use href="#i-wifi-off"/></svg></span>
+        <div class="bt">
+          <b>暂时连不上 DeepSeek，已切换到离线简化练习</b>
+          <span>你的学习计划与记录都还在本机，不会丢失。离线练习只提供简短题目和参考解析；恢复网络后可继续完整互动课堂。</span>
+        </div>
+        <div class="ba">
+          <button class="btn sm soft"><svg class="ic"><use href="#i-refresh"/></svg>重新连接</button>
+          <button class="btn sm ghost">检查 Key</button>
+        </div>
+      </div>
+
+      <div class="off-main">
+        <section class="quiz-card">
+          <div class="quiz-top">
+            <span class="chip warn"><svg class="ic"><use href="#i-wifi-off"/></svg>离线简化练习</span>
+            <span class="chip plain">第 1 题 / 共 5 题</span>
+            <span class="step">不会调用 Agent · 不记录错因</span>
+          </div>
+          <div class="quiz-head">
+            <div class="quiz-board">
+              <svg viewBox="0 0 200 200" role="img" aria-label="9 路棋盘左上角：白棋两颗子，黑棋三颗子">
+                <defs>
+                  <linearGradient id="owood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E4CBA4"/><stop offset=".5" stop-color="#D8B98C"/><stop offset="1" stop-color="#C8A576"/></linearGradient>
+                  <radialGradient id="ow" cx="35%" cy="30%" r="72%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".62" stop-color="#F3F0E7"/><stop offset="1" stop-color="#D2CABA"/></radialGradient>
+                  <radialGradient id="ob" cx="35%" cy="28%" r="75%"><stop offset="0" stop-color="#4C5862"/><stop offset=".52" stop-color="#232C33"/><stop offset="1" stop-color="#0D1216"/></radialGradient>
+                </defs>
+                <rect width="200" height="200" fill="url(#owood)"/>
+                <g stroke="#5A4836" stroke-width="1.1" opacity=".82">
+                  <path d="M28 28V172M46 28V172M64 28V172M82 28V172M100 28V172M118 28V172M136 28V172M154 28V172M172 28V172"/>
+                  <path d="M28 28H172M28 46H172M28 64H172M28 82H172M28 100H172M28 118H172M28 136H172M28 154H172M28 172H172"/>
+                </g>
+                <g style="filter:drop-shadow(0 1.5px 1.5px rgba(40,28,16,.34))">
+                  <circle cx="46" cy="46" r="9" fill="url(#ow)" stroke="#B9AF9C" stroke-width=".6"/>
+                  <circle cx="46" cy="64" r="9" fill="url(#ow)" stroke="#B9AF9C" stroke-width=".6"/>
+                  <circle cx="28" cy="46" r="9" fill="url(#ob)"/>
+                  <circle cx="64" cy="46" r="9" fill="url(#ob)"/>
+                  <circle cx="28" cy="64" r="9" fill="url(#ob)"/>
+                </g>
+                <path d="M46 41 L41 50 L51 50 Z" fill="none" stroke="#2B2117" stroke-width="1.2"/>
+                <path d="M46 59 L41 68 L51 68 Z" fill="none" stroke="#2B2117" stroke-width="1.2"/>
+              </svg>
+            </div>
+            <div class="quiz-q">
+              <h2>白棋 △ 两颗子，一共有几口气？</h2>
+              <p>数一数紧挨着白棋、而且没有被棋子占住的空交叉点。对角线上的空点不算气。</p>
+            </div>
+          </div>
+
+          <div class="opts">
+            <button class="opt"><span class="key">A</span><span class="radio"><i></i></span>1 口气</button>
+            <button class="opt on"><span class="key">B</span><span class="radio"><i></i></span>2 口气</button>
+            <button class="opt"><span class="key">C</span><span class="radio"><i></i></span>3 口气</button>
+            <button class="opt"><span class="key">D</span><span class="radio"><i></i></span>4 口气</button>
+          </div>
+
+          <div class="quiz-foot">
+            <button class="btn primary sm">提交答案</button>
+            <button class="btn sm ghost">先看解析</button>
+            <span class="note"><svg class="ic xs" style="display:inline-block;vertical-align:-1px"><use href="#i-info"/></svg> 离线模式下不会生成新课堂，但已学进度随时可以继续</span>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="pet" aria-label="Sparky 桌宠">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <circle class="wave w3" cx="24" cy="24" r="9"/>
+      <circle class="wave w2" cx="24" cy="24" r="9"/>
+      <circle class="wave" cx="24" cy="24" r="9"/>
+      <circle class="core" cx="24" cy="24" r="4.6"/>
+    </svg>
+  </div>
+</div>
+</body>
+</html>

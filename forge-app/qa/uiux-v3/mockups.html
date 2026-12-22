@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sparky Learn Anything v3 · UI/UX Mockups</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 48px clamp(24px, 6vw, 88px) 72px; background: radial-gradient(900px 600px at 80% -10%, rgba(156,198,210,.12), transparent 62%), #0B1015; color: #E6EDF2; font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; line-height: 1.6; }
+  h1 { font-size: 30px; font-weight: 650; letter-spacing: .01em; margin: 0 0 8px; }
+  .lead { color: #8E9CA9; font-size: 14px; max-width: 68ch; margin: 0 0 28px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  a.card { display: flex; flex-direction: column; gap: 6px; padding: 15px 16px; border-radius: 14px; border: 1px solid rgba(196,212,224,.14); background: rgba(255,255,255,.025); color: inherit; text-decoration: none; transition: border-color .15s, background .15s; }
+  a.card:hover { border-color: rgba(156,198,210,.5); background: rgba(156,198,210,.07); }
+  .num { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; color: #9CC6D2; letter-spacing: .06em; }
+  .name { font-size: 14px; font-weight: 600; }
+  .desc { font-size: 12px; color: #8E9CA9; }
+  .links { display: flex; gap: 8px; margin-top: 2px; font-size: 11px; color: #9CC6D2; }
+  .foot { margin-top: 28px; font-size: 12px; color: #6C7B88; }
+</style>
+</head>
+<body>
+  <h1>Sparky Learn Anything v3 · UI/UX Mockups</h1>
+  <p class="lead">高保真设计稿索引（自包含 HTML，仅本地资源、无外链资产）。截图输出在 <code>screenshots/</code>，设计规范见 <code>docs/design/DESIGN.md</code> 与 <code>tokens.css</code>。</p>
+  <div class="grid">
+    <a class="card" href="mockups/01-first-run.html"><span class="num">01</span><span class="name">首次启动 · API Key</span><span class="desc">连接 DeepSeek、测试连接、全 Flash 说明、离线入口</span></a>
+    <a class="card" href="mockups/02-entry.html"><span class="num">02</span><span class="name">新方向入口 + 桌宠</span><span class="desc">一句话说出想学什么、继续上次、桌宠交互提示</span></a>
+    <a class="card" href="mockups/03-research.html"><span class="num">03</span><span class="name">调研 / 计划进度</span><span class="desc">平静的阶段清单、细线进度、非恐吓式来源说明</span></a>
+    <a class="card" href="mockups/04-plan.html"><span class="num">04</span><span class="name">计划协商 + 内联 Diff</span><span class="desc">保留/修改/新增/移除、自然语言反馈、快捷 chips、版本</span></a>
+    <a class="card" href="mockups/05-lesson-progress.html"><span class="num">05</span><span class="name">课堂生成 / 审校进度</span><span class="desc">多智能体阶段、自动修复说明、取消</span></a>
+    <a class="card" href="mockups/06-lesson.html"><span class="num">06</span><span class="name">互动课堂 · 围棋</span><span class="desc">沙盒页面壳、纸质画板、9 路棋盘、工具栏、尺寸切换</span></a>
+    <a class="card" href="mockups/07-grade-wrong.html"><span class="num">07</span><span class="name">答错 · 页内反馈</span><span class="desc">错因归因、鼓励文案、重试/提示/换讲法</span></a>
+    <a class="card" href="mockups/08-grade-correct.html"><span class="num">08</span><span class="name">答对 · 页内反馈</span><span class="desc">通过判定、掌握清单、下一步入口</span></a>
+    <a class="card" href="mockups/09-local-revision.html"><span class="num">09</span><span class="name">本地修订输入</span><span class="desc">没听懂/换个例子/太简单；只重讲当前页</span></a>
+    <a class="card" href="mockups/10-error-book.html"><span class="num">10</span><span class="name">学习记录 + 错因本</span><span class="desc">时间线、错因卡片、再练一次、已掌握</span></a>
+    <a class="card" href="mockups/11-report.html"><span class="num">11</span><span class="name">学习报告</span><span class="desc">节奏图、能力掌握、下一步建议、薄弱点</span></a>
+    <a class="card" href="mockups/12-settings.html"><span class="num">12</span><span class="name">设置 · 模型服务</span><span class="desc">DeepSeek Key 测试、窗口与桌宠行为、离线开关</span></a>
+    <a class="card" href="mockups/13-pet-menu.html"><span class="num">13</span><span class="name">桌宠右键 + 窗口菜单</span><span class="desc">同一套条目、含「退出 Sparky」</span></a>
+    <a class="card" href="mockups/14-tray-menu.html"><span class="num">14</span><span class="name">托盘菜单</span><span class="desc">任务栏托盘、后台待命、含「退出 Sparky」</span></a>
+    <a class="card" href="mockups/15-offline.html"><span class="num">15</span><span class="name">离线简化模式</span><span class="desc">清晰标注的非 Agent 简化练习，单列不沿用旧双栏</span></a>
+    <a class="card" href="mockups/16-states.html"><span class="num">16</span><span class="name">超时 / 取消 / 断网 / 空状态</span><span class="desc">可恢复、非指责的边界状态与文案</span></a>
+  </div>
+  <p class="foot">Screenshots: run <code>node scripts/shoot.mjs</code> in <code>qa/uiux-v3/</code>.</p>
+</body>
+</html>

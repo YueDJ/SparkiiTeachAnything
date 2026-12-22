@@ -1,0 +1,11 @@
+{
+  "scanned": [
+    "real-app.log",
+    "real-circuit-app.log",
+    "real-key-scan.json",
+    "REAL-SMOKE-circuit.json",
+    "REAL-SMOKE.json"
+  ],
+  "key_hits": 0,
+  "files": []
+}

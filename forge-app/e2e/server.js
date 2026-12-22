@@ -32,11 +32,41 @@ const MOCK = `(() => {
     return j.data === undefined ? {} : j.data;
   };
   window.__FORGE_EMIT = emit;
+  const currentWin = {
+    startDragging: () => invoke('plugin:window|start_dragging', {label:'board'}),
+    startResizeDragging: (value) => invoke('plugin:window|start_resize_dragging', {label:'board', value}),
+    maximize: () => invoke('plugin:window|maximize', {label:'board'}),
+    unmaximize: () => invoke('plugin:window|unmaximize', {label:'board'})
+  };
   window.__TAURI__ = {core:{invoke}, event:{listen:(n,f)=>{
     (window.__FORGE_LISTENERS[n]=window.__FORGE_LISTENERS[n]||[]).push(f);
     return Promise.resolve(()=>{});
-  }}};
+  }}, window:{getCurrentWindow:()=>currentWin}};
   window.__TAURI_INTERNALS__ = {invoke};
+  // Mirror Tauri 2 window/scripts/drag.js so E2E can assert drag-region wiring.
+  (() => {
+    const CLICKABLE = new Set(['A','BUTTON','INPUT','SELECT','TEXTAREA','LABEL','SUMMARY']);
+    const ROLES = new Set(['button','link','menuitem','tab','checkbox','radio','switch','option']);
+    const clickable = el => CLICKABLE.has(el.tagName) || (el.hasAttribute('contenteditable') && el.getAttribute('contenteditable') !== 'false') || (el.hasAttribute('tabindex') && el.getAttribute('tabindex') !== '-1') || ROLES.has(el.getAttribute('role'));
+    const isRegion = path => {
+      for (const el of path) {
+        if (!(el instanceof HTMLElement)) continue;
+        const attr = el.getAttribute('data-tauri-drag-region');
+        if (clickable(el) && attr === null) return false;
+        if (attr === null) continue;
+        if (attr === 'false') return false;
+        if (attr === 'deep') return true;
+        if (attr === '' || attr === 'true') return el === path[0];
+      }
+      return false;
+    };
+    document.addEventListener('mousedown', e => {
+      if (e.button !== 0 || !(e.detail === 1 || e.detail === 2) || !isRegion(e.composedPath())) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      invoke('plugin:window|' + (e.detail === 2 ? 'internal_toggle_maximize' : 'start_dragging'));
+    });
+  })();
 })();`;
 
 function providerKind(base) {
@@ -937,7 +967,8 @@ function buildMockReportView(name, opts) {
 
 
 // ---------------------------------------------------------------- Phase I agent mode mock
-const AGENT_PAGE_CSS = 'body{background:var(--sp-bg);color:var(--sp-text);font-family:var(--sp-font);font-size:15px;padding:16px;margin:0}#exercise{background:var(--sp-surface);border:1px solid var(--sp-line-strong);border-radius:12px;padding:12px 14px;max-width:960px}h1{font-size:18px;margin:0 0 4px;color:var(--sp-text)}.task{font-size:14px;margin:0 0 8px;color:var(--sp-text)}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.opt,button{min-height:32px;font-size:14px;padding:5px 12px;border-radius:8px;border:1px solid var(--sp-line-strong);background:var(--sp-surface-2);color:var(--sp-text);cursor:pointer}.opt.on{border-color:var(--sp-accent);color:var(--sp-accent)}input{min-height:32px;font-size:14px;padding:4px 8px;border-radius:8px;border:1px solid var(--sp-line-strong);background:var(--sp-surface-2);color:var(--sp-text);width:96px}#page-feedback{margin-top:8px;font-size:14px;line-height:1.5;color:var(--sp-text)}#page-feedback[data-verdict="pass"]{color:var(--sp-pass)}#page-feedback[data-verdict="retry"],#page-feedback[data-verdict="partial"]{color:var(--sp-retry)}.fb-meta{font-size:12.5px;color:var(--sp-muted)}#lf{margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.lf-chip{font-size:12.5px;min-height:28px;padding:2px 9px}.note{font-size:12.5px;color:var(--sp-muted)}.diagram{display:inline-block;vertical-align:middle;margin-left:8px}';
+const AGENT_PAGE_CSS = 'body{background:transparent;color:var(--sp-paper-ink,#1E252B);font-family:var(--sp-font);font-size:15px;line-height:1.6;padding:20px 24px;margin:0}#exercise{background:rgba(255,252,245,.62);border:1px solid var(--sp-paper-line,rgba(73,54,32,.16));border-radius:14px;padding:16px 18px;max-width:960px;margin:0 auto;box-shadow:0 2px 6px rgba(73,54,32,.12)}h1{font-size:22px;font-weight:650;margin:0 0 6px;color:var(--sp-paper-ink,#1E252B)}.task{font-size:14.5px;line-height:1.65;margin:0 0 8px;color:var(--sp-paper-soft,#4C4237)}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.opt,button{min-height:36px;font-size:13.5px;padding:6px 14px;border-radius:10px;border:1px solid rgba(73,54,32,.24);background:rgba(255,252,245,.62);color:var(--sp-paper-ink,#1E252B);cursor:pointer}.opt.on{border-color:#2E6F84;color:#2E6F84;background:rgba(46,111,132,.08)}input{min-height:36px;font-size:14px;padding:6px 10px;border-radius:10px;border:1px solid rgba(73,54,32,.24);background:rgba(255,254,250,.92);color:var(--sp-paper-ink,#1E252B);width:112px}#page-feedback{margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--sp-paper-soft,#4C4237)}.fb-meta{font-size:12.5px;color:var(--sp-paper-muted,#6B5B47)}.note{font-size:12.5px;color:var(--sp-paper-muted,#6B5B47)}.diagram{display:inline-block;vertical-align:middle;margin-left:8px;background:rgba(255,252,245,.5);border-radius:10px}';
+
 function agentResearch() {
   if (S.researchMode === 'model') {
     return { network_used: false, fallback_to_model_knowledge: true, summary: '已基于模型知识整理电路图符号与串并联规律（未联网检索）。', sources_used: [] };
@@ -995,7 +1026,7 @@ function agentPageHtml(kind, stepId, opts) {
       + '<div id="page-feedback"></div>'
       + '<div id="learner-feedback"><div class="row"><button class="lf-chip" type="button" data-sp-feedback-chip>没听懂</button><button class="lf-chip" type="button" data-sp-feedback-chip>换个例子</button><button class="lf-chip" type="button" data-sp-feedback-chip>太简单</button></div>'
       + '<div class="row"><input id="learner-feedback-input" placeholder="没听懂/换个例子/太简单…"><button id="learner-feedback-send" type="button">发送</button><span id="lf-note" class="note"></span></div></div></div>'
-      + '<script>var fb=document.getElementById("page-feedback");function setFb(p){fb.setAttribute("data-verdict",p.verdict||"retry");fb.innerHTML="";var a=document.createElement("div");a.textContent=p.feedback||"";var b=document.createElement("div");b.className="fb-meta";b.textContent="归因："+(p.error_attribution_zh||p.error_attribution||"")+(p.next_step?" · 下一步："+p.next_step:"");fb.appendChild(a);fb.appendChild(b);' + noAck + 'if(!' + (opts.noAck ? 'true' : 'false') + '){window.sparky.event("feedback_rendered",{attempt_id:p.attempt_id||"",rendered:true});}}'
+      + '<script>var fb=document.getElementById("page-feedback");function setFb(p){if(window.sparky&&window.sparky.renderFeedback){window.sparky.renderFeedback(p);}else{fb.setAttribute("data-verdict",p.verdict||"retry");fb.textContent=p.feedback||"";}' + noAck + 'if(!' + (opts.noAck ? 'true' : 'false') + '){window.sparky.event("feedback_rendered",{attempt_id:p.attempt_id||"",rendered:true});}}'
       + 'window.sparky.onHostMessage(function(m){if(!m)return;if(m.type==="feedback"){setFb(m.payload||{});}else if(m.type==="reset"){document.getElementById("answer-num").value="";fb.innerHTML="";fb.removeAttribute("data-verdict");}else if(m.type==="hint"&&m.payload&&m.payload.text){document.getElementById("status").textContent="提示："+m.payload.text;}});'
       + 'document.getElementById("submit-btn").onclick=function(){var v=Number(document.getElementById("answer-num").value);window.sparky.submit({type:"numeric",value:{value:v}});};'
       + 'function lf(t){t=String(t||"").trim();if(!t)return;window.sparky.event("learner_feedback",{text:t});document.getElementById("lf-note").textContent="已发送，老师会据此调整本页";}'
@@ -1016,7 +1047,7 @@ function agentPageHtml(kind, stepId, opts) {
     + '<script>var choice="",fb=document.getElementById("page-feedback");'
     + 'function pick(c){choice=c;var a=document.getElementById("choice-A"),b=document.getElementById("choice-B");a.className="opt"+(c==="A"?" on":"");b.className="opt"+(c==="B"?" on":"");}'
     + 'document.getElementById("choice-A").onclick=function(){pick("A");};document.getElementById("choice-B").onclick=function(){pick("B");};'
-    + 'function setFb(p){fb.setAttribute("data-verdict",p.verdict||"retry");fb.innerHTML="";var a=document.createElement("div");a.textContent=p.feedback||"";var b=document.createElement("div");b.className="fb-meta";b.textContent="归因："+(p.error_attribution_zh||p.error_attribution||"")+(p.next_step?" · 下一步："+p.next_step:"");fb.appendChild(a);fb.appendChild(b);' + noAck + 'if(!' + (opts.noAck ? 'true' : 'false') + '){window.sparky.event("feedback_rendered",{attempt_id:p.attempt_id||"",rendered:true});}}'
+    + 'function setFb(p){if(window.sparky&&window.sparky.renderFeedback){window.sparky.renderFeedback(p);}else{fb.setAttribute("data-verdict",p.verdict||"retry");fb.textContent=p.feedback||"";}' + noAck + 'if(!' + (opts.noAck ? 'true' : 'false') + '){window.sparky.event("feedback_rendered",{attempt_id:p.attempt_id||"",rendered:true});}}'
     + 'window.sparky.onHostMessage(function(m){if(!m)return;if(m.type==="feedback"){setFb(m.payload||{});}else if(m.type==="reset"){choice="";document.getElementById("answer-num").value="";fb.innerHTML="";fb.removeAttribute("data-verdict");var a=document.getElementById("choice-A"),b=document.getElementById("choice-B");a.className="opt";b.className="opt";}else if(m.type==="hint"&&m.payload&&m.payload.text){document.getElementById("lf-note").textContent="提示："+m.payload.text;}});'
     + 'document.getElementById("submit-btn").onclick=function(){var num=Number(document.getElementById("answer-num").value);var ans=[{id:"t1",type:"choice",value:{choice:choice}},{id:"t2",type:"numeric",value:{value:num}}];window.sparky.submit({type:"multi",value:{answers:ans}});};'
     + 'function lf(t){t=String(t||"").trim();if(!t)return;window.sparky.event("learner_feedback",{text:t});document.getElementById("lf-note").textContent="已发送，老师会据此调整本页";}'
@@ -1641,6 +1672,9 @@ function handle(cmd, args) {
       return { data, delay: S.reviewRegenDelay || S.reviewDelay || undefined };
     }
     case 'resize_board': case 'resize_menu': return { data: {} };
+    case 'plugin:window|start_dragging': case 'plugin:window|start_resize_dragging':
+    case 'plugin:window|internal_toggle_maximize': case 'plugin:window|maximize': case 'plugin:window|unmaximize':
+      return { data: null };
     case 'switch_direction': {
       const name = String(args.name || '');
       const prev = activeDir();
@@ -1973,7 +2007,7 @@ const server = http.createServer((req, res) => {
   let text = fs.readFileSync(file, 'utf8');
   if (file.endsWith('.html')) text = text.replace(/<head>/i, '<head>\n<script src="/__e2e.js"></script>');
   res.writeHead(200, {
-    'Content-Type': (file.endsWith('.js') ? 'application/javascript' : 'text/html') + '; charset=utf-8',
+    'Content-Type': (file.endsWith('.js') ? 'application/javascript' : (file.endsWith('.css') ? 'text/css' : 'text/html')) + '; charset=utf-8',
     'Cache-Control': 'no-store'
   });
   res.end(text);

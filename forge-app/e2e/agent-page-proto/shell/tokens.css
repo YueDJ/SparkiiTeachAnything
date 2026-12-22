@@ -1,80 +1,334 @@
-/* Sparky agent-page prototype design tokens + injected page base.
-   Host shell links this file; the same text is injected into the sandboxed iframe
-   before page styles so pages are written against tokens. */
-:root{
-  --sp-bg:#0B1015;
-  --sp-bg-2:#111820;
-  --sp-surface:rgba(17,22,28,.78);
-  --sp-surface-2:rgba(24,31,39,.88);
-  --sp-glass:radial-gradient(120% 90% at 86% -12%, rgba(156,198,210,.10), transparent 62%),
-             linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,0) 150px);
-  --sp-line:rgba(196,212,224,.09);
-  --sp-line-strong:rgba(196,212,224,.18);
-  --sp-text:#E2E9EF;
-  --sp-muted:#8A98A6;
-  --sp-accent:#9CC6D2;
-  --sp-accent-soft:rgba(156,198,210,.14);
-  --sp-warm:#E8A15D;
-  --sp-pass:#8FC7A8;
-  --sp-retry:#E8A15D;
-  --sp-danger:#E07A7A;
-  --sp-board-bg:#D8B98C;
-  --sp-board-bg-2:#C7A377;
-  --sp-board-line:#5A4836;
-  --sp-board-coord:#6B5742;
-  --sp-ink:#1B2026;
-  --sp-radius:20px;
-  --sp-radius-sm:11px;
-  --sp-shadow:0 18px 50px rgba(0,0,0,.35);
-  --sp-font:"Segoe UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;
-  --sp-mono:"Cascadia Code","Consolas","SFMono-Regular",monospace;
-  --sp-space-1:4px;
-  --sp-space-2:8px;
-  --sp-space-3:12px;
-  --sp-space-4:16px;
-  --sp-space-5:24px;
-  --sp-space-6:32px;
-  --sp-page-pad:18px;
-}
-[data-sp-theme="light"]{
-  --sp-bg:#EEF2F5;
-  --sp-bg-2:#E4EAEF;
-  --sp-surface:rgba(255,255,255,.82);
-  --sp-surface-2:rgba(255,255,255,.92);
-  --sp-glass:linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,0) 150px);
-  --sp-line:rgba(27,32,38,.10);
-  --sp-line-strong:rgba(27,32,38,.20);
-  --sp-text:#18212A;
-  --sp-muted:#5B6A78;
-  --sp-accent:#2E6F84;
-  --sp-accent-soft:rgba(46,111,132,.12);
-  --sp-warm:#A25E1E;
-  --sp-pass:#2D7A58;
-  --sp-retry:#A25E1E;
-  --sp-danger:#A63D3D;
-  --sp-shadow:0 14px 40px rgba(20,30,40,.14);
+/* ==========================================================================
+   Sparky Learn Anything v3 — Design Tokens (Phase J-B)
+   Primary theme: dark stage glass (cold grey + cool cyan).
+   Artboard default: warm paper "workbench" (content is the hero).
+   All tokens are --sp-* prefixed so they can be injected into sandboxed
+   lesson pages without colliding with page CSS.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* ---- Desktop (behind the floating windows) ---- */
+  --sp-desktop: #070B0F;
+  --sp-desktop-2: #0A1016;
+
+  /* ---- Shell surfaces / lines ---- */
+  --sp-bg: #0B1015;
+  --sp-bg-2: #111820;
+  --sp-bg-3: #16202A;
+  --sp-surface: rgba(17, 24, 31, 0.82);
+  --sp-surface-2: rgba(23, 31, 40, 0.90);
+  --sp-surface-3: rgba(30, 40, 51, 0.94);
+  --sp-surface-hover: rgba(226, 240, 250, 0.045);
+  --sp-surface-active: rgba(156, 198, 210, 0.10);
+  --sp-glass: radial-gradient(120% 90% at 86% -12%, rgba(156, 198, 210, 0.09), transparent 62%),
+              linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0) 160px);
+  --sp-glass-menu: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 120px),
+                   rgba(16, 22, 29, 0.92);
+  --sp-line: rgba(196, 212, 224, 0.10);
+  --sp-line-soft: rgba(196, 212, 224, 0.065);
+  --sp-line-strong: rgba(196, 212, 224, 0.20);
+  --sp-scrim: rgba(5, 8, 12, 0.58);
+
+  /* ---- Text (contrast on --sp-bg: text 14.8:1, soft 9.6:1, muted 5.9:1) ---- */
+  --sp-text: #E6EDF2;
+  --sp-text-soft: #C3CFD8;
+  --sp-muted: #8E9CA9;
+  --sp-faint: #6C7B88; /* decorative / disabled only; never essential copy */
+
+  /* ---- Accent: cool cyan ---- */
+  --sp-accent: #9CC6D2;
+  --sp-accent-hi: #BEE3EC;
+  --sp-accent-ink: #0B161B;           /* text/icon on accent fill */
+  --sp-accent-soft: rgba(156, 198, 210, 0.12);
+  --sp-accent-soft-2: rgba(156, 198, 210, 0.18);
+  --sp-accent-line: rgba(156, 198, 210, 0.42);
+
+  /* ---- Semantic ---- */
+  --sp-pass: #8FC7A8;
+  --sp-pass-soft: rgba(143, 199, 168, 0.12);
+  --sp-pass-line: rgba(143, 199, 168, 0.38);
+  --sp-pass-ink: #2F6E52;             /* on paper surfaces */
+  --sp-warn: #E8A15D;
+  --sp-warn-soft: rgba(232, 161, 93, 0.12);
+  --sp-warn-line: rgba(232, 161, 93, 0.42);
+  --sp-warn-ink: #955813;             /* on paper surfaces */
+  --sp-retry: #E8A15D;
+  --sp-danger: #E07A7A;
+  --sp-danger-soft: rgba(224, 122, 122, 0.12);
+  --sp-danger-line: rgba(224, 122, 122, 0.42);
+  --sp-danger-ink: #A33F3F;           /* on paper surfaces */
+  --sp-info: #9CC6D2;
+
+  /* ---- Plan diff (kept / modified / added / removed) ---- */
+  --sp-diff-kept: #9AA8B4;
+  --sp-diff-kept-soft: rgba(154, 168, 180, 0.10);
+  --sp-diff-kept-line: rgba(154, 168, 180, 0.26);
+  --sp-diff-mod: #E8A15D;
+  --sp-diff-mod-soft: rgba(232, 161, 93, 0.10);
+  --sp-diff-mod-line: rgba(232, 161, 93, 0.42);
+  --sp-diff-added: #9CC6D2;
+  --sp-diff-added-soft: rgba(156, 198, 210, 0.11);
+  --sp-diff-added-line: rgba(156, 198, 210, 0.42);
+  --sp-diff-removed: #E07A7A;
+  --sp-diff-removed-soft: rgba(224, 122, 122, 0.08);
+  --sp-diff-removed-line: rgba(224, 122, 122, 0.30);
+
+  /* ---- Artboard: warm paper workbench (default lesson page surface) ---- */
+  --sp-paper: #F0E8DA;
+  --sp-paper-2: #E8DDC9;
+  --sp-paper-3: #DFD2BA;
+  --sp-paper-line: rgba(73, 54, 32, 0.16);
+  --sp-paper-line-strong: rgba(73, 54, 32, 0.30);
+  --sp-paper-ink: #1E252B;
+  --sp-paper-soft: #4C4237;
+  --sp-paper-muted: #6B5B47;
+  --sp-paper-shadow: 0 2px 6px rgba(73, 54, 32, 0.12);
+
+  /* ---- Artboard: blackboard / Go board (existing contract tokens, refined) ---- */
+  --sp-board-bg: #D8B98C;
+  --sp-board-bg-2: #C7A377;
+  --sp-board-line: #5A4836;
+  --sp-board-coord: #6B5742;
+  --sp-ink: #1B2026;
+  --sp-chalk: #F5F7F8;
+  --sp-chalk-soft: #C4CBD2;
+
+  /* ---- Typography ---- */
+  --sp-font: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei",
+             "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+  --sp-font-display: "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei",
+                     "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+  --sp-mono: "Cascadia Mono", "Cascadia Code", "Consolas", "SFMono-Regular", monospace;
+
+  --sp-text-2xs: 11px;
+  --sp-text-xs: 12px;
+  --sp-text-sm: 13px;
+  --sp-text-md: 14px;
+  --sp-text-lg: 15px;
+  --sp-text-xl: 17px;
+  --sp-text-2xl: 20px;
+  --sp-text-3xl: 24px;
+  --sp-text-4xl: 28px;
+  --sp-text-5xl: 34px;
+
+  --sp-leading-tight: 1.28;
+  --sp-leading-snug: 1.42;
+  --sp-leading-normal: 1.62;
+  --sp-leading-relaxed: 1.78;
+  --sp-tracking-caps: 0.06em;
+
+  /* ---- Spacing ---- */
+  --sp-space-1: 4px;
+  --sp-space-2: 8px;
+  --sp-space-3: 12px;
+  --sp-space-4: 16px;
+  --sp-space-5: 20px;
+  --sp-space-6: 24px;
+  --sp-space-7: 28px;
+  --sp-space-8: 32px;
+  --sp-space-9: 40px;
+  --sp-space-10: 48px;
+  --sp-space-11: 64px;
+
+  /* ---- Shape ---- */
+  --sp-radius-xs: 8px;
+  --sp-radius-sm: 11px;
+  --sp-radius-md: 14px;
+  --sp-radius-lg: 18px;
+  --sp-radius-xl: 22px;
+  --sp-radius: 20px;   /* contract alias */
+  --sp-radius-pill: 999px;
+
+  /* ---- Elevation ---- */
+  --sp-shadow-window: 0 32px 96px rgba(0, 0, 0, 0.58), 0 6px 22px rgba(0, 0, 0, 0.34),
+                      inset 0 1px 0 rgba(255, 255, 255, 0.065);
+  --sp-shadow-card: 0 12px 34px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  --sp-shadow-menu: 0 22px 64px rgba(0, 0, 0, 0.56), 0 4px 14px rgba(0, 0, 0, 0.36),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --sp-shadow-pop: 0 16px 44px rgba(0, 0, 0, 0.46);
+  --sp-shadow-orb: 0 8px 28px rgba(0, 0, 0, 0.46), 0 0 0 1px rgba(196, 212, 224, 0.10);
+  --sp-shadow-paper: 0 18px 48px rgba(0, 0, 0, 0.30), 0 2px 0 rgba(255, 255, 255, 0.18) inset;
+  --sp-edge: inset 0 0 0 1px rgba(226, 240, 250, 0.075);
+  --sp-hi: inset 0 1px 0 rgba(255, 255, 255, 0.075);
+
+  /* ---- Motion ---- */
+  --sp-dur-instant: 80ms;
+  --sp-dur-fast: 120ms;
+  --sp-dur-base: 180ms;
+  --sp-dur-slow: 280ms;
+  --sp-dur-emerge: 320ms;
+  --sp-dur-breath: 6.4s;
+  --sp-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --sp-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --sp-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* ---- Focus & interaction ---- */
+  --sp-focus: #BEE3EC;
+  --sp-focus-ring: 0 0 0 2px #0B1015, 0 0 0 4px rgba(190, 227, 236, 0.92);
+  --sp-focus-ring-paper: 0 0 0 2px #F0E8DA, 0 0 0 4px #2E6F84;
+  --sp-hit-min: 36px;
+  --sp-hit-comfortable: 44px;
+
+  /* ---- Layout / window placement ---- */
+  --sp-window-pad: 24px;          /* outer desktop margin around blackboard window */
+  --sp-window-gap: 16px;          /* gap between window and pet when anchored */
+  --sp-dock-clearance: 88px;      /* bottom band reserved for the floating pet orb */
+  --sp-topbar-h: 54px;
+  --sp-toolbar-h: 46px;
+  --sp-rail: 304px;
+  --sp-page-pad: 24px;            /* minimum inset inside generated lesson pages */
+  --sp-pet-size: 58px;
+  --sp-pet-inset: 20px;
+  --sp-menu-w: 284px;
+
+  /* ---- Layers ---- */
+  --sp-z-window: 10;
+  --sp-z-pet: 60;
+  --sp-z-menu: 70;
+  --sp-z-toast: 80;
+  --sp-z-modal: 90;
 }
 
-/* ---- injected into the page iframe (base reset + type defaults; page CSS may override) ---- */
-*{box-sizing:border-box;}
-html,body{margin:0;padding:0;}
-html{background:transparent;}
-body{
-  font-family:var(--sp-font);
-  color:var(--sp-text);
-  background:transparent;
-  font-size:15px;
-  line-height:1.62;
-  letter-spacing:.012em;
-  -webkit-font-smoothing:antialiased;
-  text-rendering:optimizeLegibility;
-  padding:var(--sp-page-pad);
-  min-height:100vh;
-  overflow-x:hidden;
+/* --------------------------------------------------------------------------
+   Artboard paper theme (scoped on the sandboxed page / artboard root).
+   Shell keeps dark stage; lesson pages default to warm paper for legibility
+   and contrast against the quiet shell.
+   -------------------------------------------------------------------------- */
+[data-sp-surface="paper"] {
+  color-scheme: light;
+  --sp-surface: rgba(255, 252, 245, 0.62);
+  --sp-surface-2: rgba(255, 252, 245, 0.82);
+  --sp-line: var(--sp-paper-line);
+  --sp-line-strong: var(--sp-paper-line-strong);
+  --sp-text: var(--sp-paper-ink);
+  --sp-text-soft: var(--sp-paper-soft);
+  --sp-muted: var(--sp-paper-muted);
+  --sp-accent: #2E6F84;
+  --sp-accent-hi: #1F5668;
+  --sp-accent-soft: rgba(46, 111, 132, 0.10);
+  --sp-accent-ink: #F7FAFA;
+  --sp-pass: #2F6E52;
+  --sp-pass-soft: rgba(47, 110, 82, 0.10);
+  --sp-warn: #955813;
+  --sp-warn-soft: rgba(149, 88, 19, 0.10);
+  --sp-danger: #A33F3F;
+  --sp-danger-soft: rgba(163, 63, 63, 0.10);
+  --sp-focus-ring: var(--sp-focus-ring-paper);
+  --sp-shadow-card: 0 8px 22px rgba(73, 54, 32, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
-button,input,select,textarea{font:inherit;color:inherit;}
-button{cursor:pointer;}
-svg{max-width:100%;}
-::-webkit-scrollbar{width:10px;height:10px;}
-::-webkit-scrollbar-thumb{background:rgba(196,212,224,.16);border-radius:8px;border:2px solid transparent;background-clip:content-box;}
-::-webkit-scrollbar-track{background:transparent;}
+
+/* --------------------------------------------------------------------------
+   Light theme (optional). Primary shipping theme is dark stage glass.
+   Artboard pages may opt in via data-sp-theme="light".
+   -------------------------------------------------------------------------- */
+[data-sp-theme="light"] {
+  color-scheme: light;
+  --sp-bg: #EEF2F5;
+  --sp-bg-2: #E4EAEF;
+  --sp-bg-3: #D9E1E8;
+  --sp-surface: rgba(255, 255, 255, 0.82);
+  --sp-surface-2: rgba(255, 255, 255, 0.92);
+  --sp-surface-3: rgba(255, 255, 255, 0.96);
+  --sp-surface-hover: rgba(27, 32, 38, 0.04);
+  --sp-surface-active: rgba(46, 111, 132, 0.10);
+  --sp-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 160px);
+  --sp-glass-menu: linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 120px),
+                   rgba(250, 252, 254, 0.94);
+  --sp-line: rgba(27, 32, 38, 0.10);
+  --sp-line-soft: rgba(27, 32, 38, 0.06);
+  --sp-line-strong: rgba(27, 32, 38, 0.20);
+  --sp-text: #18212A;
+  --sp-text-soft: #37444F;
+  --sp-muted: #5B6A78;
+  --sp-faint: #8492A0;
+  --sp-accent: #2E6F84;
+  --sp-accent-hi: #1F5668;
+  --sp-accent-ink: #F7FAFA;
+  --sp-accent-soft: rgba(46, 111, 132, 0.10);
+  --sp-accent-soft-2: rgba(46, 111, 132, 0.16);
+  --sp-accent-line: rgba(46, 111, 132, 0.40);
+  --sp-pass: #2D7A58;
+  --sp-warn: #A25E1E;
+  --sp-retry: #A25E1E;
+  --sp-danger: #A63D3D;
+  --sp-shadow-window: 0 24px 72px rgba(20, 30, 40, 0.18), 0 4px 14px rgba(20, 30, 40, 0.08);
+  --sp-shadow-card: 0 10px 28px rgba(20, 30, 40, 0.08);
+  --sp-shadow-menu: 0 18px 50px rgba(20, 30, 40, 0.20);
+  --sp-focus: #2E6F84;
+  --sp-focus-ring: 0 0 0 2px #FFFFFF, 0 0 0 4px rgba(46, 111, 132, 0.85);
+}
+
+/* --------------------------------------------------------------------------
+   Reduced motion: keep state changes instant and calm.
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --sp-dur-fast: 0ms;
+    --sp-dur-base: 0ms;
+    --sp-dur-slow: 0ms;
+    --sp-dur-emerge: 0ms;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Base page reset (injected into sandboxed lesson iframe before page CSS)
+   -------------------------------------------------------------------------- */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+html { background: transparent; }
+body {
+  font-family: var(--sp-font);
+  color: var(--sp-text);
+  background: transparent;
+  font-size: var(--sp-text-lg);
+  line-height: var(--sp-leading-normal);
+  letter-spacing: 0.012em;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  padding: var(--sp-page-pad);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+svg { max-width: 100%; }
+:focus-visible { outline: none; box-shadow: var(--sp-focus-ring); }
+::selection { background: rgba(156, 198, 210, 0.28); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb {
+  background: rgba(196, 212, 224, 0.16);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ---- Host bridge: paper lesson surface + standardized in-page feedback card ---- */
+html[data-sp-surface="paper"] body { background: transparent !important; }
+#page-feedback[data-verdict] { display: block; }
+.sp-fb-card { border-radius: 14px; padding: 13px 15px 12px; border: 1px solid var(--sp-paper-line, rgba(73,54,32,.16)); background: rgba(255,252,245,.92); box-shadow: 0 8px 22px rgba(73,54,32,.10); animation: spfb-in .28s cubic-bezier(.16,1,.3,1) both; color: var(--sp-paper-ink, #1E252B); }
+@keyframes spfb-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.sp-fb-card.wrong { border-color: rgba(149,88,19,.34); background: linear-gradient(180deg, rgba(255,246,233,.95), rgba(255,251,243,.86)); }
+.sp-fb-card.correct { border-color: rgba(47,110,82,.34); background: linear-gradient(180deg, rgba(240,249,243,.95), rgba(250,253,250,.86)); }
+.sp-fb-head { display: flex; align-items: center; gap: 9px; margin-bottom: 6px; }
+.sp-fb-badge { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.sp-fb-badge svg { width: 15px; height: 15px; stroke-width: 2; }
+.sp-fb-card.wrong .sp-fb-badge { background: rgba(149,88,19,.12); color: var(--sp-warn-ink, #955813); }
+.sp-fb-card.correct .sp-fb-badge { background: rgba(47,110,82,.12); color: var(--sp-pass-ink, #2F6E52); }
+.sp-fb-verdict { font-size: 14.5px; font-weight: 650; color: var(--sp-paper-ink, #1E252B); }
+.sp-fb-tag { margin-left: auto; font-size: 12px; color: var(--sp-paper-muted, #6B5B47); white-space: nowrap; }
+.sp-fb-attr { font-size: 12px; color: var(--sp-paper-muted, #6B5B47); margin-bottom: 5px; }
+.sp-fb-attr b { color: var(--sp-paper-soft, #4C4237); font-weight: 600; }
+.sp-fb-body { font-size: 13.5px; line-height: 1.65; color: var(--sp-paper-soft, #4C4237); }
+.sp-fb-next { margin-top: 6px; font-size: 12.5px; color: var(--sp-paper-muted, #6B5B47); }
+
+/* ---- In-page unified learner feedback dock (v3 paper chips/input) ---- */
+#learner-feedback { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--sp-paper-line, rgba(73,54,32,.16)); }
+#learner-feedback .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 0; }
+#learner-feedback button { min-height: 30px; padding: 0 11px; border-radius: 999px; border: 1px solid rgba(73,54,32,.20); background: rgba(255,252,245,.55); color: var(--sp-paper-soft, #4C4237); font: inherit; font-size: 12.5px; cursor: pointer; }
+#learner-feedback button:hover { border-color: #2E6F84; color: #2E6F84; }
+#learner-feedback input { min-height: 34px; border-radius: 10px; border: 1px solid rgba(46,111,132,.45); background: #FFFEFA; color: var(--sp-paper-ink, #1E252B); padding: 0 10px; font: inherit; font-size: 12.5px; min-width: 160px; flex: 1; }
+#learner-feedback input:focus { outline: none; box-shadow: 0 0 0 3px rgba(46,111,132,.12); }
+#learner-feedback .note { font-size: 12px; color: var(--sp-paper-muted, #6B5B47); }
