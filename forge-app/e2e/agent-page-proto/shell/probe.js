@@ -3,6 +3,9 @@
    It is part of the host (QA instrumentation), not part of the page contract. */
 (function () {
   'use strict';
+  var __spErrs = [];
+  window.addEventListener('error', function (e) { try { __spErrs.push(String(e.message || e.error || 'script error').slice(0, 200)); } catch (_) {} }, true);
+  window.addEventListener('unhandledrejection', function (e) { try { __spErrs.push('unhandledrejection: ' + String(e.reason).slice(0, 160)); } catch (_) {} });
   function parseColor(s) {
     if (!s) return null;
     var m = String(s).match(/rgba?\(([^)]+)\)/);
@@ -28,14 +31,15 @@
       var c = parseColor(cs.backgroundColor);
       if (c && c.a > 0.55) {
         // flatten over shell base if semi-transparent
-        var base = parseColor(getComputedStyle(document.body).backgroundColor) || { r: 11, g: 16, b: 21 };
+        var base = parseColor(getComputedStyle(document.body).backgroundColor); if (!base || base.a < 0.5) { var sf = document.documentElement.getAttribute('data-sp-surface'); base = (document.documentElement.getAttribute('data-sp-theme') === 'light' || sf === 'paper') ? { r: 240, g: 232, b: 218, a: 1 } : { r: 11, g: 16, b: 21, a: 1 }; }
         var a = c.a;
         return { r: c.r * a + base.r * (1 - a), g: c.g * a + base.g * (1 - a), b: c.b * a + base.b * (1 - a), a: 1 };
       }
       cur = cur.parentElement;
     }
     var theme = document.documentElement.getAttribute('data-sp-theme');
-    return theme === 'light' ? { r: 238, g: 242, b: 245, a: 1 } : { r: 11, g: 16, b: 21, a: 1 };
+    var surf = document.documentElement.getAttribute('data-sp-surface');
+    return theme === 'light' ? { r: 238, g: 242, b: 245, a: 1 } : (surf === 'paper' ? { r: 240, g: 232, b: 218, a: 1 } : { r: 11, g: 16, b: 21, a: 1 });
   }
   function hasDirectText(el) {
     for (var i = 0; i < el.childNodes.length; i++) {
@@ -142,6 +146,116 @@
       hostMessagesReceived: window.sparky && window.sparky.getHostMessages ? window.sparky.getHostMessages().length : 0,
       title: document.title || ''
     };
+
+    // ---- Product DOM audit (Phase I): rendered text, controls, SVG summary, element geometry ----
+    function __spRect(r) { return { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height) }; }
+    function __spVisible(el) {
+      if (!el) return false;
+      var r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) return false;
+      var cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return false;
+      return true;
+    }
+    var __visibleText = (body.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 12000);
+    var __controls = [];
+    Array.prototype.slice.call(document.querySelectorAll('button,input,select,textarea,a[href],[role="button"]')).forEach(function (el) {
+      if (!__spVisible(el)) return;
+      if (__controls.length >= 40) return;
+      var r = el.getBoundingClientRect();
+      __controls.push({
+        tag: el.tagName.toLowerCase(), id: el.id || '', type: el.getAttribute('type') || '',
+        text: ((el.innerText || el.value || el.getAttribute('aria-label') || el.getAttribute('placeholder') || '') + '').trim().slice(0, 60),
+        disabled: !!el.disabled, rect: __spRect(r), inViewport: r.top >= -1 && r.left >= -1 && r.bottom <= (window.innerHeight + 2) && r.right <= (window.innerWidth + 2)
+      });
+    });
+    var __elements = [];
+    Array.prototype.slice.call(body.querySelectorAll('*')).forEach(function (el) {
+      if (__elements.length >= 120) return;
+      var tag = el.tagName.toLowerCase();
+      if (['script','style','meta','link','br','defs','title','desc'].indexOf(tag) >= 0) return;
+      if (!__spVisible(el)) return;
+      if (!hasDirectText(el) && ['svg','img','canvas','button','input','select','textarea'].indexOf(tag) < 0) return;
+      var r = el.getBoundingClientRect();
+      var cs = getComputedStyle(el);
+      __elements.push({
+        tag: tag, id: el.id || '', cls: String(el.className || '').slice(0, 40),
+        text: (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 80),
+        rect: __spRect(r), fontSize: parseFloat(cs.fontSize) || 0,
+        scrollWidth: el.scrollWidth, clientWidth: el.clientWidth,
+        overflowX: cs.overflowX, visible: true
+      });
+    });
+    var __svgs = [];
+    Array.prototype.slice.call(document.querySelectorAll('svg')).forEach(function (svg) {
+      if (!__spVisible(svg) || __svgs.length >= 4) return;
+      var sr = svg.getBoundingClientRect();
+      var texts = Array.prototype.slice.call(svg.querySelectorAll('text')).slice(0, 24).map(function (t) {
+        var tr = t.getBoundingClientRect();
+        return { text: (t.textContent || '').trim().slice(0, 40), rect: __spRect(tr), fontSize: parseFloat(getComputedStyle(t).fontSize) || 0 };
+      });
+      var paths = Array.prototype.slice.call(svg.querySelectorAll('path,line,polyline,polygon,rect,circle')).slice(0, 40).map(function (p) {
+        var tag = p.tagName.toLowerCase();
+        var item = { tag: tag };
+        if (tag === 'path') item.d = String(p.getAttribute('d') || '').slice(0, 180);
+        if (tag === 'line') { item.x1 = p.getAttribute('x1'); item.y1 = p.getAttribute('y1'); item.x2 = p.getAttribute('x2'); item.y2 = p.getAttribute('y2'); }
+        if (tag === 'circle') { item.cx = p.getAttribute('cx'); item.cy = p.getAttribute('cy'); item.r = p.getAttribute('r'); }
+        if (tag === 'rect') { item.x = p.getAttribute('x'); item.y = p.getAttribute('y'); item.w = p.getAttribute('width'); item.h = p.getAttribute('height'); }
+        if (tag === 'polyline' || tag === 'polygon') item.points = String(p.getAttribute('points') || '').slice(0, 160);
+        var cs = getComputedStyle(p);
+        item.stroke = cs.stroke; item.fill = cs.fill; item.strokeWidth = cs.strokeWidth;
+        return item;
+      });
+      __svgs.push({ rect: __spRect(sr), viewBox: svg.getAttribute('viewBox') || '', texts: texts, shapes: paths, textCount: svg.querySelectorAll('text').length });
+    });
+    var __excerpts = [];
+    Array.prototype.slice.call(document.querySelectorAll('h1,h2,h3,p,li,[data-sp-excerpt]')).forEach(function (el) {
+      if (__excerpts.length >= 18 || !__spVisible(el)) return;
+      var t = (el.innerText || '').trim().replace(/\s+/g, ' ');
+      if (t.length >= 4) __excerpts.push({ tag: el.tagName.toLowerCase(), text: t.slice(0, 160), rect: __spRect(el.getBoundingClientRect()) });
+    });
+    // First-screen hard check: main exercise container + submit control reachable without scrolling.
+    var __fsWarn = [];
+    var __exEl = document.querySelector('#exercise, [data-sp-exercise], .exercise, main');
+    var __submitEl = document.querySelector('#submit-btn, [data-sp-primary-submit], button[type="submit"]');
+    if (!__submitEl) {
+      var __btns = Array.prototype.slice.call(document.querySelectorAll('button')).filter(__spVisible);
+      __submitEl = __btns.find(function (b) { return /提交|检查|确认|完成|发送答案|检查答案/.test(b.innerText || ''); }) || null;
+    }
+    if (!__submitEl) {
+      var __ins = Array.prototype.slice.call(document.querySelectorAll('input,textarea,select')).filter(__spVisible);
+      __submitEl = __ins[0] || null;
+    }
+    var __exRect = __exEl ? __exEl.getBoundingClientRect() : null;
+    var __subRect = __submitEl ? __submitEl.getBoundingClientRect() : null;
+    var __exInFirst = !!(__exRect && __exRect.width > 0 && __exRect.height > 0 && __exRect.top < vh * 0.90 && __exRect.bottom > 0);
+    var __subInFirst = !!(__subRect && __subRect.width > 0 && __subRect.height > 0 && __subRect.top >= -1 && __subRect.left >= -1 && __subRect.bottom <= vh + 2 && __subRect.right <= vw + 2 && __spVisible(__submitEl));
+    var __fsOk = true;
+    var __fsReason = '';
+    if (!__submitEl) { __fsWarn.push('no_submit_control'); __fsReason = '未找到提交控件'; }
+    if (!__exEl) { __fsWarn.push('no_exercise_marker'); }
+    if (__exEl && !__exInFirst) { __fsOk = false; __fsReason = '主练习容器未在首屏可见（top=' + Math.round(__exRect.top) + ', vh=' + vh + '）'; }
+    if (__submitEl && !__subInFirst) { __fsOk = false; __fsReason = __fsReason || ('提交控件未在首屏可见（bottom=' + Math.round(__subRect.bottom) + ', vh=' + vh + '）'); }
+    var __firstScreen = {
+      ok: __fsOk, viewport: { w: vw, h: vh },
+      exercise: __exEl ? { found: true, rect: __spRect(__exRect), inFirst: __exInFirst } : { found: false },
+      submit: __submitEl ? { found: true, rect: __spRect(__subRect), inFirst: __subInFirst, text: (__submitEl.innerText || __submitEl.value || '').trim().slice(0, 30) } : { found: false },
+      reason: __fsReason, warnings: __fsWarn
+    };
+    result.js_errors = __spErrs.slice(0, 8);
+    result.first_screen = __firstScreen;
+    result.audit = {
+      visible_text: __visibleText,
+      controls: __controls,
+      elements: __elements,
+      svg_summary: { count: __svgs.length, svgs: __svgs },
+      content_excerpts: __excerpts,
+      first_screen: __firstScreen,
+      viewport: { w: vw, h: vh },
+      dom: { scrollWidth: de.scrollWidth, clientWidth: de.clientWidth, scrollHeight: de.scrollHeight, clientHeight: de.clientHeight }
+    };
+    result.firstScreen = __firstScreen;
+
     try { window.parent.postMessage({ source: 'sparky-page', type: 'probe', payload: result }, '*'); } catch (e) {}
   }
   var t = null;

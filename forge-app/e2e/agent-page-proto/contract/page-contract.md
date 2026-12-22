@@ -12,7 +12,7 @@ Run `node validate_submission.js manifest.json page.html` until `"ok": true`; fi
 **HARD COMPLIANCE (host rejects/falls back on failure)**: ALL visible text including SVG `<text>` must be >= 12px (body >= 14px); no horizontal overflow at 1280×800 or 900×700; content padding >= 12px; consume `--sp-*` tokens; after a WRONG submit the page must stay editable and allow changing the answer + resubmitting (call `window.sparky.submit` on every submission).
 
 ## Presentation freedom
-You choose the best teaching approach/layout/interaction (no fixed template). Make it a polished, professional product page in Sparky's dark glass aesthetic.
+You choose the best teaching approach/layout/interaction (no fixed template). Make it a polished, professional product page for Sparky v3: the host artboard is a warm-paper workbench (bridge defaults html[data-sp-surface="paper"]; use --sp-paper* / --sp-text / --sp-surface / --sp-pass-ink / --sp-warn-ink, calm cards, thin borders, clear primary exercise).
 
 ## Style shell & tokens (injected by host before your CSS)
 Host provides outer app container (>=24px margin), centered glass panel, header (title/task), toolbar, hint/feedback overlays. Page renders in a sandboxed iframe: viewport ~1080×450 at 1280×800 and ~840×390 at 900×700. Fit main content/controls in ~430–500px height at 1280; vertical scroll allowed but avoid it at 1280. No horizontal overflow at 900.
@@ -26,6 +26,7 @@ Base injected CSS: border-box, body margin 0, padding `var(--sp-page-pad)`, font
   - `window.sparky.ready({step:"..."})` once when interactive (REQUIRED).
   - `window.sparky.submit({type:"<verifier type>", value:<payload>})` on every submit (REQUIRED).
   - `window.sparky.onHostMessage(fn)` optional; receives `{source:'sparky-host', type:'init'|'hint'|'feedback'|'theme'|'reset'|'probe', payload}`.
+  - `window.sparky.renderFeedback(payload)` renders the standard warm-paper Grader feedback card into `#page-feedback` (icon + text + color + 归因 + 下一步); pages may use it or render their own card with the same semantics.
   - `window.sparky.resize({height})` / `window.sparky.event(name,payload)` optional.
 - Host hint overlay shows manifest hints; don't duplicate full hint text by default.
 

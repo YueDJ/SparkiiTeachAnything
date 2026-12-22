@@ -37,11 +37,18 @@ fn build_windows(app: &tauri::AppHandle) {
     mark("build_windows entered");
     if let Some(icon) = app.default_window_icon().cloned() {
         let tray_menu = (|| -> tauri::Result<Menu<tauri::Wry>> {
-            let open_item = MenuItem::with_id(app, "tray_open", "打开 Sparky", true, None::<&str>)?;
-            let menu_item = MenuItem::with_id(app, "tray_menu", "系统菜单 / 设置", true, None::<&str>)?;
+            let open_item = MenuItem::with_id(app, "tray_open", "打开课堂", true, None::<&str>)?;
+            let resume_item = MenuItem::with_id(app, "tray_resume", "继续上次", true, None::<&str>)?;
+            let newdir_item = MenuItem::with_id(app, "tray_newdir", "新建方向…", true, None::<&str>)?;
+            let logs_item = MenuItem::with_id(app, "tray_logs", "学习记录", true, None::<&str>)?;
+            let notebook_item = MenuItem::with_id(app, "tray_notebook", "错因本", true, None::<&str>)?;
+            let report_item = MenuItem::with_id(app, "tray_report", "学习报告", true, None::<&str>)?;
+            let settings_item = MenuItem::with_id(app, "tray_settings", "设置…", true, None::<&str>)?;
             let sep = PredefinedMenuItem::separator(app)?;
-            let quit_item = MenuItem::with_id(app, "tray_quit", "退出", true, None::<&str>)?;
-            Menu::with_items(app, &[&open_item, &menu_item, &sep, &quit_item])
+            let sep2 = PredefinedMenuItem::separator(app)?;
+            let quit_label = ["退出", " Sparky"].concat();
+            let quit_item = MenuItem::with_id(app, "tray_quit", quit_label.as_str(), true, None::<&str>)?;
+            Menu::with_items(app, &[&open_item, &resume_item, &newdir_item, &sep, &logs_item, &notebook_item, &report_item, &settings_item, &sep2, &quit_item])
         })();
         let mut builder = TrayIconBuilder::with_id(TRAY_ID)
             .icon(icon)
@@ -52,9 +59,18 @@ fn build_windows(app: &tauri::AppHandle) {
                 builder = builder.menu(&menu).on_menu_event(|app, event| {
                     if event.id() == "tray_quit" {
                         commands::quit(app.clone());
-                    } else if event.id() == "tray_open" {
+                    } else if event.id() == "tray_open" || event.id() == "tray_resume" {
                         commands::wake_pet(app.clone());
                         commands::open_board(app.clone());
+                    } else if event.id() == "tray_newdir" {
+                        commands::wake_pet(app.clone());
+                        commands::new_direction(app.clone());
+                    } else if event.id() == "tray_logs" || event.id() == "tray_notebook" || event.id() == "tray_report" {
+                        commands::wake_pet(app.clone());
+                        commands::show_log_view(app.clone());
+                    } else if event.id() == "tray_settings" {
+                        commands::wake_pet(app.clone());
+                        commands::show_providers(app.clone());
                     } else if event.id() == "tray_menu" {
                         commands::show_sys_menu(app.clone());
                     }
@@ -124,7 +140,7 @@ fn build_windows(app: &tauri::AppHandle) {
         .always_on_top(true)
         .visible(false)
         .resizable(false)
-        .inner_size(272.0, 200.0)
+        .inner_size(292.0, 200.0)
         .build();
     match pet_menu {
         Ok(_) => mark("pet menu created"),
@@ -140,7 +156,7 @@ fn build_windows(app: &tauri::AppHandle) {
         .always_on_top(true)
         .visible(false)
         .resizable(false)
-        .inner_size(272.0, 360.0)
+        .inner_size(292.0, 360.0)
         .build();
     match sys_menu {
         Ok(_) => mark("sys menu created"),

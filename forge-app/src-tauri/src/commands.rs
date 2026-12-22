@@ -3712,7 +3712,7 @@ pub fn show_log_view(app: tauri::AppHandle) {
 
 #[tauri::command(rename_all = "snake_case")]
 pub fn show_pet_menu(app: tauri::AppHandle) {
-    let (w, h) = menu_size(&app, "petMenu", 272, 190);
+    let (w, h) = menu_size(&app, "petMenu", 292, 190);
     place_menu(&app, "petMenu", true, w, h);
     if let Some(w) = window(&app, "petMenu") {
         let _ = w.show();
@@ -3730,7 +3730,7 @@ pub fn hide_pet_menu(app: tauri::AppHandle) {
 
 #[tauri::command(rename_all = "snake_case")]
 pub fn show_sys_menu(app: tauri::AppHandle) {
-    let (w, h) = menu_size(&app, "sysMenu", 272, 340);
+    let (w, h) = menu_size(&app, "sysMenu", 292, 340);
     place_menu(&app, "sysMenu", false, w, h);
     if let Some(w) = window(&app, "sysMenu") {
         let _ = w.show();
@@ -3798,8 +3798,8 @@ pub fn resize_menu(app: tauri::AppHandle, label: String, w: f64, h: f64) {
 #[tauri::command(rename_all = "snake_case")]
 pub fn resize_board(app: tauri::AppHandle, w: f64, h: f64) {
     if let Some(win) = window(&app, "board") {
-        let lw = w.max(420.0).min(1000.0);
-        let lh = h.max(200.0).min(820.0);
+        let lw = w.max(420.0).min(1600.0);
+        let lh = h.max(200.0).min(1000.0);
         let scale = win.scale_factor().unwrap_or(1.0);
         let (pw, ph) = ((lw * scale) as i32, (lh * scale) as i32);
         if let Ok(cur) = win.inner_size() {
