@@ -1,0 +1,263 @@
+{
+  "started_at": "2026-12-22T16:03:28.997Z",
+  "domain_input": "围棋入门：看懂对局、学会吃子",
+  "key_scrubbed": true,
+  "checks": {
+    "tokens_loaded_in_real_webview": true,
+    "onboarding_v3": true,
+    "entry_v3": true,
+    "progress_v3": true,
+    "plan_v3": true,
+    "plan_diff_v3": true,
+    "step1_generated": true,
+    "step_shell_compact": true,
+    "step_shell_standard": true,
+    "step_shell_900_emulated": true,
+    "wrong_feedback_in_page": true,
+    "correct_feedback_in_page": true,
+    "local_revision_same_step": true,
+    "archive_v3": true,
+    "report_generated": true,
+    "settings_v3": true,
+    "menus_v3": true,
+    "quit_clean_exit": true,
+    "all_flash_only": true,
+    "no_board_page_errors": true
+  },
+  "stages": {
+    "onboarding": {
+      "tokens": {
+        "accent": "#9CC6D2",
+        "paper": "#F0E8DA",
+        "font": "\"Segoe UI Variable Text\", \"Segoe UI\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans CJK SC\", system-ui, sans-serif"
+      },
+      "onboardInfo": {
+        "onboarding": true,
+        "twoCol": true,
+        "keyH": 44,
+        "flashNote": true,
+        "offline": true
+      }
+    },
+    "plan": {
+      "grid": true,
+      "units": 6,
+      "researchStatus": "已基于模型知识生成计划（未联网检索）",
+      "networkUsed": "false",
+      "dock": true,
+      "legacy": 0
+    },
+    "plan_diff": {
+      "negotiation_ok": true,
+      "negotiation_note": "",
+      "banner": true,
+      "mod": 2,
+      "removed": 1,
+      "versions": [
+        "v1 · 初稿",
+        "v2 · 当前"
+      ],
+      "confirmInView": true
+    },
+    "step1": {
+      "step_id": "v2-u2-s1",
+      "unit_id": "u2",
+      "title": "提子与禁入点：吃掉与不能下 · 安全降级教学卡",
+      "degraded": true,
+      "page_html_len": 5668
+    },
+    "layout": {
+      "compact": {
+        "inner": {
+          "viewport": {
+            "w": 1208,
+            "h": 540
+          },
+          "paper": "paper",
+          "exercise": {
+            "l": 45,
+            "t": 129,
+            "r": 1163,
+            "b": 356,
+            "w": 1118,
+            "h": 228
+          },
+          "submit": {
+            "l": 45,
+            "t": 318,
+            "r": 105,
+            "b": 356,
+            "w": 60,
+            "h": 39
+          },
+          "overflow": false,
+          "bodyText": "提子与禁入点：吃掉与不能下 · 安全降级教学卡\n安全降级教学卡 · 本节目标：理解“气被填满即被提走”；掌握禁入点（落子后自身无气且不能提对方）的判定；区分“能提子的落点”与“禁入点”。 · 专家审校 3 轮仍未通过（第2题题干直接给出“落子后自身无气且不能提走任何黑棋”，等于把禁入点定义念出来，答案泄露且题目退化为复述；其余棋盘拓扑与答案键正确。），已降级为安全教学卡\n\n请用自己的话写出本节核心要点（理解“气被填满即被提走”；掌握禁入点（落子后自身无气且不能提对方）的判定；区分“能提子的落点”与“禁入点”。），至少一句完整的话，并举一个与本单元主题相关的例子。\n\n提示（点开逐条看）\n提交\n可反复修改后提交，不会锁死。\n没听懂\n换个例子\n太简单\n发送"
+        },
+        "outer": {
+          "viewport": {
+            "w": 1292,
+            "h": 752
+          },
+          "shell": {
+            "l": 26,
+            "t": 26,
+            "r": 1266,
+            "b": 726
+          },
+          "artBg": "radial-gradient(120% 90% at 92% -10%, rgba(255, 255, 255, 0.55), rgba(0, 0, 0, 0) 55%), radial-gradient(90% 80% at 0% 105%, rgba(199, 163, 119, 0.22), rgba(0, 0, 0, 0) 60%), linear-gradient(160deg, rgb(244, 237, 224) 0%, rgb(239, 230, 213) 52%, rgb(231, 218, 197) 100%)",
+          "topbarH": 54,
+          "stepId": "u2 · v2-u2-s1",
+          "title": "提子与禁入点：吃掉与不能下 · 安全降级教学卡",
+          "overflow": false
+        },
+        "firstOk": true
+      },
+      "standard": {
+        "inner": {
+          "viewport": {
+            "w": 1208,
+            "h": 540
+          },
+          "paper": "paper",
+          "exercise": {
+            "l": 45,
+            "t": 129,
+            "r": 1163,
+            "b": 356,
+            "w": 1118,
+            "h": 228
+          },
+          "submit": {
+            "l": 45,
+            "t": 318,
+            "r": 105,
+            "b": 356,
+            "w": 60,
+            "h": 39
+          },
+          "overflow": false,
+          "bodyText": "提子与禁入点：吃掉与不能下 · 安全降级教学卡\n安全降级教学卡 · 本节目标：理解“气被填满即被提走”；掌握禁入点（落子后自身无气且不能提对方）的判定；区分“能提子的落点”与“禁入点”。 · 专家审校 3 轮仍未通过（第2题题干直接给出“落子后自身无气且不能提走任何黑棋”，等于把禁入点定义念出来，答案泄露且题目退化为复述；其余棋盘拓扑与答案键正确。），已降级为安全教学卡\n\n请用自己的话写出本节核心要点（理解“气被填满即被提走”；掌握禁入点（落子后自身无气且不能提对方）的判定；区分“能提子的落点”与“禁入点”。），至少一句完整的话，并举一个与本单元主题相关的例子。\n\n提示（点开逐条看）\n提交\n可反复修改后提交，不会锁死。\n没听懂\n换个例子\n太简单\n发送"
+        },
+        "outer": {
+          "viewport": {
+            "w": 1292,
+            "h": 752
+          },
+          "shell": {
+            "l": 26,
+            "t": 26,
+            "r": 1266,
+            "b": 726
+          },
+          "artBg": "radial-gradient(120% 90% at 92% -10%, rgba(255, 255, 255, 0.55), rgba(0, 0, 0, 0) 55%), radial-gradient(90% 80% at 0% 105%, rgba(199, 163, 119, 0.22), rgba(0, 0, 0, 0) 60%), linear-gradient(160deg, rgb(244, 237, 224) 0%, rgb(239, 230, 213) 52%, rgb(231, 218, 197) 100%)",
+          "topbarH": 54,
+          "stepId": "u2 · v2-u2-s1",
+          "title": "提子与禁入点：吃掉与不能下 · 安全降级教学卡",
+          "overflow": false
+        },
+        "firstOk": true
+      },
+      "at900": {
+        "inner": {
+          "viewport": {
+            "w": 816,
+            "h": 432
+          },
+          "paper": "paper",
+          "exercise": {
+            "l": 45,
+            "t": 149,
+            "r": 761,
+            "b": 377,
+            "w": 716,
+            "h": 228
+          },
+          "submit": {
+            "l": 45,
+            "t": 338,
+            "r": 105,
+            "b": 377,
+            "w": 60,
+            "h": 39
+          },
+          "overflow": false,
+          "bodyText": "提子与禁入点：吃掉与不能下 · 安全降级教学卡\n安全降级教学卡 · 本节目标：理解“气被填满即被提走”；掌握禁入点（落子后自身无气且不能提对方）的判定；区分“能提子的落点”与“禁入点”。 · 专家审校 3 轮仍未通过（第2题题干直接给出“落子后自身无气且不能提走任何黑棋”，等于把禁入点定义念出来，答案泄露且题目退化为复述；其余棋盘拓扑与答案键正确。），已降级为安全教学卡\n\n请用自己的话写出本节核心要点（理解“气被填满即被提走”；掌握禁入点（落子后自身无气且不能提对方）的判定；区分“能提子的落点”与“禁入点”。），至少一句完整的话，并举一个与本单元主题相关的例子。\n\n提示（点开逐条看）\n提交\n可反复修改后提交，不会锁死。\n没听懂\n换个例子\n太简单\n发送"
+        },
+        "outer": {
+          "viewport": {
+            "w": 900,
+            "h": 700
+          },
+          "shell": {
+            "l": 26,
+            "t": 26,
+            "r": 874,
+            "b": 614
+          },
+          "artBg": "radial-gradient(120% 90% at 92% -10%, rgba(255, 255, 255, 0.55), rgba(0, 0, 0, 0) 55%), radial-gradient(90% 80% at 0% 105%, rgba(199, 163, 119, 0.22), rgba(0, 0, 0, 0) 60%), linear-gradient(160deg, rgb(244, 237, 224) 0%, rgb(239, 230, 213) 52%, rgb(231, 218, 197) 100%)",
+          "topbarH": 50,
+          "stepId": "u2 · v2-u2-s1",
+          "title": "提子与禁入点：吃掉与不能下 · 安全降级教学卡",
+          "overflow": false
+        },
+        "firstOk": true
+      }
+    },
+    "grading": {
+      "wrong_verdict": "retry",
+      "correct_verdict": "pass",
+      "feedback_mode": "page",
+      "wrong_feedback_head": "再想想 · 还差一点\n第 1 次提交\n归因：未作答\n这次只写了“不知道”，还没有写出本节要点，也没有举例。可以先用一句话说“气被填满的棋子会被提走”，再补一句禁入点的判定，并举一个棋盘上的小例子。\n下一步：先写一句“气被填满即被提走”，再写一句禁入点判定，并举一个提子或禁入点的例子。",
+      "correct_feedback_head": "答对了 · 做得不错\n第 2 次提交\n归因：无（回答正确）\n这次写得很完整：既用自己的话说明了“气被填满即被提走”和禁入点的判定，又用边上三颗黑子只剩两口气的例子把提子过程讲清楚了，例子与主题贴合。\n下一步：下一步试着在棋盘上找一个“落子后无气但能提对方”的点，说明它为什么不是禁入点。"
+    },
+    "revision": {
+      "step_id_same": true,
+      "page_changed": true,
+      "local_revision_count": 1
+    },
+    "archive": {
+      "archive": true,
+      "tabs": 3,
+      "rounds": 2,
+      "items": 5,
+      "notebook": 1,
+      "report": true,
+      "legacy": 0
+    },
+    "report": {
+      "panel": true,
+      "label": "本地统计版 + 模型润色",
+      "textLen": 1908
+    },
+    "menus": {
+      "petMenuInfo": {
+        "quit": true,
+        "last": true,
+        "icons": true
+      },
+      "sysMenuInfo": {
+        "quit": true,
+        "last": true,
+        "items": [
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    "quit": {
+      "app_exit_code": 0,
+      "exited": true,
+      "before_quit_processes": 12,
+      "lingering_processes": 0
+    },
+    "trace": {
+      "events": 20,
+      "models": [
+        "deepseek-flash"
+      ],
+      "responses": 19
+    }
+  }
+}
