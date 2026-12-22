@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · 学习计划与自然语言协商</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  .plan-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .plan-head { flex: none; display: flex; align-items: flex-start; gap: 16px; padding: 14px 24px 11px; }
+  .plan-head h1 { font-family: var(--sp-font-display); font-size: 22px; font-weight: 640; letter-spacing: 0.008em; line-height: 1.32; }
+  .plan-meta { display: flex; align-items: center; gap: 8px; margin-top: 7px; flex-wrap: wrap; }
+  .plan-meta .chip { height: 23px; font-size: 11.5px; padding: 0 9px; }
+  .plan-head-right { margin-left: auto; flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
+  .version-seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 10px; border: 1px solid var(--sp-line); background: rgba(0, 0, 0, 0.16); }
+  .version-seg button { height: 26px; padding: 0 10px; border-radius: 8px; font-size: 11.5px; color: var(--sp-muted); }
+  .version-seg button.on { background: var(--sp-surface-active); color: var(--sp-accent-hi); box-shadow: inset 0 0 0 1px var(--sp-accent-line); }
+  .plan-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 288px; gap: 16px; padding: 0 24px; }
+  .plan-main { min-width: 0; min-height: 0; overflow-y: auto; padding-bottom: 4px; display: flex; flex-direction: column; gap: 8px; scrollbar-width: thin; scrollbar-color: rgba(196, 212, 224, 0.18) transparent; }
+  .diff-banner { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 11px; border: 1px solid var(--sp-diff-mod-line); background: var(--sp-diff-mod-soft); }
+  .diff-banner .ic { width: 15px; height: 15px; color: var(--sp-diff-mod); flex: none; }
+  .diff-banner .txt { font-size: 12px; color: var(--sp-text-soft); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .diff-banner .txt b { color: var(--sp-text); font-weight: 500; }
+  .diff-counts { margin-left: auto; display: flex; align-items: center; gap: 5px; flex: none; }
+  .dc { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: 999px; font-size: 11px; border: 1px solid transparent; white-space: nowrap; }
+  .dc.kept { color: var(--sp-diff-kept); background: var(--sp-diff-kept-soft); border-color: var(--sp-diff-kept-line); }
+  .dc.mod { color: var(--sp-diff-mod); background: var(--sp-diff-mod-soft); border-color: var(--sp-diff-mod-line); }
+  .dc.added { color: var(--sp-diff-added); background: var(--sp-diff-added-soft); border-color: var(--sp-diff-added-line); }
+  .dc.removed { color: var(--sp-diff-removed); background: var(--sp-diff-removed-soft); border-color: var(--sp-diff-removed-line); }
+  .dc b { font-weight: 650; }
+
+  .unit { position: relative; flex: none; border-radius: 12px; border: 1px solid var(--sp-line); background: rgba(255, 255, 255, 0.018); padding: 9px 13px 10px; transition: border-color var(--sp-dur-fast), background var(--sp-dur-fast); }
+  .unit.mod { border-color: var(--sp-diff-mod-line); background: linear-gradient(180deg, var(--sp-diff-mod-soft), rgba(255, 255, 255, 0.012)); }
+  .unit.added { border-color: var(--sp-diff-added-line); background: linear-gradient(180deg, var(--sp-diff-added-soft), rgba(255, 255, 255, 0.012)); }
+  .unit.kept { border-color: var(--sp-diff-kept-line); }
+  .unit.removed { border-style: dashed; border-color: var(--sp-diff-removed-line); background: var(--sp-diff-removed-soft); padding: 6px 13px; display: flex; align-items: center; gap: 9px; }
+  .unit-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .unum { font-family: var(--sp-mono); font-size: 11px; color: var(--sp-muted); flex: none; letter-spacing: 0.04em; }
+  .utitle { font-size: 13.5px; font-weight: 600; color: var(--sp-text); line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .utag { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 999px; font-size: 10.5px; font-weight: 500; letter-spacing: 0.02em; white-space: nowrap; }
+  .utag.kept { color: var(--sp-diff-kept); border: 1px solid var(--sp-diff-kept-line); background: var(--sp-diff-kept-soft); }
+  .utag.mod { color: var(--sp-diff-mod); border: 1px solid var(--sp-diff-mod-line); background: var(--sp-diff-mod-soft); }
+  .utag.added { color: var(--sp-diff-added); border: 1px solid var(--sp-diff-added-line); background: var(--sp-diff-added-soft); }
+  .utag.removed { color: var(--sp-diff-removed); border: 1px solid var(--sp-diff-removed-line); background: var(--sp-diff-removed-soft); }
+  .utag .ic { width: 10px; height: 10px; stroke-width: 2; }
+  .udesc { margin-top: 3px; font-size: 12px; line-height: 1.5; color: var(--sp-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .udesc b { color: var(--sp-text-soft); font-weight: 500; }
+  .uchange { margin-top: 4px; display: flex; align-items: center; gap: 5px; font-size: 11.5px; line-height: 1.45; color: var(--sp-diff-mod); }
+  .uchange .ic { width: 12px; height: 12px; }
+  .unit.kept .utitle, .unit.kept .udesc { color: var(--sp-text-soft); }
+  .unit.kept .utitle { color: var(--sp-text); }
+  .removed-title { font-size: 12px; color: #A89293; text-decoration: line-through; text-decoration-color: rgba(224, 122, 122, 0.55); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .removed-note { margin-left: auto; flex: none; font-size: 11px; color: var(--sp-muted); }
+
+  .rail { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 4px; scrollbar-width: thin; }
+  .rail-card { border-radius: 13px; border: 1px solid var(--sp-line); background: rgba(255, 255, 255, 0.02); padding: 12px 13px; }
+  .rail-title { font-size: 11.5px; font-weight: 600; letter-spacing: 0.05em; color: var(--sp-muted); margin-bottom: 7px; display: flex; align-items: center; gap: 6px; }
+  .rail-title .ic { width: 13px; height: 13px; color: var(--sp-accent); }
+  .rail-p { font-size: 12px; line-height: 1.65; color: var(--sp-text-soft); }
+  .src-list { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .src { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--sp-muted); line-height: 1.5; }
+  .src .ic { width: 11px; height: 11px; flex: none; color: var(--sp-faint); }
+  .src span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .src b { color: var(--sp-text-soft); font-weight: 500; }
+  .conductor-note { font-size: 12px; line-height: 1.65; color: var(--sp-text-soft); border-left: 2px solid var(--sp-accent-line); padding-left: 9px; }
+  .hist-line { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--sp-muted); padding: 4px 0; }
+  .hist-line.now { color: var(--sp-accent); }
+  .plan-dock { flex: none; border-top: 1px solid var(--sp-line-soft); padding: 9px 24px 11px; display: flex; flex-direction: column; gap: 7px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.012), transparent); }
+  .dock-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .fb-input { flex: 1; min-width: 0; height: 38px; border-radius: 10px; border: 1px solid var(--sp-line-strong); background: rgba(6, 10, 14, 0.38); display: flex; align-items: center; gap: 8px; padding: 0 11px; font-size: 12.5px; color: var(--sp-muted); }
+  .fb-input .ic { width: 15px; height: 15px; color: var(--sp-faint); }
+  .fb-input .ph { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dock-chips { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
+  .dock-chips .lbl { font-size: 11px; color: var(--sp-faint); margin-right: 2px; white-space: nowrap; }
+  .fchip { height: 25px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--sp-line); background: rgba(255, 255, 255, 0.02); font-size: 11.5px; color: var(--sp-text-soft); white-space: nowrap; }
+  .fchip:hover { border-color: var(--sp-accent-line); color: var(--sp-accent-hi); }
+  .dock-note { margin-left: auto; font-size: 11px; color: var(--sp-faint); white-space: nowrap; }
+  @media (max-width: 1000px) {
+    .plan-head { padding: 11px 20px 9px; gap: 10px; }
+    .plan-head h1 { font-size: 20px; }
+    .plan-grid { grid-template-columns: minmax(0, 1fr); padding: 0 20px; gap: 0; }
+    .rail { display: none; }
+    .plan-dock { padding: 8px 20px 10px; }
+    .dock-note { display: none; }
+    .unit { padding: 7px 11px 8px; }
+    .udesc { margin-top: 2px; }
+  }
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-spark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><path d="M12 2.4v2.6M12 19v2.6M2.4 12H5M19 12h2.6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3L10.5 13.5M21 3l-6.8 18-3.7-7.5L3 9.8z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.4 6.4M20 4v7h-7"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.4M12 7.7v.3"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M13 5h6v6M19 5l-8 8M11 5H6a1.6 1.6 0 00-1.6 1.6v10.8A1.6 1.6 0 006 19h10.8a1.6 1.6 0 001.6-1.6V13"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></symbol>
+</svg>
+
+<div class="desktop">
+  <div class="window" style="--win-w:1180px;--win-h:688px">
+    <div class="topbar">
+      <div class="brand"><svg class="ic"><use href="#i-spark"/></svg>Sparky</div>
+      <div class="ctx"><span>学习计划</span><b>围棋入门</b></div>
+      <div class="top-actions">
+        <span class="chip"><svg class="ic"><use href="#i-info"/></svg>已基于模型知识生成计划</span>
+        <button class="iconbtn" title="学习记录" aria-label="学习记录"><svg class="ic"><use href="#i-clock"/></svg></button>
+        <button class="iconbtn" title="设置" aria-label="设置"><svg class="ic"><use href="#i-settings"/></svg></button>
+        <button class="iconbtn" title="更多" aria-label="更多"><svg class="ic"><use href="#i-more"/></svg></button>
+      </div>
+    </div>
+
+    <div class="win-body plan-body">
+      <div class="plan-head">
+        <div class="grow">
+          <h1>从零学会围棋：气、提子与吃子</h1>
+          <div class="plan-meta">
+            <span class="chip plain">零基础</span>
+            <span class="chip plain">两周 · 每周 3 次</span>
+            <span class="chip plain">4 个单元</span>
+            <span class="chip plain"><svg class="ic"><use href="#i-check"/></svg>目标：看懂对局，知道何时该吃子</span>
+          </div>
+        </div>
+        <div class="plan-head-right">
+          <div class="version-seg">
+            <button class="on">v2 · 当前</button>
+            <button>v1 · 初稿</button>
+          </div>
+          <span class="note" style="font-size:11px">等待你确认</span>
+        </div>
+      </div>
+
+      <div class="plan-grid">
+        <div class="plan-main scroll">
+          <div class="diff-banner">
+            <svg class="ic"><use href="#i-refresh"/></svg>
+            <div class="txt">已按你的反馈修订：<b>“太基础，跳过入门，直接练吃子”</b></div>
+            <div class="diff-counts">
+              <span class="dc kept">保留 <b>2</b></span>
+              <span class="dc mod">修改 <b>1</b></span>
+              <span class="dc added">新增 <b>1</b></span>
+              <span class="dc removed">移除 <b>1</b></span>
+            </div>
+          </div>
+
+          <article class="unit mod">
+            <div class="unit-top">
+              <span class="unum">01</span>
+              <span class="utitle">气：从交叉点开始数</span>
+              <span class="utag mod"><svg class="ic"><use href="#i-refresh"/></svg>已调整</span>
+            </div>
+            <div class="udesc">认识棋子的「气」，在 9 路棋盘上数出单颗棋子的气数。<b>约 10 分钟</b></div>
+            <div class="uchange"><svg class="ic"><use href="#i-refresh"/></svg>改动：删去重复的棋盘介绍，直接从一个交叉点的气数起</div>
+          </article>
+
+          <article class="unit added">
+            <div class="unit-top">
+              <span class="unum">02</span>
+              <span class="utitle">打吃与逃跑：第一次做选择</span>
+              <span class="utag added"><svg class="ic"><use href="#i-spark"/></svg>新增</span>
+            </div>
+            <div class="udesc">在对手只剩两口气时紧气，判断该逃还是该弃。<b>约 12 分钟</b></div>
+          </article>
+
+          <article class="unit kept">
+            <div class="unit-top">
+              <span class="unum">03</span>
+              <span class="utitle">提子：把没有气的棋拿走</span>
+              <span class="utag kept">保留</span>
+            </div>
+            <div class="udesc">完整走一遍提子的判断顺序：先数气，再落子。<b>约 12 分钟</b></div>
+          </article>
+
+          <article class="unit kept">
+            <div class="unit-top">
+              <span class="unum">04</span>
+              <span class="utitle">连接与切断：看懂一块棋</span>
+              <span class="utag kept">保留</span>
+            </div>
+            <div class="udesc">辨认棋子之间的连接，在实战小局面里找到切断点。<b>约 12 分钟</b></div>
+          </article>
+
+          <article class="unit removed">
+            <span class="unum">05</span>
+            <span class="removed-title">围棋礼仪与术语</span>
+            <span class="utag removed">已移除</span>
+            <span class="removed-note">原 v1 第 1 单元</span>
+          </article>
+        </div>
+
+        <aside class="rail scroll" aria-label="调研与修订说明">
+          <div class="rail-card">
+            <div class="rail-title"><svg class="ic"><use href="#i-search"/></svg>调研摘要</div>
+            <div class="rail-p">入门阶段先建立「气 → 打吃 → 提子」的因果链，再进入连接与切断；每单元只练一个判断，避免规则堆叠。</div>
+            <div class="src-list">
+              <div class="src"><svg class="ic"><use href="#i-external"/></svg><span><b>围棋入门 · 气与提子</b> · 公开教程</span></div>
+              <div class="src"><svg class="ic"><use href="#i-external"/></svg><span><b>How to Play Go</b> · 规则说明</span></div>
+              <div class="src"><svg class="ic"><use href="#i-external"/></svg><span><b>9 路棋盘基础练习</b> · 练习题集</span></div>
+            </div>
+          </div>
+          <div class="rail-card">
+            <div class="rail-title"><svg class="ic"><use href="#i-spark"/></svg>Sparky 的修订说明</div>
+            <div class="conductor-note">已跳过礼仪与术语，把「气」和「打吃」提前；新增一节打吃判断。保留 2 个单元不变，目标与时长没有改动。</div>
+          </div>
+          <div class="rail-card">
+            <div class="rail-title"><svg class="ic"><use href="#i-clock"/></svg>版本记录</div>
+            <div class="hist-line now"><span>v2 · 当前</span><span>刚刚 · 已修订</span></div>
+            <div class="hist-line"><span>v1 · 初稿</span><span>8 分钟前</span></div>
+          </div>
+        </aside>
+      </div>
+
+      <div class="plan-dock">
+        <div class="dock-row">
+          <div class="fb-input">
+            <svg class="ic"><use href="#i-send"/></svg>
+            <span class="ph">继续用自然语言调整：例如「第二单元太深，先练提子」或「拆成 6 步」</span>
+          </div>
+          <button class="btn">发送反馈</button>
+          <button class="btn primary">确认计划，开始学习<svg class="ic"><use href="#i-arrow-right"/></svg></button>
+        </div>
+        <div class="dock-row">
+          <div class="dock-chips">
+            <span class="lbl">快捷反馈</span>
+            <button class="fchip">太基础</button>
+            <button class="fchip">太深入</button>
+            <button class="fchip">跳过这节</button>
+            <button class="fchip">换个顺序</button>
+            <button class="fchip">缩短到 3 步</button>
+          </div>
+          <span class="dock-note">确认后才开始第 1 步 · 之后也能随时回来调整</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pet" aria-label="Sparky 桌宠">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <circle class="wave w3" cx="24" cy="24" r="9"/>
+      <circle class="wave w2" cx="24" cy="24" r="9"/>
+      <circle class="wave" cx="24" cy="24" r="9"/>
+      <circle class="core" cx="24" cy="24" r="4.6"/>
+    </svg>
+  </div>
+</div>
+</body>
+</html>

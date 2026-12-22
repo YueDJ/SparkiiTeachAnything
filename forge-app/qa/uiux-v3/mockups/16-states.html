@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>16 · 超时 / 取消 / 断网 / 空状态</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  .states-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 16px 24px 16px; gap: 10px; }
+  .states-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 11px; }
+  .state-card { border-radius: 15px; border: 1px solid var(--sp-line); background: rgba(255, 255, 255, 0.02); padding: 15px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .state-card.warn { border-color: rgba(232, 161, 93, 0.28); background: linear-gradient(180deg, rgba(232, 161, 93, 0.065), rgba(255, 255, 255, 0.012)); }
+  .state-card.info { border-color: rgba(156, 198, 210, 0.26); background: linear-gradient(180deg, rgba(156, 198, 210, 0.065), rgba(255, 255, 255, 0.012)); }
+  .st-head { display: flex; align-items: center; gap: 10px; }
+  .st-ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; background: rgba(196, 212, 224, 0.07); color: var(--sp-text-soft); }
+  .st-ic .ic { width: 18px; height: 18px; }
+  .warn .st-ic { background: var(--sp-warn-soft); color: var(--sp-warn); }
+  .info .st-ic { background: var(--sp-accent-soft); color: var(--sp-accent); }
+  .st-head h2 { font-family: var(--sp-font-display); font-size: 16px; font-weight: 630; line-height: 1.35; }
+  .st-head .tag { margin-left: auto; font-size: 10.5px; color: var(--sp-muted); border: 1px solid var(--sp-line); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+  .state-card p { font-size: 12.5px; line-height: 1.68; color: var(--sp-muted); }
+  .state-card p b { color: var(--sp-text-soft); font-weight: 500; }
+  .st-visual { margin-top: 2px; }
+  .thin-progress { height: 2px; border-radius: 2px; background: rgba(196, 212, 224, 0.08); overflow: hidden; }
+  .thin-progress i { display: block; width: 60%; height: 100%; background: linear-gradient(90deg, transparent, var(--sp-warn), transparent); opacity: .8; }
+  .st-meta { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--sp-faint); margin-top: 6px; }
+  .st-actions { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 4px; flex-wrap: wrap; }
+  .st-actions .btn { height: 33px; padding: 0 12px; font-size: 12.5px; border-radius: 9px; }
+  .states-foot { flex: none; display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--sp-faint); padding: 0 2px; }
+  .states-foot .ic { width: 13px; height: 13px; color: var(--sp-accent); }
+  @media (max-width: 1000px) {
+    .states-body { padding: 10px 18px 12px; gap: 8px; }
+    .states-grid { gap: 8px; }
+    .state-card { padding: 11px 12px; gap: 6px; }
+    .st-ic { width: 28px; height: 28px; border-radius: 8px; }
+    .st-ic .ic { width: 15px; height: 15px; }
+    .st-head h2 { font-size: 14.5px; }
+    .state-card p { font-size: 11.5px; line-height: 1.6; }
+    .st-actions .btn { height: 29px; font-size: 11.5px; padding: 0 10px; }
+    .st-head .tag { display: none; }
+  }
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-spark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><path d="M12 2.4v2.6M12 19v2.6M2.4 12H5M19 12h2.6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3 3l18 18M8.2 8.4A10.5 10.5 0 0119.5 9M5.2 12.3a8 8 0 013.4-1.9M15.7 12.7a8 8 0 011.1.8M8.8 15.4a4 4 0 016.4 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h4"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.4 6.4M20 4v7h-7"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.4M12 7.7v.3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2l10.5 6.8L8 18.8z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4.5 5.5A2.5 2.5 0 017 3h12.5v15.5H7a2.5 2.5 0 00-2.5 2.5z"/><path d="M4.5 5.5v15.5M8 7.5h7"/></symbol>
+</svg>
+
+<div class="desktop">
+  <div class="window" style="--win-w:1120px;--win-h:660px">
+    <div class="topbar">
+      <div class="brand"><svg class="ic"><use href="#i-spark"/></svg>Sparky</div>
+      <div class="ctx"><span>状态与边界</span><b>超时 · 取消 · 断网 · 空状态</b></div>
+      <div class="top-actions">
+        <span class="chip"><svg class="ic"><use href="#i-info"/></svg>设计预览</span>
+      </div>
+    </div>
+
+    <div class="win-body states-body">
+      <div class="states-grid">
+        <section class="state-card warn">
+          <div class="st-head">
+            <span class="st-ic"><svg class="ic"><use href="#i-clock"/></svg></span>
+            <h2>这一步准备得比预期久</h2>
+            <span class="tag">生成超时 · 90 秒</span>
+          </div>
+          <p>可能是网络波动或模型比较忙。你可以再等一会儿，或先回到计划——<b>已确认的计划不会丢</b>。也可以稍后从第 1 步重新开始。</p>
+          <div class="st-visual">
+            <div class="thin-progress"><i></i></div>
+            <div class="st-meta"><span class="dot warn"></span>仍在等待：生成互动课堂 · 已用时 90 秒</div>
+          </div>
+          <div class="st-actions">
+            <button class="btn primary sm">继续等待</button>
+            <button class="btn ghost sm">先回计划</button>
+            <span class="note" style="margin-left:auto">超时不会生成不完整的页面</span>
+          </div>
+        </section>
+
+        <section class="state-card">
+          <div class="st-head">
+            <span class="st-ic"><svg class="ic"><use href="#i-stop"/></svg></span>
+            <h2>已取消这一步</h2>
+            <span class="tag">用户取消</span>
+          </div>
+          <p>计划已保存，随时可以从第 1 步重新开始。取消不会留下半成品课堂，也不会产生残缺的学习记录。</p>
+          <div class="st-visual" style="display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--sp-muted)">
+            <span class="chip plain" style="height:24px;font-size:11px">计划：v2 已确认</span>
+            <span class="chip plain" style="height:24px;font-size:11px">进度：第 1 步未开始</span>
+          </div>
+          <div class="st-actions">
+            <button class="btn primary sm"><svg class="ic"><use href="#i-play"/></svg>重新开始第 1 步</button>
+            <button class="btn ghost sm">回到计划</button>
+          </div>
+        </section>
+
+        <section class="state-card warn">
+          <div class="st-head">
+            <span class="st-ic"><svg class="ic"><use href="#i-wifi-off"/></svg></span>
+            <h2>网络刚才断开了</h2>
+            <span class="tag">连接中断</span>
+          </div>
+          <p>已生成的内容都保存在本机，不会丢失。恢复连接后可以接着学；也可以先用<b>离线简化练习</b>热身，等网络恢复再回到完整课堂。</p>
+          <div class="st-visual">
+            <div class="row gap-8" style="font-size:11.5px;color:var(--sp-muted)"><span class="dot warn"></span>上次保存：刚刚 · 第 1 步已选 C7</div>
+          </div>
+          <div class="st-actions">
+            <button class="btn primary sm"><svg class="ic"><use href="#i-refresh"/></svg>重新连接</button>
+            <button class="btn sm">进入离线练习</button>
+          </div>
+        </section>
+
+        <section class="state-card info">
+          <div class="st-head">
+            <span class="st-ic"><svg class="ic"><use href="#i-notebook"/></svg></span>
+            <h2>还没有学习记录</h2>
+            <span class="tag">空状态</span>
+          </div>
+          <p>完成第一步后，这里会出现你的学习时间线、错因本与学习报告。<b>不用先准备什么</b>，说一句想学什么就能开始。</p>
+          <div class="st-visual" style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+            <span class="chip plain" style="height:24px;font-size:11px">时间线</span>
+            <span class="chip plain" style="height:24px;font-size:11px">错因本</span>
+            <span class="chip plain" style="height:24px;font-size:11px">学习报告</span>
+          </div>
+          <div class="st-actions">
+            <button class="btn primary sm">开始一个新方向<svg class="ic"><use href="#i-arrow-right"/></svg></button>
+            <button class="btn ghost sm"><svg class="ic"><use href="#i-book"/></svg>看看示例计划</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="states-foot">
+        <svg class="ic"><use href="#i-info"/></svg>
+        原则：错误与中断只说明「发生了什么」和「下一步能做什么」，不指责用户，也不展示技术堆栈；所有文案保持可恢复、可继续。
+      </div>
+    </div>
+  </div>
+
+  <div class="pet" aria-label="Sparky 桌宠">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <circle class="wave w3" cx="24" cy="24" r="9"/>
+      <circle class="wave w2" cx="24" cy="24" r="9"/>
+      <circle class="wave" cx="24" cy="24" r="9"/>
+      <circle class="core" cx="24" cy="24" r="4.6"/>
+    </svg>
+  </div>
+</div>
+</body>
+</html>

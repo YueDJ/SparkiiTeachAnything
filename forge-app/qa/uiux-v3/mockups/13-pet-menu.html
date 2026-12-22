@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>13 · 桌宠右键菜单 + 窗口菜单（含退出）</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  .mini-win { position: absolute; left: 56px; top: 52px; width: 600px; height: 330px; z-index: 5; border-radius: 20px; border: 1px solid rgba(196, 212, 224, 0.12); background: var(--sp-glass), rgba(13, 19, 25, 0.9); box-shadow: var(--sp-shadow-window); display: flex; flex-direction: column; overflow: visible; }
+  .mini-top { height: 48px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 16px; border-bottom: 1px solid var(--sp-line-soft); }
+  .mini-top .ctx { font-size: 12px; }
+  .mini-acts { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+  .mini-paper { flex: 1; margin: 12px; border-radius: 14px; background: linear-gradient(160deg, #F4EDE0, #E7DAC5); padding: 14px 18px; color: var(--sp-paper-ink); display: flex; gap: 16px; align-items: center; overflow: hidden; box-shadow: var(--sp-shadow-paper); }
+  .mini-copy { flex: 1; min-width: 0; }
+  .mini-copy .k { font-size: 11px; color: var(--sp-paper-muted); margin-bottom: 4px; }
+  .mini-copy h2 { font-family: var(--sp-font-display); font-size: 22px; font-weight: 640; line-height: 1.3; }
+  .mini-copy p { font-size: 12.5px; line-height: 1.65; color: var(--sp-paper-soft); margin-top: 6px; }
+  .mini-tag { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; height: 26px; padding: 0 9px; border-radius: 999px; background: rgba(30, 37, 43, 0.07); border: 1px solid rgba(73, 54, 32, 0.16); font-size: 11px; color: var(--sp-paper-soft); }
+  .mini-board { width: 200px; height: 200px; flex: none; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 20px rgba(73, 54, 32, 0.24); }
+  .mini-board svg { display: block; width: 100%; height: 100%; }
+  .sys-menu { position: absolute; right: 10px; top: 46px; z-index: 80; width: 236px; padding: 5px; }
+  .sys-menu .menu-item { min-height: 34px; font-size: 12.5px; }
+  .sys-menu .menu-item .ic { width: 15px; height: 15px; }
+  .pet-menu { position: fixed; right: 16px; bottom: 88px; z-index: 70; width: 292px; }
+  .pet-menu .menu-item { min-height: 37px; }
+  .pet-menu .menu-item.two-line { min-height: 48px; }
+  .pet-menu .menu-item .two-line b { font-weight: 500; color: var(--sp-text); font-size: 13.5px; }
+  .pet-menu .menu-item .two-line .sub { color: var(--sp-muted); }
+  .pet-menu .menu-foot { border-top: 1px solid var(--sp-line); margin-top: 4px; padding-top: 9px; }
+  @media (max-width: 1000px) {
+    .mini-win { left: 24px; top: 28px; width: 470px; height: 270px; }
+    .mini-board { width: 150px; height: 150px; }
+    .mini-copy h2 { font-size: 19px; }
+    .pet-menu { right: 12px; bottom: 86px; width: 272px; }
+    .pet-menu .menu-item { min-height: 34px; }
+    .pet-menu .menu-item.two-line { min-height: 44px; }
+    .pet-menu .menu-foot { display: none; }
+    .pet-tip { display: none; }
+  }
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-spark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><path d="M12 2.4v2.6M12 19v2.6M2.4 12H5M19 12h2.6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9h17M9 9v10.5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2l10.5 6.8L8 18.8z"/></symbol>
+  <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 012-2h3.8l2 2h7.2a2 2 0 012 2V17a2 2 0 01-2 2h-13a2 2 0 01-2-2z"/><path d="M12 10.5v5M9.5 13h5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/></symbol>
+  <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 16.75v-5M12 16.75V7M17 16.75v-8"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3.5V12"/><path d="M7.4 6.6a7.4 7.4 0 108.8 0"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3.5h6l-1 6 3.5 3v2H6.5v-2L10 9.5z"/><path d="M12 14.5V21"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></symbol>
+  <symbol id="i-focus" viewBox="0 0 24 24"><path d="M4 9V5.5A1.5 1.5 0 015.5 4H9M15 4h3.5A1.5 1.5 0 0120 5.5V9M20 15v3.5a1.5 1.5 0 01-1.5 1.5H15M9 20H5.5A1.5 1.5 0 014 18.5V15"/></symbol>
+</svg>
+
+<div class="desktop">
+  <div class="mini-win">
+    <div class="mini-top">
+      <div class="brand"><svg class="ic"><use href="#i-spark"/></svg>Sparky</div>
+      <div class="ctx"><b>围棋入门</b><span>·</span><span>第 1 步 气与提子</span></div>
+      <div class="mini-acts">
+        <button class="iconbtn" title="最小化到托盘" aria-label="最小化到托盘"><svg class="ic"><use href="#i-minus"/></svg></button>
+        <button class="iconbtn on" title="窗口菜单" aria-label="窗口菜单"><svg class="ic"><use href="#i-more"/></svg></button>
+      </div>
+    </div>
+    <div class="mini-paper">
+      <div class="mini-copy">
+        <div class="k">围棋 · 第 1 步 / 共 4 步 · 判断与落子</div>
+        <h2>气与提子</h2>
+        <p>白棋 △ 两颗子只有两口气。请在其中一口气上落一颗黑子，把它变成「打吃」。</p>
+        <span class="mini-tag"><svg class="ic xs"><use href="#i-check"/></svg>已选 C7 · 等待提交</span>
+      </div>
+      <div class="mini-board">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <defs>
+            <linearGradient id="mwood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E4CBA4"/><stop offset=".5" stop-color="#D8B98C"/><stop offset="1" stop-color="#C8A576"/></linearGradient>
+            <radialGradient id="mw" cx="35%" cy="30%" r="72%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".62" stop-color="#F3F0E7"/><stop offset="1" stop-color="#D2CABA"/></radialGradient>
+            <radialGradient id="mb" cx="35%" cy="28%" r="75%"><stop offset="0" stop-color="#4C5862"/><stop offset=".52" stop-color="#232C33"/><stop offset="1" stop-color="#0D1216"/></radialGradient>
+          </defs>
+          <rect width="200" height="200" fill="url(#mwood)"/>
+          <g stroke="#5A4836" stroke-width="1.1" opacity=".82">
+            <path d="M28 28V172M46 28V172M64 28V172M82 28V172M100 28V172M118 28V172M136 28V172M154 28V172M172 28V172"/>
+            <path d="M28 28H172M28 46H172M28 64H172M28 82H172M28 100H172M28 118H172M28 136H172M28 154H172M28 172H172"/>
+          </g>
+          <g style="filter:drop-shadow(0 1.5px 1.5px rgba(40,28,16,.34))">
+            <circle cx="46" cy="46" r="9" fill="url(#mw)" stroke="#B9AF9C" stroke-width=".6"/>
+            <circle cx="46" cy="64" r="9" fill="url(#mw)" stroke="#B9AF9C" stroke-width=".6"/>
+            <circle cx="28" cy="46" r="9" fill="url(#mb)"/>
+            <circle cx="64" cy="46" r="9" fill="url(#mb)"/>
+            <circle cx="28" cy="64" r="9" fill="url(#mb)"/>
+            <circle cx="64" cy="64" r="9" fill="url(#mb)" opacity=".55"/>
+            <circle cx="118" cy="100" r="9" fill="url(#mw)" stroke="#B9AF9C" stroke-width=".6"/>
+            <circle cx="136" cy="82" r="9" fill="url(#mw)" stroke="#B9AF9C" stroke-width=".6"/>
+            <circle cx="136" cy="136" r="9" fill="url(#mb)"/>
+            <circle cx="118" cy="136" r="9" fill="url(#mw)" stroke="#B9AF9C" stroke-width=".6"/>
+          </g>
+          <circle cx="64" cy="64" r="11.5" fill="none" stroke="#2E6F84" stroke-width="1.6" stroke-dasharray="3 2.5"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="menu sys-menu" role="menu" aria-label="窗口菜单">
+      <button class="menu-item" role="menuitem"><svg class="ic"><use href="#i-focus"/></svg>专注模式<span class="k">紧凑</span></button>
+      <button class="menu-item" role="menuitem"><svg class="ic"><use href="#i-layout"/></svg>标准窗口<span class="k"><svg class="ic xs" style="color:var(--sp-accent)"><use href="#i-check"/></svg></span></button>
+      <button class="menu-item" role="menuitem"><svg class="ic"><use href="#i-expand"/></svg>全屏课堂<span class="k">F11</span></button>
+      <div class="menu-sep"></div>
+      <button class="menu-item" role="menuitem"><svg class="ic"><use href="#i-pin"/></svg>始终置顶<span class="k"><svg class="ic xs" style="color:var(--sp-accent)"><use href="#i-check"/></svg></span></button>
+      <button class="menu-item" role="menuitem"><svg class="ic"><use href="#i-minus"/></svg>最小化到托盘</button>
+      <div class="menu-sep"></div>
+      <button class="menu-item" role="menuitem"><svg class="ic"><use href="#i-settings"/></svg>设置…</button>
+      <button class="menu-item quit" role="menuitem"><svg class="ic"><use href="#i-power"/></svg>退出 Sparky</button>
+    </div>
+  </div>
+
+  <div class="pet hover" aria-label="Sparky 桌宠">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <circle class="wave w3" cx="24" cy="24" r="9"/>
+      <circle class="wave w2" cx="24" cy="24" r="9"/>
+      <circle class="wave" cx="24" cy="24" r="9"/>
+      <circle class="core" cx="24" cy="24" r="4.6"/>
+    </svg>
+  </div>
+
+  <div class="menu pet-menu" role="menu" aria-label="桌宠菜单">
+    <div class="menu-head">
+      <svg class="ic"><use href="#i-spark"/></svg>
+      <div>
+        <div class="menu-title">Sparky Learn Anything</div>
+        <div class="menu-sub"><span class="dot"></span>在线 · deepseek-flash</div>
+      </div>
+    </div>
+    <button class="menu-item strong" role="menuitem"><svg class="ic keep"><use href="#i-layout"/></svg>收起课堂<span class="k">Esc</span></button>
+    <button class="menu-item two-line" role="menuitem"><svg class="ic"><use href="#i-play"/></svg><span class="two-line"><b>继续上次</b><span class="sub">围棋入门 · 气与提子</span></span></button>
+    <button class="menu-item" role="menuitem"><svg class="ic"><use href="#i-folder-plus"/></svg>新建方向…</button>
+    <div class="menu-sep"></div>
+    <button class="menu-item" role="menuitem"><svg class="ic"><use href="#i-clock"/></svg>学习记录</button>
+    <button class="menu-item" role="menuitem"><svg class="ic"><use href="#i-notebook"/></svg>错因本<span class="k">2 个待巩固</span></button>
+    <button class="menu-item" role="menuitem"><svg class="ic"><use href="#i-chart"/></svg>学习报告</button>
+    <button class="menu-item" role="menuitem"><svg class="ic"><use href="#i-settings"/></svg>设置…</button>
+    <div class="menu-sep"></div>
+    <button class="menu-item quit" role="menuitem"><svg class="ic"><use href="#i-power"/></svg>退出 Sparky</button>
+    <div class="menu-foot">退出后会关闭课堂与桌宠，并停止后台学习提醒。</div>
+  </div>
+</div>
+</body>
+</html>

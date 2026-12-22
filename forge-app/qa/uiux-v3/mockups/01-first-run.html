@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · 首次启动与 API Key</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  .onboarding { flex-direction: row; min-height: 0; }
+  .ob-visual {
+    width: 39%; flex: none; padding: 34px 30px 28px 34px;
+    display: flex; flex-direction: column; justify-content: center;
+    background:
+      radial-gradient(420px 300px at 30% 20%, rgba(156, 198, 210, 0.12), transparent 68%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 70%);
+    border-right: 1px solid var(--sp-line-soft);
+  }
+  .ob-orb { width: 132px; height: 132px; margin-bottom: 18px; position: relative; }
+  .ob-orb svg { width: 132px; height: 132px; overflow: visible; }
+  .ob-visual h2 { font-family: var(--sp-font-display); font-size: 24px; font-weight: 620; line-height: 1.42; letter-spacing: 0.01em; color: var(--sp-text); margin-bottom: 12px; }
+  .ob-visual > p { font-size: 13.5px; line-height: 1.72; color: var(--sp-muted); margin-bottom: 24px; max-width: 30ch; }
+  .ob-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .ob-steps li { display: flex; align-items: flex-start; gap: 11px; }
+  .ob-steps .n { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--sp-line-strong); display: grid; place-items: center; font-size: 11px; color: var(--sp-muted); flex: none; margin-top: 1px; }
+  .ob-steps li.now .n { border-color: var(--sp-accent-line); color: var(--sp-accent); background: var(--sp-accent-soft); }
+  .ob-steps b { display: block; font-size: 13px; font-weight: 500; color: var(--sp-text-soft); line-height: 1.4; }
+  .ob-steps small { display: block; font-size: 11.5px; color: var(--sp-muted); line-height: 1.45; margin-top: 1px; }
+  .ob-form { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 26px 40px; }
+  .ob-form-inner { width: 100%; max-width: 420px; }
+  .ob-form h1 { font-family: var(--sp-font-display); font-size: 26px; font-weight: 640; letter-spacing: 0.01em; line-height: 1.3; margin-bottom: 8px; }
+  .ob-form .lead { font-size: 13.5px; line-height: 1.7; color: var(--sp-muted); margin-bottom: 22px; }
+  .field-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
+  .field-head label { font-size: 12.5px; font-weight: 500; color: var(--sp-text-soft); }
+  .field-head a { font-size: 12px; display: inline-flex; align-items: center; gap: 4px; color: var(--sp-accent); }
+  .input-wrap { display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 8px 0 12px; border-radius: 11px; border: 1px solid var(--sp-line-strong); background: rgba(6, 10, 14, 0.42); transition: border-color var(--sp-dur-fast), box-shadow var(--sp-dur-fast); }
+  .input-wrap .ic { color: var(--sp-muted); width: 16px; height: 16px; }
+  .input-wrap .key-val { flex: 1; font-family: var(--sp-mono); font-size: 12.5px; letter-spacing: 0.04em; color: var(--sp-text-soft); white-space: nowrap; overflow: hidden; }
+  .input-wrap.ok { border-color: var(--sp-pass-line); }
+  .field-ok-icon { color: var(--sp-pass); display: grid; place-items: center; width: 26px; height: 26px; }
+  .test-row { display: flex; align-items: center; justify-content: space-between; margin-top: 9px; min-height: 30px; }
+  .test-ok { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--sp-pass); }
+  .test-ok .tick { width: 17px; height: 17px; border-radius: 50%; background: var(--sp-pass-soft); display: grid; place-items: center; }
+  .test-ok .tick .ic { width: 11px; height: 11px; stroke-width: 2.2; }
+  .test-ok b { font-weight: 600; color: #A9D8BE; font-family: var(--sp-mono); font-size: 12px; }
+  .note-card { display: flex; gap: 10px; padding: 11px 12px; border-radius: 11px; background: rgba(255, 255, 255, 0.025); border: 1px solid var(--sp-line); margin-top: 14px; }
+  .note-card .ic { width: 16px; height: 16px; color: var(--sp-accent); margin-top: 1px; }
+  .note-card b { display: block; font-size: 12.5px; font-weight: 500; color: var(--sp-text-soft); line-height: 1.45; margin-bottom: 2px; }
+  .note-card span { display: block; font-size: 11.5px; line-height: 1.6; color: var(--sp-muted); }
+  .ob-cta { width: 100%; margin-top: 20px; }
+  .ob-alt { display: flex; align-items: center; gap: 10px; margin-top: 13px; flex-wrap: wrap; }
+  .ob-alt .note { font-size: 11.5px; }
+  .fine { font-size: 11.5px; color: var(--sp-faint); margin-top: 14px; display: flex; align-items: center; gap: 5px; }
+  .fine .ic { width: 12px; height: 12px; }
+  @media (max-width: 1000px) {
+    .ob-visual { width: 38%; padding: 24px 22px; }
+    .ob-orb { width: 96px; height: 96px; margin-bottom: 12px; }
+    .ob-orb svg { width: 96px; height: 96px; }
+    .ob-visual h2 { font-size: 20px; }
+    .ob-visual > p { font-size: 12.5px; margin-bottom: 16px; }
+    .ob-steps { gap: 9px; }
+    .ob-form { padding: 20px 26px; }
+    .ob-form h1 { font-size: 23px; }
+    .ob-form .lead { margin-bottom: 16px; }
+  }
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-spark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><path d="M12 2.4v2.6M12 19v2.6M2.4 12H5M19 12h2.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="3.6"/><path d="M10.6 12.4L19 4M15.5 7.5l2.5 2.5"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M13 5h6v6M19 5l-8 8M11 5H6a1.6 1.6 0 00-1.6 1.6v10.8A1.6 1.6 0 006 19h10.8a1.6 1.6 0 001.6-1.6V13"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.6 12S6.1 5.9 12 5.9 21.4 12 21.4 12 17.9 18.1 12 18.1 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.7"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.4M12 7.7v.3"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.5 10.5V7.8a3.5 3.5 0 017 0v2.7"/></symbol>
+</svg>
+
+<div class="desktop">
+  <div class="window" style="--win-w:960px;--win-h:620px">
+    <div class="topbar">
+      <div class="brand"><svg class="ic"><use href="#i-spark"/></svg>Sparky Learn Anything</div>
+      <div class="top-actions">
+        <span class="chip plain"><svg class="ic"><use href="#i-lock"/></svg>仅保存在本机</span>
+      </div>
+    </div>
+    <div class="win-body onboarding">
+      <section class="ob-visual">
+        <div class="ob-orb">
+          <svg viewBox="0 0 140 140" aria-hidden="true">
+            <defs>
+              <radialGradient id="orbGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#9CC6D2" stop-opacity=".26"/>
+                <stop offset="70%" stop-color="#9CC6D2" stop-opacity=".05"/>
+                <stop offset="100%" stop-color="#9CC6D2" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <circle cx="70" cy="70" r="66" fill="url(#orbGlow)"/>
+            <circle cx="70" cy="70" r="52" fill="none" stroke="#9CC6D2" stroke-opacity=".14"/>
+            <circle cx="70" cy="70" r="38" fill="none" stroke="#9CC6D2" stroke-opacity=".22"/>
+            <circle cx="70" cy="70" r="25" fill="none" stroke="#9CC6D2" stroke-opacity=".38"/>
+            <circle cx="70" cy="70" r="9" fill="#9CC6D2" opacity=".95"/>
+            <circle cx="70" cy="70" r="9" fill="none" stroke="#DDF3F8" stroke-opacity=".6"/>
+            <circle cx="113" cy="70" r="2.4" fill="#9CC6D2" opacity=".75"/>
+            <circle cx="52" cy="102" r="1.8" fill="#9CC6D2" opacity=".5"/>
+          </svg>
+        </div>
+        <h2>把任何想学的，<br>变成一堂能动手的课。</h2>
+        <p>说一句你想学什么，Sparky 先梳理脉络、排出计划，再把每一步做成一页可以动手操作的互动课堂。</p>
+        <ol class="ob-steps">
+          <li class="now"><span class="n">1</span><div><b>连接大模型</b><small>填入 DeepSeek Key，测试连通</small></div></li>
+          <li><span class="n">2</span><div><b>说出想学什么</b><small>一句话就够，随时可以改计划</small></div></li>
+          <li><span class="n">3</span><div><b>在课堂里练</b><small>每页都有练习与即时反馈</small></div></li>
+        </ol>
+      </section>
+
+      <section class="ob-form">
+        <div class="ob-form-inner">
+          <h1>先给 Sparky 接上大脑</h1>
+          <p class="lead">学习计划、互动课堂和批改反馈都由 DeepSeek 驱动。填入你的 API Key，测试通过后就可以开始。</p>
+
+          <div class="field">
+            <div class="field-head">
+              <label for="key">DeepSeek API Key</label>
+              <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noreferrer">去 DeepSeek 获取密钥<svg class="ic"><use href="#i-external"/></svg></a>
+            </div>
+            <div class="input-wrap ok">
+              <svg class="ic"><use href="#i-key"/></svg>
+              <span class="key-val" id="key">sk-••••••••••••••••••••••7f3a</span>
+              <span class="field-ok-icon"><svg class="ic" style="width:15px;height:15px"><use href="#i-check"/></svg></span>
+              <button class="iconbtn" style="width:30px;height:30px" title="显示或隐藏 Key" aria-label="显示或隐藏 Key"><svg class="ic"><use href="#i-eye"/></svg></button>
+            </div>
+          </div>
+
+          <div class="test-row">
+            <span class="test-ok"><span class="tick"><svg class="ic"><use href="#i-check"/></svg></span>连接正常 · <b>deepseek-flash</b></span>
+            <button class="btn sm ghost">重新测试</button>
+          </div>
+
+          <div class="note-card">
+            <svg class="ic"><use href="#i-info"/></svg>
+            <div>
+              <b>全部环节统一使用 deepseek-flash</b>
+              <span>负责调研、计划、生成互动课堂与批改反馈。响应快、成本低，不需要再配置其他模型。</span>
+            </div>
+          </div>
+
+          <button class="btn primary lg ob-cta">连接并开始<svg class="ic"><use href="#i-arrow-right"/></svg></button>
+          <div class="ob-alt">
+            <button class="link">先离线体验简化练习</button>
+            <span class="note">离线模式不会生成互动课堂</span>
+          </div>
+          <p class="fine"><svg class="ic"><use href="#i-lock"/></svg>Key 只保存在这台电脑上，不会上传到 Sparky 服务器。</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="pet" aria-label="Sparky 桌宠">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <circle class="wave w3" cx="24" cy="24" r="9"/>
+      <circle class="wave w2" cx="24" cy="24" r="9"/>
+      <circle class="wave" cx="24" cy="24" r="9"/>
+      <circle class="core" cx="24" cy="24" r="4.6"/>
+    </svg>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>14 · 托盘菜单（含退出）</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  .taskbar { position: fixed; left: 0; right: 0; bottom: 0; height: 44px; z-index: 50; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: rgba(9, 13, 18, 0.86); border-top: 1px solid var(--sp-line); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+  .tb-start { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: var(--sp-muted); }
+  .tb-start:hover { background: var(--sp-surface-hover); color: var(--sp-text); }
+  .tb-app { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; border-radius: 9px; background: var(--sp-surface-active); border: 1px solid var(--sp-line); font-size: 12px; color: var(--sp-text-soft); }
+  .tb-app .ic { width: 14px; height: 14px; color: var(--sp-accent); }
+  .tb-app .st { color: var(--sp-muted); font-size: 11px; }
+  .tb-right { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+  .tb-ic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: var(--sp-muted); }
+  .tb-ic .ic { width: 16px; height: 16px; }
+  .tb-ic.on { background: var(--sp-accent-soft); color: var(--sp-accent); box-shadow: inset 0 0 0 1px var(--sp-accent-line); }
+  .tb-clock { text-align: right; line-height: 1.25; font-size: 11.5px; color: var(--sp-text-soft); padding: 0 8px 0 6px; }
+  .tb-clock small { display: block; font-size: 10px; color: var(--sp-muted); }
+  .pet { bottom: 56px; }
+  .tray-menu { position: fixed; right: 86px; bottom: 54px; z-index: 70; width: 288px; }
+  .tray-menu .menu-item.two-line { min-height: 46px; }
+  .tray-menu .menu-item.two-line b { font-weight: 500; color: var(--sp-text); font-size: 13.5px; }
+  .tray-menu .menu-item.two-line .sub { color: var(--sp-muted); }
+  .tray-menu .menu-foot { border-top: 1px solid var(--sp-line); margin-top: 4px; padding-top: 9px; padding-bottom: 7px; line-height: 1.55; }
+  .desk-note { position: absolute; left: 56px; top: 64px; max-width: 380px; }
+  .desk-note h2 { font-family: var(--sp-font-display); font-size: 25px; font-weight: 620; line-height: 1.45; color: var(--sp-text); }
+  .desk-note p { font-size: 13px; line-height: 1.7; color: var(--sp-muted); margin-top: 8px; }
+  .desk-note .kbd-row { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 11.5px; color: var(--sp-muted); }
+  .kbd { font-family: var(--sp-mono); font-size: 10.5px; padding: 2px 6px; border-radius: 5px; border: 1px solid var(--sp-line-strong); background: rgba(255, 255, 255, 0.03); color: var(--sp-text-soft); }
+  @media (max-width: 1000px) {
+    .desk-note { left: 26px; top: 36px; max-width: 320px; }
+    .desk-note h2 { font-size: 21px; }
+    .tray-menu { right: 84px; bottom: 52px; width: 274px; }
+    .tray-menu .menu-item { min-height: 35px; }
+    .tray-menu .menu-item.two-line { min-height: 43px; }
+    .tray-menu .menu-foot { display: none; }
+  }
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-spark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><path d="M12 2.4v2.6M12 19v2.6M2.4 12H5M19 12h2.6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+  <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9h17M9 9v10.5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2l10.5 6.8L8 18.8z"/></symbol>
+  <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 012-2h3.8l2 2h7.2a2 2 0 012 2V17a2 2 0 01-2 2h-13a2 2 0 01-2-2z"/><path d="M12 10.5v5M9.5 13h5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/></symbol>
+  <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 16.75v-5M12 16.75V7M17 16.75v-8"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3.5V12"/><path d="M7.4 6.6a7.4 7.4 0 108.8 0"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3.5 9.2a13 13 0 0117 0M6.5 12.4a8.5 8.5 0 0111 0M9.5 15.6a4 4 0 015 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5h3.2L11 6v12l-3.8-3.5H4z"/><path d="M14.5 9.2a4 4 0 010 5.6M17 6.8a7.5 7.5 0 010 10.4"/></symbol>
+</svg>
+
+<div class="desktop">
+  <div class="desk-note">
+    <h2>课堂收起时，<br>Sparky 在托盘里安静待命。</h2>
+    <p>右键桌宠或点击托盘图标，都能打开同一套菜单。选择「退出 Sparky」会完全关闭桌宠、课堂与后台进程。</p>
+    <div class="kbd-row"><span class="kbd">右键桌宠</span><span>打开课堂 / 菜单</span><span class="kbd">Esc</span><span>收起课堂</span></div>
+  </div>
+
+  <div class="pet" aria-label="Sparky 桌宠">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <circle class="wave w3" cx="24" cy="24" r="9"/>
+      <circle class="wave w2" cx="24" cy="24" r="9"/>
+      <circle class="wave" cx="24" cy="24" r="9"/>
+      <circle class="core" cx="24" cy="24" r="4.6"/>
+    </svg>
+  </div>
+
+  <div class="menu tray-menu" role="menu" aria-label="托盘菜单">
+    <div class="menu-head">
+      <svg class="ic"><use href="#i-spark"/></svg>
+      <div>
+        <div class="menu-title">Sparky Learn Anything</div>
+        <div class="menu-sub"><span class="dot"></span>在线 · 后台待命</div>
+      </div>
+    </div>
+    <button class="menu-item strong" role="menuitem"><svg class="ic keep"><use href="#i-layout"/></svg>打开课堂<span class="k">点击桌宠</span></button>
+    <button class="menu-item two-line" role="menuitem"><svg class="ic"><use href="#i-play"/></svg><span class="two-line"><b>继续上次</b><span class="sub">围棋入门 · 第 1 步 气与提子</span></span></button>
+    <button class="menu-item" role="menuitem"><svg class="ic"><use href="#i-folder-plus"/></svg>新建方向…</button>
+    <div class="menu-sep"></div>
+    <button class="menu-item" role="menuitem"><svg class="ic"><use href="#i-clock"/></svg>学习记录</button>
+    <button class="menu-item" role="menuitem"><svg class="ic"><use href="#i-notebook"/></svg>错因本<span class="k">2 个待巩固</span></button>
+    <button class="menu-item" role="menuitem"><svg class="ic"><use href="#i-chart"/></svg>学习报告</button>
+    <div class="menu-sep"></div>
+    <button class="menu-item" role="menuitem"><svg class="ic"><use href="#i-settings"/></svg>设置…</button>
+    <button class="menu-item quit" role="menuitem"><svg class="ic"><use href="#i-power"/></svg>退出 Sparky</button>
+    <div class="menu-foot">只想暂时隐藏窗口？在课堂里按 Esc，或选「最小化到托盘」。退出会完全关闭 Sparky。</div>
+  </div>
+
+  <div class="taskbar">
+    <button class="tb-start" title="开始" aria-label="开始"><svg class="ic"><use href="#i-grid"/></svg></button>
+    <div class="tb-app"><svg class="ic"><use href="#i-spark"/></svg>Sparky<span class="st">· 课堂已收起</span></div>
+    <div class="tb-right">
+      <span class="tb-ic"><svg class="ic"><use href="#i-wifi"/></svg></span>
+      <span class="tb-ic"><svg class="ic"><use href="#i-volume"/></svg></span>
+      <span class="tb-ic on" title="Sparky 托盘菜单"><svg class="ic"><use href="#i-spark"/></svg></span>
+      <div class="tb-clock">21:40<small>2025/06/12</small></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

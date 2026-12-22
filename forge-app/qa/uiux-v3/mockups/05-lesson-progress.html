@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · 互动课堂生成与审校进度</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  .lp-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; padding: 22px 32px 16px; overflow: hidden; }
+  .lp-body::before { content: ""; position: absolute; width: 620px; height: 340px; left: 50%; top: -170px; transform: translateX(-50%); background: radial-gradient(closest-side, rgba(156, 198, 210, 0.11), transparent); pointer-events: none; }
+  .lp-inner { position: relative; width: 100%; max-width: 660px; display: flex; flex-direction: column; align-items: center; }
+  .lp-stage-icon { width: 48px; height: 48px; margin-bottom: 9px; display: grid; place-items: center; border-radius: 14px; border: 1px solid var(--sp-accent-line); background: var(--sp-accent-soft); color: var(--sp-accent); position: relative; }
+  .lp-stage-icon .ic { width: 24px; height: 24px; }
+  .lp-inner h1 { font-family: var(--sp-font-display); font-size: 23px; font-weight: 630; line-height: 1.35; text-align: center; }
+  .lp-inner .sub { margin-top: 6px; font-size: 13px; color: var(--sp-muted); text-align: center; max-width: 52ch; line-height: 1.65; }
+  .stage-card { width: 100%; margin-top: 18px; border-radius: 16px; border: 1px solid var(--sp-line); background: rgba(255, 255, 255, 0.022); overflow: hidden; }
+  .stage-row { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 16px; min-height: 48px; }
+  .stage-row + .stage-row { border-top: 1px solid var(--sp-line-soft); }
+  .stage-row.active { background: linear-gradient(90deg, rgba(156, 198, 210, 0.065), rgba(156, 198, 210, 0.015) 62%, transparent); }
+  .st-mark { width: 22px; height: 22px; flex: none; display: grid; place-items: center; }
+  .st-mark .done-ic { width: 18px; height: 18px; border-radius: 50%; background: var(--sp-pass-soft); color: var(--sp-pass); display: grid; place-items: center; }
+  .st-mark .done-ic .ic { width: 11px; height: 11px; stroke-width: 2.2; }
+  .st-mark .idx { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--sp-line-strong); font-size: 10px; color: var(--sp-muted); display: grid; place-items: center; }
+  .spinner { width: 17px; height: 17px; border-radius: 50%; border: 1.6px solid rgba(156, 198, 210, 0.24); border-top-color: var(--sp-accent); border-right-color: var(--sp-accent); }
+  .st-text { min-width: 0; flex: 1; }
+  .st-text b { display: block; font-size: 13.5px; font-weight: 500; color: var(--sp-text); line-height: 1.4; }
+  .stage-row:not(.active):not(.done) .st-text b { color: var(--sp-text-soft); }
+  .st-text small { display: block; font-size: 11.5px; color: var(--sp-muted); line-height: 1.5; margin-top: 1px; }
+  .st-right { flex: none; font-size: 11.5px; color: var(--sp-muted); white-space: nowrap; }
+  .stage-row.active .st-right { color: var(--sp-accent); }
+  .row-progress { position: absolute; left: 16px; right: 16px; bottom: 0; height: 2px; border-radius: 2px; background: rgba(196, 212, 224, 0.06); overflow: hidden; }
+  .row-progress i { display: block; width: 38%; height: 100%; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--sp-accent) 35%, var(--sp-accent-hi) 65%, transparent); opacity: 0.85; }
+  .repair-note { width: 100%; margin-top: 12px; display: flex; align-items: center; gap: 9px; padding: 9px 12px; border-radius: 11px; border: 1px solid var(--sp-line-soft); background: rgba(255, 255, 255, 0.018); font-size: 12px; line-height: 1.55; color: var(--sp-muted); }
+  .repair-note .ic { width: 14px; height: 14px; color: var(--sp-warn); flex: none; }
+  .repair-note b { color: var(--sp-text-soft); font-weight: 500; }
+  .lp-foot { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+  .lp-foot .note { font-size: 11.5px; color: var(--sp-faint); }
+  @media (max-width: 1000px) {
+    .lp-body { padding: 18px 24px 12px; }
+    .lp-stage-icon { width: 40px; height: 40px; margin-bottom: 6px; }
+    .stage-card { margin-top: 13px; }
+    .stage-row { min-height: 43px; padding: 8px 14px; }
+    .lp-foot { margin-top: 9px; }
+  }
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-spark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><path d="M12 2.4v2.6M12 19v2.6M2.4 12H5M19 12h2.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.4 6.4M20 4v7h-7"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></symbol>
+  <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9h17M9 9v10.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/></symbol>
+</svg>
+
+<div class="desktop">
+  <div class="window" style="--win-w:920px;--win-h:636px">
+    <div class="topbar">
+      <div class="brand"><svg class="ic"><use href="#i-spark"/></svg>Sparky</div>
+      <div class="ctx"><span>围棋入门</span><b>第 1 步 · 气与提子</b></div>
+      <div class="top-actions">
+        <span class="chip accent"><span class="dot accent"></span>正在搭建课堂</span>
+      </div>
+    </div>
+
+    <div class="win-body lp-body">
+      <div class="lp-inner">
+        <div class="lp-stage-icon"><svg class="ic"><use href="#i-layout"/></svg></div>
+        <h1>正在搭建第 1 步 · 气与提子</h1>
+        <p class="sub">先生成互动课堂，再由独立审校检查版式、可读性与可操作性，通过后才会出现在你面前。</p>
+
+        <div class="stage-card">
+          <div class="stage-row done">
+            <span class="st-mark"><span class="done-ic"><svg class="ic"><use href="#i-check"/></svg></span></span>
+            <span class="st-text"><b>学习计划已确认</b><small>4 个单元 · v2 · 目标：看懂对局，知道何时该吃子</small></span>
+            <span class="st-right">已完成</span>
+          </div>
+          <div class="stage-row done">
+            <span class="st-mark"><span class="done-ic"><svg class="ic"><use href="#i-check"/></svg></span></span>
+            <span class="st-text"><b>提取本步要点</b><small>本步核心：数气、打吃条件、提子判断顺序</small></span>
+            <span class="st-right">已完成</span>
+          </div>
+          <div class="stage-row active">
+            <span class="st-mark"><span class="spinner"></span></span>
+            <span class="st-text"><b>生成互动课堂</b><small>正在编排棋盘、题目与提交逻辑，约需 30–90 秒</small></span>
+            <span class="st-right">进行中</span>
+            <span class="row-progress"><i></i></span>
+          </div>
+          <div class="stage-row">
+            <span class="st-mark"><span class="idx">4</span></span>
+            <span class="st-text"><b>专家审校</b><small>检查布局、字号、颜色对比度与可点击区域</small></span>
+            <span class="st-right">等待中</span>
+          </div>
+          <div class="stage-row">
+            <span class="st-mark"><span class="idx">5</span></span>
+            <span class="st-text"><b>准备批改与错因分析</b><small>建立判分规则与错因归因，让反馈落在同一页里</small></span>
+            <span class="st-right">等待中</span>
+          </div>
+        </div>
+
+        <div class="repair-note">
+          <svg class="ic"><use href="#i-refresh"/></svg>
+          <div><b>正在微调版式：</b>让练习在你的窗口里完整显示。若审校发现问题会自动修复，不会把未通过的页面给你。</div>
+        </div>
+
+        <div class="lp-foot">
+          <span class="note"><svg class="ic xs" style="display:inline-block;vertical-align:-1px"><use href="#i-clock"/></svg> 已用时 18 秒 · 通常 30–90 秒</span>
+          <div class="row gap-8">
+            <span class="note">页面准备好后会直接出现在这里</span>
+            <button class="btn ghost sm"><svg class="ic"><use href="#i-stop"/></svg>取消这一步</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pet" aria-label="Sparky 桌宠">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <circle class="wave w3" cx="24" cy="24" r="9"/>
+      <circle class="wave w2" cx="24" cy="24" r="9"/>
+      <circle class="wave" cx="24" cy="24" r="9"/>
+      <circle class="core" cx="24" cy="24" r="4.6"/>
+    </svg>
+  </div>
+</div>
+</body>
+</html>

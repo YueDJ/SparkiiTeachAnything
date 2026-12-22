@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08 · 答对时的页内反馈与下一步</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  .rev-chip { height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(73, 54, 32, 0.20); background: rgba(255, 255, 255, 0.42); font-size: 12px; color: var(--sp-paper-soft); display: inline-flex; align-items: center; }
+  .pg-selected.ok { color: var(--sp-pass-ink); }
+  .pg-selected.ok b { background: rgba(47, 110, 82, 0.12); }
+  .mastered { display: flex; flex-direction: column; gap: 6px; }
+  .mastered-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--sp-paper-soft); }
+  .mastered-row .ok-ic { width: 16px; height: 16px; border-radius: 50%; background: rgba(47, 110, 82, 0.14); color: var(--sp-pass-ink); display: grid; place-items: center; flex: none; }
+  .mastered-row .ok-ic .ic { width: 10px; height: 10px; stroke-width: 2.2; }
+  .next-preview { display: flex; align-items: center; gap: 8px; margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--sp-paper-line); font-size: 12px; color: var(--sp-paper-muted); }
+  .next-preview b { color: var(--sp-paper-soft); font-weight: 600; }
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-spark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><path d="M12 2.4v2.6M12 19v2.6M2.4 12H5M19 12h2.6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-lightbulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.6 10.8c.6.5 1 1.2 1.1 2h5c.1-.8.5-1.5 1.1-2A6 6 0 0012 3z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.4 6.4M20 4v7h-7"/></symbol>
+  <symbol id="i-message" viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 016.5 4h11A2.5 2.5 0 0120 6.5v7A2.5 2.5 0 0117.5 16H10l-4.5 3.5V16H6.5A2.5 2.5 0 014 13.5z"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</svg>
+
+<div class="desktop">
+  <div class="window" style="--win-w:1240px;--win-h:700px">
+    <div class="topbar">
+      <div class="brand"><svg class="ic"><use href="#i-spark"/></svg>Sparky</div>
+      <div class="ctx"><span>围棋入门</span><b>第 1 步 / 共 4 步</b><span>·</span><span>气与提子</span></div>
+      <div class="top-actions">
+        <span class="step-progress"><span class="ticks"><i class="done"></i><i class="now"></i><i></i><i></i></span>1 / 4 · 已通过</span>
+        <button class="iconbtn" title="学习记录" aria-label="学习记录"><svg class="ic"><use href="#i-clock"/></svg></button>
+        <button class="iconbtn" title="设置" aria-label="设置"><svg class="ic"><use href="#i-settings"/></svg></button>
+        <button class="iconbtn" title="更多" aria-label="更多"><svg class="ic"><use href="#i-more"/></svg></button>
+      </div>
+    </div>
+
+    <div class="win-body lesson-shell">
+      <div class="shell-bar">
+        <button class="shell-btn"><svg class="ic"><use href="#i-chevron-left"/></svg>返回计划</button>
+        <span class="grow"></span>
+        <div class="seg" aria-label="页面尺寸">
+          <button>专注</button>
+          <button class="on">标准</button>
+          <button>全屏</button>
+        </div>
+        <span class="grow"></span>
+        <button class="shell-btn"><svg class="ic"><use href="#i-lightbulb"/></svg>提示<span class="count">0 / 3</span></button>
+        <button class="shell-btn"><svg class="ic"><use href="#i-refresh"/></svg>重置</button>
+        <button class="shell-btn soft"><svg class="ic"><use href="#i-message"/></svg>换种讲法</button>
+      </div>
+
+      <div class="artboard">
+        <div class="paper-page">
+          <div class="pg-head">
+            <div class="pg-head-main">
+              <div class="pg-kicker"><b>围棋</b><span>·</span><span>第 1 步 / 共 4 步</span><span>·</span><span>判断与落子</span></div>
+              <h1 class="pg-title">气与提子</h1>
+              <p class="pg-task">白棋 △ 两颗子只有两口气。请在其中一口气上落一颗黑子，把它变成「<b>打吃</b>」。</p>
+            </div>
+            <span class="pg-turn"><span class="stone-dot"></span>你的回合 · 黑棋</span>
+          </div>
+
+          <div class="pg-grid">
+            <div class="pg-board-col">
+              <div class="go-wrap">
+                <svg viewBox="0 0 400 400" role="img" aria-label="9 路棋盘，正确落子 C7，成功打吃白棋">
+                  <defs>
+                    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#E4CBA4"/><stop offset=".5" stop-color="#D8B98C"/><stop offset="1" stop-color="#C8A576"/>
+                    </linearGradient>
+                    <radialGradient id="wstone" cx="35%" cy="30%" r="72%">
+                      <stop offset="0" stop-color="#FFFFFF"/><stop offset=".62" stop-color="#F3F0E7"/><stop offset="1" stop-color="#D2CABA"/>
+                    </radialGradient>
+                    <radialGradient id="bstone" cx="35%" cy="28%" r="75%">
+                      <stop offset="0" stop-color="#4C5862"/><stop offset=".52" stop-color="#232C33"/><stop offset="1" stop-color="#0D1216"/>
+                    </radialGradient>
+                  </defs>
+                  <rect width="400" height="400" fill="url(#wood)"/>
+                  <g fill="none" stroke="#8B6B46" stroke-width=".7" opacity=".38">
+                    <path d="M0 68 C110 58 250 78 400 64"/><path d="M0 148 C140 140 260 158 400 146"/>
+                    <path d="M0 236 C120 228 270 246 400 234"/><path d="M0 324 C130 316 270 334 400 320"/>
+                  </g>
+                  <g stroke="#5A4836" stroke-width="1.1" opacity=".82">
+                    <path d="M44 44V356M83 44V356M122 44V356M161 44V356M200 44V356M239 44V356M278 44V356M317 44V356M356 44V356"/>
+                    <path d="M44 44H356M44 83H356M44 122H356M44 161H356M44 200H356M44 239H356M44 278H356M44 317H356M44 356H356"/>
+                  </g>
+                  <rect x="44" y="44" width="312" height="312" fill="none" stroke="#5A4836" stroke-width="1.6"/>
+                  <g fill="#5A4836"><circle cx="122" cy="122" r="2.7"/><circle cx="278" cy="122" r="2.7"/><circle cx="122" cy="278" r="2.7"/><circle cx="278" cy="278" r="2.7"/><circle cx="200" cy="200" r="2.7"/></g>
+                  <g fill="#6B5742" font-size="10.5" font-family="Segoe UI, Microsoft YaHei, sans-serif" text-anchor="middle">
+                    <text x="44" y="27">A</text><text x="83" y="27">B</text><text x="122" y="27">C</text><text x="161" y="27">D</text><text x="200" y="27">E</text><text x="239" y="27">F</text><text x="278" y="27">G</text><text x="317" y="27">H</text><text x="356" y="27">J</text>
+                    <text x="44" y="382">A</text><text x="83" y="382">B</text><text x="122" y="382">C</text><text x="161" y="382">D</text><text x="200" y="382">E</text><text x="239" y="382">F</text><text x="278" y="382">G</text><text x="317" y="382">H</text><text x="356" y="382">J</text>
+                    <text x="24" y="48">9</text><text x="24" y="87">8</text><text x="24" y="126">7</text><text x="24" y="165">6</text><text x="24" y="204">5</text><text x="24" y="243">4</text><text x="24" y="282">3</text><text x="24" y="321">2</text><text x="24" y="360">1</text>
+                    <text x="378" y="48">9</text><text x="378" y="87">8</text><text x="378" y="126">7</text><text x="378" y="165">6</text><text x="378" y="204">5</text><text x="378" y="243">4</text><text x="378" y="282">3</text><text x="378" y="321">2</text><text x="378" y="360">1</text>
+                  </g>
+                  <g style="filter:drop-shadow(0 2px 2px rgba(40,28,16,.34))">
+                    <circle cx="83" cy="83" r="17" fill="url(#wstone)" stroke="#B9AF9C" stroke-width=".8"/>
+                    <circle cx="83" cy="122" r="17" fill="url(#wstone)" stroke="#B9AF9C" stroke-width=".8"/>
+                    <circle cx="44" cy="83" r="17" fill="url(#bstone)" stroke="#0D1216" stroke-width=".8"/>
+                    <circle cx="122" cy="83" r="17" fill="url(#bstone)" stroke="#0D1216" stroke-width=".8"/>
+                    <circle cx="44" cy="122" r="17" fill="url(#bstone)" stroke="#0D1216" stroke-width=".8"/>
+                    <circle cx="161" cy="122" r="17" fill="url(#bstone)" stroke="#0D1216" stroke-width=".8"/>
+                    <circle cx="239" cy="200" r="17" fill="url(#wstone)" stroke="#B9AF9C" stroke-width=".8"/>
+                    <circle cx="278" cy="161" r="17" fill="url(#wstone)" stroke="#B9AF9C" stroke-width=".8"/>
+                    <circle cx="278" cy="278" r="17" fill="url(#bstone)" stroke="#0D1216" stroke-width=".8"/>
+                    <circle cx="239" cy="278" r="17" fill="url(#wstone)" stroke="#B9AF9C" stroke-width=".8"/>
+                    <!-- correct black stone at C7 -->
+                    <circle cx="122" cy="122" r="17" fill="url(#bstone)" stroke="#0D1216" stroke-width=".8"/>
+                  </g>
+                  <path d="M83 77 L77 88 L89 88 Z" fill="none" stroke="#2B2117" stroke-width="1.35" stroke-linejoin="round"/>
+                  <path d="M83 116 L77 127 L89 127 Z" fill="none" stroke="#2B2117" stroke-width="1.35" stroke-linejoin="round"/>
+                  <!-- correct marker at C7 -->
+                  <circle cx="122" cy="122" r="21.5" fill="none" stroke="#2F6E52" stroke-width="1.8"/>
+                  <circle cx="139" cy="105" r="8.5" fill="#2F6E52"/>
+                  <path d="M135 105.2l2.7 2.8 5-5.4" fill="none" stroke="#F3FAF6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                  <!-- remaining liberty pulse at B6 -->
+                  <circle cx="83" cy="161" r="3.6" fill="none" stroke="#2F6E52" stroke-opacity=".55" stroke-dasharray="2 2"/>
+                </svg>
+              </div>
+              <div class="board-legend">
+                <span><i class="lg-stone w"></i>白棋</span>
+                <span><i class="lg-stone b"></i>黑棋</span>
+                <span>△ 目标白棋</span>
+                <span style="margin-left:auto">9 路棋盘</span>
+              </div>
+              <div class="pg-actions">
+                <span class="pg-selected ok">已选 <b>C7</b> · 打吃成立</span>
+                <span class="grow"></span>
+                <button class="pg-btn ghost">清空</button>
+                <button class="pg-btn">重新作答</button>
+              </div>
+            </div>
+
+            <aside class="pg-side">
+              <div class="pg-feedback correct">
+                <div class="pg-fb-head">
+                  <span class="pg-fb-badge"><svg class="ic"><use href="#i-check"/></svg></span>
+                  <span class="pg-fb-verdict">答对了 · 打吃成立</span>
+                  <span class="pg-fb-tag">第 2 次提交</span>
+                </div>
+                <div class="pg-fb-attr">判别：<b>正确紧气 · 把白棋从 2 口气紧到 1 口</b></div>
+                <div class="pg-fb-body">C7 紧住了白棋 △ 的一口气，现在它只剩 <b>B6</b> 一口气。白棋若逃跑，你可以继续追；若不管，下一步就能提子。</div>
+                <div class="pg-fb-actions">
+                  <button class="pg-btn primary">下一步：连接与切断<svg class="ic"><use href="#i-arrow-right"/></svg></button>
+                  <button class="pg-btn ghost">回顾这一步</button>
+                </div>
+              </div>
+
+              <div class="pg-card">
+                <div class="pg-card-title"><svg class="ic"><use href="#i-lightbulb"/></svg>本步掌握</div>
+                <div class="mastered">
+                  <div class="mastered-row"><span class="ok-ic"><svg class="ic"><use href="#i-check"/></svg></span>气是紧挨棋子的空交叉点</div>
+                  <div class="mastered-row"><span class="ok-ic"><svg class="ic"><use href="#i-check"/></svg></span>相连的棋子共用一组气</div>
+                  <div class="mastered-row"><span class="ok-ic"><svg class="ic"><use href="#i-check"/></svg></span>紧气到 1 口 = 打吃</div>
+                </div>
+                <div class="next-preview"><svg class="ic xs" style="color:var(--sp-paper-muted)"><use href="#i-arrow-right"/></svg>下一步预览：<b>连接与切断</b> · 约 12 分钟</div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pet" aria-label="Sparky 桌宠">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <circle class="wave w3" cx="24" cy="24" r="9"/>
+      <circle class="wave w2" cx="24" cy="24" r="9"/>
+      <circle class="wave" cx="24" cy="24" r="9"/>
+      <circle class="core" cx="24" cy="24" r="4.6"/>
+    </svg>
+  </div>
+</div>
+</body>
+</html>
