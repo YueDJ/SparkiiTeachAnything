@@ -302,10 +302,13 @@
 <div id="surface">
   <div id="rail"></div>
   <div id="content"></div>
+  <div id="agent-root" hidden></div>
   <div id="toast" hidden></div>
 </div>
 <script src="common.js"></script>
 <script src="artboard.js"></script>
+<script src="agent_assets.js"></script>
+<script src="agent.js"></script>
 <script>
 (function () {
   'use strict';
@@ -393,6 +396,7 @@
   }
 
   function paintRail() {
+    if (S.view === 'agent') { rail.innerHTML = ''; return; }
     var st = S.state || {};
     var dirs = Array.isArray(st.directions) ? st.directions : [];
     var names = '';
@@ -1053,8 +1057,20 @@
     if (foot) foot.classList.toggle('stale', !!S.feedback && !S.feedback.judge_failed && canSubmit());
   }
 
+  function setAgentMode(on) {
+    if (on) {
+      S.view = 'agent';
+      rail.innerHTML = '';
+      content.innerHTML = '';
+      surface.classList.add('agent-active');
+    } else {
+      surface.classList.remove('agent-active');
+      if (S.view === 'agent') S.view = '';
+    }
+  }
   function paint() {
     paintRail();
+    if (S.view === 'agent') { content.innerHTML = ''; return; }
     var h;
     if (S.view === 'entry') h = entryHtml();
     else if (S.view === 'onboarding') h = onboardingHtml();
@@ -1071,6 +1087,7 @@
   }
 
   function fit(force) {
+    if (S.view === 'agent') { if (window.AgentUI && window.AgentUI.fit) window.AgentUI.fit(); return; }
     var send = function () {
       var PAD = 18;
       var w = Math.max(420, Math.min(1000, Math.ceil(surface.scrollWidth) + PAD * 2 + 2));
@@ -1116,6 +1133,7 @@
       paint();
       return Promise.resolve();
     }
+    if (window.AgentUI && window.AgentUI.isActive && window.AgentUI.isActive()) window.AgentUI.deactivate();
     if (S.inflight) return S.inflight;
     var g = ++S.gen;
     S.did = ''; S.note = ''; S.picks = []; S.feedback = null;
@@ -1189,6 +1207,7 @@
   }
 
   async function loadLog() {
+    if (window.AgentUI && window.AgentUI.isActive && window.AgentUI.isActive()) window.AgentUI.deactivate();
     invalidateRound();
     clearLongTimer();
     var g = S.gen;
@@ -1221,6 +1240,7 @@
   }
 
   function showEntry() {
+    if (window.AgentUI && window.AgentUI.isActive && window.AgentUI.isActive()) window.AgentUI.deactivate();
     invalidateRound();
     clearLongTimer();
     S.round = null; S.doc = null; S.art = null; S.feedback = null; S.did = ''; S.note = ''; S.picks = [];
@@ -1235,6 +1255,7 @@
   }
   function onView(payload) {
     var v = String(payload == null ? '' : payload);
+    if (v === 'round' && S.agentStarting) return;
     if (v === 'entry') showEntry();
     else if (v === 'log') loadLog();
     else if (v === 'providers') openProviders();
@@ -1397,8 +1418,11 @@
       return;
     }
     if (act === 'back-round') {
-      if (S.state && S.state.has_direction) loadRound();
-      else { S.view = 'entry'; paint(); }
+      if (S.state && S.state.has_direction) {
+        if (S.state.has_key && !S.state.offline && window.AgentUI && AgentUI.tryResume) {
+          AgentUI.tryResume(function () { loadRound(); });
+        } else loadRound();
+      } else { S.view = 'entry'; paint(); }
       return;
     }
     if (act === 'dir') {
@@ -1407,7 +1431,10 @@
         await call('switch_direction', { name: el.getAttribute('data-name') || '' });
         invalidateRound();
         await refreshState();
-        if (wasLog) await loadLog(); else await loadRound();
+        if (wasLog) await loadLog();
+        else if (S.state && S.state.has_key && !S.state.offline && window.AgentUI && AgentUI.tryResume) {
+          AgentUI.tryResume(function () { loadRound(); });
+        } else await loadRound();
       });
       return;
     }
@@ -1433,14 +1460,23 @@
       var map = S.draft.map(function (x) { return String(x).trim(); }).filter(Boolean);
       if (!map.length) { setMsg('一句'); return; }
       guarded(async function () {
-        await call('create_direction', {
-          name: S.name || cut(S.ask, 4),
-          goal: S.goal || S.trans,
-          map: map
-        });
+        S.agentStarting = true;
+        try {
+          await call('create_direction', {
+            name: S.name || cut(S.ask, 4),
+            goal: S.goal || S.trans,
+            map: map
+          });
+        } finally {
+          S.agentStarting = false;
+        }
         invalidateRound();
         await refreshState();
-        await loadRound();
+        if (S.state && S.state.has_key && !S.state.offline && window.AgentUI && AgentUI.startFlow) {
+          AgentUI.startFlow();
+        } else {
+          await loadRound();
+        }
       });
       return;
     }
@@ -2154,14 +2190,29 @@
   window.__forgeRenderCheck = function () { return Artboard.renderCheck(content, S.doc); };
   window.__forgeDoc = function () { return S.doc; };
   listenView();
+  if (window.AgentUI && AgentUI.init) {
+    AgentUI.init({
+      call: call,
+      refreshState: refreshState,
+      loadLegacy: function (fresh) { invalidateRound(); clearLongTimer(); loadRound(!!fresh); },
+      loadLog: function () { loadLog(); },
+      openProviders: function () { openProviders(); },
+      state: function () { return S.state; },
+      setAgentMode: setAgentMode,
+      activateRoot: function (on) { surface.classList.toggle('agent-active', on); }
+    });
+  }
   (async function () {
     await refreshState();
     if (S.state && S.state.needs_onboarding) {
       S.pf = presetFields('deepseek');
       S.view = 'onboarding';
       paint();
-    } else if (S.state && S.state.has_direction) await loadRound();
-    else { S.view = 'entry'; paint(); }
+    } else if (S.state && S.state.has_direction) {
+      if (S.state.has_key && !S.state.offline && window.AgentUI && AgentUI.tryResume) {
+        AgentUI.tryResume(function () { loadRound(); });
+      } else await loadRound();
+    } else { S.view = 'entry'; paint(); }
   })();
 })();
 </script>

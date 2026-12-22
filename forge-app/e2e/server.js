@@ -77,12 +77,14 @@ function makeState(params) {
   const dirCount = Number(params.get('directions') || 0);
   const histCount = Number(params.get('history') || 0);
   const offline = params.get('offline') === '1';
-  const hasRound = scenario === 'round' || scenario === 'offline' || scenario === 'judge_fail' || scenario === 'history';
+  const isAgent = scenario === 'agent' || params.get('agent') === '1';
+  const hasRound = scenario === 'round' || scenario === 'offline' || scenario === 'judge_fail' || scenario === 'history' || (isAgent && false);
   const s = {
     calls: [], emits: [], submitted: false,
     model: 'deepseek-flash', baseUrl: 'https://api.deepseek.com', qualityModel: 'deepseek-flash', key: '',
     providers: [], activeProviderId: '', onboardingDone: !onboard,
     offlineFlag: offline,
+    isAgent: isAgent,
     board19: params.get('case') === 'board19',
     boardStones: params.get('case') === 'boardStones',
     boardChoice: params.get('case') === 'choice',
@@ -125,7 +127,14 @@ function makeState(params) {
     d4Seed: params.get('d4_seed') || '',
     d4SubmitCount: 0,
     d4Retries: 0,
-    d4Fallbacks: 0
+    d4Fallbacks: 0,
+    agent: null,
+    agentDelay: Number(params.get('agent_delay') || 120),
+    agentRejectOnce: params.get('agent_reject_once') === '1',
+    agentLayoutBadOnce: params.get('agent_layout_bad_once') === '1',
+    agentNoAck: params.get('agent_no_ack') === '1',
+    agentLocalRev: params.get('agent_local_rev') === '1',
+    agentTaskCount: 0
   };
   if (dirCount > 0) {
     for (let i = 0; i < dirCount; i++) {
@@ -167,6 +176,11 @@ function makeState(params) {
     s.model = 'deepseek-flash';
     s.baseUrl = 'https://api.deepseek.com';
     s.qualityModel = 'deepseek-flash';
+  }
+  if (isAgent) {
+    s.key = 'sk-mock-agent';
+    s.onboardingDone = true;
+    s.offlineFlag = offline;
   }
   return s;
 }
@@ -919,6 +933,201 @@ function buildMockReportView(name, opts) {
   };
 }
 
+
+// ---------------------------------------------------------------- Phase I agent mode mock
+const AGENT_PAGE_CSS = 'body{background:var(--sp-bg);color:var(--sp-text);font-family:var(--sp-font);font-size:15px;padding:16px;margin:0}#exercise{background:var(--sp-surface);border:1px solid var(--sp-line-strong);border-radius:12px;padding:12px 14px;max-width:960px}h1{font-size:18px;margin:0 0 4px;color:var(--sp-text)}.task{font-size:14px;margin:0 0 8px;color:var(--sp-text)}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.opt,button{min-height:32px;font-size:14px;padding:5px 12px;border-radius:8px;border:1px solid var(--sp-line-strong);background:var(--sp-surface-2);color:var(--sp-text);cursor:pointer}.opt.on{border-color:var(--sp-accent);color:var(--sp-accent)}input{min-height:32px;font-size:14px;padding:4px 8px;border-radius:8px;border:1px solid var(--sp-line-strong);background:var(--sp-surface-2);color:var(--sp-text);width:96px}#page-feedback{margin-top:8px;font-size:14px;line-height:1.5;color:var(--sp-text)}#page-feedback[data-verdict="pass"]{color:var(--sp-pass)}#page-feedback[data-verdict="retry"],#page-feedback[data-verdict="partial"]{color:var(--sp-retry)}.fb-meta{font-size:12.5px;color:var(--sp-muted)}#lf{margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.lf-chip{font-size:12.5px;min-height:28px;padding:2px 9px}.note{font-size:12.5px;color:var(--sp-muted)}.diagram{display:inline-block;vertical-align:middle;margin-left:8px}';
+function agentPlanFor(goal) {
+  const g = goal || '看懂电路图并会算串并联';
+  return {
+    schema_version: 'learn-plan-1', domain: 'circuits', domain_label: '电子电路',
+    learner_profile: '有初中物理基础，想直接看懂电路图并会算串并联', goal: g,
+    research: { network_used: false, fallback_to_model_knowledge: true, summary: '基于模型知识整理电路图符号与串并联规律（未联网抓取）。', sources_used: [] },
+    stages: [{ id: 's1', title: '电路图与计算', goal: '读图判断串并联并完成基础计算', units: [
+      { id: 'u1', title: '电路图速读：一眼判断串并联', what: '看懂电路图符号并判断串/并联，同时读出总电阻思路', why: '读图是计算和故障判断的前提', prerequisites: [], acceptance_criteria: ['正确判断图中串并联并说明理由', '写出对应总电阻关系'], teaching_approach: '图示 + 选择 + 数值两问同页提交', materials: ['电路示意图'], estimated_minutes: 8, sources: [] },
+      { id: 'u2', title: '串联电阻计算', what: '用 R总=R1+R2 计算串联总电阻', why: '掌握串联计算', prerequisites: ['u1'], acceptance_criteria: ['正确算出串联总电阻'], teaching_approach: '一题数值练习与反馈', materials: [], estimated_minutes: 6, sources: [] },
+      { id: 'u3', title: '并联电阻估算', what: '用并联分流规律估算总电阻', why: '区分串并联计算', prerequisites: ['u2'], acceptance_criteria: ['正确区分并计算'], teaching_approach: '图示 + 选择', materials: [], estimated_minutes: 8, sources: [] }
+    ] }],
+    sources: [{ title: 'Series and parallel circuits', url: 'https://en.wikipedia.org/wiki/Series_and_parallel_circuits', used_for: '串并联规律参考' }],
+    negotiation_history: [], version: 1
+  };
+}
+function agentPlan2(base) {
+  const p = clone(base);
+  p.stages[0].units = [
+    { id: 'u1', title: '电路图速读：直接判断串并联', what: '跳过符号铺陈，直接读图判断串并联并说出依据', why: '响应用户：别铺理论', prerequisites: [], acceptance_criteria: ['正确判断图中串并联并说明理由', '写出对应总电阻关系'], teaching_approach: '图示 + 两问同页提交', materials: ['电路示意图'], estimated_minutes: 7, sources: [] },
+    { id: 'u2', title: '串联电阻计算（速算）', what: '直接套 R总=R1+R2 计算串联总电阻', why: '响应用户：会算串并联', prerequisites: ['u1'], acceptance_criteria: ['正确算出串联总电阻'], teaching_approach: '一题数值练习与反馈', materials: [], estimated_minutes: 5, sources: [] }
+  ];
+  p.negotiation_history = [{ round: 2, feedback: '', confirmed: false, kept: [], changed: ['u1', 'u2'] }];
+  p.version = 2;
+  return p;
+}
+function agentPlanDiff(oldP, newP) {
+  const oldU = {}, newU = {};
+  (oldP.stages||[]).forEach(st=>(st.units||[]).forEach(u=>oldU[u.id]=u));
+  (newP.stages||[]).forEach(st=>(st.units||[]).forEach(u=>newU[u.id]=u));
+  const kept=[], mod=[], rem=[], add=[];
+  Object.keys(oldU).forEach(id=>{ if(!newU[id]) rem.push(id); else if(JSON.stringify(oldU[id])!==JSON.stringify(newU[id])) mod.push({id,title:newU[id].title,reason:'内容/标题调整'}); else kept.push(id); });
+  Object.keys(newU).forEach(id=>{ if(!oldU[id]) add.push({id,title:newU[id].title,reason:'新增单元'}); });
+  return { kept_unit_ids: kept, modified_units: mod, removed_unit_ids: rem, added_units: add, reordered: false,
+    summary: '保留 ' + kept.length + ' 个，修改 ' + mod.length + ' 个，删除 ' + rem.length + ' 个，新增 ' + add.length + ' 个' };
+}
+function agentPageHtml(kind, stepId, opts) {
+  opts = opts || {};
+  const rev = opts.revision ? '（修订版：换了一个更直观的例子）' : '';
+  const badCss = opts.badLayout ? 'body{padding:0;margin:0}h1{font-size:10px}#exercise{margin-left:40px;width:1600px}' : '';
+  const noAck = opts.noAck ? '/* no ack */' : '';
+  if (kind === 'u2') {
+    return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>' + AGENT_PAGE_CSS + badCss + '</style></head><body>'
+      + '<div id="exercise" data-sp-exercise data-step="' + escAttr(stepId) + '"><h1>串联电阻计算 ' + escAttr(stepId) + rev + '</h1><p class="task">R1=10Ω 与 R2=15Ω 串联，总电阻是多少 Ω？</p>'
+      + '<div class="row"><input id="answer-num" type="number" placeholder="总电阻 Ω"><button id="submit-btn" type="button">提交</button><span id="status" class="note">' + (opts.revision ? '已按你的反馈更新本页（step_id 保持不变）' : '可反复修改提交') + '</span></div>'
+      + '<div id="page-feedback"></div>'
+      + '<div id="learner-feedback"><div class="row"><button class="lf-chip" type="button" data-sp-feedback-chip>没听懂</button><button class="lf-chip" type="button" data-sp-feedback-chip>换个例子</button><button class="lf-chip" type="button" data-sp-feedback-chip>太简单</button></div>'
+      + '<div class="row"><input id="learner-feedback-input" placeholder="没听懂/换个例子/太简单…"><button id="learner-feedback-send" type="button">发送</button><span id="lf-note" class="note"></span></div></div></div>'
+      + '<script>var fb=document.getElementById("page-feedback");function setFb(p){fb.setAttribute("data-verdict",p.verdict||"retry");fb.innerHTML="";var a=document.createElement("div");a.textContent=p.feedback||"";var b=document.createElement("div");b.className="fb-meta";b.textContent="归因："+(p.error_attribution_zh||p.error_attribution||"")+(p.next_step?" · 下一步："+p.next_step:"");fb.appendChild(a);fb.appendChild(b);' + noAck + 'if(!' + (opts.noAck ? 'true' : 'false') + '){window.sparky.event("feedback_rendered",{attempt_id:p.attempt_id||"",rendered:true});}}'
+      + 'window.sparky.onHostMessage(function(m){if(!m)return;if(m.type==="feedback"){setFb(m.payload||{});}else if(m.type==="reset"){document.getElementById("answer-num").value="";fb.innerHTML="";fb.removeAttribute("data-verdict");}else if(m.type==="hint"&&m.payload&&m.payload.text){document.getElementById("status").textContent="提示："+m.payload.text;}});'
+      + 'document.getElementById("submit-btn").onclick=function(){var v=Number(document.getElementById("answer-num").value);window.sparky.submit({type:"numeric",value:{value:v}});};'
+      + 'function lf(t){t=String(t||"").trim();if(!t)return;window.sparky.event("learner_feedback",{text:t});document.getElementById("lf-note").textContent="已发送，老师会据此调整本页";}'
+      + 'document.getElementById("learner-feedback-send").onclick=function(){lf(document.getElementById("learner-feedback-input").value);document.getElementById("learner-feedback-input").value="";};'
+      + 'var chips=document.querySelectorAll("[data-sp-feedback-chip]");for(var i=0;i<chips.length;i++){chips[i].onclick=function(e){lf(e.currentTarget.textContent);};}'
+      + 'window.sparky.ready({step:"' + escAttr(stepId) + '"});</script></body></html>';
+  }
+  // u1 multi-task: choice + numeric
+  return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>' + AGENT_PAGE_CSS + badCss + '</style></head><body>'
+    + '<div id="exercise" data-sp-exercise data-step="' + escAttr(stepId) + '"><h1>电路图速读：判断串并联 ' + escAttr(stepId) + rev + '</h1>'
+    + '<p class="task">图中开关 S 闭合后两灯如何连接？并写出两灯串联时的总电阻（R1=4Ω, R2=6Ω, 单位 Ω）。</p>'
+    + '<div class="row"><button id="choice-A" class="opt" type="button">A 串联</button><button id="choice-B" class="opt" type="button">B 并联</button>'
+    + '<input id="answer-num" type="number" placeholder="总电阻 Ω"><button id="submit-btn" type="button">提交</button>'
+    + '<svg class="diagram" width="130" height="54" viewBox="0 0 130 54" aria-hidden="true"><rect x="2" y="6" width="126" height="42" rx="6" fill="none" stroke="var(--sp-accent)" stroke-width="2"/><circle cx="36" cy="27" r="7" fill="none" stroke="var(--sp-text)" stroke-width="2"/><circle cx="86" cy="27" r="7" fill="none" stroke="var(--sp-text)" stroke-width="2"/><line x1="43" y1="27" x2="79" y2="27" stroke="var(--sp-text)" stroke-width="2"/></svg></div>'
+    + '<div id="page-feedback"></div>'
+    + '<div id="learner-feedback"><div class="row"><button class="lf-chip" type="button" data-sp-feedback-chip>没听懂</button><button class="lf-chip" type="button" data-sp-feedback-chip>换个例子</button><button class="lf-chip" type="button" data-sp-feedback-chip>太简单</button></div>'
+    + '<div class="row"><input id="learner-feedback-input" placeholder="没听懂/换个例子/太简单…"><button id="learner-feedback-send" type="button">发送</button><span id="lf-note" class="note">' + (opts.revision ? '老师已按你的反馈调整了例子' : '可修改后再次提交') + '</span></div></div></div>'
+    + '<script>var choice="",fb=document.getElementById("page-feedback");'
+    + 'function pick(c){choice=c;var a=document.getElementById("choice-A"),b=document.getElementById("choice-B");a.className="opt"+(c==="A"?" on":"");b.className="opt"+(c==="B"?" on":"");}'
+    + 'document.getElementById("choice-A").onclick=function(){pick("A");};document.getElementById("choice-B").onclick=function(){pick("B");};'
+    + 'function setFb(p){fb.setAttribute("data-verdict",p.verdict||"retry");fb.innerHTML="";var a=document.createElement("div");a.textContent=p.feedback||"";var b=document.createElement("div");b.className="fb-meta";b.textContent="归因："+(p.error_attribution_zh||p.error_attribution||"")+(p.next_step?" · 下一步："+p.next_step:"");fb.appendChild(a);fb.appendChild(b);' + noAck + 'if(!' + (opts.noAck ? 'true' : 'false') + '){window.sparky.event("feedback_rendered",{attempt_id:p.attempt_id||"",rendered:true});}}'
+    + 'window.sparky.onHostMessage(function(m){if(!m)return;if(m.type==="feedback"){setFb(m.payload||{});}else if(m.type==="reset"){choice="";document.getElementById("answer-num").value="";fb.innerHTML="";fb.removeAttribute("data-verdict");var a=document.getElementById("choice-A"),b=document.getElementById("choice-B");a.className="opt";b.className="opt";}else if(m.type==="hint"&&m.payload&&m.payload.text){document.getElementById("lf-note").textContent="提示："+m.payload.text;}});'
+    + 'document.getElementById("submit-btn").onclick=function(){var num=Number(document.getElementById("answer-num").value);var ans=[{id:"t1",type:"choice",value:{choice:choice}},{id:"t2",type:"numeric",value:{value:num}}];window.sparky.submit({type:"multi",value:{answers:ans}});};'
+    + 'function lf(t){t=String(t||"").trim();if(!t)return;window.sparky.event("learner_feedback",{text:t});document.getElementById("lf-note").textContent="已发送，老师会据此调整本页";}'
+    + 'document.getElementById("learner-feedback-send").onclick=function(){lf(document.getElementById("learner-feedback-input").value);document.getElementById("learner-feedback-input").value="";};'
+    + 'var chips=document.querySelectorAll("[data-sp-feedback-chip]");for(var i=0;i<chips.length;i++){chips[i].onclick=function(e){lf(e.currentTarget.textContent);};}'
+    + 'window.sparky.ready({step:"' + escAttr(stepId) + '"});</script></body></html>';
+}
+function escAttr(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function agentManifest(kind, stepId, opts) {
+  opts = opts || {};
+  const domain = 'circuits';
+  if (kind === 'u2') {
+    return { schema_version:'agent-page-1', domain: domain, unit_id:'u2', step_id: stepId, title:'串联电阻计算 ' + stepId + (opts.revision?'（修订版）':''), task:'R1=10Ω 与 R2=15Ω 串联，总电阻是多少 Ω？', size_mode:'standard',
+      verifier:{type:'numeric',spec:{expected:25,unit:'Ω'}}, answer_key:{value:25}, hints:['串联总电阻 R总=R1+R2','10+15=25'], sources:[], teaching_approach:'读题后直接套串联公式，可在页内修改重试。',
+      adaptation: { from_step: 'v1-u1-s1', signals_used: ['step1 错选 A/wrong_choice', '提示使用 1 级', '页内反馈：太基础，想直接算'], focus_rationale: '进入串联计算并给出数值练习' } };
+  }
+  return { schema_version:'agent-page-1', domain: domain, unit_id:'u1', step_id: stepId, title:'电路图速读：判断串并联 ' + stepId + (opts.revision?'（修订版）':''), task:'判断图中两灯连接方式，并写出串联总电阻（R1=4Ω,R2=6Ω）', size_mode:'standard',
+    tasks:[
+      { id:'t1', prompt:'图中两灯连接方式', verifier:{type:'choice',spec:{expected:['B']}}, answer_key:{choice:'B'} },
+      { id:'t2', prompt:'若两灯串联，总电阻（Ω）', verifier:{type:'numeric',spec:{expected:10,unit:'Ω'}}, answer_key:{value:10} }
+    ],
+    verifier:{type:'multi',spec:{tasks:['t1','t2']}}, answer_key:{choice:'B',value:10},
+    hints:['看电流从电源出发是否分叉','并联分流，串联电流只有一条路'], sources:[], teaching_approach:'图示 + 两问同页提交，答错可修改重试。' };
+}
+function agentEnsure() {
+  if (!S.agent) S.agent = { dir:'', goal:'', planVersion:1, confirmed:false, plans:{}, metas:{}, planOrder:[], plan:null, confirmedVersion:null, pending:null, attempts:[], hintsUsed:0, hintCache:[], review:null, localRevisions:0, layoutRepairs:0, reviewCalls:0, reviewRejected:false, repairedOnce:false, stepSeq:0, currentUnit:'', lastCandidate:null };
+  return S.agent;
+}
+function agentPlanPayload(ver) {
+  const ag = agentEnsure();
+  const v = Number(ver || ag.planVersion || 1);
+  const plan = ag.plans[v] || ag.plan;
+  const meta = ag.metas[v] || {};
+  return {
+    plan: clone(plan), version: v, viewing_version: v, latest_version: ag.planVersion, confirmed_version: ag.confirmedVersion, confirmed: ag.confirmedVersion === v,
+    versions: ag.planOrder.map(x => ({ version: x, confirmed: ag.confirmedVersion === x, created_at: '2026-12-22 10:00', feedback: (ag.metas[x]||{}).feedback || '', summary: ((ag.metas[x]||{}).diff||{}).summary || '' })),
+    research_md: meta.research_md || '基于模型知识整理电路图与串并联规律（未联网抓取）。', negotiation_md: meta.negotiation_md || '初始计划已生成，请查看并给出反馈或确认。', reply: meta.reply || '初始计划已生成，请查看并给出反馈或确认。', feedback: meta.feedback || '', diff: meta.diff || null, degraded: false,
+    sources: plan.sources || [], goal: plan.goal, domain_label: plan.domain_label
+  };
+}
+function agentStepPayload() {
+  const ag = agentEnsure();
+  const p = ag.pending;
+  if (!p) return null;
+  const a = activeDir();
+  const items = a ? (S.itemsMap[a.name] || []) : [];
+  const done = items.filter(x => x.state === 'x').length;
+  const attempts = ag.attempts.filter(x => x.step_id === p.step_id);
+  const last = p.last_feedback || null;
+  const hints = (p.manifest && p.manifest.hints) || [];
+  return {
+    direction: p.direction, plan_version: p.plan_version, unit_id: p.unit_id, unit_index: p.unit_index, step_id: p.step_id,
+    title: p.title, goal: p.goal, task: p.task, manifest: p.manifest, notes: p.notes || '', page_html: p.page_html,
+    degraded: !!p.degraded, fallback_reason: p.fallback_reason || '', layout_warnings: p.layout_warnings || [],
+    hints: hints, hints_used: p.hints_used || 0, hints_revealed: p.hints_revealed || 0,
+    attempts: attempts, attempts_count: attempts.length, last_feedback: last, last_review: p.last_review || '', can_next: !!(last && (last.verdict === 'pass' || last.correct)),
+    revision_count: p.revision_count || 0, local_revision_count: p.local_revision_count || 0, layout_repair_count: p.layout_repair_count || 0,
+    progress: { done: done, total: items.length, items: items.map(x => ({ ...x })) }, step_seq: ag.stepSeq
+  };
+}
+function agentStepView(extra) {
+  const ag = agentEnsure();
+  const payload = agentStepPayload();
+  return { data: Object.assign({ exists: true, kind: 'step', direction: ag.dir, goal: ag.goal, phase: 'learning', payload }, extra || {}) };
+}
+function agentSetPlanItems() {
+  const ag = agentEnsure();
+  const a = activeDir();
+  if (!a) return;
+  const plan = ag.plans[ag.confirmedVersion] || ag.plan;
+  const units = [];
+  (plan.stages || []).forEach(st => (st.units || []).forEach(u => units.push(u)));
+  S.itemsMap[a.name] = units.map(u => ({ text: u.title + '：' + (u.what || ''), state: ' ' }));
+  const dir = S.dirs.find(d => d.name === a.name);
+  if (dir) { dir.total = units.length; dir.done = 0; }
+  ag.confirmed = true;
+  ag.stepSeq = 0;
+  ag.currentUnit = '';
+}
+function agentBuildCandidate(kind, opts) {
+  const ag = agentEnsure();
+  opts = opts || {};
+  const seq = ag.stepSeq || 1;
+  const unitId = kind;
+  const planVer = ag.confirmedVersion || ag.planVersion || 1;
+  const stepId = 'v' + planVer + '-' + unitId + '-s' + seq;
+  const manifest = agentManifest(unitId, stepId, opts);
+  const html = agentPageHtml(unitId, stepId, opts);
+  return { direction: ag.dir, plan_version: planVer, unit_id: unitId, step_id: stepId, title: manifest.title, goal: manifest.task, task: manifest.task, manifest: manifest, page_html: html, notes: 'mock candidate', validation: { ok: true, issues: [], warnings: [] }, degraded: false, fallback_reason: '', review_round: 0, total_revisions: 0, layout_repairs: 0, local_revision: !!opts.revision, adaptation: manifest.adaptation || null, generator_attempts: 1 };
+}
+function agentNeedsAudit(candidate, review) {
+  const ag = agentEnsure();
+  ag.stepSeq = Math.max(ag.stepSeq, 0);
+  ag.lastCandidate = candidate;
+  return { data: { exists: true, kind: 'needs_audit', direction: ag.dir, goal: ag.goal, phase: 'reviewing', payload: { candidate: clone(candidate), review_round: candidate.review_round || 0, step_seq: ag.stepSeq, review: review || { round: candidate.review_round || 0, total_revisions: candidate.total_revisions || 0, summary: ag.lastReviewSummary || '' } } } };
+}
+function agentGradeResult(payload) {
+  const ag = agentEnsure();
+  const p = ag.pending;
+  const manifest = p.manifest || {};
+  const attemptIndex = (p.attempts_count || 0) + 1;
+  let verdict='retry', correct=false, score=0, feedback='', attr='wrong_choice', next='重新读图后再提交。';
+  if (p.unit_id === 'u2') {
+    const v = Number(payload && payload.value && payload.value.value);
+    if (Math.abs(v - 25) < 1e-6) { verdict='pass'; correct=true; score=1; feedback='正确：串联总电阻 R总=10+15=25Ω。'; attr='none'; next='可以进入下一步并联估算。'; }
+    else { verdict='retry'; feedback='你算的是 ' + v + 'Ω；串联总电阻等于各电阻之和：10+15=25Ω。'; attr='wrong_value'; next='先写 R总=R1+R2，再代入 10 和 15。'; }
+  } else if (p.unit_id === 'u1') {
+    const answers = (payload && payload.value && payload.value.answers) || [];
+    const t1 = answers.find(x => x.id === 't1'); const t2 = answers.find(x => x.id === 't2');
+    const ch = t1 && t1.value && t1.value.choice;
+    const num = t2 && t2.value ? Number(t2.value.value) : NaN;
+    if (ch === 'B' && num === 10) { verdict='pass'; correct=true; score=1; feedback='两问都正确：两灯并联；若串联则 R总=4+6=10Ω。'; attr='none'; next='下一步练习串联电阻计算。'; }
+    else if (ch === 'B' && num !== 10) { verdict='retry'; feedback='第一问判断正确（并联），但第二问把串联总电阻算成了 ' + num + 'Ω；4+6=10Ω。'; attr='wrong_value'; next='把两问分开检查：先判断连接，再算总电阻。'; }
+    else if (ch !== 'B') { verdict='retry'; feedback='你选了 ' + (ch || '未选') + '（串联），但图中电流经干路后分成两条支路分别流过两灯，所以是并联，应选 B；若串联总电阻为 4+6=10Ω。'; attr='wrong_choice'; next='用路径法从电源正极出发追踪电流分支。'; }
+    else { verdict='retry'; feedback='还缺少数值答案：串联总电阻 4Ω+6Ω=10Ω。'; attr='wrong_value'; next='补上总电阻数值再提交。'; }
+  } else if (manifest.verifier && manifest.verifier.type === 'rubric') {
+    const txt = String((payload && payload.value && payload.value.text) || '');
+    if (txt.trim().length >= 4) { verdict='pass'; correct=true; score=1; feedback='能用自己的话说明核心要点，通过。'; attr='none'; next='继续下一步。'; }
+    else { verdict='retry'; feedback='请用自己的话写出至少一句完整解释。'; attr='empty'; next='先写一句核心概念再举例。'; }
+  }
+  return { attempt_id: p.step_id + '-a' + attemptIndex, attempt_index: attemptIndex, verdict, correct, passed: correct, score, feedback, error_attribution: attr, error_attribution_zh: attr === 'none' ? '无（回答正确）' : (attr === 'wrong_choice' ? '选项错误' : (attr === 'wrong_value' ? '数值错误' : '未作答')), next_step: next, attempts_count: attemptIndex, hints_used: p.hints_used || 0, unit_id: p.unit_id, step_id: p.step_id, can_next: correct, source: 'agent-grader' };
+}
+
 function handle(cmd, args) {
   S.calls.push({ cmd, args });
   switch (cmd) {
@@ -962,6 +1171,190 @@ function handle(cmd, args) {
         r.resumed_review = pend.review ? clone(pend.review) : null;
       }
       return { data: r, delay: S.delay };
+    }
+    case 'agent_state': {
+      const ag = S.agent;
+      if (!ag || !ag.plan) return { data: { exists: false, kind: 'none', direction: '', goal: '', phase: '', payload: {} } };
+      if (!ag.confirmed) return { data: { exists: true, kind: 'plan', direction: ag.dir, goal: ag.goal, phase: 'negotiating', payload: agentPlanPayload(ag.planVersion) } };
+      if (ag.pending) return agentStepView();
+      return { data: { exists: true, kind: 'confirmed', direction: ag.dir, goal: ag.goal, phase: 'learning', payload: agentPlanPayload(ag.confirmedVersion) } };
+    }
+    case 'agent_start': {
+      if (S.fail === 'agent_start') return { error: '模拟：计划生成失败（测试优雅错误态）' };
+      const ag = agentEnsure();
+      const a = activeDir();
+      const dir = a ? a.name : '电子电路';
+      const goal = a ? (S.goalMap[a.name] || a.goal || '') : '看懂电路图并会算串并联';
+      ag.dir = dir; ag.goal = goal; ag.planVersion = 1; ag.confirmed = false; ag.confirmedVersion = null; ag.planOrder = [1]; ag.metas = { 1: { research_md: '基于模型知识整理电路图与串并联规律（未联网抓取）。', negotiation_md: '初始计划已生成，请查看并给出反馈或确认。' } };
+      ag.plan = agentPlanFor(goal); ag.plans = { 1: clone(ag.plan) }; ag.pending = null; ag.attempts = []; ag.hintsUsed = 0; ag.review = null;
+      ag.planDeferred = S.agentDelay;
+      return { data: { exists: true, kind: 'plan', direction: dir, goal: goal, phase: 'negotiating', payload: agentPlanPayload(1) }, delay: S.agentDelay };
+    }
+    case 'agent_plan_feedback': {
+      const ag = agentEnsure();
+      const fb = String(args.feedback || '').trim();
+      const old = ag.plans[ag.planVersion] || ag.plan;
+      const newP = agentPlan2(old);
+      const nv = ag.planVersion + 1;
+      newP.version = nv;
+      if (newP.negotiation_history && newP.negotiation_history[0]) newP.negotiation_history[0].feedback = fb;
+      const diff = agentPlanDiff(old, newP);
+      ag.plans[nv] = clone(newP); ag.planOrder.push(nv); ag.planVersion = nv; ag.plan = newP;
+      ag.metas[nv] = { feedback: fb, diff: diff, negotiation_md: '已按反馈增量修订：删除了原 u3 并联估算，把 u1 改为直接读图判断串并联，u2 改为速算串联总电阻；其他内容保持目标不变。', reply: '已按反馈增量修订：删除了原 u3 并联估算，把 u1 改为直接读图判断串并联，u2 改为速算串联总电阻；其他内容保持目标不变。', research_md: ag.metas[1].research_md };
+      return { data: { exists: true, kind: 'plan', direction: ag.dir, goal: ag.goal, phase: 'negotiating', payload: agentPlanPayload(nv) }, delay: S.agentDelay };
+    }
+    case 'agent_plan_view': {
+      const ag = agentEnsure();
+      const v = Number(args.version || ag.planVersion || 1);
+      if (!ag.plans[v]) return { error: '找不到计划版本 v' + v };
+      return { data: { exists: true, kind: 'plan', direction: ag.dir, goal: ag.goal, phase: ag.confirmed ? 'learning' : 'negotiating', payload: agentPlanPayload(v) } };
+    }
+    case 'agent_plan_confirm': {
+      const ag = agentEnsure();
+      const v = Number(args.version || ag.planVersion || 1);
+      if (!ag.plans[v]) return { error: '找不到计划版本 v' + v };
+      ag.confirmedVersion = v; ag.planVersion = v; ag.confirmed = true;
+      agentSetPlanItems();
+      return { data: { exists: true, kind: 'confirmed', direction: ag.dir, goal: ag.goal, phase: 'learning', payload: agentPlanPayload(v) } };
+    }
+    case 'agent_generate_step': {
+      const ag = agentEnsure();
+      const a = activeDir();
+      const items = a ? (S.itemsMap[a.name] || []) : [];
+      let idx = items.findIndex(i => i.state === ' ' || i.state === '·');
+      if (idx < 0) idx = items.findIndex(i => i.state !== 'x');
+      if (idx < 0) return { data: { exists: true, kind: 'done', direction: ag.dir, goal: ag.goal, phase: 'done', payload: { progress: { done: items.filter(i=>i.state==='x').length, total: items.length, items: items.map(x=>({...x})) }, summary: '计划内单元已全部完成' } }, delay: S.agentDelay };
+      const plan = ag.plans[ag.confirmedVersion] || ag.plan;
+      const units = []; (plan.stages || []).forEach(st => (st.units || []).forEach(u => units.push(u)));
+      const unit = units[idx] || units[0];
+      ag.stepSeq = ag.stepSeq + 1;
+      ag.currentUnit = unit.id;
+      const bad = S.agentLayoutBadOnce && !ag.repairedOnce;
+      let cand = agentBuildCandidate(unit.id, { badLayout: bad, noAck: S.agentNoAck, revision: false });
+      if (bad) cand.layout_repairs = 0;
+      ag.lastCandidate = cand;
+      ag.pending = null;
+      return { data: { exists: true, kind: 'needs_audit', direction: ag.dir, goal: ag.goal, phase: 'reviewing', payload: { candidate: clone(cand), review_round: 0, step_seq: ag.stepSeq, review: { round: 0, total_revisions: 0, summary: '' } } }, delay: S.agentDelay };
+    }
+    case 'agent_review_step': {
+      const ag = agentEnsure();
+      const cand = ag.lastCandidate;
+      if (!cand) return { error: '当前没有待审校页面' };
+      ag.reviewCalls++;
+      const wantsReject = S.agentRejectOnce && !ag.reviewRejected;
+      if (wantsReject) {
+        ag.reviewRejected = true;
+        const revised = clone(cand);
+        revised.review_round = 1; revised.total_revisions = 1;
+        revised.page_html = String(revised.page_html).replace('（修订版：换了一个更直观的例子）', '') + '';
+        revised.page_html = revised.page_html.replace('<h1>', '<h1>');
+        // make a visible minor fix marker in page without changing step_id
+        revised.page_html = revised.page_html.replace('可修改后再次提交', '专家审校后已修正版式，可修改后再次提交');
+        revised.manifest.title = revised.manifest.title + '（审校修订）';
+        ag.lastCandidate = revised;
+        ag.lastReviewSummary = '专家提出 1 条修改意见（版式/措辞），正在修订第 1 轮';
+        return { data: { exists: true, kind: 'needs_audit', direction: ag.dir, goal: ag.goal, phase: 'reviewing', payload: { candidate: clone(revised), review_round: 1, step_seq: ag.stepSeq, review: { round: 1, total_revisions: 1, issues_count: 1, reviewer_called: true, summary: ag.lastReviewSummary, degraded: false } } }, delay: S.agentDelay };
+      }
+      // accept: finalize pending
+      const manifest = cand.manifest;
+      const p = {
+        schema_version: 'agent-pending-1', direction: ag.dir, plan_version: cand.plan_version, unit_id: cand.unit_id, unit_index: (() => { const a2 = activeDir(); const its = a2 ? (S.itemsMap[a2.name] || []) : []; return Math.max(0, its.findIndex(x => x.state !== 'x')); })(),
+        step_id: cand.step_id, title: cand.title, goal: cand.goal, task: cand.task, manifest: manifest, page_html: cand.page_html,
+        notes: cand.notes, degraded: !!cand.degraded, fallback_reason: cand.fallback_reason || '', layout_warnings: [], hints_used: 0, hints_revealed: 0,
+        revision_count: cand.review_round || 0, local_revision_count: ag.pending ? (ag.pending.local_revision_count || 0) : 0, layout_repair_count: cand.layout_repairs || 0,
+        attempts_count: (ag.pending && ag.pending.step_id === cand.step_id) ? (ag.pending.attempts_count || 0) : 0,
+        last_feedback: (ag.pending && ag.pending.step_id === cand.step_id) ? (ag.pending.last_feedback || null) : null,
+        last_review: (ag.pending && ag.pending.step_id === cand.step_id) ? (ag.pending.last_review || '') : ''
+      };
+      ag.pending = p;
+      // mark current item in progress state
+      const a = activeDir();
+      if (a) { const its = S.itemsMap[a.name] || (S.itemsMap[a.name] = []); const idx2 = its.findIndex(i => i.state === ' ' || i.state === '·'); if (idx2 >= 0) { its[idx2].state = '·'; } }
+      if (ag.pending.step_id) {
+        const dir = S.dirs.find(d => d.name === (a && a.name));
+        if (dir) { const its = S.itemsMap[dir.name] || []; dir.done = its.filter(x => x.state === 'x').length; dir.total = its.length; }
+      }
+      return { data: { exists: true, kind: 'step', direction: ag.dir, goal: ag.goal, phase: 'learning', payload: agentStepPayload() }, delay: S.agentDelay };
+    }
+    case 'agent_repair_step': {
+      const ag = agentEnsure();
+      ag.layoutRepairs++;
+      ag.repairedOnce = true;
+      const cand = ag.lastCandidate;
+      if (!cand) return { error: '当前没有待修复页面' };
+      const fixed = clone(cand);
+      fixed.page_html = agentPageHtml(fixed.unit_id, fixed.step_id, { revision: false, badLayout: false, noAck: S.agentNoAck });
+      fixed.layout_repairs = (fixed.layout_repairs || 0) + 1;
+      fixed.total_revisions = (fixed.total_revisions || 0) + 1;
+      fixed.review_round = (fixed.review_round || 0) + 1;
+      ag.lastCandidate = fixed;
+      ag.lastReviewSummary = '版式修复完成（第 ' + fixed.layout_repairs + ' 轮），重新渲染检查';
+      return { data: { exists: true, kind: 'needs_audit', direction: ag.dir, goal: ag.goal, phase: 'reviewing', payload: { candidate: clone(fixed), review_round: fixed.review_round, step_seq: ag.stepSeq, repair: true, review: { round: fixed.review_round, total_revisions: fixed.total_revisions, issues_count: (args.issues || []).length, reviewer_called: false, summary: ag.lastReviewSummary, degraded: false } } }, delay: S.agentDelay };
+    }
+    case 'agent_revise_page': {
+      const ag = agentEnsure();
+      const p = ag.pending;
+      if (!p) return { error: '当前没有学习步骤' };
+      if ((p.local_revision_count || 0) >= 2) return { error: '本步骤的页内反馈修订次数已用完（上限 2 次）' };
+      const fb = String(args.feedback || '').trim();
+      const cand = agentBuildCandidate(p.unit_id, { revision: true, noAck: S.agentNoAck });
+      cand.step_id = p.step_id; cand.unit_id = p.unit_id; cand.plan_version = p.plan_version;
+      cand.manifest.step_id = p.step_id; cand.manifest.unit_id = p.unit_id;
+      cand.manifest.title = cand.manifest.title.replace(p.step_id, p.step_id) + '（修订版）';
+      cand.page_html = agentPageHtml(p.unit_id, p.step_id, { revision: true, noAck: S.agentNoAck });
+      cand.local_revision = true;
+      ag.lastCandidate = cand;
+      p.local_revision_count = (p.local_revision_count || 0) + 1;
+      ag.localRevisions = p.local_revision_count;
+      ag.lastReviewSummary = '已收到页内反馈，正在局部修订（保持同一 unit/step）。';
+      return { data: { exists: true, kind: 'needs_audit', direction: ag.dir, goal: ag.goal, phase: 'reviewing', payload: { candidate: clone(cand), review_round: 0, step_seq: ag.stepSeq, local_revision: true, intent: /太简单/.test(fb) ? 'too_easy' : 'clarify_example', guidance: '换更直观例子并保留原交互', ack: '已收到你的反馈，正在调整本页（保持本题 step_id 不变）。', updated_preferences: [], review: { round: 0, total_revisions: 0, summary: '正在按反馈局部修订', local_revision: true } } }, delay: S.agentDelay };
+    }
+    case 'agent_grade': {
+      const ag = agentEnsure();
+      if (!ag.pending) return { error: '当前没有待批改的学习步骤' };
+      const p = ag.pending;
+      const res = agentGradeResult(args.payload || {});
+      const payload = clone(args.payload || {});
+      const attempt = { attempt_id: res.attempt_id, ts: '2026-12-22 10:00', step_id: p.step_id, unit_id: p.unit_id, task: p.task, payload: payload, verdict: res.verdict, correct: res.correct, score: res.score, feedback: res.feedback, error_attribution: res.error_attribution, error_attribution_zh: res.error_attribution_zh, next_step: res.next_step, hints_used: p.hints_used || 0, attempt_index: res.attempt_index, source: 'agent-grader' };
+      ag.attempts.push(attempt);
+      p.attempts_count = res.attempt_index;
+      p.last_feedback = { attempt_id: res.attempt_id, attempt_index: res.attempt_index, verdict: res.verdict, correct: res.correct, score: res.score, feedback: res.feedback, error_attribution: res.error_attribution, error_attribution_zh: res.error_attribution_zh, next_step: res.next_step };
+      const a = activeDir();
+      const name = a ? a.name : ag.dir;
+      S.roundsMap[name] = S.roundsMap[name] || [];
+      S.roundsMap[name].push({ ts: '2026-12-22 10:00', task: p.task, did: JSON.stringify(payload).slice(0, 160), feedback: res.feedback, verdict: res.verdict === 'pass' ? '过（Agent Grader）' : '再练（Agent Grader）', verifier: 'agent-grader', attribution: res.correct ? 'structured' : 'structured', error_point: res.correct ? '' : res.feedback, misconception: res.correct ? '' : res.error_attribution_zh, next_focus: res.next_step, item_index: p.unit_index, item_text: p.title, step_id: p.step_id, unit_id: p.unit_id });
+      const items = a ? (S.itemsMap[a.name] || []) : [];
+      let idx = items.findIndex(x => x.text === p.title || x.text.indexOf(p.title) === 0);
+      if (idx < 0) idx = p.unit_index || 0;
+      if (items[idx]) items[idx].state = res.correct ? 'x' : (items[idx].state === 'x' ? 'x' : '·');
+      const dir = a ? S.dirs.find(d => d.name === a.name) : null;
+      if (dir) { dir.done = items.filter(x => x.state === 'x').length; dir.total = items.length; }
+      res.progress = { done: items.filter(x => x.state === 'x').length, total: items.length, items: items.map(x => ({ ...x })) };
+      res.attempts_count = p.attempts_count;
+      res.hints_used = p.hints_used || 0;
+      return { data: res, delay: Math.round(S.agentDelay / 2) };
+    }
+    case 'agent_hint': {
+      const ag = agentEnsure();
+      const p = ag.pending;
+      if (!p) return { error: '当前没有学习步骤' };
+      const hints = (p.manifest && p.manifest.hints) || [];
+      const idx = Math.max(1, Number(args.index || 1));
+      if (idx > hints.length) return { error: '提示次数已用完' };
+      p.hints_revealed = Math.max(p.hints_revealed || 0, idx);
+      p.hints_used = Math.max(p.hints_used || 0, idx);
+      return { data: { index: idx, text: hints[idx - 1], total: hints.length, used: p.hints_used, max: hints.length, remaining: Math.max(0, hints.length - p.hints_used), source: 'manifest', offline: false, label: '本步教案提示（Generator 生成，随步骤保存）', prompt_version: 'manifest-hints-v1' } };
+    }
+    case 'agent_request_review': {
+      const ag = agentEnsure();
+      const p = ag.pending;
+      if (!p) return { error: '当前没有学习步骤' };
+      if (!ag.attempts || !ag.attempts.length) return { error: '提交并判定后才能复盘' };
+      const lastA = ag.attempts[ag.attempts.length - 1];
+      const text = '复盘：本题关键在' + (p.unit_id === 'u2' ? '串联总电阻等于各电阻之和 R总=R1+R2。' : '先沿电流路径判断是否分叉：分叉为并联，单一路径为串联。') + (lastA.correct ? '你已答对，下一步可做同型变式巩固。' : '你的错因是「' + lastA.error_attribution_zh + '」，' + lastA.next_step);
+      ag.review = text;
+      p.last_review = text;
+      return { data: { text: text, source: 'model', offline: false, degraded: false, error: '', prompt_version: 'agent-conductor-review-v1' }, delay: S.agentDelay };
     }
     case 'clarify': {
       const p = activeProvider();
@@ -1533,7 +1926,8 @@ const server = http.createServer((req, res) => {
         pending: activeDir() ? clone(S.pendingMap[activeDir().name] || null) : null,
         context: activeDir() ? directionContext(activeDir().name) : null,
         itemsMap: clone(S.itemsMap), roundsMap: clone(S.roundsMap),
-        d4SubmitCount: S.d4SubmitCount, d4Retries: S.d4Retries, d4Fallbacks: S.d4Fallbacks
+        d4SubmitCount: S.d4SubmitCount, d4Retries: S.d4Retries, d4Fallbacks: S.d4Fallbacks,
+        agent: S.agent ? { dir: S.agent.dir, goal: S.agent.goal, planVersion: S.agent.planVersion, confirmed: S.agent.confirmed, confirmedVersion: S.agent.confirmedVersion, stepSeq: S.agent.stepSeq, currentUnit: S.agent.currentUnit, attempts: clone(S.agent.attempts || []), pendingStepId: S.agent.pending ? S.agent.pending.step_id : null, pendingUnit: S.agent.pending ? S.agent.pending.unit_id : null, pendingPage: S.agent.pending ? S.agent.pending.page_html : null, pendingManifest: S.agent.pending ? S.agent.pending.manifest : null, localRevisions: S.agent.localRevisions || 0, reviewCalls: S.agent.reviewCalls || 0, reviewRejected: !!S.agent.reviewRejected, layoutRepairs: S.agent.layoutRepairs || 0, review: S.agent.review || null, lastCandidatePage: S.agent.lastCandidate ? S.agent.lastCandidate.page_html : null, lastReviewSummary: S.agent.lastReviewSummary || '' } : null
       }
     }));
     return;

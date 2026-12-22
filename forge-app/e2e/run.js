@@ -2334,6 +2334,486 @@ async function layerArtboardContract(browser) {
   await page.close();
 }
 
+
+// ---------------------------------------------------------------- Layer 4: Phase I agent mode
+async function layerAgentMode(browser) {
+  console.log('\n--- Agent mode: productized four-agent flow (mock backend, real Chromium) ---');
+  const QADIR = path.join(__dirname, '..', 'qa', 'phaseI-agent-mode', 'e2e');
+  fs.mkdirSync(QADIR, { recursive: true });
+  const shots = (page, name) => page.screenshot({ path: path.join(QADIR, name) }).catch(() => {});
+
+  async function waitPlan(page) {
+    await page.waitForSelector('[data-agent-plan-status]', { timeout: 20000 });
+    await page.waitForFunction(() => !!document.querySelector('[data-agent-plan-status]'), null, { timeout: 20000 });
+  }
+  async function waitAgentStep(page) {
+    await page.waitForSelector('#agent-frame', { timeout: 30000 });
+    await page.frameLocator('#agent-frame').locator('#exercise').waitFor({ timeout: 30000 });
+    await page.waitForFunction(() => {
+      const f = document.querySelector('#agent-frame');
+      return f && f.contentWindow && document.querySelector('#ag-page-loading') && document.querySelector('#ag-page-loading').hidden;
+    }, null, { timeout: 30000 });
+  }
+  function agentFrame(page) {
+    return page.frames().filter(f => f !== page.mainFrame()).slice(-1)[0];
+  }
+  async function enterPlan(page, text) {
+    await page.waitForSelector('input[data-field=ask]', { timeout: 15000 });
+    await page.locator('input[data-field=ask]').fill(text || '电子电路');
+    await page.locator('[data-act="ok"]').click();
+    await page.waitForSelector('[data-act="start"]', { timeout: 15000 });
+    await page.locator('[data-act="start"]').click();
+    await waitPlan(page);
+  }
+  async function planToStep(page) {
+    await page.locator('[data-agent-act="confirm-plan"]').click();
+    await waitAgentStep(page);
+  }
+  async function submitPage(page, { choice, num, submit = true, waitFeedback = true }) {
+    const fl = page.frameLocator('#agent-frame');
+    if (choice) await fl.locator('#choice-' + choice).click();
+    if (num !== undefined && num !== null) await fl.locator('#answer-num').fill(String(num));
+    if (submit) await fl.locator('#submit-btn').click();
+    if (waitFeedback) await fl.locator('#page-feedback').waitFor({ state: 'visible', timeout: 15000 });
+  }
+  async function quickFlow(page, params) {
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?${params}`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await enterPlan(page, '电子电路');
+    await planToStep(page);
+  }
+
+  // A) Full journey at 1280x800
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    const errors = [];
+    page.on('pageerror', e => errors.push(String(e)));
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=320`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('input[data-field=ask]');
+    check('agent: entry view available with model online', await page.locator('.mode-badge.online').count() >= 1);
+    await page.locator('input[data-field=ask]').fill('电子电路');
+    await page.locator('[data-act="ok"]').click();
+    await page.waitForSelector('[data-act="start"]');
+    await page.locator('[data-act="start"]').click();
+    // Progress states visible during research/plan (never blank)
+    await page.waitForSelector('[data-agent-progress-title]', { timeout: 8000 });
+    const prog1 = await page.evaluate(() => ({
+      title: (document.querySelector('[data-agent-progress-title]') || {}).textContent || '',
+      msg: (document.querySelector('[data-agent-progress-msg]') || {}).textContent || '',
+      steps: document.querySelectorAll('.ag-tstep').length,
+      skel: document.querySelectorAll('.ag-skel .ag-sk-line').length,
+      cancel: !!document.querySelector('[data-agent-act="cancel"]')
+    }));
+    check('agent: progress screen shown during research/plan with skeleton + cancel (no blank)',
+      /调研|计划|准备/.test(prog1.msg + prog1.title) && prog1.steps === 5 && prog1.skel >= 2 && prog1.cancel, JSON.stringify(prog1));
+    await waitPlan(page);
+    await shots(page, '01-plan-v1-1280x800.png');
+    const plan1 = await page.evaluate(() => ({
+      version: (document.querySelector('[data-agent-plan-status]') || {}).textContent || '',
+      units: document.querySelectorAll('.ag-unit').length,
+      hasResearch: /Research|调研摘要/i.test(document.body.innerText),
+      hasFeedbackInput: !!document.querySelector('#agent-plan-feedback-input')
+    }));
+    check('agent: plan view shows generated plan units + research + negotiation input',
+      plan1.units === 3 && plan1.hasResearch && plan1.hasFeedbackInput, JSON.stringify(plan1));
+
+    // Quick chip + free text -> Conductor incremental diff
+    await page.locator('[data-agent-act="plan-chip"][data-text="太基础"]').click();
+    const chipVal = await page.locator('#agent-plan-feedback-input').inputValue();
+    check('agent: plan quick chip fills natural-language feedback', /太基础/.test(chipVal), chipVal);
+    await page.locator('#agent-plan-feedback-input').fill('太基础，跳过入门，直接练串并联');
+    await page.locator('[data-agent-act="send-plan-feedback"]').click();
+    await page.waitForSelector('[data-agent-diff]', { timeout: 15000 });
+    await shots(page, '02-plan-diff-1280x800.png');
+    const diffInfo = await page.evaluate(() => ({
+      diffText: (document.querySelector('[data-agent-diff]') || {}).innerText || '',
+      mod: document.querySelectorAll('.ag-unit.mod').length,
+      removedChip: Array.from(document.querySelectorAll('.ag-chip.removed')).map(x => x.textContent).join(' '),
+      versions: Array.from(document.querySelectorAll('.ag-vbtn')).map(x => x.textContent).join(' | '),
+      units: document.querySelectorAll('.ag-unit').length
+    }));
+    check('agent: natural-language feedback returns incremental diff (modified/removed highlighted)',
+      diffInfo.mod === 2 && /u3/.test(diffInfo.removedChip) && diffInfo.units === 2, JSON.stringify(diffInfo));
+    check('agent: plan versions persisted and revisitable (v1/v2 chips)',
+      /v1/.test(diffInfo.versions) && /v2/.test(diffInfo.versions), diffInfo.versions);
+    await page.locator('[data-agent-act="plan-version"][data-version="1"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('.ag-unit').length === 3, null, { timeout: 8000 });
+    await page.locator('[data-agent-act="plan-version"][data-version="2"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('.ag-unit').length === 2, null, { timeout: 8000 });
+    check('agent: old plan version revisit shows original units', await page.locator('.ag-unit').count() === 2);
+
+    // Confirm -> progress -> Reviewer audit -> step page
+    await page.locator('[data-agent-act="confirm-plan"]').click();
+    await page.waitForSelector('[data-agent-progress-title]', { timeout: 8000 });
+    await waitAgentStep(page);
+    await shots(page, '03-step1-initial-1280x800.png');
+    const step1Info = await page.evaluate(() => {
+      const badges = Array.from(document.querySelectorAll('.ag-badge')).map(x => x.textContent);
+      return { badges, title: (document.querySelector('[data-agent-step-title]') || {}).textContent || '', degraded: !!document.querySelector('[data-agent-degraded]') };
+    });
+    check('agent: step1 shown only after Reviewer pass with unit/step_id badges + title',
+      /u1 · v2-u1-s1/.test(step1Info.badges.join(' ')) && /电路图速读/.test(step1Info.title) && !step1Info.degraded,
+      JSON.stringify(step1Info));
+
+    // Sandbox + host layout checks
+    const hostLayout = await page.evaluate(() => {
+      const shell = document.querySelector('.ag-shell').getBoundingClientRect();
+      const fr = document.querySelector('#agent-frame');
+      const frect = fr.getBoundingClientRect();
+      return {
+        vw: innerWidth, vh: innerHeight,
+        shell: { l: shell.left, t: shell.top, r: shell.right, b: shell.bottom },
+        sandbox: fr.getAttribute('sandbox'),
+        frameRect: { w: frect.width, h: frect.height },
+        noOuterOverflow: document.documentElement.scrollWidth <= innerWidth + 1,
+        hostLeak: (() => { try { return !!fr.contentDocument; } catch (e) { return 'blocked'; } })()
+      };
+    });
+    check('agent: sandboxed iframe is allow-scripts only (no allow-same-origin) and opaque to host',
+      hostLayout.sandbox === 'allow-scripts' && (hostLayout.hostLeak === 'blocked' || hostLayout.hostLeak === false),
+      JSON.stringify({ sandbox: hostLayout.sandbox, hostLeak: hostLayout.hostLeak }));
+    check('agent: host shell margins >=24px and no horizontal overflow at 1280x800',
+      hostLayout.shell.l >= 24 && hostLayout.shell.t >= 24 && hostLayout.shell.r <= hostLayout.vw - 24 && hostLayout.noOuterOverflow,
+      JSON.stringify(hostLayout.shell));
+    const f1 = agentFrame(page);
+    const frameProbe = await f1.evaluate(() => {
+      const rect = id => { const e = document.querySelector(id); if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+      const sec = { parentDom: 'none', storage: 'none', tauri: typeof window.__TAURI__, fetch: 'none', cookie: 'none' };
+      try { sec.parentDom = parent.document ? 'accessible' : 'blocked'; } catch (e) { sec.parentDom = 'blocked'; }
+      try { localStorage.setItem('x', '1'); sec.storage = 'accessible'; } catch (e) { sec.storage = 'blocked'; }
+      try { sec.cookie = document.cookie ? 'accessible' : 'blocked-or-empty'; } catch (e) { sec.cookie = 'blocked'; }
+      const csp = (document.querySelector('meta[http-equiv="Content-Security-Policy"]') || {}).content || '';
+      let minFont = 99;
+      Array.from(document.querySelectorAll('#exercise *, #learner-feedback *')).forEach(el => {
+        if (!el.textContent || !el.textContent.trim()) return;
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden') return;
+        minFont = Math.min(minFont, parseFloat(cs.fontSize) || 99);
+      });
+      return {
+        vw: innerWidth, vh: innerHeight,
+        exercise: rect('#exercise'), submit: rect('#submit-btn'), fb: !!document.querySelector('#page-feedback'),
+        feedbackInput: !!document.querySelector('#learner-feedback-input'), chips: document.querySelectorAll('[data-sp-feedback-chip]').length,
+        scrollW: document.documentElement.scrollWidth, clientW: document.documentElement.clientWidth,
+        minFont, csp, sec, ready: !!(window.sparky && window.__sparkyBridge && window.__sparkyBridge.state.ready),
+        bridge: typeof window.sparky
+      };
+    });
+    check('agent: step page first-screen main exercise + submit visible without scrolling at 1280x800',
+      frameProbe.exercise && frameProbe.exercise.t >= 0 && frameProbe.submit && frameProbe.submit.b <= frameProbe.vh + 2 && frameProbe.submit.r <= frameProbe.vw + 2 && frameProbe.fb,
+      JSON.stringify({ vw: frameProbe.vw, vh: frameProbe.vh, exercise: frameProbe.exercise, submit: frameProbe.submit }));
+    check('agent: page typography >=12px and no horizontal overflow',
+      frameProbe.minFont >= 12 && frameProbe.scrollW <= frameProbe.clientW + 2,
+      JSON.stringify({ minFont: frameProbe.minFont, scrollW: frameProbe.scrollW, clientW: frameProbe.clientW }));
+    check('agent: sandbox blocks parent DOM/storage/network/Tauri and CSP connect-src none',
+      frameProbe.sec.parentDom === 'blocked' && frameProbe.sec.storage === 'blocked' && frameProbe.sec.cookie !== 'accessible'
+      && frameProbe.sec.tauri === 'undefined' && /connect-src 'none'/.test(frameProbe.csp) && frameProbe.ready && frameProbe.bridge === 'object',
+      JSON.stringify({ sec: frameProbe.sec, csp: frameProbe.csp.slice(0, 120) }));
+    const fetchBlocked = await f1.evaluate(async () => {
+      try { await fetch('https://example.com'); return false; } catch (e) { return true; }
+    });
+    check('agent: CSP blocks fetch in sandboxed page', fetchBlocked === true);
+
+    // Hints (manifest progressive + labelled)
+    await page.locator('#ag-hint-btn').click();
+    await page.waitForSelector('#ag-hint-panel:not([hidden]) .ag-hint-list li');
+    const hintTxt = await page.locator('#ag-hint-panel').innerText();
+    await page.locator('[data-agent-act="hint-next"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('#ag-hint-panel .ag-hint-list li').length >= 2, null, { timeout: 5000 });
+    check('agent: hints reveal progressively from manifest and are labelled',
+      /本步教案提示|Hint/.test(hintTxt) || /教案提示/.test(hintTxt), hintTxt.slice(0, 80));
+
+    // Wrong -> Grader in-page feedback
+    await submitPage(page, { choice: 'A', num: 9 });
+    await page.waitForFunction(() => {
+      const fb = document.querySelector('#ag-fb-fallback');
+      return document.querySelector('#ag-attempt-text').textContent.indexOf('1 次提交') >= 0 && document.querySelector('#ag-fb-fallback').hidden;
+    }, null, { timeout: 15000 });
+    let fbText = await page.frameLocator('#agent-frame').locator('#page-feedback').innerText();
+    await shots(page, '04-step1-wrong-feedback-1280x800.png');
+    check('agent: wrong multi-task submission graded in-page with localized attribution',
+      /应选 B|选 A/.test(fbText) && /归因：选项错误/.test(fbText) && /下一步/.test(fbText), fbText.slice(0, 160));
+    let c1 = await calls(page);
+    let a0 = (c1.state.agent && c1.state.agent.attempts || []);
+    check('agent: attempt recorded as multi-task payload (t1+t2) with error attribution',
+      a0.length === 1 && a0[0].payload && a0[0].payload.type === 'multi' && a0[0].payload.value.answers.length === 2
+      && a0[0].error_attribution === 'wrong_choice' && a0[0].error_attribution_zh === '选项错误' && a0[0].step_id === 'v2-u1-s1',
+      JSON.stringify(a0[0] || {}).slice(0, 220));
+
+    // Correct -> pass in-page; page never locked
+    await submitPage(page, { choice: 'B', num: 10 });
+    await page.waitForFunction(() => document.querySelector('#ag-attempt-text').textContent.indexOf('2 次提交') >= 0 && !document.querySelector('#ag-next-btn').disabled, null, { timeout: 15000 });
+    fbText = await page.frameLocator('#agent-frame').locator('#page-feedback').innerText();
+    await shots(page, '05-step1-correct-feedback-1280x800.png');
+    check('agent: correct resubmission passes, feedback rendered in-page, next enabled',
+      /两问都正确/.test(fbText) && /归因：无/.test(fbText) && /通过/.test(await page.locator('#ag-status-text').innerText()), fbText.slice(0, 140));
+
+    // Unified in-page learner feedback -> Conductor + Generator local revision -> Reviewer re-review -> updated page
+    await page.frameLocator('#agent-frame').locator('[data-sp-feedback-chip]').nth(1).click();
+    await page.waitForFunction(() => /正在按你的反馈|专家正在审校修订后的页面/.test(document.body.innerText || ''), null, { timeout: 8000 });
+    await shots(page, '06-revision-progress-1280x800.png');
+    await page.waitForSelector('#agent-frame', { timeout: 20000 });
+    await page.frameLocator('#agent-frame').locator('#exercise').waitFor({ timeout: 20000 });
+    await page.frameLocator('#agent-frame').locator('h1').filter({ hasText: '修订版' }).waitFor({ timeout: 20000 });
+    await page.waitForFunction(() => document.querySelector('#ag-page-loading') && document.querySelector('#ag-page-loading').hidden, null, { timeout: 20000 });
+    const revFrame = agentFrame(page);
+    const revInfo = await revFrame.evaluate(() => ({
+      text: document.querySelector('#exercise') ? document.querySelector('#exercise').innerText : '',
+      step: (document.querySelector('#exercise') || {}).getAttribute ? document.querySelector('#exercise').getAttribute('data-step') : '',
+      hasFeedbackInput: !!document.querySelector('#learner-feedback-input'),
+      hasFbArea: !!document.querySelector('#page-feedback')
+    }));
+    const revBadge = await page.locator('[data-agent-step-id]').innerText();
+    await shots(page, '07-step1-revised-1280x800.png');
+    check('agent: unified feedback triggers local revision (same unit/step_id, updated page, feedback channel intact)',
+      /修订版/.test(revInfo.text) && revInfo.step === 'v2-u1-s1' && /v2-u1-s1/.test(revBadge) && revInfo.hasFeedbackInput && revInfo.hasFbArea,
+      JSON.stringify({ step: revInfo.step, badge: revBadge, text: revInfo.text.slice(0, 80) }));
+    let cRev = await calls(page);
+    check('agent: local revision invoked agent_revise_page + re-ran Reviewer gate',
+      cRev.calls.some(x => x.cmd === 'agent_revise_page') && cRev.calls.filter(x => x.cmd === 'agent_review_step').length >= 2 && cRev.state.agent.localRevisions === 1,
+      'reviewCalls=' + cRev.state.agent.reviewCalls + ', localRevisions=' + cRev.state.agent.localRevisions);
+
+    // Next step -> step2 with changed step_id + adaptation
+    await page.locator('#ag-next-btn').click();
+    await waitAgentStep(page);
+    const step2 = await page.evaluate(() => ({
+      badge: (document.querySelector('[data-agent-step-id]') || {}).textContent || '',
+      title: (document.querySelector('[data-agent-step-title]') || {}).textContent || ''
+    }));
+    check('agent: next step advances unit and step_id changes (v2-u2-s2)',
+      /u2 · v2-u2-s2/.test(step2.badge) && /串联电阻/.test(step2.title) && step2.badge.indexOf('v2-u1-s1') < 0,
+      JSON.stringify(step2));
+    let cStep2 = await calls(page);
+    check('agent: step2 manifest carries adaptation signals from step1 learner state',
+      !!(cStep2.state.agent.pendingManifest && cStep2.state.agent.pendingManifest.adaptation && cStep2.state.agent.pendingManifest.adaptation.signals_used && cStep2.state.agent.pendingManifest.adaptation.signals_used.length),
+      JSON.stringify((cStep2.state.agent.pendingManifest || {}).adaptation || {}).slice(0, 160));
+
+    // Step2 wrong numeric -> correct
+    await page.frameLocator('#agent-frame').locator('#answer-num').fill('20');
+    await page.frameLocator('#agent-frame').locator('#submit-btn').click();
+    await page.frameLocator('#agent-frame').locator('#page-feedback').waitFor({ state: 'visible', timeout: 12000 });
+    await page.waitForFunction(() => document.querySelector('#ag-attempt-text').textContent.indexOf('1 次提交') >= 0, null, { timeout: 12000 });
+    let fb2 = await page.frameLocator('#agent-frame').locator('#page-feedback').innerText();
+    await shots(page, '08-step2-wrong-feedback-1280x800.png');
+    check('agent: step2 wrong numeric graded wrong_value localized in-page',
+      /25Ω|25/.test(fb2) && /归因：数值错误/.test(fb2), fb2.slice(0, 140));
+    await page.frameLocator('#agent-frame').locator('#answer-num').fill('25');
+    await page.frameLocator('#agent-frame').locator('#submit-btn').click();
+    await page.waitForFunction(() => document.querySelector('#ag-attempt-text').textContent.indexOf('2 次提交') >= 0, null, { timeout: 12000 });
+    fb2 = await page.frameLocator('#agent-frame').locator('#page-feedback').innerText();
+    await page.waitForFunction(() => document.querySelector('#ag-next-btn').disabled === false, null, { timeout: 12000 }).catch(() => {});
+    await shots(page, '09-step2-correct-feedback-1280x800.png');
+    check('agent: step2 correct answer passes and records under new step_id',
+      /正确/.test(fb2) && /归因：无/.test(fb2), fb2.slice(0, 120));
+    let c2 = await calls(page);
+    const lastA = c2.state.agent.attempts[c2.state.agent.attempts.length - 1];
+    check('agent: step2 attempt record separated by step_id/unit_id',
+      lastA && lastA.step_id === 'v2-u2-s2' && lastA.unit_id === 'u2' && lastA.correct === true, JSON.stringify(lastA || {}).slice(0, 180));
+
+    // Post-submit review (复盘)
+    await page.locator('#ag-review-btn').click();
+    await page.waitForSelector('#ag-review-panel:not([hidden])', { timeout: 10000 });
+    const reviewTxt = await page.locator('#ag-review-panel').innerText();
+    check('agent: post-submit 复盘 works in agent mode and labels source',
+      /复盘/.test(reviewTxt) && /模型复盘/.test(reviewTxt) && /串联/.test(reviewTxt), reviewTxt.slice(0, 100));
+
+    // Restart resumes pending step/page + last in-page feedback
+    const beforeReload = await page.evaluate(() => (document.querySelector('[data-agent-step-id]') || {}).textContent || '');
+    await page.reload({ waitUntil: 'networkidle' });
+    await waitAgentStep(page);
+    await page.waitForFunction(() => {
+      const fb = document.querySelector('#ag-fb-fallback');
+      return fb && fb.hidden;
+    }, null, { timeout: 12000 }).catch(() => {});
+    const resumed = await page.evaluate(() => ({
+      badge: (document.querySelector('[data-agent-step-id]') || {}).textContent || '',
+      attempts: (document.querySelector('#ag-attempt-text') || {}).textContent || ''
+    }));
+    await page.waitForTimeout(300);
+    const resumedFb = await page.frameLocator('#agent-frame').locator('#page-feedback').innerText().catch(() => '');
+    check('agent: restart resumes pending step/page (same step_id) with attempts preserved',
+      /v2-u2-s2/.test(resumed.badge) && resumed.badge.indexOf('v2-u2-s2') >= 0 && /2 次提交/.test(resumed.attempts), JSON.stringify(resumed));
+    check('agent: resumed pending page re-renders last Grader feedback in-page',
+      /正确/.test(resumedFb), resumedFb.slice(0, 120));
+    await shots(page, '10-resumed-step2-1280x800.png');
+
+    // Log / records / notebook / map compatibility
+    await page.locator('[data-agent-act="open-log"]').click();
+    await page.waitForSelector('.b-log', { timeout: 10000 });
+    const logInfo = await page.evaluate(() => ({
+      rounds: document.querySelectorAll('.lg-round').length,
+      items: document.querySelectorAll('.lg-item').length,
+      text: (document.querySelector('.b-log') || {}).innerText || ''
+    }));
+    check('agent: md log view shows agent attempts + plan units mapped to existing map/progress',
+      logInfo.rounds >= 4 && logInfo.items === 2 && /Agent Grader/.test(logInfo.text) && /数值错误|选项错误/.test(logInfo.text) && /错因本/.test(logInfo.text),
+      JSON.stringify({ rounds: logInfo.rounds, items: logInfo.items }));
+    check('agent: no JS errors through full agent journey', errors.length === 0, errors.join(' | ').slice(0, 200));
+    await page.close();
+  }
+
+  // B) 900x700 layout / first-screen
+  {
+    const page = await browser.newPage({ viewport: { width: 900, height: 700 }, deviceScaleFactor: 1 });
+    await quickFlow(page, 'scenario=agent&agent_delay=20');
+    const host = await page.evaluate(() => {
+      const shell = document.querySelector('.ag-shell').getBoundingClientRect();
+      const fr = document.querySelector('#agent-frame').getBoundingClientRect();
+      return { vw: innerWidth, vh: innerHeight, shell: { l: shell.left, t: shell.top, r: shell.right, b: shell.bottom }, frame: { w: fr.width, h: fr.height }, overflow: document.documentElement.scrollWidth > innerWidth + 1 };
+    });
+    check('agent 900x700: host shell margins >=24px, no horizontal overflow',
+      host.shell.l >= 24 && host.shell.t >= 24 && host.shell.r <= host.vw - 24 && host.shell.b <= host.vh + 1 && !host.overflow, JSON.stringify(host));
+    const f = agentFrame(page);
+    const fp = await f.evaluate(() => {
+      const r = id => { const e = document.querySelector(id); const x = e.getBoundingClientRect(); return { l: x.left, t: x.top, r: x.right, b: x.bottom }; };
+      const ex = r('#exercise'), sm = r('#submit-btn');
+      return { vw: innerWidth, vh: innerHeight, ex, sm, overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 2 };
+    });
+    check('agent 900x700: main exercise + submit visible in first viewport of sandboxed page',
+      fp.ex.t >= 0 && fp.ex.t < fp.vh * 0.78 && fp.sm.b <= fp.vh + 2 && fp.sm.r <= fp.vw + 2 && fp.ex.r <= fp.vw + 2 && !fp.overflow,
+      JSON.stringify(fp));
+    await page.screenshot({ path: path.join(QADIR, '11-step1-900x700.png') });
+    await page.close();
+  }
+
+  // C) Reviewer reject -> progress shows expert issues + auto revision -> re-review pass
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=240&agent_reject_once=1`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await enterPlan(page, '电子电路');
+    await page.locator('[data-agent-act="confirm-plan"]').click();
+    await page.waitForFunction(() => /专家提出\s*1\s*条修改意见/.test(document.body.innerText || ''), null, { timeout: 12000 });
+    await shots(page, '12-review-revise-progress-1280x800.png');
+    await waitAgentStep(page);
+    const c = await calls(page);
+    const frameText = await agentFrame(page).evaluate(() => document.body.innerText);
+    check('agent: Reviewer rejection shows revision progress and only revised page is shown after re-review',
+      /专家审校后已修正版式/.test(frameText) && c.state.agent.reviewCalls >= 2 && c.calls.filter(x => x.cmd === 'agent_review_step').length >= 2,
+      'reviewCalls=' + c.state.agent.reviewCalls);
+    await page.close();
+  }
+
+  // D) Host render check hard issues -> repair via Generator -> re-audit -> pass
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=40&agent_layout_bad_once=1`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await enterPlan(page, '电子电路');
+    await planToStep(page);
+    const c = await calls(page);
+    const repairCalls = c.calls.filter(x => x.cmd === 'agent_repair_step');
+    const f = agentFrame(page);
+    const fp = await f.evaluate(() => {
+      const ex = document.querySelector('#exercise').getBoundingClientRect();
+      const sm = document.querySelector('#submit-btn').getBoundingClientRect();
+      return { exW: ex.width, exL: ex.left, smB: sm.bottom, vh: innerHeight, vw: innerWidth, bodyPad: getComputedStyle(document.body).paddingLeft };
+    });
+    check('agent: hard render/layout probe issues trigger backend repair before showing page',
+      repairCalls.length >= 1 && repairCalls[0].args.issues && repairCalls[0].args.issues.length > 0,
+      JSON.stringify(repairCalls.map(x => ({ issues: x.args.issues, warnings: x.args.warnings }))).slice(0, 220));
+    check('agent: repaired page passes first-screen/overflow/font checks',
+      fp.bodyPad !== '0px' && fp.exW <= fp.vw && fp.exL >= 0 && fp.smB <= fp.vh + 2,
+      JSON.stringify(fp));
+    await page.close();
+  }
+
+  // E) Host fallback feedback card inside same artboard when page does not ack
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    await quickFlow(page, 'scenario=agent&agent_delay=20&agent_no_ack=1');
+    await submitPage(page, { choice: 'A', num: 9 });
+    await page.waitForFunction(() => {
+      const fb = document.querySelector('#ag-fb-fallback');
+      return fb && !fb.hidden && /应选 B|选 A/.test(fb.innerText || '');
+    }, null, { timeout: 8000 });
+    const card = await page.evaluate(() => {
+      const fb = document.querySelector('#ag-fb-fallback');
+      const wrap = document.querySelector('#ag-frame-wrap');
+      return { text: fb.innerText, verdict: fb.getAttribute('data-verdict'), insideFrameWrap: wrap.contains(fb), hidden: fb.hidden };
+    });
+    await shots(page, '13-host-fallback-feedback-1280x800.png');
+    check('agent: page without feedback ack gets host fallback card inside the same artboard area',
+      card.insideFrameWrap && !card.hidden && card.verdict === 'retry' && /归因：选项错误/.test(card.text), JSON.stringify(card).slice(0, 200));
+    // still editable/resubmittable
+    await submitPage(page, { choice: 'B', num: 10 });
+    await page.waitForFunction(() => {
+      const fb = document.querySelector('#ag-fb-fallback');
+      return fb && !fb.hidden && fb.getAttribute('data-verdict') === 'pass' && /两问都正确/.test(fb.innerText || '');
+    }, null, { timeout: 8000 });
+    check('agent: host fallback updates to pass feedback and keeps page editable', true);
+    await page.close();
+  }
+
+  // F) Offline / no key falls back to legacy flow (never blanks, no agent_start call)
+  {
+    const page = await browser.newPage({ viewport: { width: 1000, height: 620 }, deviceScaleFactor: 1 });
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&offline=1&agent_delay=10`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.locator('input[data-field=ask]').fill('电子电路');
+    await page.locator('[data-act="ok"]').click();
+    await page.waitForSelector('[data-act="start"]');
+    await page.locator('[data-act="start"]').click();
+    await page.waitForSelector('.b-cols', { timeout: 15000 });
+    const c = await calls(page);
+    const mode = await page.locator('.mode-badge').first().innerText();
+    check('agent: offline/no-key uses existing legacy flow (no agent_start call, offline badge)',
+      !c.calls.some(x => x.cmd === 'agent_start') && c.calls.some(x => x.cmd === 'get_round') && /离线/.test(mode) && await page.locator('.b-cols .task').count() > 0,
+      'mode=' + mode);
+    await page.close();
+  }
+
+  // H) Cancel button during progress cancels and late response cannot override cancelled view
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=700`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.locator('input[data-field=ask]').fill('电子电路');
+    await page.locator('[data-act="ok"]').click();
+    await page.waitForSelector('[data-act="start"]');
+    await page.locator('[data-act="start"]').click();
+    await page.waitForSelector('[data-agent-progress-title]', { timeout: 5000 });
+    await page.locator('[data-agent-act="cancel"]').click();
+    await page.waitForFunction(() => /已取消/.test((document.querySelector('.ag-title') || {}).textContent || ''), null, { timeout: 4000 });
+    await page.waitForTimeout(900);
+    const after = await page.evaluate(() => ({
+      title: (document.querySelector('.ag-title') || {}).textContent || '',
+      hasPlan: !!document.querySelector('[data-agent-plan-status]'),
+      cancelReq: false
+    }));
+    const c = await calls(page);
+    check('agent: cancel button shows cancelled state and late response does not override it',
+      /已取消/.test(after.title) && !after.hasPlan && c.calls.some(x => x.cmd === 'cancel_request'), JSON.stringify(after));
+    await page.close();
+  }
+
+  // G) Agent error path is graceful (no blank) with retry + legacy buttons
+  {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 760 }, deviceScaleFactor: 1 });
+    const errs = [];
+    page.on('pageerror', e => errs.push(String(e)));
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=10&fail=agent_start`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.locator('input[data-field=ask]').fill('电子电路');
+    await page.locator('[data-act="ok"]').click();
+    await page.waitForSelector('[data-act="start"]');
+    await page.locator('[data-act="start"]').click();
+    await page.waitForSelector('[data-agent-error-text]', { timeout: 12000 });
+    const errInfo = await page.evaluate(() => ({
+      text: (document.querySelector('[data-agent-error-text]') || {}).textContent || '',
+      retry: !!document.querySelector('[data-agent-act="retry-flow"]'),
+      legacy: !!document.querySelector('[data-agent-act="legacy-flow"]')
+    }));
+    check('agent: plan generation failure shows graceful error card (no blank) with retry + legacy actions',
+      /失败/.test(errInfo.text) && errInfo.retry && errInfo.legacy, JSON.stringify(errInfo));
+    await page.locator('[data-agent-act="legacy-flow"]').click();
+    await page.waitForSelector('.b-cols', { timeout: 12000 });
+    check('agent: error card legacy fallback switches to legacy round flow', await page.locator('.b-cols .task').count() > 0 && errs.length === 0, errs.join('|').slice(0, 120));
+    await page.close();
+  }
+}
+
   if (!skipWindow) { console.log('--- Layer 1: real Win32 windows ---'); layerWindow(); }
   else console.log('--- Layer 1: skipped (--no-window) ---');
 
@@ -2391,6 +2871,7 @@ async function layerArtboardContract(browser) {
     await layerArtboardContract(browser);
     console.log('\n--- Layer 3: full offline journey ---');
     await layerJourney(browser);
+    await layerAgentMode(browser);
   } finally {
     await browser.close();
     server.close();
