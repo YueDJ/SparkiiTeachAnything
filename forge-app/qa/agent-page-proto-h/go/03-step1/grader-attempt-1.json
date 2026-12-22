@@ -1,0 +1,34 @@
+{
+  "verdict": "retry",
+  "correct": false,
+  "score": 0,
+  "feedback": "你点的 (3,3) 不是白棋这块棋的气。白棋 C5、D5、E5 上方和左右已被黑棋占住，唯一剩下的气在下方 (3,6)，落在那里才能提子。",
+  "error_attribution": "wrong_point",
+  "next_step": "重新数白棋三子上下左右相邻的空点，点击 (3,6) 提交。",
+  "reasoning_summary": "白棋 C5-D5-E5 相连，上方与左右被黑占，唯一气为 (3,6)；学生提交 (3,3) 与答案不符。",
+  "source": "grader",
+  "model": "deepseek-flash",
+  "usage": {
+    "input": 785,
+    "output": 146,
+    "total": 931,
+    "cache_hit": 384
+  },
+  "wall_ms": 1016,
+  "finish_reason": "stop",
+  "case": "go/03-step1",
+  "payload": {
+    "type": "board",
+    "value": {
+      "points": [
+        {
+          "x": 3,
+          "y": 3,
+          "side": "black"
+        }
+      ]
+    }
+  },
+  "attempt_index": 1,
+  "hints_used": 1
+}

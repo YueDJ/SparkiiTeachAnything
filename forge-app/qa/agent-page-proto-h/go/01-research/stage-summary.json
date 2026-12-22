@@ -1,0 +1,57 @@
+{
+  "stage": "research+plan",
+  "ok": true,
+  "model": "deepseek-flash",
+  "plan_validation": {
+    "ok": true,
+    "issues": []
+  },
+  "sources": [
+    {
+      "title": "Wikipedia · Go (game)",
+      "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Go_(game)",
+      "ok": true
+    },
+    {
+      "title": "Wikipedia · Rules of Go",
+      "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Rules_of_Go",
+      "ok": true
+    }
+  ],
+  "units": [
+    {
+      "id": "u1",
+      "title": "棋盘、棋子与落子规则"
+    },
+    {
+      "id": "u2",
+      "title": "气与提子"
+    },
+    {
+      "id": "u3",
+      "title": "禁着点与劫"
+    },
+    {
+      "id": "u4",
+      "title": "眼与基本死活"
+    },
+    {
+      "id": "u5",
+      "title": "围地与计分"
+    },
+    {
+      "id": "u6",
+      "title": "独立完成一盘 9 路对局"
+    }
+  ],
+  "conductor": {
+    "tokens": {
+      "input": 871,
+      "output": 2683,
+      "total": 3554,
+      "cache_hit": 640
+    },
+    "wall_ms": 17078,
+    "turns": 1
+  }
+}

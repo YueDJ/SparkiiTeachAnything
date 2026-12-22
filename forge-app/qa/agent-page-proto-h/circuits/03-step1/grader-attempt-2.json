@@ -1,0 +1,28 @@
+{
+  "verdict": "pass",
+  "correct": true,
+  "score": 1,
+  "feedback": "选 B 正确：开关 S 闭合后，L1 与 L2 两端分别接在同一对节点上，有两条独立电流路径，属于并联。",
+  "error_attribution": "none",
+  "next_step": "再用节点法口述一遍：标出两个节点，确认 L1、L2 各接在哪两个节点之间。",
+  "reasoning_summary": "answer_key 为 B（并联），学生提交 choice=B，与标准答案一致；按节点法两灯两端接同一对节点，判并联正确。",
+  "source": "grader",
+  "model": "deepseek-flash",
+  "usage": {
+    "input": 815,
+    "output": 128,
+    "total": 943,
+    "cache_hit": 384
+  },
+  "wall_ms": 776,
+  "finish_reason": "stop",
+  "case": "circuits/03-step1",
+  "payload": {
+    "type": "choice",
+    "value": {
+      "choice": "B"
+    }
+  },
+  "attempt_index": 2,
+  "hints_used": 1
+}

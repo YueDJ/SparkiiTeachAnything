@@ -1,0 +1,34 @@
+{
+  "verdict": "pass",
+  "correct": true,
+  "score": 1,
+  "feedback": "正确！你点的 (4,5) 正是白子下方最后一个气，黑棋落在这里占满四气，白子即被提走。",
+  "error_attribution": "none",
+  "next_step": "可以再练一题：数一数相连棋块的气，判断哪一手能提子。",
+  "reasoning_summary": "白子位于 (4,4)，上(4,3)、左(3,4)、右(5,4) 已被黑占，唯一气为下方 (4,5)；提交点与 answer_key 一致。",
+  "source": "grader",
+  "model": "deepseek-flash",
+  "usage": {
+    "input": 801,
+    "output": 136,
+    "total": 937,
+    "cache_hit": 384
+  },
+  "wall_ms": 1126,
+  "finish_reason": "stop",
+  "case": "go/04-revision",
+  "payload": {
+    "type": "board",
+    "value": {
+      "points": [
+        {
+          "x": 4,
+          "y": 5,
+          "side": "black"
+        }
+      ]
+    }
+  },
+  "attempt_index": 2,
+  "hints_used": 1
+}

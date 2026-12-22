@@ -1,0 +1,45 @@
+{
+  "tag": "revision-attempt-1",
+  "domain": "go",
+  "step_goal": "气与提子：理解“气”是与棋子（或相连棋块）相邻的空交叉点；一块棋气被全部占满即被提走；学会数单子与相连棋块的气，并判断一手棋是否会提子。",
+  "manifest_step_id": "s1-u2-step1",
+  "verdict": {
+    "pass": true,
+    "confidence": "high",
+    "summary": "页面局面与答案键一致：白子(4,4)被黑子(4,3)(3,4)(5,4)三面围住，唯一气为(4,5)，点击该点落黑即可提子，无答案泄露，交互与反馈通道完整可用。",
+    "issues": [
+      {
+        "severity": "minor",
+        "category": "teaching",
+        "location": "#board 棋盘 SVG 与 .rule 文案",
+        "description": "棋盘上未标注坐标，文案用“上/左/右”描述黑子位置，学习者需自行把方位映射到棋盘；对初学者略增认知负担，但不影响可解性。",
+        "evidence": "SVG 仅绘制 18 条线、4 颗棋子与 77 个可点击空点，无坐标文字；文案“黑棋已占住它上、左、右三个相邻点”依赖视觉方位判断。",
+        "suggestion": "可在棋盘边缘加 A–I / 1–9 坐标或在高亮白子旁加小箭头标注“上/左/右”，便于对照。"
+      },
+      {
+        "severity": "minor",
+        "category": "contract",
+        "location": ".legend / .mini .cap",
+        "description": "两处说明文字字号为 12px，QA 探针标记 small_font_count:2，属轻微可读性瑕疵。",
+        "evidence": "probe.tinyFonts 列出 legend 与 mini caption 均为 12px。",
+        "suggestion": "可将这两处提升至 13px 或提高对比度。"
+      }
+    ],
+    "checked": {
+      "domain_rules": "重算：白子(4,4)四邻为(4,3)黑、(3,4)黑、(5,4)黑、(4,5)空，气数=1；黑落(4,5)后白子气=0被提，且黑子(4,5)自身邻接(4,4)白(被提后为空)、(3,5)(5,5)(4,6)皆空，非自杀，合法。棋盘 9 路、坐标映射 px(x)=22+x*39.5 与 data-pt 一致，棋子颜色与文案“上/左/右”相符。",
+      "answer_key": "manifest.answer_key/verifier.spec 为 {x:4,y:5,side:black}，与页面 submit() 提交的 payload 结构一致，且与唯一气位置一致；qa_driver 的 correct 选择器 [data-pt=\"4,5\"] 存在且为可点击空点，wrong 选择器 [data-pt=\"2,4\"] 亦存在。",
+      "task_alignment": "任务“点击白子最后一气”与步骤目标（数单子气、判断提子）一致；局面唯一解，无多解歧义；提交/重选按钮可用，答错后可重选重试。",
+      "leakage_ambiguity": "初始渲染中所有空点均为统一灰点，无高亮/虚线/箭头/徽标指向(4,5)；小图示仅示意“四邻皆气”的一般概念，未标出本题答案；无文案泄露。",
+      "contract_teaching": "含 #page-feedback、learner-feedback-input/send、feedback_rendered 事件与 hint 通道；通过后显示“相连棋块共享气”延伸提示，符合教学契约；仅 12px 小字为轻微瑕疵。"
+    }
+  },
+  "usage": {
+    "input": 12174,
+    "output": 739,
+    "total": 12913,
+    "cache_hit": 1024
+  },
+  "wall_ms": 5107,
+  "model": "deepseek-flash",
+  "finish_reason": "stop"
+}

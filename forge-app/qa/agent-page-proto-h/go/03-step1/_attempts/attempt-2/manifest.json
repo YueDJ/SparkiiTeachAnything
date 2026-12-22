@@ -1,0 +1,66 @@
+{
+  "schema_version": "agent-page-1",
+  "domain": "go",
+  "unit_id": "u2",
+  "step_id": "s1-u2-step1",
+  "title": "气与提子：找出能提掉白棋的最后一气",
+  "task": "看 9 路棋盘：白棋三子（B5、C5、D5）连成一块，黑棋已占住它上方与左右两侧。请点击白棋这块棋的最后一个气——落在那里就能把白棋提走。",
+  "size_mode": "compact",
+  "verifier": {
+    "type": "board",
+    "spec": {
+      "points": [
+        {
+          "x": 3,
+          "y": 5,
+          "side": "black"
+        }
+      ]
+    }
+  },
+  "answer_key": {
+    "points": [
+      {
+        "x": 3,
+        "y": 5,
+        "side": "black"
+      }
+    ]
+  },
+  "hints": [
+    "气 = 与棋子上下左右相邻的空交叉点；相连的一整块棋共用同一组气。",
+    "先看白棋三子连成的这一块：把每个白子上下左右的相邻点都数一遍，去掉被黑子占住的。",
+    "白棋上方和左右都被黑子堵住了，只剩一个方向还是空的——那就是它的最后一气。"
+  ],
+  "sources": [
+    {
+      "title": "Wikipedia · Rules of Go",
+      "url": "https://en.wikipedia.org/wiki/Rules_of_Go"
+    },
+    {
+      "title": "Sensei's Library · Liberty",
+      "url": "https://senseis.xmp.net/?Liberty"
+    }
+  ],
+  "teaching_approach": "先用一句话讲清气与提子的判定（气为 0 即被提走），再在 9 路棋盘上给出白棋三子被黑棋三面围住的局面，让学习者点击白棋的最后一气，落子后即时演示提子效果。",
+  "qa_driver": {
+    "wrong": [
+      {
+        "action": "click",
+        "selector": "[data-pt=\"3,6\"]"
+      }
+    ],
+    "submit": [
+      {
+        "action": "click",
+        "selector": "#submit-btn"
+      }
+    ],
+    "correct": [
+      {
+        "action": "click",
+        "selector": "[data-pt=\"3,5\"]"
+      }
+    ]
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "stage": "negotiation",
+  "ok": true,
+  "model": "deepseek-flash",
+  "feedback": "别铺理论，直接看懂电路图、会算串并联",
+  "diff": {
+    "kept_unit_ids": [
+      "u5",
+      "u6"
+    ],
+    "modified_units": [
+      {
+        "id": "u1",
+        "fields_changed": [
+          "title",
+          "what",
+          "why",
+          "acceptance_criteria",
+          "teaching_approach",
+          "materials",
+          "estimated_minutes"
+        ]
+      },
+      {
+        "id": "u2",
+        "fields_changed": [
+          "title",
+          "what",
+          "why",
+          "prerequisites",
+          "acceptance_criteria",
+          "teaching_approach",
+          "estimated_minutes"
+        ]
+      },
+      {
+        "id": "u3",
+        "fields_changed": [
+          "title"
+        ]
+      },
+      {
+        "id": "u4",
+        "fields_changed": [
+          "title"
+        ]
+      }
+    ],
+    "removed_unit_ids": [],
+    "added_units": [],
+    "reordered": false,
+    "order_before": [
+      "u1",
+      "u2",
+      "u3",
+      "u4",
+      "u5",
+      "u6"
+    ],
+    "order_after": [
+      "u1",
+      "u2",
+      "u3",
+      "u4",
+      "u5",
+      "u6"
+    ],
+    "first_unit_before": {
+      "id": "u1",
+      "title": "电路图入门：符号与闭合回路"
+    },
+    "first_unit_after": {
+      "id": "u1",
+      "title": "电路图速读：符号、回路与串并联一眼判断"
+    },
+    "unit_counts": {
+      "before": 6,
+      "after": 6
+    }
+  },
+  "plan_validation": {
+    "ok": true,
+    "issues": []
+  },
+  "conductor": {
+    "tokens": {
+      "input": 2974,
+      "output": 3132,
+      "total": 6106,
+      "cache_hit": 256
+    },
+    "wall_ms": 9037,
+    "turns": 1
+  }
+}

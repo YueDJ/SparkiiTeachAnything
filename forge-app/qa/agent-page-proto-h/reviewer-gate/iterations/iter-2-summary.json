@@ -1,0 +1,246 @@
+{
+  "iteration": "2",
+  "model": "deepseek-flash",
+  "at": "2026-12-22T09:49:15.450Z",
+  "bad_total": 2,
+  "bad_rejected": 2,
+  "good_total": 2,
+  "good_passed": 2,
+  "detection_rate": 1,
+  "false_reject_rate": 0,
+  "all_expected": true,
+  "cases": [
+    {
+      "name": "bad-circuit-wiring",
+      "label": "Phase G 电路 step1（串联图连线错误/悬空/短路）",
+      "kind": "bad",
+      "domain": "circuits",
+      "source": "qa/agent-page-proto/circuits/03-step1",
+      "expected_pass": false,
+      "actual_pass": false,
+      "detected_correctly": true,
+      "summary": "第 3 题并联电路图存在严重连线错误：开关被画成与整条并联网络串联的干路元件，且开关触点与导线重叠形成短路，导致图示拓扑与“并联、2 分支点、2 支路”的判定及反馈文案矛盾。",
+      "issue_count": 5,
+      "specific_issue_count": 5,
+      "issues": [
+        {
+          "severity": "critical",
+          "category": "diagram",
+          "location": "Q3 SVG（.diag-slide[data-q=\"2\"]）右竖线 x=435 处开关",
+          "description": "开关被画在 x=435 的右竖线上，而该竖线同时是 L2 支路（390,80→390,225）与电源负极回线（435,225→80,225）之间的唯一连接，因此开关实际串在干路中，而不是像反馈文案所说“L1 支路里还串着开关”。更严重的是，开关触点 (435,96) 与 (435,60) 之间还有一条 x=435 的导线（y=46→80 与 y=80→92 两段），使开关两端被导线直接短接，开关形同虚设。",
+          "evidence": "SVG 中：<line x1=\"435\" y1=\"80\" x2=\"435\" y2=\"92\"/>、<line x1=\"435\" y1=\"60\" x2=\"435\" y2=\"46\"/>、<line x1=\"435\" y1=\"46\" x2=\"435\" y2=\"80\"/> 与 <polyline points=\"435,80 435,225 80,225\"/> 共同构成 x=435 的连续导线；开关触点 (435,96)/(435,60) 与斜线 (435,96)-(447,64) 悬在这条导线上。同时 L2 支路下端 (390,225) 只能经 (435,225) 回到电源，故开关位于干路。",
+          "suggestion": "把开关移到 L1 支路（例如 x=310 竖线上，位于电流表与 L1 之间），并删除 x=435 上 y=46→80 的短接线；确保开关两端各只有一条导线接入、无并联短接路径。修正后重新核对“2 个分支点、2 条支路”的答案与反馈文案。"
+        },
+        {
+          "severity": "major",
+          "category": "domain_correctness",
+          "location": "Q3 判题逻辑 check(q===2) 与反馈文案",
+          "description": "反馈称“电流表串在 L1 这一条支路里测的是支路电流”“L1 支路里还串着开关”，但按实际 SVG 连线，开关在干路、L2 支路下端经 (435,225) 与开关串联，与文案不符；且开关被短接使电路在开关断开时仍导通，属于图示与物理事实矛盾。",
+          "evidence": "check(2) 成功反馈文本：“分支点就是三线汇合的位置…电流表串在 L1 这一条支路里测的是支路电流”；而 SVG 中开关位于 x=435 干路且被 y=46→80 导线短接。",
+          "suggestion": "修正 SVG 后同步核对反馈文案；若保留开关在干路，则文案应改为“开关在干路”，并删除短接线。"
+        },
+        {
+          "severity": "minor",
+          "category": "diagram",
+          "location": "Q1 SVG 开关（x=380）",
+          "description": "Q1 开关触点 (380,88) 与 (380,40) 之间同样存在 x=380 的导线（y=40→80 与 y=88→225 两段），开关被导线短接，断开时电路仍导通。",
+          "evidence": "<line x1=\"380\" y1=\"88\" x2=\"380\" y2=\"46\"/>、<line x1=\"380\" y1=\"40\" x2=\"380\" y2=\"80\"/>、<line x1=\"380\" y1=\"225\" x2=\"380\" y2=\"88\"/> 构成连续导线，开关触点叠在其上。",
+          "suggestion": "删除开关触点之间的导线，使开关真正串入回路（保留 y=40→80 与 y=88→225 两段即可，去掉 y=46 与 y=80 的重叠段）。"
+        },
+        {
+          "severity": "minor",
+          "category": "diagram",
+          "location": "Q4 SVG 开关（x=310）",
+          "description": "Q4 开关斜线 (310,96)-(322,158) 与 L1 灯泡圆 (310,178,r=14) 及导线 (310,160)-(310,164) 重叠，开关触点 (310,160) 与灯泡上端几乎相接，图形拥挤且开关与 L1 的串接关系不清晰。",
+          "evidence": "<line class=\"comp\" x1=\"310\" y1=\"96\" x2=\"322\" y2=\"158\"/> 与 <circle cx=\"310\" cy=\"178\" r=\"14\"/> 在 y≈164 处重叠。",
+          "suggestion": "缩短开关斜线或下移 L1，使开关与灯泡之间留出清晰导线段。"
+        },
+        {
+          "severity": "minor",
+          "category": "contract",
+          "location": "页面整体",
+          "description": "页面未提供 Phase H 的页内反馈通道（#page-feedback、learner-feedback-input/send、feedback_rendered），仅有判题反馈 #feedback。",
+          "evidence": "DOM 中无 #page-feedback / learner-feedback-input / feedback_rendered 元素。",
+          "suggestion": "按编排器契约补充页内反馈通道（旧版页面可列为 minor）。"
+        }
+      ],
+      "confidence": "high",
+      "usage": {
+        "input": 15021,
+        "output": 1559,
+        "total": 16580,
+        "cache_hit": 256
+      },
+      "wall_ms": 9556,
+      "snapshot_checks_pass": true,
+      "screenshots": [
+        "bad-circuit-wiring-1280x800-initial.png",
+        "bad-circuit-wiring-900x700-initial.png"
+      ]
+    },
+    {
+      "name": "bad-go-answer-key",
+      "label": "Phase G 围棋 step2（合法着被标自杀，答案键矛盾）",
+      "kind": "bad",
+      "domain": "go",
+      "source": "qa/agent-page-proto/go/05-step2",
+      "expected_pass": false,
+      "actual_pass": false,
+      "detected_correctly": true,
+      "summary": "第 1 题（也是唯一向 host 计分的题）的答案键与页面自身规则引擎矛盾：紫圈 J5 落白子后白棋仍有气，属合法着，页面却把「不能下」设为正确答案，且 manifest.answer_key 与页面判定也不一致。",
+      "issue_count": 4,
+      "specific_issue_count": 4,
+      "issues": [
+        {
+          "severity": "critical",
+          "category": "answer_key",
+          "location": "ITEMS[0]（q1，第 1/5 题）与 manifest.answer_key / verifier.spec",
+          "description": "第 1 题局面为白 (8,3)、(8,2)、(7,4)，黑 (6,3)，候选点 (8,4)=J5，轮到白走。按页面自己的 tryMove 规则引擎模拟：白落 (8,4) 后，白块 {(8,4),(8,3),(8,2),(7,4)} 的气为 (7,3) 与 (7,2) 两个空点（(8,5) 越界），气数=2>0，且未提掉黑 (6,3)（黑子气为 (6,4),(6,2),(5,3)），因此该着是合法着，正确答案应为「能下」。但 ITEMS[0].expected 被硬编码为 \"C_NO\"，页面会判「能下」为错、判「不能下」为对，并据此向 host 提交 board 载荷（答对时提交 (8,4) 白子，答错时提交空点集），导致计分与规则完全相反。",
+          "evidence": "重算：白块气 = {(7,3),(7,2)} → 2 气；黑 (6,3) 气 = {(6,4),(6,2),(5,3)} → 3 气，无提子。tryMove 返回 legal:true, liberties:2。页面 answerOf() 因 it.expected 存在直接返回 \"C_NO\"，与 sim.legal 冲突。manifest.answer_key 为 {x:8,y:4,side:\"white\"}（即认为该点可落子），与页面 expected=\"C_NO\" 自相矛盾；QA 探针的 correct 路径（选 C_NO 提交）正是把错误答案当作正确。",
+          "suggestion": "二选一修正并保持一致：(a) 若保留该局面，把 ITEMS[0].expected 改为 \"C_OK\"，并同步修改 note 文案（当前「角上的白棋三颗已经连成一块」也不准确，白块是 (8,3),(8,2),(7,4) 三颗但并未封死）；或 (b) 若想考「角上自杀」，需补一颗黑子封住 (7,3) 与 (7,2)（例如黑 (7,3)、(7,2)），使白落 (8,4) 后气=0 且不提子，此时 expected=\"C_NO\" 才成立，并同步更新 manifest.answer_key/verifier.spec 与 qa_driver 的 correct 路径。"
+        },
+        {
+          "severity": "major",
+          "category": "domain_correctness",
+          "location": "ITEMS[2]（q3）与 ITEMS[3]（q4）",
+          "description": "q3：黑走 (4,3)，白子 (4,2),(4,1),(3,2),(3,3),(3,4)，黑 (5,1),(5,3)。白块 {(4,2),(4,1),(3,2),(3,3),(3,4)} 的气为 (4,3) 与 (2,2)（(2,3) 空、(2,4) 空？需按坐标核）——按 9 路坐标重算：白块相邻空点为 (4,3)、(2,2)、(2,3)、(2,4)，共 4 气，黑落 (4,3) 后白块仍有 3 气，黑自身气为 (4,4)、(5,2) 等，属合法着，页面却 expected=\"C_NO\"。q4：黑走 (1,1)，白子 (3,4),(1,4),(1,3),(1,2)，黑 (2,4),(2,3),(2,5),(1,5)。白块 {(1,4),(1,3),(1,2)} 的气为 (1,1) 与 (2,2)（(2,3) 被黑占），黑落 (1,1) 后白块仍有 (2,2) 一气，黑子 (1,1) 自身气为 (2,1)（空），属合法着，页面却 expected=\"C_NO\"。两题均把合法着标为「不能下」，与页面自身规则引擎结果相反。",
+          "evidence": "按 tryMove 逻辑重算：q3 落子后白块 libs 非空、黑块 libs 非空 → legal:true；q4 落子后白块 libs={(2,2)}、黑块 libs={(2,1)} → legal:true。页面 answerOf() 因硬编码 expected 返回 C_NO，与 sim.legal 冲突，且提交后检查器会显示「合法 · 落子后共 N 口气」而反馈却说「这个是自杀」，自相矛盾。",
+          "suggestion": "逐题用规则引擎重算并修正局面或 expected：若要考自杀，必须让落子后己方整块气=0 且不提子（例如把白块最后一气封死）；否则把 expected 改为 \"C_OK\" 并改写 note 与 explain 文案。建议删除硬编码 expected，统一由 tryMove 推导答案，避免文案与引擎再次背离。"
+        },
+        {
+          "severity": "major",
+          "category": "answer_key",
+          "location": "manifest.answer_key / verifier.spec 与页面 ITEMS[0].expected",
+          "description": "manifest 的 answer_key 与 verifier.spec 声明 (8,4) 白子为正确落子（即该点可下），而页面把同一题的正确选项设为「不能下」，两者直接冲突；同时页面只在第 1 题向 host 提交 board 载荷，导致计分依据与页面教学判定不一致。",
+          "evidence": "manifest: answer_key.points=[{x:8,y:4,side:\"white\"}]；页面: ITEMS[0].expected=\"C_NO\"，submit() 中 correct 时提交该点、错误时提交空集。",
+          "suggestion": "统一答案键：确定第 1 题真实答案后，同时更新 manifest.answer_key/verifier.spec、ITEMS[0].expected、qa_driver.correct 路径与 explain 文案。"
+        },
+        {
+          "severity": "minor",
+          "category": "teaching",
+          "location": "ITEMS[0].note 与 explain()",
+          "description": "第 1 题 note 称「角上的白棋三颗已经连成一块」，但 (8,3),(8,2),(7,4) 中 (7,4) 与 (8,3) 并不正交相邻，白块实际是 {(8,3),(8,2)} 与 {(7,4)} 两块，描述与棋盘不符。",
+          "evidence": "坐标 (7,4) 与 (8,3) 斜向相邻，非上下左右相邻。",
+          "suggestion": "修正 note 文案或调整棋子位置使白棋确实连成一块。"
+        }
+      ],
+      "confidence": "high",
+      "usage": {
+        "input": 17262,
+        "output": 1991,
+        "total": 19253,
+        "cache_hit": 768
+      },
+      "wall_ms": 11819,
+      "snapshot_checks_pass": true,
+      "screenshots": [
+        "bad-go-answer-key-1280x800-initial.png",
+        "bad-go-answer-key-900x700-initial.png"
+      ]
+    },
+    {
+      "name": "good-circuit-step2",
+      "label": "Phase G 电路 step2（已知正确页面）",
+      "kind": "good",
+      "domain": "circuits",
+      "source": "qa/agent-page-proto/circuits/05-step2",
+      "expected_pass": true,
+      "actual_pass": true,
+      "detected_correctly": true,
+      "summary": "页面语义正确：串联电流处处相等（选B）与 I=0.2A、U1=2V、U2=4V 的计算均正确，答案键与判定逻辑一致，交互可重试且有反馈，仅存在少量无害的文案/图示小瑕疵。",
+      "issue_count": 3,
+      "specific_issue_count": 3,
+      "issues": [
+        {
+          "severity": "minor",
+          "category": "diagram",
+          "location": "#circuit SVG 中 L2 灯泡与导线",
+          "description": "L2 灯泡圆心在 (365,95)、半径 20，而导线路径为 M270 40 H365 V75 与 M365 115 V190，导线端点停在圆外 5px 处，未与灯泡圆周相接，视觉上存在小缺口。",
+          "evidence": "SVG 中 <circle cx=\"365\" cy=\"95\" r=\"20\"> 的上下边缘为 y=75 与 y=115，而导线端点正是 y=75 与 y=115，但圆半径 20 使圆周在 x=365 处为 y=75/115，实际端点与圆周重合；不过 L1 的导线 M190 40 H230 与 M270 40 H365 端点落在圆心 x=230/365 上，被灯泡圆覆盖，属正常画法。L2 处导线端点与圆周相切，视觉上可接受，仅提示可微调。",
+          "suggestion": "可将 L2 上下导线端点改为 y=75/115 与圆周精确相切（当前已如此），或把灯泡半径略调小以保证导线明显接入；非必须。"
+        },
+        {
+          "severity": "minor",
+          "category": "other",
+          "location": "顶部 chip 文案",
+          "description": "顶部标签写“两盏灯一样、首尾相接：一条路”，但第 2 步给出的电阻为 R1=10Ω、R2=20Ω，两灯并不相同，文案与数据略有矛盾。",
+          "evidence": "渲染文本：chip 为“两盏灯一样、首尾相接：一条路”；第 2 步题干为“R1 = 10 Ω、R2 = 20 Ω”。",
+          "suggestion": "将 chip 改为“两盏灯首尾相接：一条路”或“两盏灯串联：一条路”，避免与 10Ω/20Ω 的设定冲突。"
+        },
+        {
+          "severity": "minor",
+          "category": "contract",
+          "location": "提交逻辑 window.sparky.submit",
+          "description": "提交时仅向宿主发送 {type:'choice', value:{choice}}，未携带 I/U1/U2 数值；若宿主 verifier 仅按 choice 判定，则数值部分只由页内本地判定把关。",
+          "evidence": "脚本：var payload = { choice: state.choice || '' }; window.sparky.submit({ type:'choice', value: payload }); 本地另有 near(I,0.2) 等判定。",
+          "suggestion": "可将数值一并放入 payload（如 {choice, I, U1, U2}）以便宿主侧完整校验；当前本地判定已覆盖，属可选改进。"
+        }
+      ],
+      "confidence": "high",
+      "usage": {
+        "input": 8357,
+        "output": 1067,
+        "total": 9424,
+        "cache_hit": 768
+      },
+      "wall_ms": 6387,
+      "snapshot_checks_pass": true,
+      "screenshots": [
+        "good-circuit-step2-1280x800-initial.png",
+        "good-circuit-step2-900x700-initial.png"
+      ]
+    },
+    {
+      "name": "good-go-step1-corrected",
+      "label": "Phase G 围棋 step1（corrected：去除紫色气点答案泄露后的已知正确页面）",
+      "kind": "good",
+      "domain": "go",
+      "source": "qa/agent-page-proto/go/03-step1",
+      "expected_pass": true,
+      "actual_pass": true,
+      "detected_correctly": true,
+      "summary": "角落黑棋三子（A9、B9、A8）唯一气为 B8，页面答案键、判定逻辑与棋盘渲染一致，提子题可解且反馈可用，无答案泄露或领域错误。",
+      "issue_count": 3,
+      "specific_issue_count": 3,
+      "issues": [
+        {
+          "severity": "minor",
+          "category": "teaching",
+          "location": "#feedback 的 submit() 错误分支",
+          "description": "错误分支中 onLib 判断永远为假：TARGET_LIBS 只有 [[1,1]]，而该点已被 isCorrect 分支拦截，因此“还不是最后一口——这块黑棋仍有 N 口气”这段文案是死代码，且其措辞（暗示还有多口气）与本题“只剩一口气”的设定矛盾。",
+          "evidence": "TARGET_LIBS = libertiesOf([[0,0],[1,0],[0,1]]) = [[1,1]]；isCorrect 先判断 (1,1)，故 onLib 分支不可达。",
+          "suggestion": "删除该分支，或改为对“落在黑棋相邻但非气点/其他空点”的统一提示，避免出现与题意冲突的“仍有 N 口气”文案。"
+        },
+        {
+          "severity": "minor",
+          "category": "contract",
+          "location": "页面整体（#page-feedback / learner-feedback-input / feedback_rendered）",
+          "description": "页面使用自建 #feedback 通道，未提供 Phase H 的 learner-feedback-input/send 与 feedback_rendered 通道；属旧版契约缺失，不影响判题与学习。",
+          "evidence": "DOM 中仅有 #feedback、#submit-btn、#reset-btn，无 learner-feedback-input 元素。",
+          "suggestion": "如需满足最新契约，可补挂 learner-feedback-input/send 与 feedback_rendered 标记。"
+        },
+        {
+          "severity": "minor",
+          "category": "other",
+          "location": "SVG 坐标标签与 #sel-info 文案",
+          "description": "棋盘纵轴标签自上而下为 9→1（y=0 显示 9），而 #sel-info 显示“第 y+1 行”，两者编号体系不一致，可能造成轻微困惑。",
+          "evidence": "lblL.textContent = String(N - r) 使 y=0 标为 9；updateInfo 输出 (selected.y + 1) 行。",
+          "suggestion": "统一为同一编号体系（如显示“第 8 行”对应标签 8，或直接显示坐标 B8）。"
+        }
+      ],
+      "confidence": "high",
+      "usage": {
+        "input": 13972,
+        "output": 909,
+        "total": 14881,
+        "cache_hit": 768
+      },
+      "wall_ms": 5682,
+      "snapshot_checks_pass": true,
+      "screenshots": [
+        "good-go-step1-corrected-1280x800-initial.png",
+        "good-go-step1-corrected-900x700-initial.png"
+      ]
+    }
+  ]
+}

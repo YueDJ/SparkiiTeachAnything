@@ -1,0 +1,176 @@
+[
+  {
+    "attempt": 1,
+    "ok": false,
+    "phase": "static",
+    "validation": {
+      "ok": false,
+      "issues": [
+        "qa_driver.wrong must be a non-empty action array",
+        "qa_driver.correct must be a non-empty action array",
+        "qa_driver.submit must be a non-empty action array",
+        "page does not consume any --sp-* design tokens"
+      ],
+      "warnings": [],
+      "base": {
+        "ok": false,
+        "issues": [
+          "qa_driver.wrong must be a non-empty action array",
+          "qa_driver.correct must be a non-empty action array",
+          "qa_driver.submit must be a non-empty action array",
+          "page does not consume any --sp-* design tokens"
+        ],
+        "warnings": [],
+        "manifest": {
+          "ok": false,
+          "issues": [
+            "qa_driver.wrong must be a non-empty action array",
+            "qa_driver.correct must be a non-empty action array",
+            "qa_driver.submit must be a non-empty action array"
+          ],
+          "warnings": []
+        },
+        "page": {
+          "ok": false,
+          "issues": [
+            "page does not consume any --sp-* design tokens"
+          ],
+          "warnings": [],
+          "stats": {
+            "bytes": 14515,
+            "tokenUses": 0,
+            "styleBytes": 3293
+          }
+        }
+      }
+    },
+    "generator": {
+      "tokens": {
+        "input": 3892,
+        "output": 5522,
+        "total": 9414,
+        "cache_hit": 1664
+      },
+      "wall_ms": 13388,
+      "finish_reason": "stop"
+    }
+  },
+  {
+    "attempt": 2,
+    "ok": true,
+    "phase": "static",
+    "validation": {
+      "ok": true,
+      "issues": [],
+      "warnings": [],
+      "base": {
+        "ok": true,
+        "issues": [],
+        "warnings": [],
+        "manifest": {
+          "ok": true,
+          "issues": [],
+          "warnings": []
+        },
+        "page": {
+          "ok": true,
+          "issues": [],
+          "warnings": [],
+          "stats": {
+            "bytes": 14923,
+            "tokenUses": 24,
+            "styleBytes": 3701
+          }
+        }
+      }
+    },
+    "generator": {
+      "tokens": {
+        "input": 9491,
+        "output": 5734,
+        "total": 15225,
+        "cache_hit": 3584
+      },
+      "wall_ms": 27450,
+      "finish_reason": "stop"
+    },
+    "render_checks": {
+      "pass": true,
+      "failures": [],
+      "warnings": [
+        "small_font_count:9"
+      ]
+    },
+    "qa_driver_preflight": {
+      "caseRel": "circuits/03-step1",
+      "tag": "attempt2",
+      "pass": true,
+      "failures": [],
+      "errors": [],
+      "submissions": [
+        {
+          "phase": "wrong",
+          "payload": {
+            "type": "choice",
+            "value": {
+              "choice": "A"
+            }
+          },
+          "verdict": "retry",
+          "render_mode": "page"
+        },
+        {
+          "phase": "correct",
+          "payload": {
+            "type": "choice",
+            "value": {
+              "choice": "B"
+            }
+          },
+          "verdict": "retry",
+          "render_mode": "page"
+        }
+      ],
+      "at": "2026-12-22T10:28:39.407Z",
+      "pageErrors": []
+    },
+    "reviewer": {
+      "pass": true,
+      "summary": "电路图拓扑正确（S 在干路、L1 与 L2 两端分别接同一对节点，为并联），答案键 B 与图示一致，交互可操作且无答案泄露，仅存在少量符号画法与文案严谨性的小瑕疵。",
+      "issues": [
+        {
+          "severity": "minor",
+          "category": "diagram",
+          "location": "③ 练习电路图 SVG 中电源符号（x=40 竖边，y=88–112 处）",
+          "description": "电源符号画法不规范：用一条 stroke-width=6 的深色竖线（#0b1020）覆盖在导线上，再叠加两条水平短线（y=92 长 24、y=108 长 16），既不是标准的长/短平行极板（应垂直于导线方向），深色粗线在深色背景上几乎不可见，且长线在上、短线在下，未标注正负极。",
+          "evidence": "SVG 片段：<line x1=\"40\" y1=\"88\" x2=\"40\" y2=\"112\" stroke=\"#0b1020\" stroke-width=\"6\"/> 与 <line x1=\"28\" y1=\"92\" x2=\"52\" y2=\"92\"/>、<line x1=\"32\" y1=\"108\" x2=\"48\" y2=\"108\"/>；背景为 #0b1020，粗线不可见。",
+          "suggestion": "改为标准电池符号：在左侧竖边断开处画两条垂直于导线的平行线（长线=正极、短线=负极），并标注“+ / −”，去掉深色粗线。"
+        },
+        {
+          "severity": "minor",
+          "category": "diagram",
+          "location": "③ 练习电路图 SVG 中开关 S（顶部导线 x=120–162）",
+          "description": "开关画法不完整：x=120–140 段用 stroke=\"#0b1020\" 粗线覆盖导线（深色背景上不可见），且缺少左侧接线柱圆点，只有右侧两个圆点，视觉上像导线断开。",
+          "evidence": "<line x1=\"120\" y1=\"40\" x2=\"140\" y2=\"40\" stroke=\"#0b1020\" stroke-width=\"6\"/> 后仅有两个 circle（cx=140、cx=162），无 cx≈120 的接线柱。",
+          "suggestion": "删除深色覆盖线，在 x=120 与 x=162 各画一个接线柱圆点，斜线从左侧接线柱引出，保持与①中“开关（断开）”符号一致。"
+        },
+        {
+          "severity": "minor",
+          "category": "domain_correctness",
+          "location": "② 两种读图法 · 路径法说明",
+          "description": "“有 2 条及以上分支 → 并联”表述不严谨：混联电路同样存在 2 条及以上电流路径，该规则会把混联误判为并联。",
+          "evidence": "页面文本：“只有 1 条 → 串联；有 2 条及以上分支 → 并联。”而本题选项 C 正是“混联”。",
+          "suggestion": "改为“若所有元件都位于同一对节点之间的各支路上 → 并联；若既有串联段又有并联段 → 混联”，与节点法说明呼应。"
+        },
+        {
+          "severity": "minor",
+          "category": "teaching",
+          "location": "① 常见符号 · 电源符号 SVG",
+          "description": "符号卡片中的电源画法（两条竖线，长 22 与短 12）与练习图中电源画法（两条水平线）不一致，学生难以对应。",
+          "evidence": "符号卡：<line x1=\"24\" y1=\"6\" x2=\"24\" y2=\"28\"/> 与 <line x1=\"34\" y1=\"11\" x2=\"34\" y2=\"23\"/>；练习图：水平线 y=92 与 y=108。",
+          "suggestion": "统一为同一套标准电池符号（极板垂直于导线），并在练习图中复用。"
+        }
+      ]
+    }
+  }
+]

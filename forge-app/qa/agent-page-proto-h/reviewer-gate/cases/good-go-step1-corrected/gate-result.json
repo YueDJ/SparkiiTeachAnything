@@ -1,0 +1,52 @@
+{
+  "name": "good-go-step1-corrected",
+  "label": "Phase G 围棋 step1（corrected：去除紫色气点答案泄露后的已知正确页面）",
+  "kind": "good",
+  "domain": "go",
+  "source": "qa/agent-page-proto/go/03-step1",
+  "expected_pass": true,
+  "actual_pass": true,
+  "detected_correctly": true,
+  "summary": "角落黑棋三子（A9、B9、A8）唯一气为 B8，页面答案键、判定逻辑与棋盘渲染一致，提子题可解且反馈可用，无答案泄露或领域错误。",
+  "issue_count": 3,
+  "specific_issue_count": 3,
+  "issues": [
+    {
+      "severity": "minor",
+      "category": "teaching",
+      "location": "#feedback 的 submit() 错误分支",
+      "description": "错误分支中 onLib 判断永远为假：TARGET_LIBS 只有 [[1,1]]，而该点已被 isCorrect 分支拦截，因此“还不是最后一口——这块黑棋仍有 N 口气”这段文案是死代码，且其措辞（暗示还有多口气）与本题“只剩一口气”的设定矛盾。",
+      "evidence": "TARGET_LIBS = libertiesOf([[0,0],[1,0],[0,1]]) = [[1,1]]；isCorrect 先判断 (1,1)，故 onLib 分支不可达。",
+      "suggestion": "删除该分支，或改为对“落在黑棋相邻但非气点/其他空点”的统一提示，避免出现与题意冲突的“仍有 N 口气”文案。"
+    },
+    {
+      "severity": "minor",
+      "category": "contract",
+      "location": "页面整体（#page-feedback / learner-feedback-input / feedback_rendered）",
+      "description": "页面使用自建 #feedback 通道，未提供 Phase H 的 learner-feedback-input/send 与 feedback_rendered 通道；属旧版契约缺失，不影响判题与学习。",
+      "evidence": "DOM 中仅有 #feedback、#submit-btn、#reset-btn，无 learner-feedback-input 元素。",
+      "suggestion": "如需满足最新契约，可补挂 learner-feedback-input/send 与 feedback_rendered 标记。"
+    },
+    {
+      "severity": "minor",
+      "category": "other",
+      "location": "SVG 坐标标签与 #sel-info 文案",
+      "description": "棋盘纵轴标签自上而下为 9→1（y=0 显示 9），而 #sel-info 显示“第 y+1 行”，两者编号体系不一致，可能造成轻微困惑。",
+      "evidence": "lblL.textContent = String(N - r) 使 y=0 标为 9；updateInfo 输出 (selected.y + 1) 行。",
+      "suggestion": "统一为同一编号体系（如显示“第 8 行”对应标签 8，或直接显示坐标 B8）。"
+    }
+  ],
+  "confidence": "high",
+  "usage": {
+    "input": 13972,
+    "output": 909,
+    "total": 14881,
+    "cache_hit": 768
+  },
+  "wall_ms": 5682,
+  "snapshot_checks_pass": true,
+  "screenshots": [
+    "good-go-step1-corrected-1280x800-initial.png",
+    "good-go-step1-corrected-900x700-initial.png"
+  ]
+}

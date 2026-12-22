@@ -1,0 +1,34 @@
+{
+  "verdict": "pass",
+  "correct": true,
+  "score": 1,
+  "feedback": "正确！你点的 (3,6) 正是白棋三子下方唯一的空点，落子后白棋气被占满即可被提走。",
+  "error_attribution": "none",
+  "next_step": "可以再练习数相连棋块的气，并判断一手棋能否提子。",
+  "reasoning_summary": "白棋 C5、D5、E5 连成一块，上方与左右已被黑棋占据，唯一剩余的气是下方 (3,6)，与 answer_key 一致。",
+  "source": "grader",
+  "model": "deepseek-flash",
+  "usage": {
+    "input": 785,
+    "output": 124,
+    "total": 909,
+    "cache_hit": 384
+  },
+  "wall_ms": 1300,
+  "finish_reason": "stop",
+  "case": "go/03-step1",
+  "payload": {
+    "type": "board",
+    "value": {
+      "points": [
+        {
+          "x": 3,
+          "y": 6,
+          "side": "black"
+        }
+      ]
+    }
+  },
+  "attempt_index": 2,
+  "hints_used": 1
+}

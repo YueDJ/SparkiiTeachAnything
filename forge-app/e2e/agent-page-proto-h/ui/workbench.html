@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN" data-sp-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sparky · 学习计划工作台</title>
+<style>
+:root{--bg:#0B1015;--bg2:#111820;--surface:rgba(17,22,28,.78);--surface2:rgba(24,31,39,.88);--line:rgba(196,212,224,.09);--line2:rgba(196,212,224,.18);--text:#E2E9EF;--muted:#8A98A6;--accent:#9CC6D2;--accentSoft:rgba(156,198,210,.14);--warm:#E8A15D;--pass:#8FC7A8;--danger:#E07A7A;--radius:20px;--font:"Segoe UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;--mono:"Cascadia Code","Consolas",monospace}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{min-height:100vh;background:radial-gradient(1100px 520px at 82% -10%,rgba(156,198,210,.11),transparent 62%),radial-gradient(800px 460px at -8% 108%,rgba(124,160,188,.08),transparent 60%),linear-gradient(180deg,var(--bg2),var(--bg) 70%);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.app{padding:24px 32px 40px;display:flex;justify-content:center}
+.shell{width:100%;max-width:1120px;border-radius:var(--radius);background:radial-gradient(120% 90% at 86% -12%,rgba(156,198,210,.10),transparent 62%),linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,0) 150px),var(--surface);border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.07);overflow:hidden}
+.head{padding:18px 24px 14px;border-bottom:1px solid var(--line)}
+.brandrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.brand{display:flex;align-items:center;gap:9px;font-size:13px;letter-spacing:.04em}
+.logo{color:var(--accent);display:inline-flex}
+.sub{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding-left:9px;border-left:1px solid var(--line2)}
+.badges{display:flex;gap:7px;flex-wrap:wrap}
+.badge{font-size:11px;letter-spacing:.06em;color:var(--muted);border:1px solid var(--line2);border-radius:999px;padding:2px 9px;background:rgba(255,255,255,.02)}
+.badge.accent{color:var(--accent);border-color:rgba(156,198,210,.4);background:rgba(156,198,210,.07)}
+.badge.pass{color:var(--pass);border-color:rgba(143,199,168,.4);background:rgba(143,199,168,.07)}
+.badge.warn{color:var(--warm);border-color:rgba(232,161,93,.45);background:rgba(232,161,93,.08)}
+h1{margin:0 0 4px;font-size:22px;font-weight:600;line-height:1.35}
+.lead{margin:0;color:var(--muted);font-size:13.5px;max-width:860px}
+.body{padding:18px 24px 24px;display:grid;gap:16px}
+.grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}
+@media(max-width:850px){.grid2{grid-template-columns:1fr}.app{padding:16px}}
+.card{border:1px solid var(--line);border-radius:16px;background:var(--surface2);padding:14px 16px}
+.card.soft{background:rgba(255,255,255,.02)}
+.kicker{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.card h2{margin:0 0 6px;font-size:16px;font-weight:600}
+.card h3{margin:0 0 4px;font-size:14px;font-weight:600}
+.card p{margin:0;color:var(--muted);font-size:13.5px}
+.unit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:800px){.unit-grid{grid-template-columns:1fr}}
+.unit{border:1px solid var(--line);border-radius:13px;padding:12px 13px;background:rgba(255,255,255,.022)}
+.unit .uhead{display:flex;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap}
+.uid{font-family:var(--mono);font-size:11px;color:var(--accent);border:1px solid rgba(156,198,210,.3);border-radius:6px;padding:1px 6px}
+.utitle{font-weight:600;font-size:14px}
+.unit .what{font-size:13px;color:var(--text);line-height:1.58;margin-bottom:6px}
+.unit .meta{font-size:12px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.unit ul{margin:5px 0 0 16px;padding:0;font-size:12.5px;color:var(--muted);line-height:1.55}
+.unit .tagline{font-size:12px;color:var(--pass);margin-top:5px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{font-size:12px;border-radius:999px;padding:3px 9px;border:1px solid var(--line2);background:rgba(255,255,255,.02);color:var(--muted)}
+.chip.kept{color:var(--pass);border-color:rgba(143,199,168,.4)}
+.chip.mod{color:var(--warm);border-color:rgba(232,161,93,.4)}
+.chip.removed{color:var(--danger);border-color:rgba(224,122,122,.4)}
+.chip.added{color:var(--accent);border-color:rgba(156,198,210,.4)}
+.feedback-bubble{border:1px solid rgba(156,198,210,.32);border-left:3px solid var(--accent);border-radius:12px;padding:11px 14px;background:rgba(156,198,210,.06);font-size:14px}
+.feedback-bubble .who{font-size:11px;letter-spacing:.08em;color:var(--accent);margin-bottom:3px}
+.sources{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.source{font-size:12px;color:var(--muted);border-left:2px solid var(--line2);padding-left:8px;overflow-wrap:anywhere}
+.source b{color:var(--text);font-weight:500}
+.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:4px}
+.btn{font:inherit;font-size:13px;color:var(--text);background:rgba(255,255,255,.03);border:1px solid var(--line2);border-radius:999px;padding:7px 15px;cursor:pointer}
+.btn.primary{border-color:rgba(156,198,210,.55);background:rgba(156,198,210,.13);color:var(--accent);font-weight:600}
+.note{font-size:12px;color:var(--muted)}
+.md{white-space:pre-wrap;font-size:13px;color:var(--text);line-height:1.65}
+.loading{padding:40px;text-align:center;color:var(--muted)}
+.error{padding:20px;color:var(--danger)}
+</style>
+</head>
+<body>
+<div class="app"><main class="shell" id="root"><div class="loading">正在载入学习计划…</div></main></div>
+<script>
+(function(){
+  const q=new URLSearchParams(location.search), view=q.get('view')||'plan', domain=q.get('domain')||'go';
+  const root=document.getElementById('root');
+  const esc=s=>String(s===undefined||s===null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const art=p=>fetch('/api/artifact?path='+encodeURIComponent(p)).then(r=>r.ok?r.json().catch(()=>null):null).catch(()=>null);
+  const artText=p=>fetch('/api/artifact?path='+encodeURIComponent(p)).then(r=>r.ok?r.text():'').catch(()=>'');
+  const label=domain==='go'?'围棋':'电子电路';
+  const profile=domain==='go'?'完全新手，想能独立下完一盘并懂基本气/提子/死活概念':'有初中物理基础，想会看懂电路图并分析串并联电路';
+  function planHtml(plan,opts){
+    opts=opts||{};
+    const units=[];
+    (plan.stages||[]).forEach(st=>{
+      (st.units||[]).forEach(u=>units.push({st,u}));
+    });
+    const stageMap={};
+    (plan.stages||[]).forEach(st=>{stageMap[st.id]={...st,units:[]}});
+    units.forEach(x=>stageMap[x.st.id].units.push(x.u));
+    return `
+      <div class="head">
+        <div class="brandrow">
+          <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></span><span>Sparky Learn Anything</span><span class="sub">Conductor · Learning Plan</span></div>
+          <div class="badges"><span class="badge accent">${esc(plan.domain_label||label)}</span><span class="badge">${opts.version||'v1'} · ${units.length} 单元</span><span class="badge ${opts.confirmed?'pass':'warn'}">${opts.confirmed?'已确认 · 开始学习':'等待确认'}</span></div>
+        </div>
+        <h1>${esc(plan.goal||'学习计划')}</h1>
+        <p class="lead">学习者画像：${esc(plan.learner_profile||profile)}</p>
+      </div>
+      <div class="body">
+        ${opts.feedback?`<div class="feedback-bubble"><div class="who">学习者反馈 · 实时协商</div>「${esc(opts.feedback)}」</div>`:''}
+        ${opts.diff?renderDiff(opts.diff,plan):''}
+        <div class="grid2">
+          <div class="card soft">
+            <div class="kicker">Research · 真实来源调研</div>
+            <h2>${esc(plan.research&&plan.research.summary?plan.research.summary.slice(0,72):'基于真实网页来源整理')}</h2>
+            <p>${esc(plan.research&&plan.research.summary||'')}</p>
+            <div class="sources">${(plan.sources||[]).map(s=>`<div class="source"><b>${esc(s.title)}</b><br>${esc(s.used_for||'')}<br>${esc(s.url)}</div>`).join('')}</div>
+          </div>
+          <div class="card soft">
+            <div class="kicker">${opts.feedback?'Conductor · 增量修订回复':'Conductor · 计划说明'}</div>
+            <h2>${opts.feedback?'保留什么、改什么、为什么':'从画像到目标的可执行路径'}</h2>
+            <div class="md">${esc(opts.reply||opts.negotiation_md||'每个单元都能变成一个自包含互动页面；阶段目标、前置知识、验收标准与练习形式均已写入。')}</div>
+            <div class="chips" style="margin-top:10px"><span class="chip kept">保留 ${opts.diff?opts.diff.kept_unit_ids.length:'—'}</span><span class="chip mod">修改 ${opts.diff?opts.diff.modified_units.length:'—'}</span><span class="chip removed">删除 ${opts.diff?opts.diff.removed_unit_ids.length:'—'}</span><span class="chip added">新增 ${opts.diff?opts.diff.added_units.length:'—'}</span></div>
+          </div>
+        </div>
+        ${Object.values(stageMap).map(st=>`
+          <section class="card">
+            <div class="kicker">${esc(st.id)} · 阶段目标</div>
+            <h2>${esc(st.title||'')}</h2>
+            <p>${esc(st.goal||'')}</p>
+            <div class="unit-grid" style="margin-top:12px">
+              ${(st.units||[]).map(u=>`
+                <article class="unit" data-unit-id="${esc(u.id)}">
+                  <div class="uhead"><span class="uid">${esc(u.id)}</span><span class="utitle">${esc(u.title)}</span></div>
+                  <div class="what">${esc(u.what)}</div>
+                  <div class="tagline">${esc(u.teaching_approach||'')}</div>
+                  <div class="meta"><span>约 ${esc(u.estimated_minutes||8)} 分钟</span><span>前置：${esc((u.prerequisites||[]).join('、')||'无')}</span></div>
+                  <ul>${(u.acceptance_criteria||[]).slice(0,3).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+                </article>`).join('')}
+            </div>
+          </section>`).join('')}
+        <div class="actions">
+          <span class="note">${opts.confirmed?'计划已确认：Conductor 将按当前单元调度 Generator → Expert Reviewer → Grader。':'确认后 Conductor 将按当前单元生成互动教案；反馈会触发增量修订。'}</span>
+          <button class="btn primary" id="confirm-btn">${opts.confirmed?'已确认 · 下一步生成第 1 步':'确认计划，开始学习'}</button>
+        </div>
+      </div>`;
+  }
+  function renderDiff(diff,plan){
+    const names={};(plan.stages||[]).forEach(st=>(st.units||[]).forEach(u=>names[u.id]=u.title));
+    const chips=[];
+    (diff.kept_unit_ids||[]).forEach(id=>chips.push(`<span class="chip kept">保留 ${esc(id)} · ${esc(names[id]||'')}</span>`));
+    (diff.modified_units||[]).forEach(x=>chips.push(`<span class="chip mod">修改 ${esc(x.id)} · ${esc(names[x.id]||'')}</span>`));
+    (diff.removed_unit_ids||[]).forEach(id=>chips.push(`<span class="chip removed">删除 ${esc(id)}</span>`));
+    (diff.added_units||[]).forEach(id=>chips.push(`<span class="chip added">新增 ${esc(id)} · ${esc(names[id]||'')}</span>`));
+    if(diff.reordered) chips.push(`<span class="chip mod">重新排序</span>`);
+    return `<div class="card soft"><div class="kicker">Plan diff · 增量修订</div><div style="font-size:13px;color:var(--text)">单元数 ${esc(diff.unit_counts.before)} → ${esc(diff.unit_counts.after)} · 第一单元：${esc(diff.first_unit_before?diff.first_unit_before.id+' '+diff.first_unit_before.title:'—')} → <b>${esc(diff.first_unit_after?diff.first_unit_after.id+' '+diff.first_unit_after.title:'—')}</b></div><div class="chips">${chips.join('')}</div></div>`;
+  }
+  async function run(){
+    if(view==='plan'){
+      const plan=await art(`${domain}/01-research/plan.json`);
+      const research=await artText(`${domain}/01-research/research.md`);
+      if(!plan||plan.ok===false){root.innerHTML='<div class="error">未找到学习计划产物</div>';return;}
+      root.innerHTML=planHtml(plan,{version:'v1',reply:research?research.slice(0,420):''});
+    } else {
+      const plan=await art(`${domain}/02-negotiation/plan.v2.json`);
+      const diff=await art(`${domain}/02-negotiation/plan.diff.json`);
+      const reply=await artText(`${domain}/02-negotiation/negotiation.md`);
+      const feedback=domain==='go'?'太基础，跳过棋盘介绍，直接气/提子/死活，想快点下棋':'别铺理论，直接看懂电路图、会算串并联';
+      if(!plan||plan.ok===false){root.innerHTML='<div class="error">未找到修订计划产物</div>';return;}
+      root.innerHTML=planHtml(plan,{version:'v2',confirmed:true,feedback,diff,reply});
+    }
+    const btn=document.getElementById('confirm-btn');
+    if(btn) btn.addEventListener('click',()=>{ if(view==='plan') location.href='?view=negotiation&domain='+encodeURIComponent(domain); else location.href='progress.html?domain='+encodeURIComponent(domain); });
+  }
+  run();
+})();
+</script>
+</body>
+</html>

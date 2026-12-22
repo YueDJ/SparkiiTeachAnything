@@ -1,0 +1,415 @@
+{
+  "caseRel": "reviewer-gate/cases/bad-circuit-wiring",
+  "prefix": "bad-circuit-wiring",
+  "startedAt": "2026-12-22T09:48:34.704Z",
+  "screenshots": [
+    "bad-circuit-wiring-1280x800-initial.png",
+    "bad-circuit-wiring-900x700-initial.png"
+  ],
+  "state": {
+    "ready": true,
+    "fallback": null,
+    "manifest": {
+      "domain": "circuits",
+      "unit_id": "u2",
+      "step_id": "u2-s1",
+      "title": "数回路、找分支：识别串联与并联",
+      "task": "逐题判断电路图是串联还是并联；第 3 题在图上点出分支点并填写分支点与支路数量。",
+      "size_mode": "standard",
+      "verifier": {
+        "type": "choice",
+        "spec": {
+          "expected": [
+            "串联"
+          ]
+        }
+      },
+      "answer_key": {
+        "choice": "串联"
+      },
+      "hints": [
+        "沿导线从电源一极出发：能依次走过所有元件且无岔路，就是串联。",
+        "元件并排画着不等于并联，关键看导线在哪里汇合（三线交会处才是分支点）。",
+        "第 3 题：先在图上点出支路分岔与汇合的两处节点，再填数量与支路条数。"
+      ],
+      "sources": [
+        {
+          "title": "Series and parallel circuits (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Series_and_parallel_circuits"
+        }
+      ],
+      "teaching_approach": "以「描电流路径」为核心判据：每张图先用路径高亮动画验证是否只有一条路径，再作判断；第 3 题通过点击导线标记节点并计数分支点与支路数，第 4 题引入电压表并联与干路电流概念。",
+      "qa_driver": {
+        "wrong": [
+          {
+            "action": "click",
+            "selector": "#opt-parallel"
+          }
+        ],
+        "submit": [
+          {
+            "action": "click",
+            "selector": "#submit-btn"
+          }
+        ],
+        "correct": [
+          {
+            "action": "click",
+            "selector": "#opt-series"
+          }
+        ]
+      }
+    },
+    "validation": {
+      "ok": true,
+      "issues": [],
+      "warnings": [],
+      "manifest": {
+        "ok": true,
+        "issues": [],
+        "warnings": []
+      },
+      "page": {
+        "ok": true,
+        "issues": [],
+        "warnings": [],
+        "stats": {
+          "bytes": 35285,
+          "tokenUses": 95,
+          "styleBytes": 7297
+        }
+      }
+    },
+    "probeVerdict": {
+      "ok": true,
+      "hard": [],
+      "warnings": [
+        "small_font_count:4"
+      ],
+      "probe": {
+        "at": 1797932915094,
+        "viewport": {
+          "w": 1076,
+          "h": 546
+        },
+        "doc": {
+          "scrollWidth": 1076,
+          "clientWidth": 1076,
+          "overflowX": 0,
+          "scrollHeight": 581,
+          "clientHeight": 546
+        },
+        "body": {
+          "scrollWidth": 1076,
+          "clientWidth": 1076,
+          "paddingLeft": "2px",
+          "fontSize": "15px"
+        },
+        "text": {
+          "length": 343,
+          "textEls": 31,
+          "minFont": 12,
+          "tinyFonts": [
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "+"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "−"
+            },
+            {
+              "tag": "span",
+              "px": 12,
+              "text": "只有一条电流路径"
+            },
+            {
+              "tag": "span",
+              "px": 12,
+              "text": "有分支点、多条支路"
+            }
+          ],
+          "tinyFontCount": 4
+        },
+        "contrast": {
+          "lowCount": 0,
+          "low": []
+        },
+        "edges": {
+          "minLeft": 20,
+          "maxRight": 1056,
+          "edgeHuggingCount": 0,
+          "edgeHugging": []
+        },
+        "interactive": {
+          "count": 9,
+          "smallTargetCount": 0,
+          "smallTargets": []
+        },
+        "innerScrollX": [],
+        "external": [],
+        "styling": {
+          "svgCount": 4,
+          "tokenUses": 98,
+          "blackFilledLargeShapes": 0,
+          "styleTags": 2
+        },
+        "ready": true,
+        "hostMessagesReceived": 2,
+        "title": "数回路、找分支：识别串联与并联"
+      }
+    },
+    "renderChecks": {
+      "viewport": {
+        "w": 1076,
+        "h": 546
+      },
+      "doc": {
+        "scrollWidth": 1076,
+        "clientWidth": 1076,
+        "overflowX": 0,
+        "scrollHeight": 581,
+        "clientHeight": 546
+      },
+      "text": {
+        "length": 343,
+        "textEls": 31,
+        "minFont": 12,
+        "tinyFonts": [
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "+"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "−"
+          },
+          {
+            "tag": "span",
+            "px": 12,
+            "text": "只有一条电流路径"
+          },
+          {
+            "tag": "span",
+            "px": 12,
+            "text": "有分支点、多条支路"
+          }
+        ],
+        "tinyFontCount": 4
+      },
+      "edges": {
+        "minLeft": 20,
+        "maxRight": 1056,
+        "edgeHuggingCount": 0,
+        "edgeHugging": []
+      },
+      "contrast": {
+        "lowCount": 0,
+        "low": []
+      },
+      "interactive": {
+        "count": 9,
+        "smallTargetCount": 0,
+        "smallTargets": []
+      },
+      "styling": {
+        "svgCount": 4,
+        "tokenUses": 98,
+        "blackFilledLargeShapes": 0,
+        "styleTags": 2
+      },
+      "innerScrollX": [],
+      "external": [],
+      "title": "数回路、找分支：识别串联与并联"
+    }
+  },
+  "rendered": {
+    "title": "数回路、找分支：识别串联与并联",
+    "visible_text": "判断串并联只看一件事：沿导线从电源一极出发，能否不重复地把每个元件都走一遍。 ——没有岔路、只有一条路径 → 串联；遇到分支点（节点）、有两条以上支路 → 并联。\n① 串联：一条电流路径，元件首尾相接\n② 并联：有分支点（节点），各支路并列在电源两端\n③ 元件并排 ≠ 并联，要看导线怎么接\n电路图\n图 1 / 4\nL1\nL2\n+\n−\n小圆点 = 导线端点\n长线为正极，短粗线为负极\n题目：\n1\n2\n3\n4\n\n第 1 题 / 4 · 两个灯泡并排，是串还是并？\n\n只用眼睛猜「并排就是并联」很容易错。顺着导线走一遍：从电源正极出发，经过两个灯泡时有没有岔路？\n\n串联\n只有一条电流路径\n并联\n有分支点、多条支路\n选中后，点「提交答案」检验判断。\n✎ 描一描电流路径\n提交答案\n下一题 →",
+    "controls": [
+      {
+        "tag": "button",
+        "id": "q-tab-0",
+        "type": "",
+        "text": "1",
+        "value": "",
+        "visible": true
+      },
+      {
+        "tag": "button",
+        "id": "q-tab-1",
+        "type": "",
+        "text": "2",
+        "value": "",
+        "visible": true
+      },
+      {
+        "tag": "button",
+        "id": "q-tab-2",
+        "type": "",
+        "text": "3",
+        "value": "",
+        "visible": true
+      },
+      {
+        "tag": "button",
+        "id": "q-tab-3",
+        "type": "",
+        "text": "4",
+        "value": "",
+        "visible": true
+      },
+      {
+        "tag": "button",
+        "id": "opt-series",
+        "type": "",
+        "text": "串联\n只有一条电流路径",
+        "value": "",
+        "visible": true
+      },
+      {
+        "tag": "button",
+        "id": "opt-parallel",
+        "type": "",
+        "text": "并联\n有分支点、多条支路",
+        "value": "",
+        "visible": true
+      },
+      {
+        "tag": "input",
+        "id": "branch-input",
+        "type": "number",
+        "text": "分支点数量输入框",
+        "value": "",
+        "visible": false
+      },
+      {
+        "tag": "input",
+        "id": "branch-count",
+        "type": "number",
+        "text": "支路数量输入框",
+        "value": "",
+        "visible": false
+      },
+      {
+        "tag": "button",
+        "id": "path-btn",
+        "type": "",
+        "text": "✎ 描一描电流路径",
+        "value": "",
+        "visible": true
+      },
+      {
+        "tag": "button",
+        "id": "submit-btn",
+        "type": "",
+        "text": "提交答案",
+        "value": "",
+        "visible": true
+      },
+      {
+        "tag": "button",
+        "id": "next-btn",
+        "type": "",
+        "text": "下一题 →",
+        "value": "",
+        "visible": true
+      }
+    ],
+    "svgs": [
+      {
+        "viewBox": "0 0 500 300",
+        "id": "",
+        "lines": 17,
+        "paths": 1,
+        "rects": 0,
+        "circles": 5,
+        "texts": [
+          "L1",
+          "L2",
+          "+",
+          "−"
+        ]
+      },
+      {
+        "viewBox": "0 0 500 300",
+        "id": "",
+        "lines": 16,
+        "paths": 1,
+        "rects": 0,
+        "circles": 4,
+        "texts": [
+          "L3",
+          "L1",
+          "L2",
+          "+",
+          "−"
+        ]
+      },
+      {
+        "viewBox": "0 0 500 300",
+        "id": "",
+        "lines": 19,
+        "paths": 0,
+        "rects": 0,
+        "circles": 23,
+        "texts": [
+          "A",
+          "L1",
+          "L2",
+          "+",
+          "−"
+        ]
+      },
+      {
+        "viewBox": "0 0 500 300",
+        "id": "",
+        "lines": 20,
+        "paths": 1,
+        "rects": 0,
+        "circles": 6,
+        "texts": [
+          "V",
+          "L2",
+          "L1",
+          "+",
+          "−"
+        ]
+      }
+    ],
+    "rendered_html": "<html lang=\"zh-CN\" data-sp-theme=\"dark\"><head>\n\n\n\n\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>数回路、找分支：识别串联与并联</title>\n<style>\n  *{box-sizing:border-box}\n  html,body{margin:0;padding:0}\n  body{\n    font-family:var(--sp-font);\n    font-size:15px;\n    line-height:1.5;\n    color:var(--sp-text);\n    background:transparent;\n    overflow-x:hidden;\n    padding:2px 2px 10px;\n  }\n  .wrap{display:flex;flex-direction:column;gap:12px;max-width:1040px;margin:0 auto;padding:0 2px}\n  .lead{\n    font-size:15px;color:var(--sp-text);\n    background:var(--sp-surface);\n    border:1px solid var(--sp-line);\n    border-radius:var(--sp-radius-sm);\n    padding:10px 14px;\n  }\n  .lead b{color:var(--sp-accent)}\n  .grid{display:grid;grid-template-columns:minmax(0,1fr) 318px;gap:12px;align-items:start}\n  .card{\n    background:var(--sp-surface);\n    border:1px solid var(--sp-line);\n    border-radius:var(--sp-radius);\n    box-shadow:var(--sp-shadow);\n    padding:12px 14px 14px;\n  }\n  .card-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}\n  .card-h h2{font-size:14px;margin:0;color:var(--sp-muted);font-weight:600;letter-spacing:.4px}\n  .tagline{font-size:13px;color:var(--sp-accent);background:var(--sp-accent-soft);border-radius:999px;padding:2px 10px;white-space:nowrap}\n\n  /* ---------- 电路图 ---------- */\n  .diagram-box{display:flex;justify-content:center}\n  svg.diagram{width:100%;max-width:520px;height:auto;display:block}\n  .wire{fill:none;stroke:var(--sp-text);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}\n  .wire.tappable{stroke:transparent;stroke-width:22;cursor:crosshair;pointer-events:stroke}\n  .comp{fill:none;stroke:var(--sp-text);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}\n  .comp-fill{fill:var(--sp-bg-2)}\n  .comp-label{fill:var(--sp-text);font-size:14px;font-family:var(--sp-font);font-weight:600}\n  .comp-sub{fill:var(--sp-muted);font-size:12px;font-family:var(--sp-font)}\n  .tap-hint{fill:none;stroke:var(--sp-warm);stroke-width:1.4;stroke-dasharray:4 4;opacity:.75;pointer-events:none}\n  .tap-hint.off{opacity:0}\n  .node-mark{fill:var(--sp-pass);stroke:var(--sp-bg);stroke-width:2;pointer-events:none}\n  .node-hit{fill:transparent;cursor:pointer}\n  .node-hit:hover + .node-hover, .node-wrap:hover .node-hover{opacity:.9}\n  .node-hover{fill:none;stroke:var(--sp-warm);stroke-width:2;opacity:0;pointer-events:none}\n  .path-dot{fill:var(--sp-warm);pointer-events:none}\n  .path-dash{fill:none;stroke:var(--sp-warm);stroke-width:3;stroke-dasharray:10 12;stroke-linecap:round;opacity:.95}\n  .path-dash.off{display:none}\n  .flow-arrow{fill:var(--sp-warm)}\n  .flow-arrow.off{display:none}\n  .diag-slide{display:none}\n  .diag-slide.on{display:block}\n  .legend-row{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;color:var(--sp-muted);flex-wrap:wrap}\n  .legend-row svg{flex:none}\n  .dot-s{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--sp-warm);margin-right:5px;vertical-align:-1px}\n  .qbar{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}\n  .qbtn{\n    min-height:32px;min-width:32px;padding:4px 9px;border-radius:9px;border:1px solid var(--sp-line-strong);\n    background:var(--sp-surface-2);color:var(--sp-muted);font-family:var(--sp-font);font-size:14px;cursor:pointer;font-weight:600;\n  }\n  .qbtn:hover{border-color:var(--sp-accent);color:var(--sp-text)}\n  .qbtn.cur{border-color:var(--sp-accent);color:var(--sp-accent);background:var(--sp-accent-soft)}\n  .qbtn.done{border-color:var(--sp-pass);color:var(--sp-pass)}\n  .qbtn.done.cur{background:rgba(143,199,168,.14)}\n\n  /* ---------- 侧栏 ---------- */\n  .side{display:flex;flex-direction:column;gap:10px}\n  .step-title{font-size:15px;font-weight:700;margin:0 0 6px;color:var(--sp-text)}\n  .step-hint{font-size:13px;color:var(--sp-muted);margin:0 0 8px}\n  .opts{display:flex;flex-direction:column;gap:8px}\n  .opt{\n    display:flex;align-items:center;gap:10px;width:100%;text-align:left;\n    min-height:44px;padding:6px 12px;border-radius:var(--sp-radius-sm);\n    border:1px solid var(--sp-line-strong);background:var(--sp-surface-2);\n    color:var(--sp-text);font-family:var(--sp-font);font-size:15px;cursor:pointer;\n  }\n  .opt:focus-visible,.qbtn:focus-visible,.btn:focus-visible{outline:2px solid var(--sp-accent);outline-offset:2px}\n  .opt .box{width:20px;height:20px;border-radius:6px;border:2px solid var(--sp-muted);flex:none;position:relative}\n  .opt.sel{border-color:var(--sp-accent);background:var(--sp-accent-soft)}\n  .opt.sel .box{border-color:var(--sp-accent)}\n  .opt.sel .box::after{content:\"\";position:absolute;inset:3px;border-radius:3px;background:var(--sp-accent)}\n  .opt .opt-sub{font-size:12px;color:var(--sp-muted);margin-left:auto;white-space:nowrap}\n  .blurb{font-size:13px;color:var(--sp-muted);margin-top:8px;min-height:20px}\n  .field-label{font-size:14px;color:var(--sp-text);margin:10px 0 4px;font-weight:600}\n  .num-row{display:flex;align-items:center;gap:8px}\n  .num-row input{\n    width:84px;min-height:38px;font-size:16px;font-family:var(--sp-mono);\n    color:var(--sp-text);background:var(--sp-bg-2);border:1px solid var(--sp-line-strong);\n    border-radius:9px;padding:4px 10px;text-align:center;\n  }\n  .num-row input:focus{outline:2px solid var(--sp-accent);outline-offset:1px}\n  .num-row span{color:var(--sp-muted);font-size:13px}\n  .pathbtn{\n    width:100%;margin-top:8px;min-height:38px;border-radius:var(--sp-radius-sm);\n    border:1px dashed var(--sp-warm);background:transparent;color:var(--sp-warm);\n    font-family:var(--sp-font);font-size:14px;cursor:pointer;\n  }\n  .pathbtn:hover{background:rgba(232,161,93,.1)}\n  .pathbtn.active{border-style:solid;background:rgba(232,161,93,.16);color:var(--sp-text)}\n  .actions{display:flex;gap:8px;margin-top:10px}\n  .btn{\n    flex:1;min-height:42px;border-radius:var(--sp-radius-sm);border:1px solid var(--sp-line-strong);\n    background:var(--sp-surface-2);color:var(--sp-text);font-family:var(--sp-font);font-size:15px;font-weight:700;cursor:pointer;\n  }\n  .btn.primary{background:var(--sp-accent);color:var(--sp-ink);border-color:var(--sp-accent)}\n  .btn.primary:hover{filter:brightness(1.08)}\n  .btn.ghost{flex:0 0 auto;padding:0 14px;color:var(--sp-muted);font-weight:500}\n  .btn.ghost:hover{color:var(--sp-text)}\n\n  .fb{border-radius:var(--sp-radius-sm);padding:9px 12px;font-size:14px;margin-top:10px;display:none}\n  .fb.show{display:block}\n  .fb.ok{background:rgba(143,199,168,.14);border:1px solid var(--sp-pass);color:var(--sp-text)}\n  .fb.no{background:rgba(232,161,93,.12);border:1px solid var(--sp-retry);color:var(--sp-text)}\n  .fb b{display:block;margin-bottom:2px}\n  .fb.ok b{color:var(--sp-pass)}\n  .fb.no b{color:var(--sp-retry)}\n\n  .crumb{display:flex;gap:5px;align-items:center;font-size:13px;color:var(--sp-muted)}\n  .crumb i{width:8px;height:8px;border-radius:50%;background:var(--sp-line-strong);display:inline-block}\n  .crumb i.ok{background:var(--sp-pass)}\n  .crumb i.cur{background:var(--sp-accent)}\n\n  .rulebar{font-size:14px;color:var(--sp-text);background:var(--sp-surface);border:1px solid var(--sp-line);border-radius:var(--sp-radius-sm);padding:8px 14px;display:flex;gap:14px;flex-wrap:wrap}\n  .rulebar span{white-space:nowrap}\n  .rulebar em{font-style:normal;color:var(--sp-accent);font-weight:700}\n\n  @media (max-width:760px){\n    .grid{grid-template-columns:minmax(0,1fr)}\n    svg.diagram{max-width:420px}\n  }\n</style>\n</head>\n<body>\n<div class=\"wrap\">\n  <div class=\"lead\">\n    判断串并联只看一件事：<b>沿导线从电源一极出发，能否不重复地把每个元件都走一遍</b>。\n    <span id=\"lead-tail\">——没有岔路、只有一条路径 → 串联；遇到分支点（节点）、有两条以上支路 → 并联。</span>\n  </div>\n\n  <div class=\"rulebar\">\n    <span>① 串联：<em>一条</em>电流路径，元件首尾相接</span>\n    <span>② 并联：有<em>分支点（节点）</em>，各支路并列在电源两端</span>\n    <span>③ 元件并排 ≠ 并联，要看导线怎么接</span>\n  </div>\n\n  <div class=\"grid\">\n    <!-- ================= 左：电路图 ================= -->\n    <div class=\"card\" id=\"diagram-card\">\n      <div class=\"card-h\">\n        <h2 id=\"diagram-title\">电路图</h2>\n        <span class=\"tagline\" id=\"diagram-tag\">图 1 / 4</span>\n      </div>\n\n      <!-- ========== Q1：两个灯泡并排，实为串联 ========== -->\n      <div class=\"diag-slide on\" data-q=\"0\">\n        <div class=\"diagram-box\">\n          <svg class=\"diagram\" viewBox=\"0 0 500 300\" role=\"img\" aria-label=\"两个灯泡并排摆放的电路图\">\n            <polyline class=\"wire\" points=\"80,80 80,225 380,225\"></polyline>\n            <line class=\"wire\" x1=\"80\" y1=\"80\" x2=\"160\" y2=\"80\"></line>\n            <!-- 电池：长线 = 正极 -->\n            <line class=\"wire\" x1=\"160\" y1=\"64\" x2=\"160\" y2=\"96\" stroke-width=\"4\"></line>\n            <line class=\"wire\" x1=\"176\" y1=\"72\" x2=\"176\" y2=\"88\" stroke-width=\"4\"></line>\n            <line class=\"wire\" x1=\"176\" y1=\"80\" x2=\"240\" y2=\"80\"></line>\n            <line class=\"wire\" x1=\"240\" y1=\"80\" x2=\"240\" y2=\"136\"></line>\n            <!-- 灯泡 L1 -->\n            <circle class=\"comp comp-fill\" cx=\"240\" cy=\"150\" r=\"14\"></circle>\n            <line class=\"comp\" x1=\"230\" y1=\"140\" x2=\"250\" y2=\"160\"></line>\n            <line class=\"comp\" x1=\"250\" y1=\"140\" x2=\"230\" y2=\"160\"></line>\n            <line class=\"wire\" x1=\"240\" y1=\"164\" x2=\"240\" y2=\"225\"></line>\n            <line class=\"wire\" x1=\"240\" y1=\"225\" x2=\"316\" y2=\"225\"></line>\n            <line class=\"wire\" x1=\"316\" y1=\"225\" x2=\"316\" y2=\"136\"></line>\n            <!-- 灯泡 L2 -->\n            <circle class=\"comp comp-fill\" cx=\"316\" cy=\"150\" r=\"14\"></circle>\n            <line class=\"comp\" x1=\"306\" y1=\"140\" x2=\"326\" y2=\"160\"></line>\n            <line class=\"comp\" x1=\"326\" y1=\"140\" x2=\"306\" y2=\"160\"></line>\n            <line class=\"wire\" x1=\"316\" y1=\"164\" x2=\"316\" y2=\"225\"></line>\n            <line class=\"wire\" x1=\"316\" y1=\"225\" x2=\"380\" y2=\"225\"></line>\n            <line class=\"wire\" x1=\"380\" y1=\"225\" x2=\"380\" y2=\"88\"></line>\n            <!-- 开关 -->\n            <circle class=\"comp comp-fill\" cx=\"380\" cy=\"88\" r=\"3.5\"></circle>\n            <line class=\"comp\" x1=\"380\" y1=\"88\" x2=\"380\" y2=\"46\"></line>\n            <circle class=\"comp comp-fill\" cx=\"380\" cy=\"40\" r=\"3.5\"></circle>\n            <line class=\"wire\" x1=\"380\" y1=\"40\" x2=\"380\" y2=\"80\"></line>\n            <text class=\"comp-label\" x=\"222\" y=\"184\">L1</text>\n            <text class=\"comp-label\" x=\"298\" y=\"184\">L2</text>\n            <text class=\"comp-sub\" x=\"104\" y=\"108\">+</text>\n            <text class=\"comp-sub\" x=\"186\" y=\"108\">−</text>\n            <path class=\"path-dash off\" d=\"M160,80 L240,80 L240,225 L380,225 L380,40 L380,80 L80,80 L80,225 L240,225\"></path>\n            <circle class=\"flow-arrow off\" cx=\"300\" cy=\"225\" r=\"5\"></circle>\n          </svg>\n        </div>\n        <div class=\"legend-row\"><span><i class=\"dot-s\"></i>小圆点 = 导线端点</span><span class=\"comp\">长线为正极，短粗线为负极</span></div>\n      </div>\n\n      <!-- ========== Q2：三灯串联（一横两下） ========== -->\n      <div class=\"diag-slide\" data-q=\"1\">\n        <div class=\"diagram-box\">\n          <svg class=\"diagram\" viewBox=\"0 0 500 300\" role=\"img\" aria-label=\"三个灯泡一横两下的电路图\">\n            <polyline class=\"wire\" points=\"80,225 80,80 160,80\"></polyline>\n            <line class=\"wire\" x1=\"160\" y1=\"64\" x2=\"160\" y2=\"96\" stroke-width=\"4\"></line>\n            <line class=\"wire\" x1=\"176\" y1=\"72\" x2=\"176\" y2=\"88\" stroke-width=\"4\"></line>\n            <line class=\"wire\" x1=\"176\" y1=\"80\" x2=\"232\" y2=\"80\"></line>\n            <!-- L3 横放 -->\n            <circle class=\"comp comp-fill\" cx=\"246\" cy=\"80\" r=\"14\"></circle>\n            <line class=\"comp\" x1=\"236\" y1=\"70\" x2=\"256\" y2=\"90\"></line>\n            <line class=\"comp\" x1=\"256\" y1=\"70\" x2=\"236\" y2=\"90\"></line>\n            <line class=\"wire\" x1=\"260\" y1=\"80\" x2=\"420\" y2=\"80\"></line>\n            <line class=\"wire\" x1=\"420\" y1=\"80\" x2=\"420\" y2=\"136\"></line>\n            <!-- L1 -->\n            <circle class=\"comp comp-fill\" cx=\"420\" cy=\"150\" r=\"14\"></circle>\n            <line class=\"comp\" x1=\"410\" y1=\"140\" x2=\"430\" y2=\"160\"></line>\n            <line class=\"comp\" x1=\"430\" y1=\"140\" x2=\"410\" y2=\"160\"></line>\n            <line class=\"wire\" x1=\"420\" y1=\"164\" x2=\"420\" y2=\"225\"></line>\n            <line class=\"wire\" x1=\"420\" y1=\"225\" x2=\"264\" y2=\"225\"></line>\n            <line class=\"wire\" x1=\"264\" y1=\"225\" x2=\"264\" y2=\"136\"></line>\n            <!-- L2 -->\n            <circle class=\"comp comp-fill\" cx=\"264\" cy=\"150\" r=\"14\"></circle>\n            <line class=\"comp\" x1=\"254\" y1=\"140\" x2=\"274\" y2=\"160\"></line>\n            <line class=\"comp\" x1=\"274\" y1=\"140\" x2=\"254\" y2=\"160\"></line>\n            <line class=\"wire\" x1=\"264\" y1=\"164\" x2=\"264\" y2=\"225\"></line>\n            <line class=\"wire\" x1=\"264\" y1=\"225\" x2=\"80\" y2=\"225\"></line>\n            <text class=\"comp-label\" x=\"236\" y=\"50\">L3</text>\n            <text class=\"comp-label\" x=\"440\" y=\"155\">L1</text>\n            <text class=\"comp-label\" x=\"232\" y=\"155\">L2</text>\n            <text class=\"comp-sub\" x=\"104\" y=\"108\">+</text>\n            <text class=\"comp-sub\" x=\"186\" y=\"108\">−</text>\n            <path class=\"path-dash off\" d=\"M160,80 L420,80 L420,225 L264,225 L264,164 L264,225 L80,225 L80,80 L160,80\"></path>\n            <circle class=\"flow-arrow off\" cx=\"340\" cy=\"80\" r=\"5\"></circle>\n          </svg>\n        </div>\n        <div class=\"legend-row\"><span>三个灯泡：一横、两下</span><span>沿导线慢慢走，数一数有没有岔路</span></div>\n      </div>\n\n      <!-- ========== Q3：并联带开关 + 电流表，需标节点 ========== -->\n      <div class=\"diag-slide\" data-q=\"2\">\n        <div class=\"diagram-box\">\n          <svg class=\"diagram\" viewBox=\"0 0 500 300\" role=\"img\" aria-label=\"含开关和电流表的并联电路图，可点击导线标记分支点\">\n            <!-- 主回路导线 -->\n            <polyline class=\"wire\" points=\"80,225 80,80 160,80\"></polyline>\n            <!-- 电池 -->\n            <line class=\"wire\" x1=\"160\" y1=\"64\" x2=\"160\" y2=\"96\" stroke-width=\"4\"></line>\n            <line class=\"wire\" x1=\"176\" y1=\"72\" x2=\"176\" y2=\"88\" stroke-width=\"4\"></line>\n            <line class=\"wire\" x1=\"176\" y1=\"80\" x2=\"310\" y2=\"80\"></line>\n            <!-- 上横线（节点 P1 所在） -->\n            <line class=\"wire\" x1=\"310\" y1=\"80\" x2=\"435\" y2=\"80\"></line>\n            <!-- 右竖线（经过开关） -->\n            <line class=\"wire\" x1=\"435\" y1=\"80\" x2=\"435\" y2=\"92\"></line>\n            <circle class=\"comp comp-fill\" cx=\"435\" cy=\"96\" r=\"3.5\"></circle>\n            <line class=\"comp\" x1=\"435\" y1=\"96\" x2=\"447\" y2=\"64\"></line>\n            <circle class=\"comp comp-fill\" cx=\"435\" cy=\"60\" r=\"3.5\"></circle>\n            <line class=\"wire\" x1=\"435\" y1=\"60\" x2=\"435\" y2=\"46\"></line>\n            <line class=\"wire\" x1=\"435\" y1=\"46\" x2=\"435\" y2=\"80\"></line>\n            <polyline class=\"wire\" points=\"435,80 435,225 80,225\"></polyline>\n            <!-- 中支路（节点 P2 所在）：电流表 + L1 -->\n            <line class=\"wire\" x1=\"310\" y1=\"80\" x2=\"310\" y2=\"92\"></line>\n            <circle class=\"comp comp-fill\" cx=\"310\" cy=\"106\" r=\"15\"></circle>\n            <text class=\"comp-label\" x=\"303\" y=\"111\" text-anchor=\"middle\">A</text>\n            <line class=\"wire\" x1=\"310\" y1=\"121\" x2=\"310\" y2=\"136\"></line>\n            <circle class=\"comp comp-fill\" cx=\"310\" cy=\"150\" r=\"14\"></circle>\n            <line class=\"comp\" x1=\"300\" y1=\"140\" x2=\"320\" y2=\"160\"></line>\n            <line class=\"comp\" x1=\"320\" y1=\"140\" x2=\"300\" y2=\"160\"></line>\n            <line class=\"wire\" x1=\"310\" y1=\"164\" x2=\"310\" y2=\"225\"></line>\n            <!-- 右支路：L2 -->\n            <line class=\"wire\" x1=\"390\" y1=\"80\" x2=\"390\" y2=\"136\"></line>\n            <circle class=\"comp comp-fill\" cx=\"390\" cy=\"150\" r=\"14\"></circle>\n            <line class=\"comp\" x1=\"380\" y1=\"140\" x2=\"400\" y2=\"160\"></line>\n            <line class=\"comp\" x1=\"400\" y1=\"140\" x2=\"380\" y2=\"160\"></line>\n            <line class=\"wire\" x1=\"390\" y1=\"164\" x2=\"390\" y2=\"225\"></line>\n            <text class=\"comp-label\" x=\"332\" y=\"155\">L1</text>\n            <text class=\"comp-label\" x=\"412\" y=\"155\">L2</text>\n            <text class=\"comp-sub\" x=\"104\" y=\"108\">+</text>\n            <text class=\"comp-sub\" x=\"186\" y=\"108\">−</text>\n            <!-- 节点候选与点击层 -->\n            <circle class=\"tap-hint off\" cx=\"310\" cy=\"80\" r=\"11\"></circle>\n            <circle class=\"tap-hint off\" cx=\"310\" cy=\"225\" r=\"11\"></circle>\n            <circle class=\"tap-hint off\" cx=\"390\" cy=\"80\" r=\"11\"></circle>\n            <circle class=\"tap-hint off\" cx=\"390\" cy=\"225\" r=\"11\"></circle>\n            <circle class=\"tap-hint off\" cx=\"435\" cy=\"80\" r=\"11\"></circle>\n            <circle class=\"tap-hint off\" cx=\"435\" cy=\"225\" r=\"11\"></circle>\n            <line class=\"wire tappable\" x1=\"310\" y1=\"80\" x2=\"435\" y2=\"80\"></line>\n            <line class=\"wire tappable\" x1=\"310\" y1=\"225\" x2=\"435\" y2=\"225\" data-junction=\"1\"></line>\n          <circle cx=\"310\" cy=\"80\" r=\"12\" class=\"node-hit\" data-node=\"310,80\" aria-label=\"导线位置 310,80\"></circle><circle cx=\"310\" cy=\"80\" r=\"11\" class=\"node-hover\"></circle><circle cx=\"310\" cy=\"225\" r=\"12\" class=\"node-hit\" data-node=\"310,225\" aria-label=\"导线位置 310,225\"></circle><circle cx=\"310\" cy=\"225\" r=\"11\" class=\"node-hover\"></circle><circle cx=\"390\" cy=\"80\" r=\"12\" class=\"node-hit\" data-node=\"390,80\" aria-label=\"导线位置 390,80\"></circle><circle cx=\"390\" cy=\"80\" r=\"11\" class=\"node-hover\"></circle><circle cx=\"390\" cy=\"225\" r=\"12\" class=\"node-hit\" data-node=\"390,225\" aria-label=\"导线位置 390,225\"></circle><circle cx=\"390\" cy=\"225\" r=\"11\" class=\"node-hover\"></circle><circle cx=\"435\" cy=\"80\" r=\"12\" class=\"node-hit\" data-node=\"435,80\" aria-label=\"导线位置 435,80\"></circle><circle cx=\"435\" cy=\"80\" r=\"11\" class=\"node-hover\"></circle><circle cx=\"435\" cy=\"225\" r=\"12\" class=\"node-hit\" data-node=\"435,225\" aria-label=\"导线位置 435,225\"></circle><circle cx=\"435\" cy=\"225\" r=\"11\" class=\"node-hover\"></circle></svg>\n        </div>\n        <div class=\"legend-row\"><span>点一下导线上的<strong>&nbsp;分支点（节点）&nbsp;</strong>放置 / 移除标记</span><span id=\"node-count\">已标 0 个</span></div>\n      </div>\n\n      <!-- ========== Q4：电压表误接的并联电路 ========== -->\n      <div class=\"diag-slide\" data-q=\"3\">\n        <div class=\"diagram-box\">\n          <svg class=\"diagram\" viewBox=\"0 0 500 300\" role=\"img\" aria-label=\"含电压表支路的电路图\">\n            <polyline class=\"wire\" points=\"80,225 375,225 375,136\"></polyline>\n            <line class=\"wire\" x1=\"375\" y1=\"166\" x2=\"375\" y2=\"225\"></line>\n            <!-- L2 -->\n            <circle class=\"comp comp-fill\" cx=\"375\" cy=\"150\" r=\"14\"></circle>\n            <line class=\"comp\" x1=\"365\" y1=\"140\" x2=\"385\" y2=\"160\"></line>\n            <line class=\"comp\" x1=\"385\" y1=\"140\" x2=\"365\" y2=\"160\"></line>\n            <line class=\"wire\" x1=\"375\" y1=\"136\" x2=\"375\" y2=\"80\"></line>\n            <line class=\"wire\" x1=\"375\" y1=\"80\" x2=\"310\" y2=\"80\"></line>\n            <!-- 中支路：开关 + L1 -->\n            <line class=\"wire\" x1=\"310\" y1=\"80\" x2=\"310\" y2=\"92\"></line>\n            <circle class=\"comp comp-fill\" cx=\"310\" cy=\"96\" r=\"3.5\"></circle>\n            <line class=\"comp\" x1=\"310\" y1=\"96\" x2=\"322\" y2=\"158\"></line>\n            <circle class=\"comp comp-fill\" cx=\"310\" cy=\"160\" r=\"3.5\"></circle>\n            <line class=\"wire\" x1=\"310\" y1=\"160\" x2=\"310\" y2=\"164\"></line>\n            <circle class=\"comp comp-fill\" cx=\"310\" cy=\"178\" r=\"14\"></circle>\n            <line class=\"comp\" x1=\"300\" y1=\"168\" x2=\"320\" y2=\"188\"></line>\n            <line class=\"comp\" x1=\"320\" y1=\"168\" x2=\"300\" y2=\"188\"></line>\n            <line class=\"wire\" x1=\"310\" y1=\"192\" x2=\"310\" y2=\"225\"></line>\n            <line class=\"wire\" x1=\"310\" y1=\"80\" x2=\"80\" y2=\"80\"></line>\n            <!-- 电池 -->\n            <line class=\"wire\" x1=\"160\" y1=\"64\" x2=\"160\" y2=\"96\" stroke-width=\"4\"></line>\n            <line class=\"wire\" x1=\"176\" y1=\"72\" x2=\"176\" y2=\"88\" stroke-width=\"4\"></line>\n            <line class=\"wire\" x1=\"80\" y1=\"80\" x2=\"160\" y2=\"80\"></line>\n            <line class=\"wire\" x1=\"176\" y1=\"80\" x2=\"310\" y2=\"80\"></line>\n            <!-- 最右支路：电压表 V -->\n            <line class=\"wire\" x1=\"435\" y1=\"80\" x2=\"435\" y2=\"135\"></line>\n            <circle class=\"comp comp-fill\" cx=\"435\" cy=\"150\" r=\"15\"></circle>\n            <text class=\"comp-label\" x=\"428\" y=\"155\" text-anchor=\"middle\">V</text>\n            <line class=\"wire\" x1=\"435\" y1=\"165\" x2=\"435\" y2=\"225\"></line>\n            <line class=\"wire\" x1=\"375\" y1=\"80\" x2=\"435\" y2=\"80\"></line>\n            <line class=\"wire\" x1=\"375\" y1=\"225\" x2=\"435\" y2=\"225\"></line>\n            <text class=\"comp-label\" x=\"394\" y=\"155\">L2</text>\n            <text class=\"comp-label\" x=\"336\" y=\"183\">L1</text>\n            <text class=\"comp-sub\" x=\"104\" y=\"108\">+</text>\n            <text class=\"comp-sub\" x=\"186\" y=\"108\">−</text>\n            <path class=\"path-dash off\" d=\"M160,80 L310,80 L310,225 L375,225 L375,80 L435,80 L435,225 L375,225 L80,225 L80,80 L160,80\"></path>\n            <circle class=\"flow-arrow off\" cx=\"342\" cy=\"80\" r=\"5\"></circle>\n          </svg>\n        </div>\n        <div class=\"legend-row\"><span>电压表直接接在电源两端</span><span>两条支路通往电源的一极</span></div>\n      </div>\n\n      <div class=\"qbar\" aria-label=\"题目切换\">\n        <span style=\"font-size:13px;color:var(--sp-muted);margin-right:2px\">题目：</span>\n        <button class=\"qbtn cur\" data-go=\"0\" id=\"q-tab-0\" aria-label=\"第 1 题\">1</button>\n        <button class=\"qbtn\" data-go=\"1\" id=\"q-tab-1\" aria-label=\"第 2 题\">2</button>\n        <button class=\"qbtn\" data-go=\"2\" id=\"q-tab-2\" aria-label=\"第 3 题\">3</button>\n        <button class=\"qbtn\" data-go=\"3\" id=\"q-tab-3\" aria-label=\"第 4 题\">4</button>\n        <span style=\"margin-left:auto\" class=\"crumb\" id=\"crumb\" aria-hidden=\"true\"><i class=\"cur\"></i><i></i><i></i><i></i></span>\n      </div>\n    </div>\n\n    <!-- ================= 右：答题面板 ================= -->\n    <div class=\"card side\" id=\"answer-card\">\n      <div>\n        <p class=\"step-title\" id=\"step-title\">第 1 题 / 4 · 两个灯泡并排，是串还是并？</p>\n        <p class=\"step-hint\" id=\"step-hint\">只用眼睛猜「并排就是并联」很容易错。顺着导线走一遍：从电源正极出发，经过两个灯泡时有没有岔路？</p>\n\n        <div class=\"opts\" role=\"radiogroup\" aria-label=\"电路类型\">\n          <button class=\"opt\" id=\"opt-series\" data-type=\"series\" role=\"radio\" aria-checked=\"false\">\n            <span class=\"box\"></span><span>串联</span><span class=\"opt-sub\">只有一条电流路径</span>\n          </button>\n          <button class=\"opt\" id=\"opt-parallel\" data-type=\"parallel\" role=\"radio\" aria-checked=\"false\">\n            <span class=\"box\"></span><span>并联</span><span class=\"opt-sub\">有分支点、多条支路</span>\n          </button>\n        </div>\n        <div class=\"blurb\" id=\"blurb\">选中后，点「提交答案」检验判断。</div>\n\n        <div id=\"node-wrap\" style=\"display:none\">\n          <div class=\"field-label\">分支点数量（点击图上导线标记）</div>\n          <div class=\"num-row\">\n            <input id=\"branch-input\" type=\"number\" inputmode=\"numeric\" min=\"0\" max=\"8\" step=\"1\" placeholder=\"?\" aria-label=\"分支点数量输入框\" style=\"\">\n            <span>个分支点</span>\n          </div>\n          <div class=\"field-label\" style=\"margin-top:6px\">连接到电源两极的支路数</div>\n          <div class=\"num-row\">\n            <input id=\"branch-count\" type=\"number\" inputmode=\"numeric\" min=\"1\" max=\"8\" step=\"1\" placeholder=\"?\" aria-label=\"支路数量输入框\" style=\"\">\n            <span>条支路</span>\n          </div>\n        </div>\n\n        <button class=\"pathbtn\" id=\"path-btn\" aria-pressed=\"false\">✎ 描一描电流路径</button>\n      </div>\n\n      <div>\n        <div class=\"actions\">\n          <button class=\"btn primary\" id=\"submit-btn\">提交答案</button>\n          <button class=\"btn ghost\" id=\"next-btn\" style=\"\">下一题 →</button>\n        </div>\n        <div class=\"fb\" id=\"feedback\" role=\"status\" aria-live=\"polite\"></div>\n      </div>\n    </div>\n  </div>\n</div>\n\n<script>\n(function(){\n  \"use strict\";\n  var $ = function(s){ return document.querySelector(s); };\n  var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };\n\n  // ---------- 状态 ----------\n  var QN = 4;\n  var done = [null, null, null, null];      // 每题最近一次提交的数据\n  var cur = 0;                               // 当前题\n  var sel = [null, null, null, null];        // 每题选中的类型\n  var nodes = [];                            // q3 标记的节点坐标 \"x,y\"\n  var pathOn = [false, false, false, false];\n  var branchCountAns = [null, null, null, null];\n\n  var TITLES = [\n    \"第 1 题 / 4 · 两个灯泡并排，是串还是并？\",\n    \"第 2 题 / 4 · 三个灯泡：一横两下\",\n    \"第 3 题 / 4 · 带开关和电流表：标出分支点\",\n    \"第 4 题 / 4 · 电压表接在哪里？\"\n  ];\n  var HINTS = [\n    \"只用眼睛猜「并排就是并联」很容易错。顺着导线走一遍：从电源正极出发，经过两个灯泡时有没有岔路？\",\n    \"从一个灯泡的接线端出发，能否不重复地把三个灯泡全走过并回到电源另一极？\",\n    \"先选类型。在图上点亮导线上的分支点（导线出现三岔的地方），再填分支点的个数和支路条数。\",\n    \"哪条支路直接跨接在电源两极之间？再想一想：干路里流过的是不是所有支路的电流之和？\"\n  ];\n  var TYPE_LABEL = { series:\"串联\", parallel:\"并联\" };\n\n  function el(id){ return document.getElementById(id); }\n\n  // ---------- 渲染当前题 ----------\n  function showQuestion(i){\n    cur = i;\n    $$(\".diag-slide\").forEach(function(s){\n      s.classList.toggle(\"on\", Number(s.getAttribute(\"data-q\")) === i);\n    });\n    $$(\".qbtn\").forEach(function(b){\n      var k = Number(b.getAttribute(\"data-go\"));\n      b.classList.toggle(\"cur\", k === i);\n      b.classList.toggle(\"done\", !!done[k]);\n    });\n    el(\"step-title\").textContent = TITLES[i];\n    el(\"step-hint\").textContent = HINTS[i];\n    el(\"diagram-tag\").textContent = \"图 \" + (i+1) + \" / \" + QN;\n\n    // 选择按钮回显\n    $$(\".opt\").forEach(function(o){\n      var on = sel[i] === o.getAttribute(\"data-type\");\n      o.classList.toggle(\"sel\", on);\n      o.setAttribute(\"aria-checked\", on ? \"true\" : \"false\");\n    });\n    updateBlurb();\n\n    // 第 3 题额外信息\n    el(\"node-wrap\").style.display = (i === 2) ? \"block\" : \"none\";\n    if (i === 2){\n      el(\"branch-input\").value = (nodes.length || done[2] && done[2].n > 0) ? (nodes.length || branchCountAns[2] || \"\") : \"\";\n      if (branchCountAns[2] != null) el(\"branch-count\").value = branchCountAns[2];\n      updateNodeUI();\n    }\n\n    // 路径按钮\n    var pb = el(\"path-btn\");\n    pb.classList.toggle(\"active\", !!pathOn[i]);\n    pb.setAttribute(\"aria-pressed\", pathOn[i] ? \"true\" : \"false\");\n    pb.textContent = pathOn[i] ? \"✓ 路径已显示（再点一次隐藏）\" : \"✎ 描一描电流路径\";\n    applyPath(i);\n\n    // 反馈\n    var fb = el(\"feedback\");\n    if (done[i] && done[i].feedback){\n      fb.className = \"fb show \" + (done[i].ok ? \"ok\" : \"no\");\n      fb.innerHTML = done[i].feedback;\n    } else {\n      fb.className = \"fb\"; fb.innerHTML = \"\";\n    }\n    el(\"next-btn\").style.display = (i < QN-1) ? \"\" : \"none\";\n\n    // 进度圆点\n    var crumb = el(\"crumb\"); crumb.innerHTML = \"\";\n    for (var k = 0; k < QN; k++){\n      var d = document.createElement(\"i\");\n      if (done[k] && done[k].ok) d.className = \"ok\";\n      else if (k === i) d.className = \"cur\";\n      crumb.appendChild(d);\n    }\n  }\n\n  function updateBlurb(){\n    var b = el(\"blurb\");\n    if (done[cur] && done[cur].ok) { b.textContent = \"这题已完成，可以切换下一题。\"; return; }\n    b.textContent = sel[cur] ? \"你的选择：\" + TYPE_LABEL[sel[cur]] + \"。点「提交答案」检验。\" : \"选中后，点「提交答案」检验判断。\";\n  }\n\n  function applyPath(i){\n    var slide = document.querySelector('.diag-slide[data-q=\"' + i + '\"]');\n    if (!slide) return;\n    var on = pathOn[i];\n    $$(\".path-dash\", slide).forEach(function(p){ p.classList.toggle(\"off\", !on); });\n    $$(\".flow-arrow\", slide).forEach(function(p){ p.classList.toggle(\"off\", !on); });\n    $$(\".tap-hint\", slide).forEach(function(p){ p.classList.toggle(\"off\", true); });\n    if (i === 2) updateNodeUI();\n  }\n\n  // ---------- 节点交互（第 3 题） ----------\n  var NODE_X = [310, 390, 435];\n  var NODE_Y = [80, 225];\n  var svg3 = document.querySelector('.diag-slide[data-q=\"2\"] svg');\n\n  function renderNodes(){\n    // 移除旧的标记\n    $$(\".node-mark, .node-hover, .node-hit\", svg3).forEach(function(n){\n      if (n.classList.contains(\"node-mark\")) n.remove();\n    });\n    $$(\".node-hover\", svg3).forEach(function(n){ n.remove(); });\n    $$(\".node-hit\", svg3).forEach(function(n){ n.remove(); });\n    NODE_X.forEach(function(x){\n      NODE_Y.forEach(function(y){\n        if (nodes.indexOf(x + \",\" + y) >= 0){\n          var m = document.createElementNS(\"http://www.w3.org/2000/svg\", \"circle\");\n          m.setAttribute(\"cx\", x); m.setAttribute(\"cy\", y); m.setAttribute(\"r\", 8);\n          m.setAttribute(\"class\", \"node-mark\");\n          svg3.appendChild(m);\n        }\n        var hit = document.createElementNS(\"http://www.w3.org/2000/svg\", \"circle\");\n        hit.setAttribute(\"cx\", x); hit.setAttribute(\"cy\", y); hit.setAttribute(\"r\", 12);\n        hit.setAttribute(\"class\", \"node-hit\");\n        hit.setAttribute(\"data-node\", x + \",\" + y);\n        hit.setAttribute(\"aria-label\", \"导线位置 \" + x + \",\" + y);\n        hit.addEventListener(\"click\", function(ev){\n          ev.stopPropagation();\n          toggleNode(x + \",\" + y);\n        });\n        svg3.appendChild(hit);\n        var hov = document.createElementNS(\"http://www.w3.org/2000/svg\", \"circle\");\n        hov.setAttribute(\"cx\", x); hov.setAttribute(\"cy\", y); hov.setAttribute(\"r\", 11);\n        hov.setAttribute(\"class\", \"node-hover\");\n        svg3.appendChild(hov);\n      });\n    });\n  }\n\n  function toggleNode(key){\n    var k = nodes.indexOf(key);\n    if (k >= 0) nodes.splice(k, 1); else nodes.push(key);\n    el(\"branch-input\").value = nodes.length ? String(nodes.length) : \"\";\n    done[2] = null; // 改动后需要重新提交\n    updateNodeUI();\n    updateBlurb();\n  }\n\n  function updateNodeUI(){\n    $$(\".tap-hint\", svg3).forEach(function(h, idx){\n      var key = NODE_X[idx % 3] + \",\" + NODE_Y[Math.floor(idx / 3)];\n      var isJunction = (key === \"310,80\" || key === \"310,225\");\n      h.classList.toggle(\"off\", !(isJunction && pathOn[2]));\n    });\n    el(\"node-count\").textContent = \"已标 \" + nodes.length + \" 个\";\n    renderNodes();\n  }\n\n  // ---------- 判题 ----------\n  function check(q){\n    var type = sel[q];\n    if (q === 0){\n      if (type === \"series\"){\n        return {ok:true, fb:\"<b>✓ 对！这是串联</b>从电源正极出发，电流依次经过 L1、L2 再回到负极——只有一条路径，两个灯泡首尾相接。它们只是画成了并排，导线并没有分支，所以不是并联。\"};\n      }\n      return {ok:false, fb:\"<b>✗ 再想想</b>看着并排，其实导线没有岔路：电源 → L1 → L2 → 开关 → 电源，每一步都只经过一个元件。再选一次。\"};\n    }\n    if (q === 1){\n      if (type === \"series\"){\n        return {ok:true, fb:\"<b>✓ 对！这是串联</b>从正极出发：L3 → L1 → L2 → 负极，三个灯泡首尾相接，没有分支点。\"};\n      }\n      return {ok:false, fb:\"<b>✗ 再想想</b>检查导线的接点：三个灯泡的接线端有没有「三线汇合」的地方？如果没有，就只有一个回路，就是串联。\"};\n    }\n    if (q === 2){\n      var nIn = parseInt(el(\"branch-input\").value, 10);\n      var brIn = parseInt(el(\"branch-count\").value, 10);\n      var hasNode = nodes.length > 0;\n      if (type !== \"parallel\"){\n        return {ok:false, fb:\"<b>✗ 类型不对</b>导线在两处岔开（三线汇合），电流分成两路经过 L1 支路和 L2 支路，再汇合回电源。再选一次。\"};\n      }\n      if (nIn !== 2 || !hasNode){\n        return {ok:false, fb:\"<b>✗ 分支点数量不对</b>需要在图上点出分支点（导线出现三岔的位置），并在输入框填数量。电流在这个电路里分岔又汇合，应该有几处三岔？\"};\n      }\n      if (brIn !== 2){\n        return {ok:false, fb:\"<b>✗ 支路数不对</b>从电源一极分出几条路？数一数：经过 L1（含电流表）是一条，经过 L2 是一条。\"};\n      }\n      return {ok:true, fb:\"<b>✓ 对！并联，2 个分支点，2 条支路</b>分支点就是三线汇合的位置：上方分岔点和下方汇合点。电流从分岔点分成两条支路（L1 支路带电流表、L2 支路），再在汇合点并回电源。电流表串在 L1 这一条支路里测的是支路电流。\"};\n    }\n    if (q === 3){\n      if (type === \"parallel\"){\n        return {ok:true, fb:\"<b>✓ 对！这是并联</b>L2 支路和电压表所在的支路并列在电源两端（注意电压表是并联接入的）。L1 支路里还串着开关；干路电流等于各支路电流之和。\"};\n      }\n      return {ok:false, fb:\"<b>✗ 再想想</b>L2 和电压表各走各的路，都直接接到电源两端——这是「并列在电源两端」。有分支点，就不是串联。\"};\n    }\n    return {ok:false, fb:\"\"};\n  }\n\n  function submit(){\n    var q = cur;\n    if (!sel[q]){\n      var fb = el(\"feedback\");\n      fb.className = \"fb show no\";\n      fb.innerHTML = \"<b>还没选类型</b>先点「串联」或「并联」。\";\n      return;\n    }\n    var r = check(q);\n    done[q] = {ok:r.ok, feedback:r.fb, n: (q===2 ? parseInt(el(\"branch-input\").value,10)||0 : 0)};\n    if (q === 2) branchCountAns[2] = parseInt(el(\"branch-count\").value,10);\n\n    var fb = el(\"feedback\");\n    fb.className = \"fb show \" + (r.ok ? \"ok\" : \"no\");\n    fb.innerHTML = r.fb;\n\n    // 提交数据（每次提交都发）\n    var payload;\n    if (q === 2){\n      payload = {\n        type:\"choice\",\n        value:{\n          choice: TYPE_LABEL[sel[q]],\n          branch_points: nodes.length,\n          branches: branchCountAns[2] || 0,\n          nodes: nodes.slice().sort()\n        }\n      };\n    } else {\n      payload = { type:\"choice\", value:{ choice: TYPE_LABEL[sel[q]] } };\n    }\n    try { window.sparky && window.sparky.submit(payload); } catch(e){}\n    showQuestion(q);\n    try { window.sparky && window.sparky.event(\"submit\", {q:q, ok:r.ok}); } catch(e){}\n  }\n\n  // ---------- 事件绑定 ----------\n  $$(\".opt\").forEach(function(o){\n    o.addEventListener(\"click\", function(){\n      sel[cur] = o.getAttribute(\"data-type\");\n      // 重新选择后允许再次提交\n      if (done[cur] && !done[cur].ok) done[cur] = null;\n      else if (done[cur] && done[cur].ok && done[cur].okType !== sel[cur]) done[cur] = null;\n      $$(\".opt\").forEach(function(x){\n        var on = x === o;\n        x.classList.toggle(\"sel\", on);\n        x.setAttribute(\"aria-checked\", on ? \"true\" : \"false\");\n      });\n      updateBlurb();\n    });\n  });\n\n  el(\"branch-input\").addEventListener(\"input\", function(){\n    var v = parseInt(this.value, 10);\n    if (!isNaN(v) && v >= 0 && v <= 8) {\n      // 输入数量时同步标记数量提示（不自动放置）\n    }\n    if (done[2]) done[2] = null;\n  });\n  el(\"branch-count\").addEventListener(\"input\", function(){ if (done[2]) done[2] = null; });\n\n  $$(\".qbtn\").forEach(function(b){\n    b.addEventListener(\"click\", function(){ showQuestion(Number(b.getAttribute(\"data-go\"))); });\n  });\n\n  el(\"path-btn\").addEventListener(\"click\", function(){\n    pathOn[cur] = !pathOn[cur];\n    var pb = el(\"path-btn\");\n    pb.classList.toggle(\"active\", pathOn[cur]);\n    pb.setAttribute(\"aria-pressed\", pathOn[cur] ? \"true\" : \"false\");\n    pb.textContent = pathOn[cur] ? \"✓ 路径已显示（再点一次隐藏）\" : \"✎ 描一描电流路径\";\n    applyPath(cur);\n  });\n\n  el(\"submit-btn\").addEventListener(\"click\", submit);\n  el(\"next-btn\").addEventListener(\"click\", function(){\n    if (cur < QN-1) showQuestion(cur+1);\n  });\n\n  // ---------- 初始化 ----------\n  renderNodes();\n  updateNodeUI();\n  showQuestion(0);\n\n  // 宿主消息\n  try {\n    if (window.sparky && window.sparky.onHostMessage){\n      window.sparky.onHostMessage(function(msg){\n        if (!msg) return;\n        if (msg.type === \"reset\"){\n          done = [null,null,null,null]; sel = [null,null,null,null];\n          nodes = []; branchCountAns = [null,null,null,null];\n          pathOn = [false,false,false,false];\n          el(\"branch-input\").value = \"\"; el(\"branch-count\").value = \"\";\n          showQuestion(0);\n        }\n      });\n    }\n  } catch(e){}\n\n  try { window.sparky && window.sparky.ready({step:\"u2-s1\"}); } catch(e){}\n})();\n</script>\n\n\n</body></html>",
+    "body_text_length": 343
+  },
+  "pageFrameAttrs": {
+    "sandbox": "allow-scripts",
+    "referrerpolicy": "no-referrer",
+    "hostDocAccess": "null"
+  },
+  "sandbox": {
+    "parentDom": "blocked:SecurityError",
+    "topLocation": "blocked:SecurityError",
+    "localStorage": "blocked:SecurityError",
+    "cookie": "blocked:SecurityError",
+    "tauri": "undefined/undefined",
+    "fetch": "blocked:Failed to fetch",
+    "bridgeReady": true
+  },
+  "pageErrors": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Connecting to 'https://example.com/sparky-h-sandbox-probe' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked.",
+    "Fetch API cannot load https://example.com/sparky-h-sandbox-probe. Refused to connect because it violates the document's Content Security Policy."
+  ],
+  "checks": {
+    "pass": true,
+    "failures": [],
+    "warnings": [
+      "small_font_count:4"
+    ]
+  },
+  "wallMs": 1860
+}

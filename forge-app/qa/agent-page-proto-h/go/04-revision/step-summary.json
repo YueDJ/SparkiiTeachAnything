@@ -1,0 +1,46 @@
+{
+  "ok": true,
+  "review_rounds": 1,
+  "reviewer_summary": "页面局面与答案键一致：白子(4,4)被黑子(4,3)(3,4)(5,4)三面围住，唯一气为(4,5)，点击该点落黑即可提子，无答案泄露，交互与反馈通道完整可用。",
+  "diff": {
+    "before_bytes": 10147,
+    "after_bytes": 11277,
+    "before_lines": 246,
+    "after_lines": 265,
+    "removed_lines": 196,
+    "added_lines": 215,
+    "similarity": 0.196,
+    "changed": true
+  },
+  "conductor": {
+    "intent": "clarify_example",
+    "guidance": "保持同一 unit/step 与“数气、判断提子”的核心目标，只做本页局部修订：1）把当前白棋三子横排被三面围住的例子，换成一个更直观的“单子被围”例子：在 9 路棋盘中央放一颗白子，黑棋占住它上、左、右三个相邻点，只留下方一个空点，让学习者点击这个最后的气；2）在棋盘上方用一句话+图示说明“气=紧挨着棋子的空交叉点，数一数还剩几个空点”，并明确“气被占满=被提走”；3）保留原有点击棋盘、即时判分与提子动画交互，判分点改为新例子的最后气坐标，错误反馈要指出“你点的不是与白子相邻的空点/不是最后的气”；4）通过后再补一个短小的“相连棋块数气”提示，说明多颗相连的棋子共享气，但不新增整页内容。",
+    "ack": "收到，我把例子换成更简单的“单颗白子被三面围住”，先看清“气”就是紧挨着的空点，再点最后的气提子。"
+  },
+  "render_checks": {
+    "pass": true,
+    "failures": [],
+    "warnings": [
+      "small_font_count:7"
+    ]
+  },
+  "attempts": [
+    {
+      "attempt_index": 1,
+      "verdict": "retry",
+      "correct": false,
+      "error_attribution": "wrong_point",
+      "feedback": "你点的 (2,4) 不是白子的气。白子在中央，上、左、右已被黑子占住，只剩正下方 (4,5) 这个空点，落在那里才能提子。",
+      "feedback_render_mode": "page"
+    },
+    {
+      "attempt_index": 2,
+      "verdict": "pass",
+      "correct": true,
+      "error_attribution": "none",
+      "feedback": "正确！你点的 (4,5) 正是白子下方最后一个气，黑棋落在这里占满四气，白子即被提走。",
+      "feedback_render_mode": "page"
+    }
+  ],
+  "feedback_input_intact": true
+}

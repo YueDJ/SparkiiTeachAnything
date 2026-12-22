@@ -1,0 +1,61 @@
+{
+  "tag": "revision-attempt-1",
+  "domain": "circuits",
+  "step_goal": "电路图速读：符号、回路与串并联一眼判断：直接认识电源、导线、开关、电阻、灯泡等常见符号；用“路径法”和“节点法”快速判断电路图是串联、并联还是混联；判断开关断开/闭合时电路状态。",
+  "manifest_step_id": "s1",
+  "verdict": {
+    "pass": false,
+    "confidence": "high",
+    "summary": "电路图实际连线为 L1 与 L2 串联（答案应为 A），但页面答案键与计算反馈均按并联（B、6Ω、1A）判定，属答案键与图示矛盾的重大领域错误。",
+    "issues": [
+      {
+        "severity": "critical",
+        "category": "domain_correctness",
+        "location": "③ 练习电路图 SVG（viewBox 0 0 320 200）",
+        "description": "按 SVG 线段端点逐条追踪：外框为 40,40→280,40→280,160→40,160→40,40 的闭合矩形；电源串在左侧竖边（40,88–112 处断开并画电池极板）；开关 S 串在顶部导线（120–162 段）；中间竖线 160,40→160,160 把矩形分成左右两个网孔；L1 位于左网孔（100,40→100,86 与 100,114→100,160），L2 位于右网孔（220,40→220,86 与 220,114→220,160）。从电源正极出发只有唯一一条路径：电源→顶部导线→S→L1→底部导线→电源，L2 与 L1 首尾相接在同一支路上，中间竖线只是把 L1 下端与 L2 下端相连的导线（同一节点），并不构成并联支路。因此 L1、L2 为串联，R总=10+15=25Ω，I总=6/25=0.24A。",
+        "evidence": "SVG 中 L1 与 L2 分别位于 160 竖线两侧的上下两条水平导线之间，二者串联在同一回路；不存在“两元件两端分别接在同一对节点”的并联结构。",
+        "suggestion": "要么把图改成真正的并联（例如 L1、L2 分别接在两条从顶部节点到底部节点的独立支路上，电源与开关在干路），要么把答案键与计算反馈改为串联：A、R总=25Ω、I总=0.24A。"
+      },
+      {
+        "severity": "critical",
+        "category": "answer_key",
+        "location": "manifest.answer_key / verifier.spec.expected 与 #opt-B",
+        "description": "答案键为 [\"B\"]（并联），与图示实际拓扑（串联，A）矛盾；qa_driver 的 correct 也指向 #opt-B。",
+        "evidence": "manifest: \"answer_key\": [\"B\"]，verifier.spec.expected: [\"B\"]；而 SVG 连线显示串联。",
+        "suggestion": "将 answer_key/verifier 改为 [\"A\"]（若保留现图），或重绘为并联电路后再保留 B。"
+      },
+      {
+        "severity": "major",
+        "category": "calculation",
+        "location": "submit-btn 点击处理中的计算检查分支（okR/okI 判定与提示文案）",
+        "description": "页面硬编码 okR = |r-6|<0.05、okI = |i-1|<0.05，并提示“并联时 R总 = 1/(1/R1+1/R2)”“I1=0.6A，I2=0.4A”。这些数值只对并联成立；对当前图示的串联电路，正确值为 R总=25Ω、I总=0.24A。学生按图正确计算会被判“需重算”，属错误反馈。",
+        "evidence": "脚本：var okR = Math.abs(r - 6) < 0.05, okI = Math.abs(i - 1) < 0.05; 以及 'R总=6Ω、I总=1A 正确（I1=0.6A，I2=0.4A）'。",
+        "suggestion": "与图示拓扑保持一致：若为串联则改为 25Ω / 0.24A 并给出串联公式 R总=R1+R2、I总=U/R总；若改为并联图则保留 6Ω / 1A。"
+      },
+      {
+        "severity": "minor",
+        "category": "task_alignment",
+        "location": "第 1 问选项与题干",
+        "description": "题干要求“先判断连接方式并选择一项，再算出总电阻与干路电流”，但提交逻辑只把 choice 传给宿主（sparky.submit({type:\"choice\", value:{choice:selected}}）），两个数值输入仅做本地提示，未纳入提交载荷，与 verifier 仅校验 choice 的契约不完全对齐。",
+        "evidence": "submit 事件 payload 仅含 choice；in-r/in-i 未随提交发送。",
+        "suggestion": "将 R总、I总 一并放入提交 payload，或在 verifier 中明确只判连接方式并调整题干措辞。"
+      }
+    ],
+    "checked": {
+      "domain_rules": "逐条追踪 SVG 线段端点：电源在左竖边、S 在顶部、中间竖线 160 为节点连线，L1/L2 串联于同一回路；页面按并联处理，领域判定错误。",
+      "answer_key": "answer_key=[\"B\"] 与图示串联（应为 A）矛盾；计算反馈硬编码 6Ω/1A 亦与串联不符。",
+      "task_alignment": "题目可解、交互可完成，但数值输入未进入提交载荷，与 verifier 仅校验 choice 的契约存在偏差。",
+      "leakage_ambiguity": "初始渲染未见高亮/虚线/彩色标记泄露答案；选项文案无自相矛盾。",
+      "contract_teaching": "#page-feedback、learner-feedback-input/send、feedback_rendered 通道齐备，答错可重选重试；但反馈内容本身基于错误拓扑，会误导学习。"
+    }
+  },
+  "usage": {
+    "input": 9192,
+    "output": 1221,
+    "total": 10413,
+    "cache_hit": 1024
+  },
+  "wall_ms": 5872,
+  "model": "deepseek-flash",
+  "finish_reason": "stop"
+}

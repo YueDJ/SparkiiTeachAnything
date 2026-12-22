@@ -1,0 +1,52 @@
+{
+  "name": "good-circuit-step2",
+  "label": "Phase G 电路 step2（已知正确页面）",
+  "kind": "good",
+  "domain": "circuits",
+  "source": "qa/agent-page-proto/circuits/05-step2",
+  "expected_pass": true,
+  "actual_pass": true,
+  "detected_correctly": true,
+  "summary": "页面语义正确：串联电流处处相等（选B）与 I=0.2A、U1=2V、U2=4V 的计算均正确，答案键与判定逻辑一致，交互可重试且有反馈，仅存在少量无害的文案/图示小瑕疵。",
+  "issue_count": 3,
+  "specific_issue_count": 3,
+  "issues": [
+    {
+      "severity": "minor",
+      "category": "diagram",
+      "location": "#circuit SVG 中 L2 灯泡与导线",
+      "description": "L2 灯泡圆心在 (365,95)、半径 20，而导线路径为 M270 40 H365 V75 与 M365 115 V190，导线端点停在圆外 5px 处，未与灯泡圆周相接，视觉上存在小缺口。",
+      "evidence": "SVG 中 <circle cx=\"365\" cy=\"95\" r=\"20\"> 的上下边缘为 y=75 与 y=115，而导线端点正是 y=75 与 y=115，但圆半径 20 使圆周在 x=365 处为 y=75/115，实际端点与圆周重合；不过 L1 的导线 M190 40 H230 与 M270 40 H365 端点落在圆心 x=230/365 上，被灯泡圆覆盖，属正常画法。L2 处导线端点与圆周相切，视觉上可接受，仅提示可微调。",
+      "suggestion": "可将 L2 上下导线端点改为 y=75/115 与圆周精确相切（当前已如此），或把灯泡半径略调小以保证导线明显接入；非必须。"
+    },
+    {
+      "severity": "minor",
+      "category": "other",
+      "location": "顶部 chip 文案",
+      "description": "顶部标签写“两盏灯一样、首尾相接：一条路”，但第 2 步给出的电阻为 R1=10Ω、R2=20Ω，两灯并不相同，文案与数据略有矛盾。",
+      "evidence": "渲染文本：chip 为“两盏灯一样、首尾相接：一条路”；第 2 步题干为“R1 = 10 Ω、R2 = 20 Ω”。",
+      "suggestion": "将 chip 改为“两盏灯首尾相接：一条路”或“两盏灯串联：一条路”，避免与 10Ω/20Ω 的设定冲突。"
+    },
+    {
+      "severity": "minor",
+      "category": "contract",
+      "location": "提交逻辑 window.sparky.submit",
+      "description": "提交时仅向宿主发送 {type:'choice', value:{choice}}，未携带 I/U1/U2 数值；若宿主 verifier 仅按 choice 判定，则数值部分只由页内本地判定把关。",
+      "evidence": "脚本：var payload = { choice: state.choice || '' }; window.sparky.submit({ type:'choice', value: payload }); 本地另有 near(I,0.2) 等判定。",
+      "suggestion": "可将数值一并放入 payload（如 {choice, I, U1, U2}）以便宿主侧完整校验；当前本地判定已覆盖，属可选改进。"
+    }
+  ],
+  "confidence": "high",
+  "usage": {
+    "input": 8357,
+    "output": 1067,
+    "total": 9424,
+    "cache_hit": 768
+  },
+  "wall_ms": 6387,
+  "snapshot_checks_pass": true,
+  "screenshots": [
+    "good-circuit-step2-1280x800-initial.png",
+    "good-circuit-step2-900x700-initial.png"
+  ]
+}

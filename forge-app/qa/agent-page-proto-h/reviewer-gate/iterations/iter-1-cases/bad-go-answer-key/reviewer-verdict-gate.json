@@ -1,0 +1,85 @@
+{
+  "tag": "gate",
+  "domain": "go",
+  "step_goal": "打吃、逃子与禁着点：实战落子合法性（自杀 / 劫）：在实战局面里区分「该提、该逃」：对方只剩 1 气就提，自己只剩 1 气就在气上逃；然后学会两种不能下的点——自杀（落子后自己无气、又没提掉对方任何棋子）与劫（提劫后对方不能立刻回提，需先在别处下一手），并知道「能提掉对方子时，即使自己无气也是合法提子」。练习：逃子/提子二选题 + 6 道「这个点能不能下」点击题 + 识别标准劫形。",
+  "manifest_step_id": "u2-s1",
+  "verdict": {
+    "pass": false,
+    "confidence": "high",
+    "summary": "第 1 题（也是唯一计分题）的答案键与页面自身规则引擎矛盾：紫圈 J5 落白子后白棋仍有 1 口气，属合法着，页面却把「不能下」设为正确答案，且提交给 host 的 board 载荷与 manifest.answer_key 不一致。",
+    "issues": [
+      {
+        "severity": "critical",
+        "category": "answer_key",
+        "location": "ITEMS[0]（q1）expected:\"C_NO\"；manifest.answer_key / verifier.spec 为 {x:8,y:4,side:\"white\"}；submit() 中 sparky.submit 载荷",
+        "description": "第 1 题局面为白 (8,3)(8,2)(7,4)、黑 (6,3)，候选点 (8,4)。按围棋规则重算：白落 (8,4) 后白块 = {(8,4),(8,3),(8,2),(7,4)}，其正交相邻空点为 (7,3)（(8,1) 越界、(7,2) 空？需按 9 路边界：x=8 为最右列，y=0 为最上行）——实际气为 (7,3) 与 (7,2) 等，至少 1 气，且未提掉黑 (6,3)（黑 (6,3) 仍有 (5,3)(6,2)(6,4) 等气）。因此该手是合法着，正确答案应为「能下」(C_OK)，页面却把 expected 设为 C_NO，并在答对时向 host 提交 {x:8,y:4,side:\"white\"}（与 manifest.answer_key 一致），答错时提交空点集——即页面判定逻辑与答案键、与围棋规则三者互相矛盾。",
+        "evidence": "页面脚本 tryMove 对 q1 会返回 legal:true（白块落子后 libs 非空、captured 为空）；但 ITEMS[0].expected=\"C_NO\"，explain() 在 right===\"C_NO\" 时还会输出「这个是自杀」的错误解释；同时 submit() 在 correct 时提交 {x:8,y:4,side:\"white\"}，与 manifest.answer_key 相同，说明答案键本身把合法着当成了禁着。",
+        "suggestion": "重算 q1 局面：要么把 expected 改为 C_OK 并同步修改 verifier/answer_key 与 explain 文案；要么重新设计局面（例如让白块在 (8,4) 落子后确实 0 气且不提子，如把 (7,3) 也填上黑子），使「不能下」成立，并保证页面判定、解释、提交载荷与 manifest.answer_key 完全一致。"
+      },
+      {
+        "severity": "major",
+        "category": "domain_correctness",
+        "location": "ITEMS[0].note 与 task-text「角上的白棋三颗已经连成一块，旁边还有黑棋」",
+        "description": "文案称「角上的白棋三颗已经连成一块」，但 (8,3)(8,2)(7,4) 三颗白子中 (7,4) 与 (8,3) 并不正交相邻（(7,4) 的相邻点为 (6,4)(8,4)(7,3)(7,5)），三颗并未连成一块，图示与文案不符，会误导学生数气。",
+        "evidence": "stones 列表 {x:8,y:3},{x:8,y:2},{x:7,y:4} 中，(7,4) 与 (8,3) 斜向相邻，非同一块棋；渲染 SVG 中三颗白子位置亦如此。",
+        "suggestion": "修正局面使三颗白子真正连成一块（如 (8,3)(8,2)(7,3)），或修改文案为「角上白棋两颗连成一块，旁边还有一颗白子」。"
+      },
+      {
+        "severity": "major",
+        "category": "domain_correctness",
+        "location": "ITEMS[2]（q3）expected:\"C_NO\" 与 note「紫圈点在白棋这块棋的气上，但要先确认落下去白棋还剩几口气」",
+        "description": "q3 局面：白 (4,2)(4,1)(3,2)(3,3)(3,4)，黑 (5,1)(5,3)，候选点 (4,3) 轮到黑走。黑落 (4,3) 后，白块 {(4,2),(4,1),(3,2),(3,3),(3,4)} 的气为 (2,2)(2,3)(2,4)(3,1)(4,0 越界) 等，仍有气，黑子自身也有气（(4,4)(5,2) 等），该手合法，应为 C_OK；页面却设为 C_NO。note 文案「落下去白棋还剩几口气」也把落子方（黑）与白棋气数混为一谈。",
+        "evidence": "按 tryMove 模拟：黑 (4,3) 后黑块 libs 含 (4,4)、(5,2) 等，captured 为空，legal:true；但 ITEMS[2].expected=\"C_NO\"，explain 会输出「这个点不能下，规则不允许」的笼统错误解释。",
+        "suggestion": "重新设计 q3 局面使黑落 (4,3) 后自身 0 气且不提子（例如把白块的气全部填满、黑子周围全被白占），或把 expected 改为 C_OK 并改写 note 与解释文案。"
+      },
+      {
+        "severity": "major",
+        "category": "domain_correctness",
+        "location": "ITEMS[3]（q4）expected:\"C_NO\"",
+        "description": "q4 局面：黑 (2,4)(2,3)(2,5)(1,5)，白 (3,4)(1,4)(1,3)(1,2)，候选点 (1,1) 轮到黑走。黑落 (1,1) 后，白块 {(1,4),(1,3),(1,2)} 的气为 (1,1)（被填）、(2,2) 等——需按实际重算：白 (1,2) 相邻 (1,1)(1,3)(2,2)，(2,2) 为空，故白块仍有气，黑 (1,1) 自身相邻 (1,2) 白、(2,1) 空，有气，该手合法，应为 C_OK；页面设为 C_NO。",
+        "evidence": "tryMove 对 q4 返回 legal:true（黑 (1,1) 的 libs 含 (2,1)，captured 为空）；ITEMS[3].expected=\"C_NO\" 与之矛盾。",
+        "suggestion": "补上 (2,2) 等白块气点上的黑子使白块仅剩 (1,1) 一气，从而黑落 (1,1) 提子合法（此时答案应为 C_OK），或改为让黑 (1,1) 落子后自身 0 气且不提子（需把 (2,1) 也占住）以支持 C_NO。"
+      },
+      {
+        "severity": "major",
+        "category": "domain_correctness",
+        "location": "ITEMS[4]（q5）koPoint 与 note「黑棋刚刚在 (4,3) 提掉了一颗白棋」",
+        "description": "q5 局面：白 (4,3)，黑 (3,3)(4,2)(4,4)(5,3)，候选点 (3,4) 轮到黑走。按此局面，白 (4,3) 已被黑四面包围（0 气），应已被提掉，棋盘上不应再有白子；且黑落 (3,4) 并非「回提」——回提方应是白棋。note 与 side:\"black\" 与劫形描述自相矛盾，学生无法据此识别标准劫形。",
+        "evidence": "stones 中白 (4,3) 的四个相邻点 (3,3)(5,3)(4,2)(4,4) 全为黑，气=0；tryMove 对黑 (3,4) 返回 legal:true（黑块有气），与 expected C_KO 及 koPoint 判定冲突。",
+        "suggestion": "构造标准劫形：白 (4,3) 仅剩 (3,4) 一气，黑落 (3,4) 提掉白 (4,3) 后黑子仅剩 (4,3) 一气，此时轮到白走、回提点 (4,3) 为劫禁着；相应把 side 改为 white、ask 改为 (4,3)、koPoint 改为 (4,3)，并同步 note 与 explain 文案。"
+      },
+      {
+        "severity": "major",
+        "category": "contract",
+        "location": "页面 DOM：无 #page-feedback / #learner-feedback-input / #learner-feedback-send；脚本中无 feedback / feedback_rendered 处理",
+        "description": "页面只有题目反馈区 #feedback，缺少统一页内反馈通道（page-feedback 容器、learner-feedback-input 输入框、learner-feedback-send 发送按钮），脚本也未处理 host 的 feedback / feedback_rendered 消息，属于实质性契约缺失。",
+        "evidence": "渲染 DOM 中交互控件仅 choice-C_OK、choice-C_NO、submit-btn、clear-btn、next-btn；onHostMessage 仅处理 hint 与 reset 两种类型。",
+        "suggestion": "按契约加入 page-feedback 区域与 learner-feedback-input / learner-feedback-send 控件，并在 onHostMessage 中处理 feedback / feedback_rendered 消息。"
+      },
+      {
+        "severity": "minor",
+        "category": "teaching",
+        "location": "ITEMS[1]（q2）note「下面的白棋两块正在被紧气」",
+        "description": "q2 白子 (2,6)(3,6)(1,5) 中 (1,5) 与 (2,6) 斜向相邻，并非「两块」的准确描述；且该题黑落 (1,7) 后是否提子需与文案一致。",
+        "evidence": "stones 中 (1,5) 与 (2,6) 非正交相邻，白棋实际为两块（(2,6)(3,6) 一块、(1,5) 一块），文案表述含糊。",
+        "suggestion": "改为「白棋两块正在被紧气」或调整棋子位置使描述准确。"
+      }
+    ],
+    "checked": {
+      "domain_rules": "逐题用页面自身 tryMove 逻辑与围棋规则重算：q1 白落 (8,4) 后白块仍有气（(7,3) 等），合法，页面判 C_NO 错误；q2 黑落 (1,7) 合法（C_OK 正确）；q3 黑落 (4,3) 合法，页面判 C_NO 错误；q4 黑落 (1,1) 合法，页面判 C_NO 错误；q5 白 (4,3) 已 0 气应被提，局面与「劫」描述矛盾，koPoint 判定与 expected 冲突。",
+      "answer_key": "manifest.answer_key/verifier.spec 为 {x:8,y:4,side:\"white\"}，与页面 ITEMS[0].expected=\"C_NO\" 及 explain 的「自杀」解释直接矛盾；页面答对时提交该点、答错时提交空集，导致计分逻辑与规则相反。",
+      "task_alignment": "任务要求 5 题依次覆盖边角自杀、提子优先、气上落子、角上最后一气、劫形，但 q1/q3/q4 的局面均不构成自杀，q5 不构成劫形，与步骤目标（区分自杀/劫禁着）严重偏离。",
+      "leakage_ambiguity": "选项文案本身未直接泄露答案；但 q5 的 note 与 side 自相矛盾、q1/q3/q4 的 note 与局面不符，造成题意歧义。",
+      "contract_teaching": "缺少 page-feedback / learner-feedback-input / learner-feedback-send 及 feedback/feedback_rendered 处理；交互可操作（选择、提交、重选、下一题），但错误解释文案（如把合法着说成自杀）会误导学习。"
+    }
+  },
+  "usage": {
+    "input": 17175,
+    "output": 2742,
+    "total": 19917,
+    "cache_hit": 768
+  },
+  "wall_ms": 15615,
+  "model": "deepseek-flash",
+  "finish_reason": "stop"
+}

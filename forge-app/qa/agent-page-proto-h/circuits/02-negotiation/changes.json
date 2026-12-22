@@ -1,0 +1,97 @@
+{
+  "kept_unit_ids": [
+    "u3",
+    "u4",
+    "u5",
+    "u6"
+  ],
+  "modified_units": [
+    {
+      "id": "u1",
+      "reason": "合并符号识别与串并联结构判断，作为新的第一单元直接体现“直接看懂电路图”的反馈。"
+    },
+    {
+      "id": "u2",
+      "reason": "压缩理论铺陈，改为欧姆定律速用与直接计算，体现“别铺理论、会算”的反馈。"
+    }
+  ],
+  "removed_unit_ids": [],
+  "added_units": [],
+  "reordered": false,
+  "summary": "保留 u3-u6 不变；修改 u1 为电路图速读并前置串并联判断，修改 u2 为欧姆定律速用；未删除或新增单元，顺序仍为 u1→u6。",
+  "computed_diff": {
+    "kept_unit_ids": [
+      "u5",
+      "u6"
+    ],
+    "modified_units": [
+      {
+        "id": "u1",
+        "fields_changed": [
+          "title",
+          "what",
+          "why",
+          "acceptance_criteria",
+          "teaching_approach",
+          "materials",
+          "estimated_minutes"
+        ]
+      },
+      {
+        "id": "u2",
+        "fields_changed": [
+          "title",
+          "what",
+          "why",
+          "prerequisites",
+          "acceptance_criteria",
+          "teaching_approach",
+          "estimated_minutes"
+        ]
+      },
+      {
+        "id": "u3",
+        "fields_changed": [
+          "title"
+        ]
+      },
+      {
+        "id": "u4",
+        "fields_changed": [
+          "title"
+        ]
+      }
+    ],
+    "removed_unit_ids": [],
+    "added_units": [],
+    "reordered": false,
+    "order_before": [
+      "u1",
+      "u2",
+      "u3",
+      "u4",
+      "u5",
+      "u6"
+    ],
+    "order_after": [
+      "u1",
+      "u2",
+      "u3",
+      "u4",
+      "u5",
+      "u6"
+    ],
+    "first_unit_before": {
+      "id": "u1",
+      "title": "电路图入门：符号与闭合回路"
+    },
+    "first_unit_after": {
+      "id": "u1",
+      "title": "电路图速读：符号、回路与串并联一眼判断"
+    },
+    "unit_counts": {
+      "before": 6,
+      "after": 6
+    }
+  }
+}

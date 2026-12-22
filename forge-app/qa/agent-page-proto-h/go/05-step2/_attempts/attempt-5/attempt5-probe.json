@@ -1,0 +1,309 @@
+{
+  "caseRel": "go/05-step2",
+  "prefix": "attempt5",
+  "startedAt": "2026-12-22T10:23:56.292Z",
+  "screenshots": [
+    "attempt5-1280x800-initial.png",
+    "attempt5-900x700-initial.png"
+  ],
+  "state": {
+    "ready": true,
+    "fallback": null,
+    "manifest": {
+      "domain": "go",
+      "unit_id": "u3",
+      "step_id": "s1-u3-step1",
+      "title": "禁着点：落子后自己没气就是非法",
+      "task": "9 路棋盘上，黑子 (4,4) 的上、左、右三面被白子占住，下方 (4,5) 是空点。请点击黑棋不能落子的那个空交叉点（禁着点）并提交。",
+      "size_mode": "compact",
+      "verifier": {
+        "type": "board",
+        "spec": {
+          "points": [
+            {
+              "x": 4,
+              "y": 5,
+              "side": "black"
+            }
+          ]
+        }
+      },
+      "answer_key": {
+        "points": [
+          {
+            "x": 4,
+            "y": 5,
+            "side": "black"
+          }
+        ]
+      },
+      "hints": [
+        "先数一数：黑子 (4,4) 上下左右相邻的空点还剩几个？",
+        "如果黑子落在 (4,5)，它自己上下左右还有空点吗？白子有没有被提掉？",
+        "禁着点 = 落子后己方棋块没有气，而且没有提掉对方棋子。"
+      ],
+      "sources": [
+        {
+          "title": "Wikipedia · Rules of Go",
+          "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Rules_of_Go"
+        },
+        {
+          "title": "Wikipedia · Go (game)",
+          "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Go_(game)"
+        }
+      ],
+      "teaching_approach": "延续上一步“单子被围”的直观例子：棋盘中央一颗黑子被白子占住上、左、右三面，下方 (4,5) 为空。学习者点击自己认为黑棋不能落子的空点提交，系统按“落子后己方棋块是否有气、是否提掉对方”判定，错误时只描述局面关系与规则，不直接给出坐标。",
+      "adaptation": {
+        "from_step": "s1-u2-step1",
+        "signals_used": [
+          "首次提交 payload 为黑子落在 (3,3)，verdict=retry，error_attribution=wrong_point；grader 反馈指出 (3,3) 不是白棋三子的气，白棋 C5/D5/E5 上方和左右已被占，唯一气在下方 (3,6)。",
+          "第二次提交 payload 为黑子落在 (3,6)，verdict=pass，说明学习者在提示后能按“上下左右相邻空点”找到最后的气，但需要先被指出错误点。",
+          "hints_used=1，且 learner_feedback.text=“没听懂，换个例子”，说明“三子横排被三面围住”的例子对完全新手不够直观，需要更简单、更贴近“单子被围”的视觉例子。",
+          "修订摘要显示已把例子换成白子 (4,4) 被黑子 (4,3)(3,4)(5,4) 三面围住、唯一气为 (4,5) 的单子例子，并保留点击棋盘、即时判分与提子动画；下一步应延续这种“单子/小块、少分支、即时反馈”的脚手架。"
+        ],
+        "focus_rationale": "学习者已通过 u2 的提子判断，但首次落点错误且明确反馈“没听懂，换个例子”，说明对“气”的空间相邻关系仍需用更简单的单子局面来巩固。u3 的禁着点本质是“落子后己方无气且不能提子”，与刚学的数气直接相连，因此先用单子自杀的直观局面承接，再过渡到劫的“不能立即提回”。教学上应减少同时出现的棋子数量、每一步只问一个判断，并在错误时明确指出“你点的位置与哪块棋相邻、落子后它还有没有气”，避免直接给出答案。"
+      },
+      "qa_driver": {
+        "wrong": [
+          {
+            "action": "click",
+            "selector": "#pt-0-0"
+          }
+        ],
+        "submit": [
+          {
+            "action": "click",
+            "selector": "#submit-btn"
+          }
+        ],
+        "correct": [
+          {
+            "action": "click",
+            "selector": "#pt-4-5"
+          }
+        ]
+      }
+    },
+    "validation": {
+      "ok": true,
+      "issues": [],
+      "warnings": [],
+      "manifest": {
+        "ok": true,
+        "issues": [],
+        "warnings": []
+      },
+      "page": {
+        "ok": true,
+        "issues": [],
+        "warnings": [],
+        "stats": {
+          "bytes": 10410,
+          "tokenUses": 20,
+          "styleBytes": 3570
+        }
+      }
+    },
+    "probeVerdict": {
+      "ok": true,
+      "hard": [],
+      "warnings": [],
+      "probe": {
+        "at": 1797935036440,
+        "viewport": {
+          "w": 676,
+          "h": 546
+        },
+        "doc": {
+          "scrollWidth": 676,
+          "clientWidth": 676,
+          "overflowX": 0,
+          "scrollHeight": 800,
+          "clientHeight": 546
+        },
+        "body": {
+          "scrollWidth": 676,
+          "clientWidth": 676,
+          "paddingLeft": "12px",
+          "fontSize": "15px"
+        },
+        "text": {
+          "length": 175,
+          "textEls": 14,
+          "minFont": 13,
+          "tinyFonts": [],
+          "tinyFontCount": 0
+        },
+        "contrast": {
+          "lowCount": 0,
+          "low": []
+        },
+        "edges": {
+          "minLeft": 25,
+          "maxRight": 651,
+          "edgeHuggingCount": 0,
+          "edgeHugging": []
+        },
+        "interactive": {
+          "count": 4,
+          "smallTargetCount": 0,
+          "smallTargets": []
+        },
+        "innerScrollX": [],
+        "external": [],
+        "styling": {
+          "svgCount": 1,
+          "tokenUses": 23,
+          "blackFilledLargeShapes": 0,
+          "styleTags": 2
+        },
+        "ready": true,
+        "hostMessagesReceived": 2,
+        "title": "禁着点：落子后自己没气就是非法"
+      }
+    },
+    "renderChecks": {
+      "viewport": {
+        "w": 676,
+        "h": 546
+      },
+      "doc": {
+        "scrollWidth": 676,
+        "clientWidth": 676,
+        "overflowX": 0,
+        "scrollHeight": 800,
+        "clientHeight": 546
+      },
+      "text": {
+        "length": 175,
+        "textEls": 14,
+        "minFont": 13,
+        "tinyFonts": [],
+        "tinyFontCount": 0
+      },
+      "edges": {
+        "minLeft": 25,
+        "maxRight": 651,
+        "edgeHuggingCount": 0,
+        "edgeHugging": []
+      },
+      "contrast": {
+        "lowCount": 0,
+        "low": []
+      },
+      "interactive": {
+        "count": 4,
+        "smallTargetCount": 0,
+        "smallTargets": []
+      },
+      "styling": {
+        "svgCount": 1,
+        "tokenUses": 23,
+        "blackFilledLargeShapes": 0,
+        "styleTags": 2
+      },
+      "innerScrollX": [],
+      "external": [],
+      "title": "禁着点：落子后自己没气就是非法"
+    }
+  },
+  "rendered": {
+    "title": "禁着点：落子后自己没气就是非法",
+    "visible_text": "禁着点：落子后自己没气，就是非法\n气 = 紧挨着棋子的上下左右空交叉点。\n落子后，如果自己这块棋没有气，而且没有提掉对方棋子，这一手就是禁着点，不能下。\n\n局面：黑子 (4,4) 的上、左、右三面被白子占住，下方 (4,5) 是空点。请点击黑棋不能落子的那个空交叉点（禁着点）。\n\n黑棋\n白棋\n空点（可点击）\n\n尚未选择落点。\n\n提交答案\n重选\n发送",
+    "controls": [
+      {
+        "tag": "button",
+        "id": "submit-btn",
+        "type": "",
+        "text": "提交答案",
+        "value": "",
+        "visible": true
+      },
+      {
+        "tag": "button",
+        "id": "reset-btn",
+        "type": "",
+        "text": "重选",
+        "value": "",
+        "visible": true
+      },
+      {
+        "tag": "input",
+        "id": "learner-feedback-input",
+        "type": "text",
+        "text": "给老师的反馈",
+        "value": "",
+        "visible": true
+      },
+      {
+        "tag": "button",
+        "id": "learner-feedback-send",
+        "type": "",
+        "text": "发送",
+        "value": "",
+        "visible": true
+      }
+    ],
+    "svgs": [
+      {
+        "viewBox": "0 0 360 360",
+        "id": "board",
+        "lines": 18,
+        "paths": 0,
+        "rects": 1,
+        "circles": 163,
+        "texts": []
+      }
+    ],
+    "rendered_html": "<html lang=\"zh-CN\" data-sp-theme=\"dark\"><head>\n\n\n\n\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>禁着点：落子后自己没气就是非法</title>\n<style>\n:root{--bg:#0b1020;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.16);--txt:#e8ecf8;--muted:#a9b3cc;--acc:#7c9cff;--ok:#4ade80;--bad:#ff7b7b}\n*{box-sizing:border-box}\nhtml,body{margin:0;padding:0;background:var(--sp-bg,var(--bg));color:var(--sp-text,var(--txt));font-family:system-ui,-apple-system,\"Segoe UI\",Roboto,\"PingFang SC\",\"Microsoft YaHei\",sans-serif}\nbody{padding:12px;min-height:100vh}\n.wrap{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}\n.card{background:var(--sp-surface,var(--card));border:1px solid var(--sp-line,var(--line));border-radius:var(--sp-radius,14px);padding:12px}\nh1{font-size:16px;margin:0 0 6px;line-height:1.35}\np{margin:0 0 8px;font-size:14px;line-height:1.55;color:var(--sp-text,var(--txt))}\n.muted{color:var(--sp-muted,var(--muted));font-size:13px}\n.rule{background:rgba(124,156,255,.12);border:1px solid rgba(124,156,255,.35);border-radius:var(--sp-radius,10px);padding:8px 10px;font-size:14px;line-height:1.5;margin-bottom:8px}\n.rule b{color:#c9d6ff}\n.boardbox{display:flex;justify-content:center}\nsvg{width:100%;max-width:420px;height:auto;display:block}\n.pt{cursor:pointer}\n.pt circle.hit{fill:transparent}\n.pt:hover circle.hit{fill:rgba(124,156,255,.22)}\n.pt.sel circle.hit{fill:rgba(124,156,255,.45);stroke:#c9d6ff;stroke-width:2}\n.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--sp-muted,var(--muted));margin-top:6px;justify-content:center}\n.dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:4px}\n.dot.b{background:#111;border:1px solid #666}\n.dot.w{background:#f2f2f2;border:1px solid #999}\n.dot.e{background:transparent;border:1px dashed #7c9cff}\n.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}\nbutton{font:inherit;font-size:14px;padding:8px 14px;min-height:34px;border-radius:var(--sp-radius,10px);border:1px solid var(--sp-line,var(--line));background:rgba(255,255,255,.08);color:var(--sp-text,var(--txt));cursor:pointer}\nbutton.primary{background:linear-gradient(180deg,#5b7cff,#3f5fe0);border-color:#6f8cff;font-weight:600}\n#page-feedback{margin-top:10px;border-radius:var(--sp-radius,12px);padding:10px 12px;font-size:14px;line-height:1.5;border:1px solid var(--sp-line,var(--line));background:rgba(255,255,255,.05);display:none}\n#page-feedback.show{display:block}\n#page-feedback.pass{border-color:rgba(74,222,128,.6);background:rgba(74,222,128,.12)}\n#page-feedback.retry{border-color:rgba(255,123,123,.6);background:rgba(255,123,123,.12)}\n#page-feedback.partial{border-color:rgba(255,200,80,.6);background:rgba(255,200,80,.12)}\n#page-feedback .fb-title{font-weight:700;margin-bottom:4px}\n#page-feedback .fb-meta{font-size:13px;color:var(--sp-muted,var(--muted));margin-top:4px}\n.fbrow{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}\ninput#learner-feedback-input{flex:1;min-width:160px;font:inherit;font-size:14px;padding:8px 10px;min-height:34px;border-radius:var(--sp-radius,10px);border:1px solid var(--sp-line,var(--line));background:rgba(0,0,0,.25);color:var(--sp-text,var(--txt))}\n#learner-feedback-send{white-space:nowrap}\n#lf-confirm{font-size:13px;color:var(--sp-ok,var(--ok));margin-top:6px;display:none}\n#lf-confirm.show{display:block}\n#hint-note{display:none;margin-top:8px;font-size:13px;color:#c9d6ff;background:rgba(124,156,255,.12);border:1px solid rgba(124,156,255,.3);border-radius:var(--sp-radius,10px);padding:8px 10px}\n#hint-note.show{display:block}\n@media (max-width:760px){.wrap{grid-template-columns:1fr}}\n</style>\n</head>\n<body>\n<div class=\"wrap\">\n  <section class=\"card\">\n    <h1>禁着点：落子后自己没气，就是非法</h1>\n    <div class=\"rule\"><b>气</b> = 紧挨着棋子的上下左右空交叉点。<br>落子后，如果<b>自己这块棋没有气</b>，而且<b>没有提掉对方棋子</b>，这一手就是<b>禁着点</b>，不能下。</div>\n    <p class=\"muted\">局面：黑子 (4,4) 的上、左、右三面被白子占住，下方 (4,5) 是空点。请点击黑棋不能落子的那个空交叉点（禁着点）。</p>\n    <div class=\"boardbox\">\n      <svg id=\"board\" viewBox=\"0 0 360 360\" role=\"img\" aria-label=\"9路棋盘\">\n        <rect x=\"0\" y=\"0\" width=\"360\" height=\"360\" rx=\"10\" fill=\"#d9b382\"></rect>\n        <g id=\"grid\" stroke=\"#6b4a22\" stroke-width=\"1.2\"><line x1=\"30\" y1=\"30\" x2=\"330\" y2=\"30\"></line><line x1=\"30\" y1=\"30\" x2=\"30\" y2=\"330\"></line><line x1=\"30\" y1=\"67.5\" x2=\"330\" y2=\"67.5\"></line><line x1=\"67.5\" y1=\"30\" x2=\"67.5\" y2=\"330\"></line><line x1=\"30\" y1=\"105\" x2=\"330\" y2=\"105\"></line><line x1=\"105\" y1=\"30\" x2=\"105\" y2=\"330\"></line><line x1=\"30\" y1=\"142.5\" x2=\"330\" y2=\"142.5\"></line><line x1=\"142.5\" y1=\"30\" x2=\"142.5\" y2=\"330\"></line><line x1=\"30\" y1=\"180\" x2=\"330\" y2=\"180\"></line><line x1=\"180\" y1=\"30\" x2=\"180\" y2=\"330\"></line><line x1=\"30\" y1=\"217.5\" x2=\"330\" y2=\"217.5\"></line><line x1=\"217.5\" y1=\"30\" x2=\"217.5\" y2=\"330\"></line><line x1=\"30\" y1=\"255\" x2=\"330\" y2=\"255\"></line><line x1=\"255\" y1=\"30\" x2=\"255\" y2=\"330\"></line><line x1=\"30\" y1=\"292.5\" x2=\"330\" y2=\"292.5\"></line><line x1=\"292.5\" y1=\"30\" x2=\"292.5\" y2=\"330\"></line><line x1=\"30\" y1=\"330\" x2=\"330\" y2=\"330\"></line><line x1=\"330\" y1=\"30\" x2=\"330\" y2=\"330\"></line><circle cx=\"105\" cy=\"105\" r=\"2.2\" fill=\"#6b4a22\"></circle><circle cx=\"255\" cy=\"105\" r=\"2.2\" fill=\"#6b4a22\"></circle><circle cx=\"105\" cy=\"255\" r=\"2.2\" fill=\"#6b4a22\"></circle><circle cx=\"255\" cy=\"255\" r=\"2.2\" fill=\"#6b4a22\"></circle><circle cx=\"180\" cy=\"180\" r=\"2.2\" fill=\"#6b4a22\"></circle></g>\n        <g id=\"stones\"><circle cx=\"180\" cy=\"180\" r=\"15.5\" fill=\"#111\" stroke=\"#555\" stroke-width=\"1.2\"></circle><circle cx=\"180\" cy=\"142.5\" r=\"15.5\" fill=\"#f4f4f4\" stroke=\"#999\" stroke-width=\"1.2\"></circle><circle cx=\"142.5\" cy=\"180\" r=\"15.5\" fill=\"#f4f4f4\" stroke=\"#999\" stroke-width=\"1.2\"></circle><circle cx=\"217.5\" cy=\"180\" r=\"15.5\" fill=\"#f4f4f4\" stroke=\"#999\" stroke-width=\"1.2\"></circle></g>\n        <g id=\"points\"><g class=\"pt\" data-x=\"0\" data-y=\"0\" id=\"pt-0-0\"><circle class=\"hit\" cx=\"30\" cy=\"30\" r=\"16\"></circle><circle cx=\"30\" cy=\"30\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"1\" data-y=\"0\" id=\"pt-1-0\"><circle class=\"hit\" cx=\"67.5\" cy=\"30\" r=\"16\"></circle><circle cx=\"67.5\" cy=\"30\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"2\" data-y=\"0\" id=\"pt-2-0\"><circle class=\"hit\" cx=\"105\" cy=\"30\" r=\"16\"></circle><circle cx=\"105\" cy=\"30\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"3\" data-y=\"0\" id=\"pt-3-0\"><circle class=\"hit\" cx=\"142.5\" cy=\"30\" r=\"16\"></circle><circle cx=\"142.5\" cy=\"30\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"4\" data-y=\"0\" id=\"pt-4-0\"><circle class=\"hit\" cx=\"180\" cy=\"30\" r=\"16\"></circle><circle cx=\"180\" cy=\"30\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"5\" data-y=\"0\" id=\"pt-5-0\"><circle class=\"hit\" cx=\"217.5\" cy=\"30\" r=\"16\"></circle><circle cx=\"217.5\" cy=\"30\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"6\" data-y=\"0\" id=\"pt-6-0\"><circle class=\"hit\" cx=\"255\" cy=\"30\" r=\"16\"></circle><circle cx=\"255\" cy=\"30\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"7\" data-y=\"0\" id=\"pt-7-0\"><circle class=\"hit\" cx=\"292.5\" cy=\"30\" r=\"16\"></circle><circle cx=\"292.5\" cy=\"30\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"8\" data-y=\"0\" id=\"pt-8-0\"><circle class=\"hit\" cx=\"330\" cy=\"30\" r=\"16\"></circle><circle cx=\"330\" cy=\"30\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"0\" data-y=\"1\" id=\"pt-0-1\"><circle class=\"hit\" cx=\"30\" cy=\"67.5\" r=\"16\"></circle><circle cx=\"30\" cy=\"67.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"1\" data-y=\"1\" id=\"pt-1-1\"><circle class=\"hit\" cx=\"67.5\" cy=\"67.5\" r=\"16\"></circle><circle cx=\"67.5\" cy=\"67.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"2\" data-y=\"1\" id=\"pt-2-1\"><circle class=\"hit\" cx=\"105\" cy=\"67.5\" r=\"16\"></circle><circle cx=\"105\" cy=\"67.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"3\" data-y=\"1\" id=\"pt-3-1\"><circle class=\"hit\" cx=\"142.5\" cy=\"67.5\" r=\"16\"></circle><circle cx=\"142.5\" cy=\"67.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"4\" data-y=\"1\" id=\"pt-4-1\"><circle class=\"hit\" cx=\"180\" cy=\"67.5\" r=\"16\"></circle><circle cx=\"180\" cy=\"67.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"5\" data-y=\"1\" id=\"pt-5-1\"><circle class=\"hit\" cx=\"217.5\" cy=\"67.5\" r=\"16\"></circle><circle cx=\"217.5\" cy=\"67.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"6\" data-y=\"1\" id=\"pt-6-1\"><circle class=\"hit\" cx=\"255\" cy=\"67.5\" r=\"16\"></circle><circle cx=\"255\" cy=\"67.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"7\" data-y=\"1\" id=\"pt-7-1\"><circle class=\"hit\" cx=\"292.5\" cy=\"67.5\" r=\"16\"></circle><circle cx=\"292.5\" cy=\"67.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"8\" data-y=\"1\" id=\"pt-8-1\"><circle class=\"hit\" cx=\"330\" cy=\"67.5\" r=\"16\"></circle><circle cx=\"330\" cy=\"67.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"0\" data-y=\"2\" id=\"pt-0-2\"><circle class=\"hit\" cx=\"30\" cy=\"105\" r=\"16\"></circle><circle cx=\"30\" cy=\"105\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"1\" data-y=\"2\" id=\"pt-1-2\"><circle class=\"hit\" cx=\"67.5\" cy=\"105\" r=\"16\"></circle><circle cx=\"67.5\" cy=\"105\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"2\" data-y=\"2\" id=\"pt-2-2\"><circle class=\"hit\" cx=\"105\" cy=\"105\" r=\"16\"></circle><circle cx=\"105\" cy=\"105\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"3\" data-y=\"2\" id=\"pt-3-2\"><circle class=\"hit\" cx=\"142.5\" cy=\"105\" r=\"16\"></circle><circle cx=\"142.5\" cy=\"105\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"4\" data-y=\"2\" id=\"pt-4-2\"><circle class=\"hit\" cx=\"180\" cy=\"105\" r=\"16\"></circle><circle cx=\"180\" cy=\"105\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"5\" data-y=\"2\" id=\"pt-5-2\"><circle class=\"hit\" cx=\"217.5\" cy=\"105\" r=\"16\"></circle><circle cx=\"217.5\" cy=\"105\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"6\" data-y=\"2\" id=\"pt-6-2\"><circle class=\"hit\" cx=\"255\" cy=\"105\" r=\"16\"></circle><circle cx=\"255\" cy=\"105\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"7\" data-y=\"2\" id=\"pt-7-2\"><circle class=\"hit\" cx=\"292.5\" cy=\"105\" r=\"16\"></circle><circle cx=\"292.5\" cy=\"105\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"8\" data-y=\"2\" id=\"pt-8-2\"><circle class=\"hit\" cx=\"330\" cy=\"105\" r=\"16\"></circle><circle cx=\"330\" cy=\"105\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"0\" data-y=\"3\" id=\"pt-0-3\"><circle class=\"hit\" cx=\"30\" cy=\"142.5\" r=\"16\"></circle><circle cx=\"30\" cy=\"142.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"1\" data-y=\"3\" id=\"pt-1-3\"><circle class=\"hit\" cx=\"67.5\" cy=\"142.5\" r=\"16\"></circle><circle cx=\"67.5\" cy=\"142.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"2\" data-y=\"3\" id=\"pt-2-3\"><circle class=\"hit\" cx=\"105\" cy=\"142.5\" r=\"16\"></circle><circle cx=\"105\" cy=\"142.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"3\" data-y=\"3\" id=\"pt-3-3\"><circle class=\"hit\" cx=\"142.5\" cy=\"142.5\" r=\"16\"></circle><circle cx=\"142.5\" cy=\"142.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"5\" data-y=\"3\" id=\"pt-5-3\"><circle class=\"hit\" cx=\"217.5\" cy=\"142.5\" r=\"16\"></circle><circle cx=\"217.5\" cy=\"142.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"6\" data-y=\"3\" id=\"pt-6-3\"><circle class=\"hit\" cx=\"255\" cy=\"142.5\" r=\"16\"></circle><circle cx=\"255\" cy=\"142.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"7\" data-y=\"3\" id=\"pt-7-3\"><circle class=\"hit\" cx=\"292.5\" cy=\"142.5\" r=\"16\"></circle><circle cx=\"292.5\" cy=\"142.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"8\" data-y=\"3\" id=\"pt-8-3\"><circle class=\"hit\" cx=\"330\" cy=\"142.5\" r=\"16\"></circle><circle cx=\"330\" cy=\"142.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"0\" data-y=\"4\" id=\"pt-0-4\"><circle class=\"hit\" cx=\"30\" cy=\"180\" r=\"16\"></circle><circle cx=\"30\" cy=\"180\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"1\" data-y=\"4\" id=\"pt-1-4\"><circle class=\"hit\" cx=\"67.5\" cy=\"180\" r=\"16\"></circle><circle cx=\"67.5\" cy=\"180\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"2\" data-y=\"4\" id=\"pt-2-4\"><circle class=\"hit\" cx=\"105\" cy=\"180\" r=\"16\"></circle><circle cx=\"105\" cy=\"180\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"6\" data-y=\"4\" id=\"pt-6-4\"><circle class=\"hit\" cx=\"255\" cy=\"180\" r=\"16\"></circle><circle cx=\"255\" cy=\"180\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"7\" data-y=\"4\" id=\"pt-7-4\"><circle class=\"hit\" cx=\"292.5\" cy=\"180\" r=\"16\"></circle><circle cx=\"292.5\" cy=\"180\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"8\" data-y=\"4\" id=\"pt-8-4\"><circle class=\"hit\" cx=\"330\" cy=\"180\" r=\"16\"></circle><circle cx=\"330\" cy=\"180\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"0\" data-y=\"5\" id=\"pt-0-5\"><circle class=\"hit\" cx=\"30\" cy=\"217.5\" r=\"16\"></circle><circle cx=\"30\" cy=\"217.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"1\" data-y=\"5\" id=\"pt-1-5\"><circle class=\"hit\" cx=\"67.5\" cy=\"217.5\" r=\"16\"></circle><circle cx=\"67.5\" cy=\"217.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"2\" data-y=\"5\" id=\"pt-2-5\"><circle class=\"hit\" cx=\"105\" cy=\"217.5\" r=\"16\"></circle><circle cx=\"105\" cy=\"217.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"3\" data-y=\"5\" id=\"pt-3-5\"><circle class=\"hit\" cx=\"142.5\" cy=\"217.5\" r=\"16\"></circle><circle cx=\"142.5\" cy=\"217.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"4\" data-y=\"5\" id=\"pt-4-5\"><circle class=\"hit\" cx=\"180\" cy=\"217.5\" r=\"16\"></circle><circle cx=\"180\" cy=\"217.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"5\" data-y=\"5\" id=\"pt-5-5\"><circle class=\"hit\" cx=\"217.5\" cy=\"217.5\" r=\"16\"></circle><circle cx=\"217.5\" cy=\"217.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"6\" data-y=\"5\" id=\"pt-6-5\"><circle class=\"hit\" cx=\"255\" cy=\"217.5\" r=\"16\"></circle><circle cx=\"255\" cy=\"217.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"7\" data-y=\"5\" id=\"pt-7-5\"><circle class=\"hit\" cx=\"292.5\" cy=\"217.5\" r=\"16\"></circle><circle cx=\"292.5\" cy=\"217.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"8\" data-y=\"5\" id=\"pt-8-5\"><circle class=\"hit\" cx=\"330\" cy=\"217.5\" r=\"16\"></circle><circle cx=\"330\" cy=\"217.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"0\" data-y=\"6\" id=\"pt-0-6\"><circle class=\"hit\" cx=\"30\" cy=\"255\" r=\"16\"></circle><circle cx=\"30\" cy=\"255\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"1\" data-y=\"6\" id=\"pt-1-6\"><circle class=\"hit\" cx=\"67.5\" cy=\"255\" r=\"16\"></circle><circle cx=\"67.5\" cy=\"255\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"2\" data-y=\"6\" id=\"pt-2-6\"><circle class=\"hit\" cx=\"105\" cy=\"255\" r=\"16\"></circle><circle cx=\"105\" cy=\"255\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"3\" data-y=\"6\" id=\"pt-3-6\"><circle class=\"hit\" cx=\"142.5\" cy=\"255\" r=\"16\"></circle><circle cx=\"142.5\" cy=\"255\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"4\" data-y=\"6\" id=\"pt-4-6\"><circle class=\"hit\" cx=\"180\" cy=\"255\" r=\"16\"></circle><circle cx=\"180\" cy=\"255\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"5\" data-y=\"6\" id=\"pt-5-6\"><circle class=\"hit\" cx=\"217.5\" cy=\"255\" r=\"16\"></circle><circle cx=\"217.5\" cy=\"255\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"6\" data-y=\"6\" id=\"pt-6-6\"><circle class=\"hit\" cx=\"255\" cy=\"255\" r=\"16\"></circle><circle cx=\"255\" cy=\"255\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"7\" data-y=\"6\" id=\"pt-7-6\"><circle class=\"hit\" cx=\"292.5\" cy=\"255\" r=\"16\"></circle><circle cx=\"292.5\" cy=\"255\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"8\" data-y=\"6\" id=\"pt-8-6\"><circle class=\"hit\" cx=\"330\" cy=\"255\" r=\"16\"></circle><circle cx=\"330\" cy=\"255\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"0\" data-y=\"7\" id=\"pt-0-7\"><circle class=\"hit\" cx=\"30\" cy=\"292.5\" r=\"16\"></circle><circle cx=\"30\" cy=\"292.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"1\" data-y=\"7\" id=\"pt-1-7\"><circle class=\"hit\" cx=\"67.5\" cy=\"292.5\" r=\"16\"></circle><circle cx=\"67.5\" cy=\"292.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"2\" data-y=\"7\" id=\"pt-2-7\"><circle class=\"hit\" cx=\"105\" cy=\"292.5\" r=\"16\"></circle><circle cx=\"105\" cy=\"292.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"3\" data-y=\"7\" id=\"pt-3-7\"><circle class=\"hit\" cx=\"142.5\" cy=\"292.5\" r=\"16\"></circle><circle cx=\"142.5\" cy=\"292.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"4\" data-y=\"7\" id=\"pt-4-7\"><circle class=\"hit\" cx=\"180\" cy=\"292.5\" r=\"16\"></circle><circle cx=\"180\" cy=\"292.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"5\" data-y=\"7\" id=\"pt-5-7\"><circle class=\"hit\" cx=\"217.5\" cy=\"292.5\" r=\"16\"></circle><circle cx=\"217.5\" cy=\"292.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"6\" data-y=\"7\" id=\"pt-6-7\"><circle class=\"hit\" cx=\"255\" cy=\"292.5\" r=\"16\"></circle><circle cx=\"255\" cy=\"292.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"7\" data-y=\"7\" id=\"pt-7-7\"><circle class=\"hit\" cx=\"292.5\" cy=\"292.5\" r=\"16\"></circle><circle cx=\"292.5\" cy=\"292.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"8\" data-y=\"7\" id=\"pt-8-7\"><circle class=\"hit\" cx=\"330\" cy=\"292.5\" r=\"16\"></circle><circle cx=\"330\" cy=\"292.5\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"0\" data-y=\"8\" id=\"pt-0-8\"><circle class=\"hit\" cx=\"30\" cy=\"330\" r=\"16\"></circle><circle cx=\"30\" cy=\"330\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"1\" data-y=\"8\" id=\"pt-1-8\"><circle class=\"hit\" cx=\"67.5\" cy=\"330\" r=\"16\"></circle><circle cx=\"67.5\" cy=\"330\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"2\" data-y=\"8\" id=\"pt-2-8\"><circle class=\"hit\" cx=\"105\" cy=\"330\" r=\"16\"></circle><circle cx=\"105\" cy=\"330\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"3\" data-y=\"8\" id=\"pt-3-8\"><circle class=\"hit\" cx=\"142.5\" cy=\"330\" r=\"16\"></circle><circle cx=\"142.5\" cy=\"330\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"4\" data-y=\"8\" id=\"pt-4-8\"><circle class=\"hit\" cx=\"180\" cy=\"330\" r=\"16\"></circle><circle cx=\"180\" cy=\"330\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"5\" data-y=\"8\" id=\"pt-5-8\"><circle class=\"hit\" cx=\"217.5\" cy=\"330\" r=\"16\"></circle><circle cx=\"217.5\" cy=\"330\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"6\" data-y=\"8\" id=\"pt-6-8\"><circle class=\"hit\" cx=\"255\" cy=\"330\" r=\"16\"></circle><circle cx=\"255\" cy=\"330\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"7\" data-y=\"8\" id=\"pt-7-8\"><circle class=\"hit\" cx=\"292.5\" cy=\"330\" r=\"16\"></circle><circle cx=\"292.5\" cy=\"330\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g><g class=\"pt\" data-x=\"8\" data-y=\"8\" id=\"pt-8-8\"><circle class=\"hit\" cx=\"330\" cy=\"330\" r=\"16\"></circle><circle cx=\"330\" cy=\"330\" r=\"3\" fill=\"rgba(107,74,34,.55)\"></circle></g></g>\n      </svg>\n    </div>\n    <div class=\"legend\">\n      <span><i class=\"dot b\"></i>黑棋</span>\n      <span><i class=\"dot w\"></i>白棋</span>\n      <span><i class=\"dot e\"></i>空点（可点击）</span>\n    </div>\n  </section>\n\n  <section class=\"card\">\n    <p class=\"muted\" id=\"sel-info\">尚未选择落点。</p>\n    <div class=\"controls\">\n      <button id=\"submit-btn\" class=\"primary\">提交答案</button>\n      <button id=\"reset-btn\">重选</button>\n    </div>\n    <div id=\"page-feedback\" role=\"status\" aria-live=\"polite\"></div>\n    <div id=\"hint-note\"></div>\n    <div class=\"fbrow\">\n      <input id=\"learner-feedback-input\" type=\"text\" placeholder=\"没听懂/换个例子/太简单…\" aria-label=\"给老师的反馈\" style=\"\">\n      <button id=\"learner-feedback-send\">发送</button>\n    </div>\n    <div id=\"lf-confirm\">已发送，老师会据此调整本页</div>\n  </section>\n</div>\n\n<script>\n(function(){\n  var N=9, PAD=30, CELL=37.5;\n  var stones=[{x:4,y:4,side:'black'},{x:4,y:3,side:'white'},{x:3,y:4,side:'white'},{x:5,y:4,side:'white'}];\n  var occupied={}; stones.forEach(function(s){occupied[s.x+','+s.y]=s.side;});\n  var selected=null;\n  var grid=document.getElementById('grid');\n  var stonesG=document.getElementById('stones');\n  var pointsG=document.getElementById('points');\n  var selInfo=document.getElementById('sel-info');\n  var fb=document.getElementById('page-feedback');\n  var hintNote=document.getElementById('hint-note');\n  var lfInput=document.getElementById('learner-feedback-input');\n  var lfSend=document.getElementById('learner-feedback-send');\n  var lfConfirm=document.getElementById('lf-confirm');\n\n  function px(i){return PAD+i*CELL;}\n  function ns(tag,attrs){var e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(var k in attrs)e.setAttribute(k,attrs[k]);return e;}\n  function coordName(x,y){return String.fromCharCode(65+x)+(9-y);}\n\n  for(var i=0;i<N;i++){\n    grid.appendChild(ns('line',{x1:px(0),y1:px(i),x2:px(8),y2:px(i)}));\n    grid.appendChild(ns('line',{x1:px(i),y1:px(0),x2:px(i),y2:px(8)}));\n  }\n  [[2,2],[6,2],[2,6],[6,6],[4,4]].forEach(function(p){\n    grid.appendChild(ns('circle',{cx:px(p[0]),cy:px(p[1]),r:2.2,fill:'#6b4a22'}));\n  });\n\n  stones.forEach(function(s){\n    var c=ns('circle',{cx:px(s.x),cy:px(s.y),r:15.5,fill:s.side==='black'?'#111':'#f4f4f4',stroke:s.side==='black'?'#555':'#999','stroke-width':1.2});\n    stonesG.appendChild(c);\n  });\n\n  for(var y=0;y<N;y++){\n    for(var x=0;x<N;x++){\n      if(occupied[x+','+y]) continue;\n      var g=ns('g',{class:'pt','data-x':x,'data-y':y,id:'pt-'+x+'-'+y});\n      g.appendChild(ns('circle',{class:'hit',cx:px(x),cy:px(y),r:16}));\n      g.appendChild(ns('circle',{cx:px(x),cy:px(y),r:3,fill:'rgba(107,74,34,.55)'}));\n      g.addEventListener('click',function(){\n        select(+this.getAttribute('data-x'),+this.getAttribute('data-y'));\n      });\n      pointsG.appendChild(g);\n    }\n  }\n\n  function select(x,y){\n    selected={x:x,y:y};\n    var all=pointsG.querySelectorAll('.pt');\n    for(var i=0;i<all.length;i++) all[i].classList.remove('sel');\n    var el=document.getElementById('pt-'+x+'-'+y);\n    if(el) el.classList.add('sel');\n    selInfo.textContent='已选择：'+coordName(x,y)+'，点击“提交答案”判定。';\n  }\n\n  function clearSel(){\n    selected=null;\n    var all=pointsG.querySelectorAll('.pt');\n    for(var i=0;i<all.length;i++) all[i].classList.remove('sel');\n    selInfo.textContent='尚未选择落点。';\n  }\n\n  function escapeHtml(s){return String(s).replace(/[&<>\"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c];});}\n\n  function renderFeedback(p){\n    fb.className='show '+(p.verdict||'retry');\n    var title = p.verdict==='pass' ? '✅ 正确' : (p.verdict==='partial' ? '⚠️ 部分正确' : '❌ 再想想');\n    var html='<div class=\"fb-title\">'+title+'</div>';\n    if(p.feedback) html+='<div>'+escapeHtml(p.feedback)+'</div>';\n    if(p.error_attribution && p.error_attribution!=='none') html+='<div class=\"fb-meta\">归因：'+escapeHtml(p.error_attribution)+'</div>';\n    if(p.next_step) html+='<div class=\"fb-meta\">下一步：'+escapeHtml(p.next_step)+'</div>';\n    fb.innerHTML=html;\n    if(window.sparky && window.sparky.event){\n      window.sparky.event('feedback_rendered',{attempt_id:p.attempt_id,rendered:true});\n    }\n  }\n\n  document.getElementById('submit-btn').addEventListener('click',function(){\n    if(!selected){selInfo.textContent='请先在棋盘上点击一个空交叉点。';return;}\n    var payload={type:'board',value:{points:[{x:selected.x,y:selected.y,side:'black'}]}};\n    if(window.sparky && window.sparky.submit) window.sparky.submit(payload);\n  });\n\n  document.getElementById('reset-btn').addEventListener('click',function(){\n    clearSel();\n    fb.className=''; fb.innerHTML='';\n  });\n\n  lfSend.addEventListener('click',function(){\n    var t=lfInput.value.trim();\n    if(!t) return;\n    if(window.sparky && window.sparky.event) window.sparky.event('learner_feedback',{text:t});\n    lfConfirm.classList.add('show');\n    lfInput.value='';\n  });\n\n  if(window.sparky && window.sparky.onHostMessage){\n    window.sparky.onHostMessage(function(msg){\n      if(!msg||!msg.type) return;\n      if(msg.type==='feedback' && msg.payload){ renderFeedback(msg.payload); }\n      else if(msg.type==='hint'){\n        hintNote.textContent='提示：'+(msg.payload&&msg.payload.text?msg.payload.text:'先数黑子上下左右还剩几个空点。');\n        hintNote.classList.add('show');\n      }\n      else if(msg.type==='reset'){\n        clearSel(); fb.className=''; fb.innerHTML=''; hintNote.classList.remove('show'); lfConfirm.classList.remove('show');\n      }\n    });\n  }\n\n  if(window.sparky && window.sparky.ready) window.sparky.ready({step:'s1-u3-step1'});\n})();\n</script>\n\n</body></html>",
+    "body_text_length": 175
+  },
+  "pageFrameAttrs": {
+    "sandbox": "allow-scripts",
+    "referrerpolicy": "no-referrer",
+    "hostDocAccess": "null"
+  },
+  "sandbox": {
+    "parentDom": "blocked:SecurityError",
+    "topLocation": "blocked:SecurityError",
+    "localStorage": "blocked:SecurityError",
+    "cookie": "blocked:SecurityError",
+    "tauri": "undefined/undefined",
+    "fetch": "blocked:Failed to fetch",
+    "bridgeReady": true
+  },
+  "pageErrors": [],
+  "consoleErrors": [
+    "Connecting to 'https://example.com/sparky-h-sandbox-probe' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked.",
+    "Fetch API cannot load https://example.com/sparky-h-sandbox-probe. Refused to connect because it violates the document's Content Security Policy."
+  ],
+  "qaDriverSelectors": [
+    {
+      "selector": "#pt-0-0",
+      "exists": true,
+      "visible": true,
+      "w": 37,
+      "h": 37
+    },
+    {
+      "selector": "#submit-btn",
+      "exists": true,
+      "visible": true,
+      "w": 86,
+      "h": 41
+    },
+    {
+      "selector": "#pt-4-5",
+      "exists": true,
+      "visible": true,
+      "w": 37,
+      "h": 37
+    }
+  ],
+  "checks": {
+    "pass": true,
+    "failures": [],
+    "warnings": []
+  },
+  "wallMs": 1394
+}

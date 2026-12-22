@@ -1,0 +1,465 @@
+[
+  {
+    "attempt": 1,
+    "ok": false,
+    "phase": "static",
+    "validation": {
+      "ok": false,
+      "issues": [
+        "qa_driver.wrong must be a non-empty action array",
+        "qa_driver.correct must be a non-empty action array",
+        "qa_driver.submit must be a non-empty action array",
+        "page does not consume any --sp-* design tokens"
+      ],
+      "warnings": [],
+      "base": {
+        "ok": false,
+        "issues": [
+          "qa_driver.wrong must be a non-empty action array",
+          "qa_driver.correct must be a non-empty action array",
+          "qa_driver.submit must be a non-empty action array",
+          "page does not consume any --sp-* design tokens"
+        ],
+        "warnings": [],
+        "manifest": {
+          "ok": false,
+          "issues": [
+            "qa_driver.wrong must be a non-empty action array",
+            "qa_driver.correct must be a non-empty action array",
+            "qa_driver.submit must be a non-empty action array"
+          ],
+          "warnings": []
+        },
+        "page": {
+          "ok": false,
+          "issues": [
+            "page does not consume any --sp-* design tokens"
+          ],
+          "warnings": [],
+          "stats": {
+            "bytes": 10264,
+            "tokenUses": 0,
+            "styleBytes": 3375
+          }
+        }
+      }
+    },
+    "generator": {
+      "tokens": {
+        "input": 6702,
+        "output": 4698,
+        "total": 11400,
+        "cache_hit": 256
+      },
+      "wall_ms": 15534,
+      "finish_reason": "stop"
+    }
+  },
+  {
+    "attempt": 2,
+    "ok": false,
+    "phase": "static",
+    "validation": {
+      "ok": true,
+      "issues": [],
+      "warnings": [],
+      "base": {
+        "ok": true,
+        "issues": [],
+        "warnings": [],
+        "manifest": {
+          "ok": true,
+          "issues": [],
+          "warnings": []
+        },
+        "page": {
+          "ok": true,
+          "issues": [],
+          "warnings": [],
+          "stats": {
+            "bytes": 10321,
+            "tokenUses": 20,
+            "styleBytes": 3570
+          }
+        }
+      }
+    },
+    "generator": {
+      "tokens": {
+        "input": 11384,
+        "output": 4981,
+        "total": 16365,
+        "cache_hit": 6400
+      },
+      "wall_ms": 13035,
+      "finish_reason": "stop"
+    },
+    "render_checks": {
+      "pass": false,
+      "failures": [
+        "qa_driver_selector_missing:#pt-4-3"
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "attempt": 3,
+    "ok": false,
+    "phase": "static",
+    "validation": {
+      "ok": true,
+      "issues": [],
+      "warnings": [],
+      "base": {
+        "ok": true,
+        "issues": [],
+        "warnings": [],
+        "manifest": {
+          "ok": true,
+          "issues": [],
+          "warnings": []
+        },
+        "page": {
+          "ok": true,
+          "issues": [],
+          "warnings": [],
+          "stats": {
+            "bytes": 10321,
+            "tokenUses": 20,
+            "styleBytes": 3570
+          }
+        }
+      }
+    },
+    "generator": {
+      "tokens": {
+        "input": 11410,
+        "output": 4838,
+        "total": 16248,
+        "cache_hit": 6400
+      },
+      "wall_ms": 13306,
+      "finish_reason": "stop"
+    },
+    "render_checks": {
+      "pass": true,
+      "failures": [],
+      "warnings": []
+    },
+    "qa_driver_preflight": {
+      "caseRel": "go/05-step2",
+      "tag": "attempt3",
+      "pass": true,
+      "failures": [],
+      "errors": [],
+      "submissions": [
+        {
+          "phase": "wrong",
+          "payload": {
+            "type": "board",
+            "value": {
+              "points": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "side": "black"
+                }
+              ]
+            }
+          },
+          "verdict": "retry",
+          "render_mode": "page"
+        },
+        {
+          "phase": "correct",
+          "payload": {
+            "type": "board",
+            "value": {
+              "points": [
+                {
+                  "x": 4,
+                  "y": 5,
+                  "side": "black"
+                }
+              ]
+            }
+          },
+          "verdict": "retry",
+          "render_mode": "page"
+        }
+      ],
+      "at": "2026-12-22T10:23:05.158Z",
+      "pageErrors": []
+    },
+    "reviewer": {
+      "pass": false,
+      "summary": "页面把“自杀禁着点”的题目与答案键写反了：白子(4,4)被黑子(4,3)(3,4)(5,4)三面围住，唯一空点(4,5)落黑后黑块无气且不提子，是非法禁着点，但 verifier/answer_key 却把 (4,5) 标为正确答案，属于领域规则与答案键的严重错误。",
+      "issues": [
+        {
+          "severity": "critical",
+          "category": "domain_correctness",
+          "location": "manifest.verifier.spec.points / answer_key.points 与页面题目（#board 局面 stones=[{4,4,white},{4,3,black},{3,4,black},{5,4,black}]）",
+          "description": "题目要求“点击你认为黑棋可以合法落子的空交叉点”，但答案键把 (4,5) 标为正确。按围棋规则重算：白子(4,4)的气为 (4,3)(3,4)(5,4)(4,5)，其中前三者已被黑子占据，唯一气是 (4,5)。黑棋若落在 (4,5)，白子(4,4)四邻全被占、0 气，应被提掉——但提子后黑子(4,5)自身四邻为 (4,4)（提子后变空）、(4,3)黑、(3,5)空、(5,5)空，仍有气，因此这一手实际上是合法的提子手，不是禁着点。也就是说，本局面中 (4,5) 是合法着，而页面文案却把它当作“自杀禁着点”的示例，题目与答案键自相矛盾。",
+          "evidence": "stones 数组：白(4,4)，黑(4,3)(3,4)(5,4)；空点 (4,5) 是白子唯一气。落黑于 (4,5) → 白(4,4) 0 气被提 → 黑(4,5) 邻接 (4,4)空、(3,5)空、(5,5)空，有气，合法。verifier.spec.points=[{x:4,y:5,side:'black'}] 与 answer_key 相同，qa_driver.correct 也点 #pt-4-5。",
+          "suggestion": "重做局面使 (4,5) 真正成为自杀点：例如白子(4,4)被黑子(4,3)(3,4)(5,4)围住且白子本身已无气（即白子处于被提状态）时，黑落(4,5)会提子，仍合法；要构造自杀，应让目标点落子后己方无气且不提子，例如白子(4,4)被黑(4,3)(3,4)(5,4)围住但白子还有另一口气（如 (4,5) 之外还有气），或改为“白子(4,4)被黑(4,3)(3,4)(5,4)围住，白子已无气（应已被提）”——更简单做法：把白子放在 (4,4)，黑子占 (4,3)(3,4)(5,4)，并让 (4,5) 之外白子无其他气，则黑落 (4,5) 是提子合法手；要考自杀，应让白子有另一口气（例如白子(4,4) 与白子(4,5) 相连，黑占 (4,3)(3,4)(5,4)(3,5)(5,5)），此时黑落 (4,5) 位置已被占，需另设。建议改为：白子(4,4) 被黑(4,3)(3,4)(5,4) 围住，白子唯一气为 (4,5)，但 (4,5) 的其余邻点 (3,5)(5,5)(4,6) 均被黑子占据——此时黑落 (4,5) 提掉白子后自身邻接 (4,4)空，仍有气，仍合法；因此自杀题应构造“落子点四周全被己方/对方占且不提子”的形状，例如白子(4,4) 被黑(4,3)(3,4)(5,4) 围住且白子还有气 (4,5)，黑落 (4,5) 会提子——不成立。正确构造：白子(4,4) 被黑(4,3)(3,4)(5,4) 围住，白子已无气（即白子应已被提，局面非法）；或改为黑子(4,4) 被白(4,3)(3,4)(5,4) 围住，白子唯一气 (4,5)，黑落 (4,5) 提白——仍合法。真正自杀示例：黑子(4,4) 被白(4,3)(3,4)(5,4) 围住，白子还有气 (4,5)，黑落 (4,5) 后黑块邻接 (4,4)黑、(4,3)白、(3,5)空、(5,5)空——有气，合法。要自杀需落子点四邻全被占且不提子：例如黑子(4,4) 被白(4,3)(3,4)(5,4) 围住，白子唯一气 (4,5)，且 (3,5)(5,5)(4,6) 均被白子占据，则黑落 (4,5) 后黑块邻接 (4,4)黑、(4,3)白、(3,5)白、(5,5)白、(4,6)白——0 气且不提子，是禁着点。请据此重设局面与答案键。"
+        },
+        {
+          "severity": "major",
+          "category": "answer_key",
+          "location": "manifest.answer_key / verifier.spec / qa_driver.correct",
+          "description": "答案键与题目语义冲突：题目问“黑棋可以合法落子的空交叉点”，答案键却指向 (4,5)，而按规则 (4,5) 是合法提子手；若页面本意是考“禁着点”，则正确答案应是“所有空点都非法”或某个真正的自杀点，答案键与题意不符。",
+          "evidence": "verifier.spec.points=[{x:4,y:5,side:'black'}]；qa_driver.correct 点击 #pt-4-5；页面文案“落子后，如果自己这块棋没有气，而且没有提掉对方棋子，这一手就是禁着点”。",
+          "suggestion": "统一题意与答案键：若考禁着点，应把答案键设为真正的自杀点（或“无合法点”），并确保 verifier 判定逻辑与之一致；若考提子，则题目文案应改为“点击可以提掉白子的点”。"
+        },
+        {
+          "severity": "minor",
+          "category": "teaching",
+          "location": "页面 #sel-info 与反馈文案",
+          "description": "选择后显示“已选择：(x,y)”，坐标从 0 开始，与围棋常用 1-based 坐标（如 D5）不一致，可能让初学者困惑。",
+          "evidence": "selInfo.textContent='已选择：('+x+','+y+')'，x,y 为 0..8。",
+          "suggestion": "改为 1-based 或围棋字母坐标（如 D5），或在文案中说明坐标从 0 开始。"
+        }
+      ]
+    }
+  },
+  {
+    "attempt": 4,
+    "ok": false,
+    "phase": "static",
+    "validation": {
+      "ok": true,
+      "issues": [],
+      "warnings": [],
+      "base": {
+        "ok": true,
+        "issues": [],
+        "warnings": [],
+        "manifest": {
+          "ok": true,
+          "issues": [],
+          "warnings": []
+        },
+        "page": {
+          "ok": true,
+          "issues": [],
+          "warnings": [],
+          "stats": {
+            "bytes": 10393,
+            "tokenUses": 20,
+            "styleBytes": 3570
+          }
+        }
+      }
+    },
+    "generator": {
+      "tokens": {
+        "input": 14338,
+        "output": 4896,
+        "total": 19234,
+        "cache_hit": 6400
+      },
+      "wall_ms": 11944,
+      "finish_reason": "stop"
+    },
+    "render_checks": {
+      "pass": true,
+      "failures": [],
+      "warnings": []
+    },
+    "qa_driver_preflight": {
+      "caseRel": "go/05-step2",
+      "tag": "attempt4",
+      "pass": true,
+      "failures": [],
+      "errors": [],
+      "submissions": [
+        {
+          "phase": "wrong",
+          "payload": {
+            "type": "board",
+            "value": {
+              "points": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "side": "black"
+                }
+              ]
+            }
+          },
+          "verdict": "retry",
+          "render_mode": "page"
+        },
+        {
+          "phase": "correct",
+          "payload": {
+            "type": "board",
+            "value": {
+              "points": [
+                {
+                  "x": 4,
+                  "y": 5,
+                  "side": "black"
+                }
+              ]
+            }
+          },
+          "verdict": "retry",
+          "render_mode": "page"
+        }
+      ],
+      "at": "2026-12-22T10:23:32.543Z",
+      "pageErrors": []
+    },
+    "reviewer": {
+      "pass": false,
+      "summary": "页面把“自杀禁着点”当成“合法落子点”来提问，答案键与围棋规则直接矛盾，且题目无解。",
+      "issues": [
+        {
+          "severity": "critical",
+          "category": "domain_correctness",
+          "location": "manifest.answer_key / verifier.spec（points: (4,5) side black）与页面题目文案",
+          "description": "局面为黑子 (4,4)，白子 (4,3)(3,4)(5,4) 占住上、左、右三面，唯一空点 (4,5)。黑棋在 (4,5) 落子后，该黑子四邻为 (4,4)黑、(3,5)空、(5,5)空、(4,6)空——等等，需按实际坐标核验：页面 stones 数组为 {4,4 black},{4,3 white},{3,4 white},{5,4 white}，即白子位于黑子的上(4,3)、左(3,4)、右(5,4)，下方 (4,5) 为空。黑落 (4,5) 后，该子四邻为 (4,4)黑、(3,5)空、(5,5)空、(4,6)空，仍有 3 口气，因此 (4,5) 实际上是合法着，不是禁着点。",
+          "evidence": "stones=[{x:4,y:4,black},{x:4,y:3,white},{x:3,y:4,white},{x:5,y:4,white}]；按上下左右正交相邻计算，(4,5) 的邻居 (3,5)(5,5)(4,6) 均为空点，落子后己方棋块有 3 气，不构成自杀。",
+          "suggestion": "重新设计局面使目标点真正无气：例如把黑子放在 (4,4)，白子占 (4,3)(3,4)(5,4)(4,5) 四面，则 (4,5) 已被占；或改为黑子 (4,4) 被白子 (4,3)(3,4)(5,4) 三面围住且 (4,5) 为空，但需再在 (4,5) 周围补白子 (3,5)(5,5)(4,6) 才能让落子后无气。当前局面下 (4,5) 是合法点，题目与答案键均错误。"
+        },
+        {
+          "severity": "critical",
+          "category": "answer_key",
+          "location": "manifest.answer_key / verifier.spec 与 task 文案",
+          "description": "题目要求“点击你认为黑棋可以合法落子的空交叉点”，而答案键把 (4,5) 标为唯一正确点；但按规则 (4,5) 是合法点，且棋盘上其余 76 个空点同样都是合法点（黑棋可在任意空点落子，只要不自杀）。因此答案键既与规则矛盾，也与“唯一正确点”的判定逻辑矛盾，题目存在大量正确答案却只接受一个。",
+          "evidence": "verifier.spec.points=[{x:4,y:5,side:black}]；页面 JS 提交 payload 为单点 {x,y,side:'black'}，与 spec 精确匹配才 pass；但棋盘上除 4 颗棋子外所有空点对黑棋都是合法着。",
+          "suggestion": "若本步要教“禁着点”，应把题目改为“点击黑棋不能落子的点（禁着点）”，并把答案键设为真正无气的点；或改为“点击黑棋唯一的气”，并确保该点确实是气。当前题意与答案键方向相反。"
+        },
+        {
+          "severity": "major",
+          "category": "task_alignment",
+          "location": "页面文案“局面：黑子被白子占住上、左、右三面，只留下方一个空点”",
+          "description": "文案描述与棋盘实际不符：棋盘上除 (4,5) 外还有大量空点（如 (0,0)、(8,8) 等），并非“只留下方一个空点”。该描述会误导学习者以为棋盘只有两个空点，与渲染出的 9 路棋盘（76 个可点击空点）矛盾。",
+          "evidence": "DOM 中 #points 生成 81-4=77 个 .pt 元素（含 (0,0) 等），而文案称“只留下方一个空点”。",
+          "suggestion": "改为“黑子 (4,4) 的上、左、右三面被白子占住，下方 (4,5) 是它唯一的气”，并明确题目问的是“黑棋唯一的气”还是“禁着点”。"
+        },
+        {
+          "severity": "major",
+          "category": "leakage",
+          "location": "页面文案与 legend",
+          "description": "题目要求“点击你认为黑棋可以合法落子的空交叉点”，但文案已直接说明“只留下方一个空点”，等于把答案位置（下方）直接告知学习者，属于文案级答案泄露。",
+          "evidence": "innerText：“局面：黑子被白子占住上、左、右三面，只留下方一个空点。”",
+          "suggestion": "删除“只留下方一个空点”这类直接定位答案的描述，改为让学习者自行数气。"
+        }
+      ]
+    }
+  },
+  {
+    "attempt": 5,
+    "ok": true,
+    "phase": "static",
+    "validation": {
+      "ok": true,
+      "issues": [],
+      "warnings": [],
+      "base": {
+        "ok": true,
+        "issues": [],
+        "warnings": [],
+        "manifest": {
+          "ok": true,
+          "issues": [],
+          "warnings": []
+        },
+        "page": {
+          "ok": true,
+          "issues": [],
+          "warnings": [],
+          "stats": {
+            "bytes": 10410,
+            "tokenUses": 20,
+            "styleBytes": 3570
+          }
+        }
+      }
+    },
+    "generator": {
+      "tokens": {
+        "input": 13417,
+        "output": 5171,
+        "total": 18588,
+        "cache_hit": 6400
+      },
+      "wall_ms": 12322,
+      "finish_reason": "stop"
+    },
+    "render_checks": {
+      "pass": true,
+      "failures": [],
+      "warnings": []
+    },
+    "qa_driver_preflight": {
+      "caseRel": "go/05-step2",
+      "tag": "attempt5",
+      "pass": true,
+      "failures": [],
+      "errors": [],
+      "submissions": [
+        {
+          "phase": "wrong",
+          "payload": {
+            "type": "board",
+            "value": {
+              "points": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "side": "black"
+                }
+              ]
+            }
+          },
+          "verdict": "retry",
+          "render_mode": "page"
+        },
+        {
+          "phase": "correct",
+          "payload": {
+            "type": "board",
+            "value": {
+              "points": [
+                {
+                  "x": 4,
+                  "y": 5,
+                  "side": "black"
+                }
+              ]
+            }
+          },
+          "verdict": "retry",
+          "render_mode": "page"
+        }
+      ],
+      "at": "2026-12-22T10:23:57.693Z",
+      "pageErrors": []
+    },
+    "reviewer": {
+      "pass": true,
+      "summary": "页面局面与禁着点判定正确：黑子(4,4)上左右被白子占住，唯一空邻点(4,5)落黑后无气且不提子，确为禁着点，答案键与交互一致，无答案泄露，可正常作答与重试。",
+      "issues": [
+        {
+          "severity": "minor",
+          "category": "task_alignment",
+          "location": "manifest.task / 页面 .muted 文案",
+          "description": "步骤目标同时包含“禁着点”与“劫”两个概念，但本页只覆盖禁着点，未涉及劫（提一子后不能立即提回）。",
+          "evidence": "manifest.step 目标写“理解禁着点（自杀）…理解劫…”，而页面标题、规则框、题目与 verifier 仅围绕禁着点；teaching_approach 也说明劫留待后续步骤。",
+          "suggestion": "若本单元后续步骤（如 s1-u3-step2）专门讲劫，可保持现状；否则在步骤目标或页面中补一句“劫将在下一步学习”的衔接说明。"
+        },
+        {
+          "severity": "minor",
+          "category": "teaching",
+          "location": "#page-feedback 渲染逻辑",
+          "description": "反馈区会显示 error_attribution 的原始英文枚举值（如 wrong_point），对中文学习者不够友好。",
+          "evidence": "renderFeedback 中 `if(p.error_attribution && p.error_attribution!=='none') html+='<div class=\"fb-meta\">归因：'+escapeHtml(p.error_attribution)+'</div>'`，未做中文映射。",
+          "suggestion": "将 error_attribution 映射为中文短语（如 wrong_point→“落点不对”），或仅在调试模式显示。"
+        }
+      ]
+    }
+  }
+]

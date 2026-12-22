@@ -1,0 +1,16 @@
+{
+  "role": "Conductor",
+  "model": "deepseek-flash",
+  "tokens": {
+    "input": 3112,
+    "output": 2924,
+    "total": 6036,
+    "cache_hit": 256
+  },
+  "wall_ms": 9589,
+  "finish_reason": "stop",
+  "validation": {
+    "ok": true,
+    "issues": []
+  }
+}

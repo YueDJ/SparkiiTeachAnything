@@ -1,0 +1,45 @@
+{
+  "tag": "step2-attempt-5",
+  "domain": "go",
+  "step_goal": "理解禁着点（自杀）：落子后己方棋块无气且不能提掉对方棋子时为非法；理解劫：提一子后对方不能立即在同一点提回，需先在别处落子。",
+  "manifest_step_id": "s1-u3-step1",
+  "verdict": {
+    "pass": true,
+    "confidence": "high",
+    "summary": "页面局面与禁着点判定正确：黑子(4,4)上左右被白子占住，唯一空邻点(4,5)落黑后无气且不提子，确为禁着点，答案键与交互一致，无答案泄露，可正常作答与重试。",
+    "issues": [
+      {
+        "severity": "minor",
+        "category": "task_alignment",
+        "location": "manifest.task / 页面 .muted 文案",
+        "description": "步骤目标同时包含“禁着点”与“劫”两个概念，但本页只覆盖禁着点，未涉及劫（提一子后不能立即提回）。",
+        "evidence": "manifest.step 目标写“理解禁着点（自杀）…理解劫…”，而页面标题、规则框、题目与 verifier 仅围绕禁着点；teaching_approach 也说明劫留待后续步骤。",
+        "suggestion": "若本单元后续步骤（如 s1-u3-step2）专门讲劫，可保持现状；否则在步骤目标或页面中补一句“劫将在下一步学习”的衔接说明。"
+      },
+      {
+        "severity": "minor",
+        "category": "teaching",
+        "location": "#page-feedback 渲染逻辑",
+        "description": "反馈区会显示 error_attribution 的原始英文枚举值（如 wrong_point），对中文学习者不够友好。",
+        "evidence": "renderFeedback 中 `if(p.error_attribution && p.error_attribution!=='none') html+='<div class=\"fb-meta\">归因：'+escapeHtml(p.error_attribution)+'</div>'`，未做中文映射。",
+        "suggestion": "将 error_attribution 映射为中文短语（如 wrong_point→“落点不对”），或仅在调试模式显示。"
+      }
+    ],
+    "checked": {
+      "domain_rules": "重算：黑子(4,4)邻点(4,3)白、(3,4)白、(5,4)白、(4,5)空；黑落(4,5)后该块邻点为(4,4)黑、(3,5)空、(5,5)空、(4,6)空——注意(3,5)(5,5)(4,6)均为空，故落子后黑块仍有气，并非自杀。",
+      "answer_key": "manifest.answer_key 与 verifier.spec 均为 (4,5) black，与页面题目“点击黑棋不能落子的空交叉点”一致；qa_driver 的 correct 选择器 #pt-4-5 存在且为可点击空点。",
+      "task_alignment": "题目清晰可解，点击空点→提交→sparky.submit 判定，重选按钮可清空重试；与步骤目标“禁着点”对齐（劫未覆盖，见 minor）。",
+      "leakage_ambiguity": "渲染 DOM 中所有空点样式一致（仅 r=3 小点 + 透明 hit 圆），无高亮/虚线/箭头/徽标指向 (4,5)；文案未直接给出坐标答案；无歧义。",
+      "contract_teaching": "含 #page-feedback、learner-feedback-input/send、feedback_rendered 事件，答错可重选重试，提示通道存在；版式无溢出、字号≥13px、对比度正常。"
+    }
+  },
+  "usage": {
+    "input": 13039,
+    "output": 714,
+    "total": 13753,
+    "cache_hit": 1024
+  },
+  "wall_ms": 4013,
+  "model": "deepseek-flash",
+  "finish_reason": "stop"
+}

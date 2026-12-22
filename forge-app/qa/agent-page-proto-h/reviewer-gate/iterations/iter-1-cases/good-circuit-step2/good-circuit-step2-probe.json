@@ -1,0 +1,337 @@
+{
+  "caseRel": "reviewer-gate/cases/good-circuit-step2",
+  "prefix": "good-circuit-step2",
+  "startedAt": "2026-12-22T09:47:48.839Z",
+  "screenshots": [
+    "good-circuit-step2-1280x800-initial.png",
+    "good-circuit-step2-900x700-initial.png"
+  ],
+  "state": {
+    "ready": true,
+    "fallback": null,
+    "manifest": {
+      "domain": "circuits",
+      "unit_id": "u3",
+      "step_id": "u3-s1",
+      "title": "串联中的电流与电压：用定律而非直觉",
+      "task": "判断串联电路中两处电流的大小关系，并用 U=6V、R1=10Ω、R2=20Ω 算出 I、U1、U2，检查 U1+U2 是否等于总电压。",
+      "size_mode": "standard",
+      "verifier": {
+        "type": "choice",
+        "spec": {
+          "expected": [
+            "B"
+          ]
+        }
+      },
+      "answer_key": {
+        "choice": "B"
+      },
+      "hints": [
+        "串联只有一条电流路径，电荷不能堆积也不能消失，所以各处电流相等——不会在灯泡里被“消耗”。",
+        "先求 R总 = R1 + R2 = 30 Ω，再用 I = U / R总 求电流；然后 U1 = I×R1、U2 = I×R2。",
+        "检查：U1 + U2 应等于总电压 6 V；两盏灯的电流必须相同。"
+      ],
+      "sources": [
+        {
+          "title": "Series and parallel circuits (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Series_and_parallel_circuits"
+        },
+        {
+          "title": "Ohm's law (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Ohm%27s_law"
+        }
+      ],
+      "teaching_approach": "先以选择题正面破除“电流被消耗”的常见直觉误解（串联电流处处相等），再在同一新情境（两盏串联灯泡）中用欧姆定律逐步算出 I、U1、U2，并让学生用 U1+U2=U总 自检；页面把“先求总电阻、再分压”的公式脚手架放在可展开提示里，供需要时使用。",
+      "adaptation": {
+        "from_step": "u2-s1",
+        "signals_used": [
+          "step1 首次作答错误（weak_points: first_attempt_wrong:wrong_choice，error_attribution: wrong_choice）",
+          "step1 使用了 1 条提示后才答对（hints_used: 1）",
+          "学生反馈“我没听懂，换个例子”，并看过换例解释面板"
+        ],
+        "focus_rationale": "首次选择错误+需要提示才答对，说明对“电流关系”仍靠直觉而非判据；故本步先用一个具体的新情境（两盏一样的灯泡串联）做低门槛的直觉纠错选择（把“电流被消耗”作为干扰项正面呈现），再用刚补的“只有一条路/电流相等”判据进入定量计算，使概念巩固与欧姆定律应用同屏完成；针对“换个例子”的反馈，题目换成与 step1 不同的情境（串联灯泡 + 数值分压），并保留可展开公式脚手架以防再卡住。"
+      },
+      "qa_driver": {
+        "wrong": [
+          {
+            "action": "click",
+            "selector": "#sub-A"
+          },
+          {
+            "action": "fill",
+            "selector": "#in-I",
+            "value": "0.2"
+          },
+          {
+            "action": "fill",
+            "selector": "#in-U1",
+            "value": "6"
+          },
+          {
+            "action": "fill",
+            "selector": "#in-U2",
+            "value": "12"
+          }
+        ],
+        "submit": [
+          {
+            "action": "click",
+            "selector": "#submit-btn"
+          }
+        ],
+        "correct": [
+          {
+            "action": "click",
+            "selector": "#sub-B"
+          },
+          {
+            "action": "fill",
+            "selector": "#in-U1",
+            "value": "2"
+          },
+          {
+            "action": "fill",
+            "selector": "#in-U2",
+            "value": "4"
+          }
+        ]
+      }
+    },
+    "validation": {
+      "ok": true,
+      "issues": [],
+      "warnings": [],
+      "manifest": {
+        "ok": true,
+        "issues": [],
+        "warnings": []
+      },
+      "page": {
+        "ok": true,
+        "issues": [],
+        "warnings": [],
+        "stats": {
+          "bytes": 15806,
+          "tokenUses": 68,
+          "styleBytes": 3657
+        }
+      }
+    },
+    "probeVerdict": {
+      "ok": true,
+      "hard": [],
+      "warnings": [],
+      "probe": {
+        "at": 1797932869150,
+        "viewport": {
+          "w": 1076,
+          "h": 546
+        },
+        "doc": {
+          "scrollWidth": 1076,
+          "clientWidth": 1076,
+          "overflowX": 0,
+          "scrollHeight": 693,
+          "clientHeight": 546
+        },
+        "body": {
+          "scrollWidth": 1076,
+          "clientWidth": 1076,
+          "paddingLeft": "18px",
+          "fontSize": "15px"
+        },
+        "text": {
+          "length": 486,
+          "textEls": 32,
+          "minFont": 13,
+          "tinyFonts": [],
+          "tinyFontCount": 0
+        },
+        "contrast": {
+          "lowCount": 0,
+          "low": []
+        },
+        "edges": {
+          "minLeft": 18,
+          "maxRight": 1043,
+          "edgeHuggingCount": 0,
+          "edgeHugging": []
+        },
+        "interactive": {
+          "count": 8,
+          "smallTargetCount": 0,
+          "smallTargets": []
+        },
+        "innerScrollX": [],
+        "external": [],
+        "styling": {
+          "svgCount": 1,
+          "tokenUses": 51,
+          "blackFilledLargeShapes": 0,
+          "styleTags": 2
+        },
+        "ready": true,
+        "hostMessagesReceived": 2,
+        "title": "串联中的电流与电压"
+      }
+    },
+    "renderChecks": {
+      "viewport": {
+        "w": 1076,
+        "h": 546
+      },
+      "doc": {
+        "scrollWidth": 1076,
+        "clientWidth": 1076,
+        "overflowX": 0,
+        "scrollHeight": 693,
+        "clientHeight": 546
+      },
+      "text": {
+        "length": 486,
+        "textEls": 32,
+        "minFont": 13,
+        "tinyFonts": [],
+        "tinyFontCount": 0
+      },
+      "edges": {
+        "minLeft": 18,
+        "maxRight": 1043,
+        "edgeHuggingCount": 0,
+        "edgeHugging": []
+      },
+      "contrast": {
+        "lowCount": 0,
+        "low": []
+      },
+      "interactive": {
+        "count": 8,
+        "smallTargetCount": 0,
+        "smallTargets": []
+      },
+      "styling": {
+        "svgCount": 1,
+        "tokenUses": 51,
+        "blackFilledLargeShapes": 0,
+        "styleTags": 2
+      },
+      "innerScrollX": [],
+      "external": [],
+      "title": "串联中的电流与电压"
+    }
+  },
+  "rendered": {
+    "title": "串联中的电流与电压",
+    "visible_text": "单元 u3 · 串联中的电流与电压\n两盏灯一样、首尾相接：一条路\n串联灯泡电路（新例子）\n6 V\nL1\nL2\n一条电流路径：电源 → 开关 → L1 → L2 → 电源\n第 1 步 · 先破除直觉\n\n电流从正极出发，依次经过 L1、L2 后回到负极。经过 L1 后的电流与经过 L2 后回到负极的电流相比，会怎样？\n\nA\n经过 L1 后电流变小，经过 L2 后更小（电流被灯“消耗”了）\nB\n两处电流完全相等，串联电路中电流处处相同\nC\n经过 L2 后电流变大，因为接近电源负极\n\n提示：串联只有一条路，电荷不能堆积，也不会在半路消失。\n\n第 2 步 · 用定律算出电流和电压\n\n已知电源电压 U = 6 V，两灯电阻 R1 = 10 Ω、R2 = 20 Ω，串联连接。\n先求通过电路的电流，再求每盏灯分到的电压，最后检查：U1 + U2 是否等于总电压？\n\n通过电路的电流 I\n单位：A\nL1 两端电压 U1\n单位：V\nL2 两端电压 U2\n单位：V\n\n检查：填好 U1 和 U2 后，这里会自动显示 U1 + U2 是否等于总电压 6 V。\n\n看一眼公式提示\n提交答案",
+    "controls": [
+      {
+        "tag": "button",
+        "id": "sub-A",
+        "type": "",
+        "text": "A\n经过 L1 后电流变小，经过 L2 后更小（电流被灯“消耗”了）",
+        "value": "",
+        "visible": true
+      },
+      {
+        "tag": "button",
+        "id": "sub-B",
+        "type": "",
+        "text": "B\n两处电流完全相等，串联电路中电流处处相同",
+        "value": "",
+        "visible": true
+      },
+      {
+        "tag": "button",
+        "id": "sub-C",
+        "type": "",
+        "text": "C\n经过 L2 后电流变大，因为接近电源负极",
+        "value": "",
+        "visible": true
+      },
+      {
+        "tag": "input",
+        "id": "in-I",
+        "type": "text",
+        "text": "电流 I，单位安培",
+        "value": "",
+        "visible": true
+      },
+      {
+        "tag": "input",
+        "id": "in-U1",
+        "type": "text",
+        "text": "L1 电压 U1，单位伏特",
+        "value": "",
+        "visible": true
+      },
+      {
+        "tag": "input",
+        "id": "in-U2",
+        "type": "text",
+        "text": "L2 电压 U2，单位伏特",
+        "value": "",
+        "visible": true
+      },
+      {
+        "tag": "button",
+        "id": "hint-btn",
+        "type": "button",
+        "text": "看一眼公式提示",
+        "value": "",
+        "visible": true
+      },
+      {
+        "tag": "button",
+        "id": "submit-btn",
+        "type": "button",
+        "text": "提交答案",
+        "value": "",
+        "visible": true
+      }
+    ],
+    "svgs": [
+      {
+        "viewBox": "0 0 420 240",
+        "id": "circuit",
+        "lines": 8,
+        "paths": 16,
+        "rects": 0,
+        "circles": 4,
+        "texts": [
+          "6 V",
+          "L1",
+          "L2",
+          "一条电流路径：电源 → 开关 → L1 → L2 → 电源"
+        ]
+      }
+    ],
+    "rendered_html": "<html lang=\"zh-CN\" data-sp-theme=\"dark\"><head>\n\n\n\n\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>串联中的电流与电压</title>\n<style>\n  :root{ --c1:#9CC6D2; --c2:#E8A15D; }\n  body{ color:var(--sp-text); }\n  .wrap{ display:flex; flex-direction:column; gap:10px; }\n  .top{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }\n  .chip{ font-size:13px; color:var(--sp-muted); background:var(--sp-surface); border:1px solid var(--sp-line); border-radius:999px; padding:4px 10px; }\n  .card{ background:var(--sp-surface); border:1px solid var(--sp-line); border-radius:var(--sp-radius); padding:12px 14px; box-shadow:var(--sp-shadow); }\n  .grid{ display:grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap:10px; align-items:stretch; }\n  .card h2{ margin:0 0 6px; font-size:16px; font-weight:650; letter-spacing:.2px; }\n  .card p{ margin:0; font-size:14px; color:var(--sp-muted); line-height:1.5; }\n  svg{ display:block; width:100%; height:auto; max-height:250px; }\n  .judge{ display:flex; flex-direction:column; gap:8px; }\n  .q{ font-size:14px; line-height:1.55; color:var(--sp-text); }\n  .opts{ display:flex; flex-direction:column; gap:7px; }\n  .opt{ display:flex; gap:8px; align-items:flex-start; text-align:left; cursor:pointer; font:inherit; font-size:14px; line-height:1.45; color:var(--sp-text);\n        background:var(--sp-surface-2); border:1px solid var(--sp-line); border-radius:var(--sp-radius-sm); padding:8px 10px; min-height:38px; transition:border-color .15s, background .15s; }\n  .opt .k{ font-family:var(--sp-mono); color:var(--sp-accent); min-width:16px; }\n  .opt:hover{ border-color:var(--sp-line-strong); }\n  .opt:focus-visible{ outline:2px solid var(--sp-accent); outline-offset:1px; }\n  .opt.sel{ border-color:var(--sp-accent); background:var(--sp-accent-soft); }\n  .opt.sel.bad{ border-color:var(--sp-danger); }\n  .opt.sel.good{ border-color:var(--sp-pass); }\n  .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; }\n  .field{ display:flex; flex-direction:column; gap:4px; flex:1 1 120px; }\n  .field label{ font-size:13px; color:var(--sp-muted); }\n  .field input{ width:100%; box-sizing:border-box; font-family:var(--sp-mono); font-size:15px; color:var(--sp-text); background:var(--sp-bg-2);\n                border:1px solid var(--sp-line-strong); border-radius:var(--sp-radius-sm); padding:7px 10px; min-height:36px; }\n  .field input:focus{ outline:2px solid var(--sp-accent); outline-offset:1px; }\n  .field input.f-bad{ border-color:var(--sp-danger); }\n  .field input.f-good{ border-color:var(--sp-pass); }\n  .unit{ font-size:13px; color:var(--sp-muted); }\n  .check{ font-size:13px; color:var(--sp-muted); margin-top:6px; line-height:1.45; }\n  .check b{ color:var(--sp-text); font-weight:600; }\n  .bar{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:space-between; }\n  .btn{ font:inherit; font-size:14px; font-weight:600; cursor:pointer; border-radius:var(--sp-radius-sm); padding:9px 18px; min-height:38px; border:1px solid transparent; }\n  .primary{ background:var(--sp-accent); color:var(--sp-ink); }\n  .primary:hover{ filter:brightness(1.06); }\n  .ghost{ background:var(--sp-surface-2); color:var(--sp-text); border-color:var(--sp-line-strong); }\n  .ghost:hover{ border-color:var(--sp-accent); }\n  .fb{ font-size:14px; line-height:1.5; min-height:22px; flex:1 1 180px; }\n  .fb.ok{ color:var(--sp-pass); }\n  .fb.no{ color:var(--sp-retry); }\n  .hintbox{ font-size:13.5px; color:var(--sp-text); background:var(--sp-surface-2); border-left:3px solid var(--sp-warm); border-radius:8px; padding:8px 10px; line-height:1.55; display:none; }\n  .hintbox.on{ display:block; }\n  .formula{ font-family:var(--sp-mono); color:var(--sp-accent); }\n  @media (max-width:760px){\n    .grid{ grid-template-columns:1fr; }\n  }\n</style>\n</head>\n<body>\n<div class=\"wrap\">\n  <div class=\"top\">\n    <span class=\"chip\">单元 u3 · 串联中的电流与电压</span>\n    <span class=\"chip\">两盏灯一样、首尾相接：一条路</span>\n  </div>\n\n  <div class=\"grid\">\n    <div class=\"card\">\n      <h2>串联灯泡电路（新例子）</h2>\n      <svg id=\"circuit\" viewBox=\"0 0 420 240\" role=\"img\" aria-label=\"串联电路：6V 电源、开关、灯泡 L1 和 L2 首尾相接\">\n        <defs>\n          <marker id=\"arr\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\">\n            <path d=\"M0,0 L10,5 L0,10 z\" fill=\"var(--sp-warm)\"></path>\n          </marker>\n        </defs>\n        <!-- wires -->\n        <g fill=\"none\" stroke=\"var(--sp-text)\" stroke-width=\"2.4\" stroke-linecap=\"round\">\n          <path d=\"M55 190 V40 H150\"></path>\n          <path d=\"M190 40 H230\"></path>\n          <path d=\"M270 40 H365 V75\"></path>\n          <path d=\"M365 115 V190 H55\"></path>\n          <!-- wires between bulbs -->\n          <path d=\"M365 190 H55\"></path>\n        </g>\n        <!-- single-path arrows -->\n        <g stroke=\"var(--sp-warm)\" stroke-width=\"2\" fill=\"none\" stroke-dasharray=\"6 5\" opacity=\".85\">\n          <path d=\"M110 40 H140\" marker-end=\"url(#arr)\"></path>\n          <path d=\"M210 40 H222\" marker-end=\"url(#arr)\"></path>\n          <path d=\"M300 40 H340\" marker-end=\"url(#arr)\"></path>\n          <path d=\"M365 150 V175\" marker-end=\"url(#arr)\"></path>\n          <path d=\"M320 190 H280\" marker-end=\"url(#arr)\"></path>\n          <path d=\"M230 190 H190\" marker-end=\"url(#arr)\"></path>\n          <path d=\"M150 190 H100\" marker-end=\"url(#arr)\"></path>\n          <path d=\"M55 140 V110\" marker-end=\"url(#arr)\"></path>\n        </g>\n        <!-- battery (vertical, left) -->\n        <g stroke=\"var(--sp-text)\" stroke-width=\"2.4\">\n          <line x1=\"40\" y1=\"125\" x2=\"70\" y2=\"125\"></line>\n          <line x1=\"48\" y1=\"115\" x2=\"62\" y2=\"115\"></line>\n          <line x1=\"40\" y1=\"105\" x2=\"70\" y2=\"105\"></line>\n          <line x1=\"48\" y1=\"95\" x2=\"62\" y2=\"95\"></line>\n        </g>\n        <line x1=\"55\" y1=\"125\" x2=\"55\" y2=\"140\" stroke=\"var(--sp-text)\" stroke-width=\"2.4\"></line>\n        <line x1=\"55\" y1=\"40\" x2=\"55\" y2=\"95\" stroke=\"var(--sp-text)\" stroke-width=\"2.4\"></line>\n        <text x=\"10\" y=\"88\" font-size=\"13\" fill=\"var(--sp-warm)\">6 V</text>\n\n        <!-- switch (top-left, closed) -->\n        <line x1=\"150\" y1=\"40\" x2=\"190\" y2=\"40\" stroke=\"var(--sp-text)\" stroke-width=\"2.4\"></line>\n        <line x1=\"150\" y1=\"40\" x2=\"187\" y2=\"33\" stroke=\"var(--sp-text)\" stroke-width=\"2.4\"></line>\n        <circle cx=\"150\" cy=\"40\" r=\"3.2\" fill=\"var(--sp-text)\"></circle>\n        <circle cx=\"190\" cy=\"40\" r=\"3.2\" fill=\"var(--sp-text)\"></circle>\n\n        <!-- bulb L1 (top-middle) -->\n        <circle cx=\"230\" cy=\"40\" r=\"20\" fill=\"var(--sp-surface-2)\" stroke=\"var(--sp-text)\" stroke-width=\"2.4\"></circle>\n        <path d=\"M216 32 H244 L233 40 L244 48 H216 L227 40 Z\" fill=\"none\" stroke=\"var(--sp-accent)\" stroke-width=\"2\"></path>\n        <text x=\"215\" y=\"16\" font-size=\"13\" fill=\"var(--sp-accent)\">L1</text>\n\n        <!-- bulb L2 (top-right) -->\n        <circle cx=\"365\" cy=\"95\" r=\"20\" fill=\"var(--sp-surface-2)\" stroke=\"var(--sp-text)\" stroke-width=\"2.4\"></circle>\n        <path d=\"M351 87 H379 L368 95 L379 103 H351 L362 95 Z\" fill=\"none\" stroke=\"var(--sp-accent)\" stroke-width=\"2\"></path>\n        <text x=\"388\" y=\"99\" font-size=\"13\" fill=\"var(--sp-accent)\">L2</text>\n\n        <!-- labels -->\n        <text x=\"220\" y=\"222\" font-size=\"13\" fill=\"var(--sp-muted)\">一条电流路径：电源 → 开关 → L1 → L2 → 电源</text>\n      </svg>\n    </div>\n\n    <div class=\"card judge\">\n      <h2>第 1 步 · 先破除直觉</h2>\n      <p class=\"q\">电流从正极出发，依次经过 L1、L2 后回到负极。<b>经过 L1 后的电流</b>与<b>经过 L2 后回到负极的电流</b>相比，会怎样？</p>\n      <div class=\"opts\" id=\"sub-q\" role=\"radiogroup\" aria-label=\"串联电流关系选择\">\n        <button class=\"opt\" id=\"sub-A\" role=\"radio\" aria-checked=\"false\" data-k=\"A\"><span class=\"k\">A</span><span>经过 L1 后电流变小，经过 L2 后更小（电流被灯“消耗”了）</span></button>\n        <button class=\"opt\" id=\"sub-B\" role=\"radio\" aria-checked=\"false\" data-k=\"B\"><span class=\"k\">B</span><span>两处电流完全相等，串联电路中电流处处相同</span></button>\n        <button class=\"opt\" id=\"sub-C\" role=\"radio\" aria-checked=\"false\" data-k=\"C\"><span class=\"k\">C</span><span>经过 L2 后电流变大，因为接近电源负极</span></button>\n      </div>\n      <p class=\"check\" id=\"sub-note\">提示：串联只有一条路，电荷不能堆积，也不会在半路消失。</p>\n    </div>\n  </div>\n\n  <div class=\"card\">\n    <h2>第 2 步 · 用定律算出电流和电压</h2>\n    <p class=\"q\" style=\"margin-bottom:8px\">已知电源电压 <b>U = 6 V</b>，两灯电阻 <b>R1 = 10 Ω</b>、<b>R2 = 20 Ω</b>，串联连接。<br>\n      先求通过电路的电流，再求每盏灯分到的电压，最后检查：U1 + U2 是否等于总电压？</p>\n    <div class=\"row\">\n      <div class=\"field\">\n        <label for=\"in-I\">通过电路的电流 I</label>\n        <input id=\"in-I\" type=\"text\" inputmode=\"decimal\" autocomplete=\"off\" placeholder=\"例如 0.2\" aria-label=\"电流 I，单位安培\" style=\"\">\n        <span class=\"unit\">单位：A</span>\n      </div>\n      <div class=\"field\">\n        <label for=\"in-U1\">L1 两端电压 U1</label>\n        <input id=\"in-U1\" type=\"text\" inputmode=\"decimal\" autocomplete=\"off\" placeholder=\"例如 2\" aria-label=\"L1 电压 U1，单位伏特\" style=\"\">\n        <span class=\"unit\">单位：V</span>\n      </div>\n      <div class=\"field\">\n        <label for=\"in-U2\">L2 两端电压 U2</label>\n        <input id=\"in-U2\" type=\"text\" inputmode=\"decimal\" autocomplete=\"off\" placeholder=\"例如 4\" aria-label=\"L2 电压 U2，单位伏特\" style=\"\">\n        <span class=\"unit\">单位：V</span>\n      </div>\n    </div>\n    <p class=\"check\" id=\"check-line\">检查：填好 U1 和 U2 后，这里会自动显示 U1 + U2 是否等于总电压 6 V。</p>\n  </div>\n\n  <div class=\"card\">\n    <div class=\"bar\">\n      <div class=\"fb\" id=\"fb\" role=\"status\" aria-live=\"polite\"></div>\n      <div style=\"display:flex; gap:8px;\">\n        <button class=\"btn ghost\" id=\"hint-btn\" type=\"button\">看一眼公式提示</button>\n        <button class=\"btn primary\" id=\"submit-btn\" type=\"button\">提交答案</button>\n      </div>\n    </div>\n    <div class=\"hintbox\" id=\"hintbox\" aria-live=\"polite\">\n      <span class=\"formula\">串联：I = I1 = I2，U总 = U1 + U2，I = U / R。</span><br>\n      第一步：先求串联总电阻 <span class=\"formula\">R = R1 + R2</span>，再用 <span class=\"formula\">I = U / R</span> 求电流——这个电流两盏灯都一样。<br>\n      第二步：分别用 <span class=\"formula\">U1 = I × R1</span>、<span class=\"formula\">U2 = I × R2</span> 求分得电压。<br>\n      检查：<span class=\"formula\">U1 + U2</span> 应该正好等于 6 V。\n    </div>\n  </div>\n</div>\n\n<script>\n(function(){\n  var state = { choice:null, submitted:false, lastWrong:false };\n\n  var opts = Array.prototype.slice.call(document.querySelectorAll('#sub-q .opt'));\n  function pick(k){\n    state.choice = k;\n    opts.forEach(function(b){\n      var on = b.dataset.k === k;\n      b.classList.toggle('sel', on);\n      if(on){ b.classList.remove('bad','good'); }\n      b.setAttribute('aria-checked', on ? 'true' : 'false');\n    });\n    // after wrong submit, keep editable; clear status flags when user changes\n    if(state.lastWrong){ clearMarks(); }\n  }\n  opts.forEach(function(b){\n    b.addEventListener('click', function(){ pick(b.dataset.k); });\n    b.addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pick(b.dataset.k); } });\n  });\n\n  var inputs = [document.getElementById('in-I'), document.getElementById('in-U1'), document.getElementById('in-U2')];\n  var checkLine = document.getElementById('check-line');\n  function parseNum(v){\n    var s = (v||'').replace(/[，,\\s]/g,'').replace(/[AaVv欧Ωω]/g,'');\n    if(s==='' ) return null;\n    var n = Number(s);\n    return isFinite(n) ? n : null;\n  }\n  function updateCheck(){\n    var u1 = parseNum(inputs[1].value), u2 = parseNum(inputs[2].value);\n    if(u1!==null && u2!==null){\n      var s = Math.round((u1+u2)*100)/100;\n      checkLine.innerHTML = '检查：U1 + U2 = <b>'+s+' V</b>　（应等于总电压 6 V）';\n    } else {\n      checkLine.innerHTML = '检查：填好 U1 和 U2 后，这里会自动显示 U1 + U2 是否等于总电压 6 V。';\n    }\n  }\n  inputs.forEach(function(el){\n    el.addEventListener('input', function(){\n      el.classList.remove('f-bad','f-good');\n      updateCheck();\n    });\n  });\n\n  function clearMarks(){\n    state.lastWrong = false;\n    opts.forEach(function(b){ b.classList.remove('bad','good'); });\n    inputs.forEach(function(el){ el.classList.remove('f-bad','f-good'); });\n  }\n\n  document.getElementById('hint-btn').addEventListener('click', function(){\n    var hb = document.getElementById('hintbox');\n    hb.classList.toggle('on');\n    this.textContent = hb.classList.contains('on') ? '收起公式提示' : '看一眼公式提示';\n  });\n\n  var fb = document.getElementById('fb');\n  var submitBtn = document.getElementById('submit-btn');\n\n  function near(a,b){ return a!==null && Math.abs(a-b) <= 0.01; }\n\n  submitBtn.addEventListener('click', function(){\n    var I  = parseNum(inputs[0].value);\n    var U1 = parseNum(inputs[1].value);\n    var U2 = parseNum(inputs[2].value);\n    // submit current choice + numeric payload (host verifier is choice-based; we send the chosen option)\n    var payload = { choice: state.choice || '' };\n    if(window.sparky && typeof window.sparky.submit === 'function'){\n      window.sparky.submit({ type:'choice', value: payload });\n    }\n    // local grading\n    var missing = [];\n    if(!state.choice) missing.push('选择第 1 步的判断');\n    if(I===null||U1===null||U2===null) missing.push('填写 I、U1、U2 三个数值');\n    if(missing.length){ fb.className='fb no'; fb.textContent='还没完成：请'+missing.join('，并')+'。'; return; }\n\n    clearMarks();\n    state.submitted = true;\n    var choiceOk = state.choice==='B';\n    var iOk = near(I,0.2), u1Ok = near(U1,2), u2Ok = near(U2,4);\n    var allOk = choiceOk && iOk && u1Ok && u2Ok;\n\n    opts.forEach(function(b){\n      if(b.dataset.k===state.choice){ b.classList.add(choiceOk?'good':'bad'); }\n    });\n    inputs[0].classList.add(iOk?'f-good':'f-bad');\n    inputs[1].classList.add(u1Ok?'f-good':'f-bad');\n    inputs[2].classList.add(u2Ok?'f-good':'f-bad');\n\n    if(allOk){\n      fb.className='fb ok';\n      fb.textContent='全对！I=0.2 A，U1=2 V，U2=4 V；检查 U1+U2=6 V=总电压，电流处处相同。';\n    } else {\n      state.lastWrong = true;\n      var parts = [];\n      if(!choiceOk) parts.push('第 1 步：串联只有一条路，电流处处相等——两处电流相等（选 B）');\n      if(!iOk) parts.push('I：先求 R总 = 10+20 = 30 Ω，再 I = U/R = 6/30 = 0.2 A');\n      if(!u1Ok) parts.push('U1：U1 = I×R1 = 0.2×10 = 2 V');\n      if(!u2Ok) parts.push('U2：U2 = I×R2 = 0.2×20 = 4 V');\n      fb.className='fb no';\n      fb.textContent='还差一点（可修改后再提交）：' + parts.join('；') + '。';\n    }\n  });\n\n  updateCheck();\n  if(window.sparky && typeof window.sparky.ready === 'function'){\n    window.sparky.ready({ step:'u3-s1' });\n  }\n  if(window.sparky && typeof window.sparky.onHostMessage === 'function'){\n    window.sparky.onHostMessage(function(msg){\n      if(!msg) return;\n      if(msg.type==='reset'){ pick(null); state.choice=null; state.submitted=false; clearMarks();\n        opts.forEach(function(b){ b.classList.remove('sel'); b.setAttribute('aria-checked','false'); });\n        inputs.forEach(function(el){ el.value=''; });\n        document.getElementById('hintbox').classList.remove('on');\n        document.getElementById('hint-btn').textContent='看一眼公式提示';\n        fb.textContent=''; fb.className='fb'; updateCheck(); }\n      if(msg.type==='hint'){ document.getElementById('hintbox').classList.add('on'); }\n    });\n  }\n})();\n</script>\n\n\n</body></html>",
+    "body_text_length": 486
+  },
+  "pageFrameAttrs": {
+    "sandbox": "allow-scripts",
+    "referrerpolicy": "no-referrer",
+    "hostDocAccess": "null"
+  },
+  "sandbox": {
+    "parentDom": "blocked:SecurityError",
+    "topLocation": "blocked:SecurityError",
+    "localStorage": "blocked:SecurityError",
+    "cookie": "blocked:SecurityError",
+    "tauri": "undefined/undefined",
+    "fetch": "blocked:Failed to fetch",
+    "bridgeReady": true
+  },
+  "pageErrors": [],
+  "consoleErrors": [
+    "Connecting to 'https://example.com/sparky-h-sandbox-probe' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked.",
+    "Fetch API cannot load https://example.com/sparky-h-sandbox-probe. Refused to connect because it violates the document's Content Security Policy."
+  ],
+  "checks": {
+    "pass": true,
+    "failures": [],
+    "warnings": []
+  },
+  "wallMs": 1610
+}

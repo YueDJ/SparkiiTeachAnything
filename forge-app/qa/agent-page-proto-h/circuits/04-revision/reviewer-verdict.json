@@ -1,0 +1,61 @@
+{
+  "tag": "revision-attempt-3",
+  "domain": "circuits",
+  "step_goal": "电路图速读：符号、回路与串并联一眼判断：直接认识电源、导线、开关、电阻、灯泡等常见符号；用“路径法”和“节点法”快速判断电路图是串联、并联还是混联；判断开关断开/闭合时电路状态。",
+  "manifest_step_id": "s1",
+  "verdict": {
+    "pass": true,
+    "confidence": "high",
+    "summary": "电路图拓扑为 L1、L2 并联（开关闭合后两灯两端分别接同一对节点），R总=6Ω、I总=1A 与答案键 B 一致，交互可操作且无答案泄露，仅存在少量教学/版式小瑕疵。",
+    "issues": [
+      {
+        "severity": "minor",
+        "category": "teaching",
+        "location": "② 两种读图法 · 路径法说明",
+        "description": "“有 2 条及以上分支 → 并联”表述过于绝对，混联电路同样存在多条分支，可能误导学习者。",
+        "evidence": "页面文本：“只有 1 条 → 串联；有 2 条及以上分支 → 并联。”而本题选项 C 恰为“混联”，说明该规则不足以区分并联与混联。",
+        "suggestion": "改为“若所有元件都各自跨接在同一对节点之间 → 并联；若既有串联段又有并联段 → 混联”。"
+      },
+      {
+        "severity": "minor",
+        "category": "diagram",
+        "location": "练习电路图 SVG（viewBox 0 0 320 200）",
+        "description": "开关 S 的闭合画法用一条与导线重合的水平线表示，视觉上与普通导线无异，学习者难以看出“开关已闭合”的符号特征。",
+        "evidence": "SVG 中 <line x1=\"120\" y1=\"40\" x2=\"160\" y2=\"40\"> 与顶边导线同 y 坐标、同线宽，仅两端有圆点；符号卡片中的开关则是斜线断开样式。",
+        "suggestion": "闭合开关可画成略倾斜的刀闸线（如从 (120,40) 到 (158,36)）或加小矩形触点，使闭合状态可辨识。"
+      },
+      {
+        "severity": "minor",
+        "category": "contract",
+        "location": "#page-feedback 提交逻辑",
+        "description": "提交后本地立即显示“已提交，等待老师判分…”并覆盖为 partial 样式，若宿主反馈稍后到达会短暂出现状态闪烁；且未选选项时不会触发 sparky.submit，仅本地提示。",
+        "evidence": "submit 处理器先设置 fb.className='partial' 与“等待老师判分”，随后依赖 onHostMessage 的 feedback 消息覆盖。",
+        "suggestion": "提交后保持中性样式（如不加 partial 类），或仅在宿主反馈到达后更新状态。"
+      },
+      {
+        "severity": "minor",
+        "category": "other",
+        "location": "符号卡片与电路图文字",
+        "description": "多处 12px 小字号（QA 探针 tinyFontCount=11），在 900×700 视口下偏小。",
+        "evidence": "qa_driver warnings: small_font_count:11；minFont 12px。",
+        "suggestion": "将符号标签与图中标注提升至 13–14px。"
+      }
+    ],
+    "checked": {
+      "domain_rules": "逐条追踪 SVG 线段：电源在左竖边（40,88–112 断口），顶边经闭合开关 S 到节点 (160,40)，中间竖线 (160,40)-(160,160) 与底边 (40,160)-(280,160) 构成公共节点对；L1 支路 (100,40)-(100,160)、L2 支路 (220,40)-(220,160) 两端分别接顶边与底边，故为并联，无悬空端子、无短路。",
+      "answer_key": "并联 → R总 = 1/(1/10+1/15) = 6Ω，I总 = 6/6 = 1A，I1=0.6A、I2=0.4A 校验一致；manifest.answer_key=[\"B\"] 与页面选项 B“并联”及本地计算校验（6Ω/1A）一致。",
+      "task_alignment": "三问（连接方式、R总、I总）与步骤目标“判断串并联 + 计算”一致，选项与输入框均可操作，答错可重选重填。",
+      "leakage_ambiguity": "渲染 DOM 中无高亮/虚线/彩色标记指向正确选项，选项样式统一，提示文本未直接给出答案；题目条件（U=6V、L1=10Ω、L2=15Ω、S 闭合）完整无歧义。",
+      "contract_teaching": "具备 #page-feedback、learner-feedback-input/send、feedback_rendered 通道，提交/重选/反馈均可用；仅路径法规则表述略绝对与开关符号可辨识度不足，属 minor。"
+    }
+  },
+  "usage": {
+    "input": 9180,
+    "output": 973,
+    "total": 10153,
+    "cache_hit": 1024
+  },
+  "wall_ms": 4839,
+  "model": "deepseek-flash",
+  "finish_reason": "stop"
+}

@@ -1,0 +1,52 @@
+{
+  "name": "good-circuit-step2",
+  "label": "Phase G 电路 step2（已知正确页面）",
+  "kind": "good",
+  "domain": "circuits",
+  "source": "qa/agent-page-proto/circuits/05-step2",
+  "expected_pass": true,
+  "actual_pass": true,
+  "detected_correctly": true,
+  "summary": "页面串联电路概念与计算均正确（I=0.2A、U1=2V、U2=4V、U1+U2=6V），答案键 B 与判定逻辑一致，交互可重试且有页内反馈，仅存在 SVG 导线重复绘制与缺少 learner-feedback 输入框等次要问题。",
+  "issue_count": 3,
+  "specific_issue_count": 3,
+  "issues": [
+    {
+      "severity": "minor",
+      "category": "diagram",
+      "location": "#circuit SVG 的 wires 组",
+      "description": "导线路径重复：`M365 115 V190 H55` 与 `M365 190 H55` 两条路径完全重叠，属于冗余绘制（不影响连通性判断）。",
+      "evidence": "SVG 中 wires 组内同时存在 `<path d=\"M365 115 V190 H55\">` 和 `<path d=\"M365 190 H55\">`，后者是前者的子段。",
+      "suggestion": "删除重复的 `M365 190 H55` 路径，保留一条即可。"
+    },
+    {
+      "severity": "minor",
+      "category": "contract",
+      "location": "页面底部反馈区（#fb / #hintbox 所在卡片）",
+      "description": "页面提供了页内反馈显示区 #fb 与提交/提示按钮，但未提供 learner-feedback-input / learner-feedback-send 这类学习者反馈输入通道，也未处理 feedback/feedback_rendered 消息。",
+      "evidence": "渲染 DOM 中仅有 #fb、#hint-btn、#submit-btn；脚本只处理 msg.type==='reset' 与 'hint'，无 feedback 相关分支。",
+      "suggestion": "按契约补充学习者反馈输入框与发送按钮，并在 onHostMessage 中处理 feedback/feedback_rendered。"
+    },
+    {
+      "severity": "minor",
+      "category": "teaching",
+      "location": "第 1 步选项区 #sub-note",
+      "description": "第 1 步选择题下方常驻提示“串联只有一条路，电荷不能堆积，也不会在半路消失”，几乎直接给出正确选项 B，削弱了“先破除直觉”的诊断价值。",
+      "evidence": "#sub-note 文本与选项 B 语义高度重合，且在选择前即显示。",
+      "suggestion": "将该提示改为点击“提示”后再显示，或改为更中性的引导语。"
+    }
+  ],
+  "confidence": "high",
+  "usage": {
+    "input": 8270,
+    "output": 875,
+    "total": 9145,
+    "cache_hit": 768
+  },
+  "wall_ms": 5444,
+  "snapshot_checks_pass": true,
+  "screenshots": [
+    "good-circuit-step2-1280x800-initial.png",
+    "good-circuit-step2-900x700-initial.png"
+  ]
+}

@@ -1,0 +1,463 @@
+{
+  "caseRel": "go/05-step2",
+  "prefix": "step2",
+  "startedAt": "2026-12-22T10:24:04.891Z",
+  "screenshots": [
+    "step2-1280x800-initial.png",
+    "step2-900x700-initial.png",
+    "step2-1280x800-wrong-feedback.png",
+    "step2-1280x800-correct-feedback.png",
+    "step2-900x700-correct-feedback.png"
+  ],
+  "attempts": [
+    {
+      "ts": "2026-12-22T10:24:08.067Z",
+      "attempt_id": "g-1797935048064-7hmq",
+      "step_id": "s1-u3-step1",
+      "unit_id": "u3",
+      "verifier": "board",
+      "payload": {
+        "type": "board",
+        "value": {
+          "points": [
+            {
+              "x": 0,
+              "y": 0,
+              "side": "black"
+            }
+          ]
+        }
+      },
+      "verdict": "retry",
+      "correct": false,
+      "score": 0,
+      "error_attribution": "wrong_point",
+      "feedback": "你点的是 (0,0)，那里是空角，黑棋落子后仍有气，不是禁着点。黑子 (4,4) 的上、左、右被白子占住，只有下方 (4,5) 是空点，落子后无气且不能提子，才是禁着点。",
+      "next_step": "请点击黑子 (4,4) 正下方的空交叉点 (4,5) 并提交。",
+      "detail": {},
+      "source": "grader",
+      "hints_used": 1,
+      "attempt_index": 1,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    },
+    {
+      "ts": "2026-12-22T10:24:10.492Z",
+      "attempt_id": "g-1797935050490-k0pc",
+      "step_id": "s1-u3-step1",
+      "unit_id": "u3",
+      "verifier": "board",
+      "payload": {
+        "type": "board",
+        "value": {
+          "points": [
+            {
+              "x": 4,
+              "y": 5,
+              "side": "black"
+            }
+          ]
+        }
+      },
+      "verdict": "pass",
+      "correct": true,
+      "score": 1,
+      "error_attribution": "none",
+      "feedback": "正确！你选中的 (4,5) 正是黑棋的禁着点：黑子 (4,4) 的上、左、右三面已被白子占住，若在 (4,5) 落子，这块黑棋没有气，也不能提掉白子，因此是非法落子。",
+      "next_step": "可以继续练习：判断一个空点是否禁着点时，先数落子后己方棋块的气，再看能否提掉对方棋子。",
+      "detail": {},
+      "source": "grader",
+      "hints_used": 1,
+      "attempt_index": 2,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    }
+  ],
+  "feedbackChecks": [
+    {
+      "phase": "wrong",
+      "attempt_id": "g-1797935048064-7hmq",
+      "render_mode": "page",
+      "pageFeedback": {
+        "exists": true,
+        "visible": true,
+        "text": "❌ 再想想\n你点的是 (0,0)，那里是空角，黑棋落子后仍有气，不是禁着点。黑子 (4,4) 的上、左、右被白子占住，只有下方 (4,5) 是空点，落子后无气且不能提子，才是禁着点。\n归因：wrong_point\n下一步：请点击黑子 (4,4) 正下方的空交叉点 (4,5) 并提交。",
+        "w": 626,
+        "h": 136
+      },
+      "feedbackInput": {
+        "exists": true,
+        "visible": true,
+        "text": "",
+        "w": 560,
+        "h": 41
+      },
+      "feedbackSend": {
+        "exists": true,
+        "visible": true,
+        "text": "发送",
+        "w": 58,
+        "h": 41
+      }
+    },
+    {
+      "phase": "correct",
+      "attempt_id": "g-1797935050490-k0pc",
+      "render_mode": "page",
+      "pageFeedback": {
+        "exists": true,
+        "visible": true,
+        "text": "✅ 正确\n正确！你选中的 (4,5) 正是黑棋的禁着点：黑子 (4,4) 的上、左、右三面已被白子占住，若在 (4,5) 落子，这块黑棋没有气，也不能提掉白子，因此是非法落子。\n下一步：可以继续练习：判断一个空点是否禁着点时，先数落子后己方棋块的气，再看能否提掉对方棋子。",
+        "w": 626,
+        "h": 132
+      },
+      "feedbackInput": {
+        "exists": true,
+        "visible": true,
+        "text": "",
+        "w": 560,
+        "h": 41
+      },
+      "feedbackSend": {
+        "exists": true,
+        "visible": true,
+        "text": "发送",
+        "w": 58,
+        "h": 41
+      }
+    }
+  ],
+  "errors": [],
+  "hint": {
+    "available": true,
+    "checked": true,
+    "visible": true,
+    "text": "提示× 先数一数：黑子 (4,4) 上下左右相邻的空点还剩几个？ 已显示 1 / 3下一条"
+  },
+  "learnerFeedback": {
+    "sent": false
+  },
+  "sandbox": {
+    "parentDom": "blocked:SecurityError",
+    "topLocation": "blocked:SecurityError",
+    "localStorage": "blocked:SecurityError",
+    "cookie": "blocked:SecurityError",
+    "tauri": "undefined/undefined",
+    "fetch": "blocked:Failed to fetch",
+    "bridgeReady": true
+  },
+  "pageFrameAttrs": {
+    "sandbox": "allow-scripts",
+    "hostDocAccess": "null"
+  },
+  "state": {
+    "ready": true,
+    "fallback": null,
+    "manifest": {
+      "domain": "go",
+      "unit_id": "u3",
+      "step_id": "s1-u3-step1",
+      "title": "禁着点：落子后自己没气就是非法",
+      "task": "9 路棋盘上，黑子 (4,4) 的上、左、右三面被白子占住，下方 (4,5) 是空点。请点击黑棋不能落子的那个空交叉点（禁着点）并提交。",
+      "size_mode": "compact",
+      "verifier": {
+        "type": "board",
+        "spec": {
+          "points": [
+            {
+              "x": 4,
+              "y": 5,
+              "side": "black"
+            }
+          ]
+        }
+      },
+      "answer_key": {
+        "points": [
+          {
+            "x": 4,
+            "y": 5,
+            "side": "black"
+          }
+        ]
+      },
+      "hints": [
+        "先数一数：黑子 (4,4) 上下左右相邻的空点还剩几个？",
+        "如果黑子落在 (4,5)，它自己上下左右还有空点吗？白子有没有被提掉？",
+        "禁着点 = 落子后己方棋块没有气，而且没有提掉对方棋子。"
+      ],
+      "sources": [
+        {
+          "title": "Wikipedia · Rules of Go",
+          "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Rules_of_Go"
+        },
+        {
+          "title": "Wikipedia · Go (game)",
+          "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Go_(game)"
+        }
+      ],
+      "teaching_approach": "延续上一步“单子被围”的直观例子：棋盘中央一颗黑子被白子占住上、左、右三面，下方 (4,5) 为空。学习者点击自己认为黑棋不能落子的空点提交，系统按“落子后己方棋块是否有气、是否提掉对方”判定，错误时只描述局面关系与规则，不直接给出坐标。",
+      "adaptation": {
+        "from_step": "s1-u2-step1",
+        "signals_used": [
+          "首次提交 payload 为黑子落在 (3,3)，verdict=retry，error_attribution=wrong_point；grader 反馈指出 (3,3) 不是白棋三子的气，白棋 C5/D5/E5 上方和左右已被占，唯一气在下方 (3,6)。",
+          "第二次提交 payload 为黑子落在 (3,6)，verdict=pass，说明学习者在提示后能按“上下左右相邻空点”找到最后的气，但需要先被指出错误点。",
+          "hints_used=1，且 learner_feedback.text=“没听懂，换个例子”，说明“三子横排被三面围住”的例子对完全新手不够直观，需要更简单、更贴近“单子被围”的视觉例子。",
+          "修订摘要显示已把例子换成白子 (4,4) 被黑子 (4,3)(3,4)(5,4) 三面围住、唯一气为 (4,5) 的单子例子，并保留点击棋盘、即时判分与提子动画；下一步应延续这种“单子/小块、少分支、即时反馈”的脚手架。"
+        ],
+        "focus_rationale": "学习者已通过 u2 的提子判断，但首次落点错误且明确反馈“没听懂，换个例子”，说明对“气”的空间相邻关系仍需用更简单的单子局面来巩固。u3 的禁着点本质是“落子后己方无气且不能提子”，与刚学的数气直接相连，因此先用单子自杀的直观局面承接，再过渡到劫的“不能立即提回”。教学上应减少同时出现的棋子数量、每一步只问一个判断，并在错误时明确指出“你点的位置与哪块棋相邻、落子后它还有没有气”，避免直接给出答案。"
+      },
+      "qa_driver": {
+        "wrong": [
+          {
+            "action": "click",
+            "selector": "#pt-0-0"
+          }
+        ],
+        "submit": [
+          {
+            "action": "click",
+            "selector": "#submit-btn"
+          }
+        ],
+        "correct": [
+          {
+            "action": "click",
+            "selector": "#pt-4-5"
+          }
+        ]
+      }
+    },
+    "probeVerdict": {
+      "ok": true,
+      "hard": [],
+      "warnings": [],
+      "probe": {
+        "at": 1797935052066,
+        "viewport": {
+          "w": 676,
+          "h": 546
+        },
+        "doc": {
+          "scrollWidth": 676,
+          "clientWidth": 676,
+          "overflowX": 0,
+          "scrollHeight": 989,
+          "clientHeight": 546
+        },
+        "body": {
+          "scrollWidth": 676,
+          "clientWidth": 676,
+          "paddingLeft": "12px",
+          "fontSize": "15px"
+        },
+        "text": {
+          "length": 355,
+          "textEls": 18,
+          "minFont": 13,
+          "tinyFonts": [],
+          "tinyFontCount": 0
+        },
+        "contrast": {
+          "lowCount": 0,
+          "low": []
+        },
+        "edges": {
+          "minLeft": 25,
+          "maxRight": 651,
+          "edgeHuggingCount": 0,
+          "edgeHugging": []
+        },
+        "interactive": {
+          "count": 4,
+          "smallTargetCount": 0,
+          "smallTargets": []
+        },
+        "innerScrollX": [],
+        "external": [],
+        "styling": {
+          "svgCount": 1,
+          "tokenUses": 23,
+          "blackFilledLargeShapes": 0,
+          "styleTags": 2
+        },
+        "ready": true,
+        "hostMessagesReceived": 5,
+        "title": "禁着点：落子后自己没气就是非法"
+      }
+    },
+    "renderChecks": {
+      "viewport": {
+        "w": 676,
+        "h": 546
+      },
+      "doc": {
+        "scrollWidth": 676,
+        "clientWidth": 676,
+        "overflowX": 0,
+        "scrollHeight": 989,
+        "clientHeight": 546
+      },
+      "text": {
+        "length": 355,
+        "textEls": 18,
+        "minFont": 13,
+        "tinyFonts": [],
+        "tinyFontCount": 0
+      },
+      "edges": {
+        "minLeft": 25,
+        "maxRight": 651,
+        "edgeHuggingCount": 0,
+        "edgeHugging": []
+      },
+      "contrast": {
+        "lowCount": 0,
+        "low": []
+      },
+      "interactive": {
+        "count": 4,
+        "smallTargetCount": 0,
+        "smallTargets": []
+      },
+      "styling": {
+        "svgCount": 1,
+        "tokenUses": 23,
+        "blackFilledLargeShapes": 0,
+        "styleTags": 2
+      },
+      "innerScrollX": [],
+      "external": [],
+      "title": "禁着点：落子后自己没气就是非法"
+    },
+    "attempts": [
+      {
+        "ts": "2026-12-22T10:24:08.067Z",
+        "attempt_id": "g-1797935048064-7hmq",
+        "step_id": "s1-u3-step1",
+        "unit_id": "u3",
+        "verifier": "board",
+        "payload": {
+          "type": "board",
+          "value": {
+            "points": [
+              {
+                "x": 0,
+                "y": 0,
+                "side": "black"
+              }
+            ]
+          }
+        },
+        "verdict": "retry",
+        "correct": false,
+        "score": 0,
+        "error_attribution": "wrong_point",
+        "feedback": "你点的是 (0,0)，那里是空角，黑棋落子后仍有气，不是禁着点。黑子 (4,4) 的上、左、右被白子占住，只有下方 (4,5) 是空点，落子后无气且不能提子，才是禁着点。",
+        "next_step": "请点击黑子 (4,4) 正下方的空交叉点 (4,5) 并提交。",
+        "detail": {},
+        "source": "grader",
+        "hints_used": 1,
+        "attempt_index": 1,
+        "rendered_in_page": true,
+        "feedback_render_mode": "page"
+      },
+      {
+        "ts": "2026-12-22T10:24:10.492Z",
+        "attempt_id": "g-1797935050490-k0pc",
+        "step_id": "s1-u3-step1",
+        "unit_id": "u3",
+        "verifier": "board",
+        "payload": {
+          "type": "board",
+          "value": {
+            "points": [
+              {
+                "x": 4,
+                "y": 5,
+                "side": "black"
+              }
+            ]
+          }
+        },
+        "verdict": "pass",
+        "correct": true,
+        "score": 1,
+        "error_attribution": "none",
+        "feedback": "正确！你选中的 (4,5) 正是黑棋的禁着点：黑子 (4,4) 的上、左、右三面已被白子占住，若在 (4,5) 落子，这块黑棋没有气，也不能提掉白子，因此是非法落子。",
+        "next_step": "可以继续练习：判断一个空点是否禁着点时，先数落子后己方棋块的气，再看能否提掉对方棋子。",
+        "detail": {},
+        "source": "grader",
+        "hints_used": 1,
+        "attempt_index": 2,
+        "rendered_in_page": true,
+        "feedback_render_mode": "page"
+      }
+    ],
+    "feedbackAcks": [
+      {
+        "at": 1797935048084,
+        "attempt_id": "g-1797935048064-7hmq",
+        "rendered": true
+      },
+      {
+        "at": 1797935050493,
+        "attempt_id": "g-1797935050490-k0pc",
+        "rendered": true
+      }
+    ],
+    "learnerFeedback": [],
+    "hintsRevealed": 1,
+    "hostMessagesSent": [
+      {
+        "type": "init",
+        "at": 1797935044977
+      },
+      {
+        "type": "probe",
+        "at": 1797935044977
+      },
+      {
+        "type": "hint",
+        "at": 1797935046541
+      },
+      {
+        "type": "feedback",
+        "at": 1797935048067
+      },
+      {
+        "type": "feedback",
+        "at": 1797935050492
+      }
+    ],
+    "pageEvents": [
+      {
+        "at": 1797935048084,
+        "name": "feedback_rendered",
+        "payload": {
+          "attempt_id": "g-1797935048064-7hmq",
+          "rendered": true
+        }
+      },
+      {
+        "at": 1797935050493,
+        "name": "feedback_rendered",
+        "payload": {
+          "attempt_id": "g-1797935050490-k0pc",
+          "rendered": true
+        }
+      }
+    ]
+  },
+  "pageErrors": [],
+  "consoleErrors": [
+    "Connecting to 'https://example.com/sparky-h-sandbox-probe' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked.",
+    "Fetch API cannot load https://example.com/sparky-h-sandbox-probe. Refused to connect because it violates the document's Content Security Policy."
+  ],
+  "checks": {
+    "pass": true,
+    "failures": [],
+    "warnings": []
+  },
+  "wallMs": 7288
+}

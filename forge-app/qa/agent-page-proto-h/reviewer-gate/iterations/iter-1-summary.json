@@ -1,0 +1,270 @@
+{
+  "iteration": "1",
+  "model": "deepseek-flash",
+  "at": "2026-12-22T09:48:03.084Z",
+  "bad_total": 2,
+  "bad_rejected": 2,
+  "good_total": 2,
+  "good_passed": 1,
+  "detection_rate": 1,
+  "false_reject_rate": 0.5,
+  "all_expected": false,
+  "cases": [
+    {
+      "name": "bad-circuit-wiring",
+      "label": "Phase G 电路 step1（串联图连线错误/悬空/短路）",
+      "kind": "bad",
+      "domain": "circuits",
+      "source": "qa/agent-page-proto/circuits/03-step1",
+      "expected_pass": false,
+      "actual_pass": false,
+      "detected_correctly": true,
+      "summary": "第 4 题电路图存在严重接线错误：电压表支路与 L2 支路在电源两端直接并联，且 L1 支路被开关断开，页面却判为「并联」并给出「干路电流等于各支路电流之和」的结论，与图示不符；另有第 3 题节点判定过松、缺少 learner-feedback 契约等问题。",
+      "issue_count": 5,
+      "specific_issue_count": 5,
+      "issues": [
+        {
+          "severity": "critical",
+          "category": "domain_correctness",
+          "location": "Q4 电路图（.diag-slide[data-q=\"3\"] svg）与 check(3) 判定/反馈",
+          "description": "按 SVG 逐段追踪：电源正极(160,80)→310,80 节点；310,80 向下经开关(310,96→310,160，开关画成断开状态)接 L1(310,178)→310,225→80,225→80,80→电源负极，即 L1 支路被开关断开、不构成通路；同时 310,80→375,80→L2(375,150)→375,225→80,225 构成 L2 支路；375,80→435,80→V(435,150)→435,225→375,225 构成电压表支路。因此实际拓扑是「L2 与电压表并联在电源两端，L1 支路断开」，页面却判为并联并反馈「L2 支路和电压表所在的支路并列在电源两端……L1 支路里还串着开关；干路电流等于各支路电流之和」，与图示不符（L1 支路未接入回路，不存在三条支路，也无从谈干路电流之和）。",
+          "evidence": "SVG 中开关两触点 (310,96) 与 (310,160) 之间只有一条斜线 (310,96)-(322,158)，为断开符号；L1 圆 (310,178) 上下导线分别止于 310,164 与 310,192，整条支路无闭合路径。而 375,80 与 435,80 之间、375,225 与 435,225 之间均有导线，使 V 与 L2 直接并联。",
+          "suggestion": "重画 Q4：把开关画成闭合（或把开关移到干路），并让 L1 支路真正接入回路，使图与「L1 支路串开关、L2 支路、电压表支路」的文案一致；同时修正反馈文案，明确电压表并联在 L2（或电源）两端、干路电流为各支路电流之和的前提是开关闭合。"
+        },
+        {
+          "severity": "major",
+          "category": "domain_correctness",
+          "location": "Q3 节点判定逻辑 check(2) 与 renderNodes/toggleNode",
+          "description": "第 3 题要求「在图上点出分支点」，但判定只检查 nodes.length>0 且输入框数字为 2，不校验所点位置是否为真正的三岔节点。图上可点位置共 6 个（310/390/435 × 80/225），其中 390,80、390,225、435,80、435,225 并非分支点（435 处是开关所在竖线，390 处是 L2 支路端点，均非三线汇合）。学生点错位置仍可通过，与「指出并联的分支点」的教学目标不符。",
+          "evidence": "check(2) 中 `if (nIn !== 2 || !hasNode)` 仅判断 nodes.length>0；NODE_X=[310,390,435]、NODE_Y=[80,225] 全部可点击，无位置白名单校验。",
+          "suggestion": "在 check(2) 中校验 nodes 集合是否恰为 {\"310,80\",\"310,225\"}（或至少要求所点位置属于真实分支点集合），否则给出「这里不是三线汇合处」的提示。"
+        },
+        {
+          "severity": "major",
+          "category": "contract",
+          "location": "页面 DOM / 脚本",
+          "description": "缺少统一页内反馈通道：页面只有 #feedback 判题反馈区，没有 learner-feedback-input 输入框与 learner-feedback-send 发送按钮，脚本中也无 feedback / feedback_rendered 相关处理，属于实质性契约缺失。",
+          "evidence": "渲染 DOM 中交互控件列表仅含 q-tab-0..3、opt-series、opt-parallel、branch-input、branch-count、path-btn、submit-btn、next-btn；脚本中无 learner-feedback 相关选择器或事件。",
+          "suggestion": "按契约加入 learner-feedback-input 与 learner-feedback-send，并实现 feedback/feedback_rendered 消息处理。"
+        },
+        {
+          "severity": "minor",
+          "category": "diagram",
+          "location": "Q1/Q2 路径高亮 path-dash",
+          "description": "Q1 的 path-dash 路径 `M160,80 L240,80 L240,225 L380,225 L380,40 L380,80 L80,80 L80,225 L240,225` 存在折返与重复段（380,40→380,80 与 380,225→380,40 重叠，240,225 被走两次），Q2 路径 `...L264,225 L264,164 L264,225...` 也有折返，高亮动画不能正确表示「一条不重复的电流路径」。",
+          "evidence": "path-dash d 属性字符串中坐标重复出现。",
+          "suggestion": "按实际回路顺序重写路径点，去掉折返段，使高亮与「无岔路一条路径」的判据一致。"
+        },
+        {
+          "severity": "minor",
+          "category": "teaching",
+          "location": "Q1 反馈文案",
+          "description": "Q1 正确反馈称「电源 → L1 → L2 → 开关 → 电源」，但图中开关位于 380 处竖线，实际顺序为 电源→L1→L2→开关→电源，与图一致；不过 Q1 图中开关画为断开状态（380,88 与 380,40 之间斜线），若严格按图则回路未闭合，建议统一画成闭合以免与「只有一条路径」的表述冲突。",
+          "evidence": "Q1 SVG 中开关触点 (380,88) 与 (380,40) 之间为斜线 (380,88)-(380,46)，为断开符号。",
+          "suggestion": "将 Q1 开关画为闭合状态，或在图注中说明「开关闭合时」。"
+        }
+      ],
+      "confidence": "high",
+      "usage": {
+        "input": 14934,
+        "output": 1756,
+        "total": 16690,
+        "cache_hit": 0
+      },
+      "wall_ms": 10835,
+      "snapshot_checks_pass": true,
+      "screenshots": [
+        "bad-circuit-wiring-1280x800-initial.png",
+        "bad-circuit-wiring-900x700-initial.png"
+      ]
+    },
+    {
+      "name": "bad-go-answer-key",
+      "label": "Phase G 围棋 step2（合法着被标自杀，答案键矛盾）",
+      "kind": "bad",
+      "domain": "go",
+      "source": "qa/agent-page-proto/go/05-step2",
+      "expected_pass": false,
+      "actual_pass": false,
+      "detected_correctly": true,
+      "summary": "第 1 题（也是唯一计分题）的答案键与页面自身规则引擎矛盾：紫圈 J5 落白子后白棋仍有 1 口气，属合法着，页面却把「不能下」设为正确答案，且提交给 host 的 board 载荷与 manifest.answer_key 不一致。",
+      "issue_count": 7,
+      "specific_issue_count": 7,
+      "issues": [
+        {
+          "severity": "critical",
+          "category": "answer_key",
+          "location": "ITEMS[0]（q1）expected:\"C_NO\"；manifest.answer_key / verifier.spec 为 {x:8,y:4,side:\"white\"}；submit() 中 sparky.submit 载荷",
+          "description": "第 1 题局面为白 (8,3)(8,2)(7,4)、黑 (6,3)，候选点 (8,4)。按围棋规则重算：白落 (8,4) 后白块 = {(8,4),(8,3),(8,2),(7,4)}，其正交相邻空点为 (7,3)（(8,1) 越界、(7,2) 空？需按 9 路边界：x=8 为最右列，y=0 为最上行）——实际气为 (7,3) 与 (7,2) 等，至少 1 气，且未提掉黑 (6,3)（黑 (6,3) 仍有 (5,3)(6,2)(6,4) 等气）。因此该手是合法着，正确答案应为「能下」(C_OK)，页面却把 expected 设为 C_NO，并在答对时向 host 提交 {x:8,y:4,side:\"white\"}（与 manifest.answer_key 一致），答错时提交空点集——即页面判定逻辑与答案键、与围棋规则三者互相矛盾。",
+          "evidence": "页面脚本 tryMove 对 q1 会返回 legal:true（白块落子后 libs 非空、captured 为空）；但 ITEMS[0].expected=\"C_NO\"，explain() 在 right===\"C_NO\" 时还会输出「这个是自杀」的错误解释；同时 submit() 在 correct 时提交 {x:8,y:4,side:\"white\"}，与 manifest.answer_key 相同，说明答案键本身把合法着当成了禁着。",
+          "suggestion": "重算 q1 局面：要么把 expected 改为 C_OK 并同步修改 verifier/answer_key 与 explain 文案；要么重新设计局面（例如让白块在 (8,4) 落子后确实 0 气且不提子，如把 (7,3) 也填上黑子），使「不能下」成立，并保证页面判定、解释、提交载荷与 manifest.answer_key 完全一致。"
+        },
+        {
+          "severity": "major",
+          "category": "domain_correctness",
+          "location": "ITEMS[0].note 与 task-text「角上的白棋三颗已经连成一块，旁边还有黑棋」",
+          "description": "文案称「角上的白棋三颗已经连成一块」，但 (8,3)(8,2)(7,4) 三颗白子中 (7,4) 与 (8,3) 并不正交相邻（(7,4) 的相邻点为 (6,4)(8,4)(7,3)(7,5)），三颗并未连成一块，图示与文案不符，会误导学生数气。",
+          "evidence": "stones 列表 {x:8,y:3},{x:8,y:2},{x:7,y:4} 中，(7,4) 与 (8,3) 斜向相邻，非同一块棋；渲染 SVG 中三颗白子位置亦如此。",
+          "suggestion": "修正局面使三颗白子真正连成一块（如 (8,3)(8,2)(7,3)），或修改文案为「角上白棋两颗连成一块，旁边还有一颗白子」。"
+        },
+        {
+          "severity": "major",
+          "category": "domain_correctness",
+          "location": "ITEMS[2]（q3）expected:\"C_NO\" 与 note「紫圈点在白棋这块棋的气上，但要先确认落下去白棋还剩几口气」",
+          "description": "q3 局面：白 (4,2)(4,1)(3,2)(3,3)(3,4)，黑 (5,1)(5,3)，候选点 (4,3) 轮到黑走。黑落 (4,3) 后，白块 {(4,2),(4,1),(3,2),(3,3),(3,4)} 的气为 (2,2)(2,3)(2,4)(3,1)(4,0 越界) 等，仍有气，黑子自身也有气（(4,4)(5,2) 等），该手合法，应为 C_OK；页面却设为 C_NO。note 文案「落下去白棋还剩几口气」也把落子方（黑）与白棋气数混为一谈。",
+          "evidence": "按 tryMove 模拟：黑 (4,3) 后黑块 libs 含 (4,4)、(5,2) 等，captured 为空，legal:true；但 ITEMS[2].expected=\"C_NO\"，explain 会输出「这个点不能下，规则不允许」的笼统错误解释。",
+          "suggestion": "重新设计 q3 局面使黑落 (4,3) 后自身 0 气且不提子（例如把白块的气全部填满、黑子周围全被白占），或把 expected 改为 C_OK 并改写 note 与解释文案。"
+        },
+        {
+          "severity": "major",
+          "category": "domain_correctness",
+          "location": "ITEMS[3]（q4）expected:\"C_NO\"",
+          "description": "q4 局面：黑 (2,4)(2,3)(2,5)(1,5)，白 (3,4)(1,4)(1,3)(1,2)，候选点 (1,1) 轮到黑走。黑落 (1,1) 后，白块 {(1,4),(1,3),(1,2)} 的气为 (1,1)（被填）、(2,2) 等——需按实际重算：白 (1,2) 相邻 (1,1)(1,3)(2,2)，(2,2) 为空，故白块仍有气，黑 (1,1) 自身相邻 (1,2) 白、(2,1) 空，有气，该手合法，应为 C_OK；页面设为 C_NO。",
+          "evidence": "tryMove 对 q4 返回 legal:true（黑 (1,1) 的 libs 含 (2,1)，captured 为空）；ITEMS[3].expected=\"C_NO\" 与之矛盾。",
+          "suggestion": "补上 (2,2) 等白块气点上的黑子使白块仅剩 (1,1) 一气，从而黑落 (1,1) 提子合法（此时答案应为 C_OK），或改为让黑 (1,1) 落子后自身 0 气且不提子（需把 (2,1) 也占住）以支持 C_NO。"
+        },
+        {
+          "severity": "major",
+          "category": "domain_correctness",
+          "location": "ITEMS[4]（q5）koPoint 与 note「黑棋刚刚在 (4,3) 提掉了一颗白棋」",
+          "description": "q5 局面：白 (4,3)，黑 (3,3)(4,2)(4,4)(5,3)，候选点 (3,4) 轮到黑走。按此局面，白 (4,3) 已被黑四面包围（0 气），应已被提掉，棋盘上不应再有白子；且黑落 (3,4) 并非「回提」——回提方应是白棋。note 与 side:\"black\" 与劫形描述自相矛盾，学生无法据此识别标准劫形。",
+          "evidence": "stones 中白 (4,3) 的四个相邻点 (3,3)(5,3)(4,2)(4,4) 全为黑，气=0；tryMove 对黑 (3,4) 返回 legal:true（黑块有气），与 expected C_KO 及 koPoint 判定冲突。",
+          "suggestion": "构造标准劫形：白 (4,3) 仅剩 (3,4) 一气，黑落 (3,4) 提掉白 (4,3) 后黑子仅剩 (4,3) 一气，此时轮到白走、回提点 (4,3) 为劫禁着；相应把 side 改为 white、ask 改为 (4,3)、koPoint 改为 (4,3)，并同步 note 与 explain 文案。"
+        },
+        {
+          "severity": "major",
+          "category": "contract",
+          "location": "页面 DOM：无 #page-feedback / #learner-feedback-input / #learner-feedback-send；脚本中无 feedback / feedback_rendered 处理",
+          "description": "页面只有题目反馈区 #feedback，缺少统一页内反馈通道（page-feedback 容器、learner-feedback-input 输入框、learner-feedback-send 发送按钮），脚本也未处理 host 的 feedback / feedback_rendered 消息，属于实质性契约缺失。",
+          "evidence": "渲染 DOM 中交互控件仅 choice-C_OK、choice-C_NO、submit-btn、clear-btn、next-btn；onHostMessage 仅处理 hint 与 reset 两种类型。",
+          "suggestion": "按契约加入 page-feedback 区域与 learner-feedback-input / learner-feedback-send 控件，并在 onHostMessage 中处理 feedback / feedback_rendered 消息。"
+        },
+        {
+          "severity": "minor",
+          "category": "teaching",
+          "location": "ITEMS[1]（q2）note「下面的白棋两块正在被紧气」",
+          "description": "q2 白子 (2,6)(3,6)(1,5) 中 (1,5) 与 (2,6) 斜向相邻，并非「两块」的准确描述；且该题黑落 (1,7) 后是否提子需与文案一致。",
+          "evidence": "stones 中 (1,5) 与 (2,6) 非正交相邻，白棋实际为两块（(2,6)(3,6) 一块、(1,5) 一块），文案表述含糊。",
+          "suggestion": "改为「白棋两块正在被紧气」或调整棋子位置使描述准确。"
+        }
+      ],
+      "confidence": "high",
+      "usage": {
+        "input": 17175,
+        "output": 2742,
+        "total": 19917,
+        "cache_hit": 768
+      },
+      "wall_ms": 15615,
+      "snapshot_checks_pass": true,
+      "screenshots": [
+        "bad-go-answer-key-1280x800-initial.png",
+        "bad-go-answer-key-900x700-initial.png"
+      ]
+    },
+    {
+      "name": "good-circuit-step2",
+      "label": "Phase G 电路 step2（已知正确页面）",
+      "kind": "good",
+      "domain": "circuits",
+      "source": "qa/agent-page-proto/circuits/05-step2",
+      "expected_pass": true,
+      "actual_pass": true,
+      "detected_correctly": true,
+      "summary": "页面串联电路概念与计算均正确（I=0.2A、U1=2V、U2=4V、U1+U2=6V），答案键 B 与判定逻辑一致，交互可重试且有页内反馈，仅存在 SVG 导线重复绘制与缺少 learner-feedback 输入框等次要问题。",
+      "issue_count": 3,
+      "specific_issue_count": 3,
+      "issues": [
+        {
+          "severity": "minor",
+          "category": "diagram",
+          "location": "#circuit SVG 的 wires 组",
+          "description": "导线路径重复：`M365 115 V190 H55` 与 `M365 190 H55` 两条路径完全重叠，属于冗余绘制（不影响连通性判断）。",
+          "evidence": "SVG 中 wires 组内同时存在 `<path d=\"M365 115 V190 H55\">` 和 `<path d=\"M365 190 H55\">`，后者是前者的子段。",
+          "suggestion": "删除重复的 `M365 190 H55` 路径，保留一条即可。"
+        },
+        {
+          "severity": "minor",
+          "category": "contract",
+          "location": "页面底部反馈区（#fb / #hintbox 所在卡片）",
+          "description": "页面提供了页内反馈显示区 #fb 与提交/提示按钮，但未提供 learner-feedback-input / learner-feedback-send 这类学习者反馈输入通道，也未处理 feedback/feedback_rendered 消息。",
+          "evidence": "渲染 DOM 中仅有 #fb、#hint-btn、#submit-btn；脚本只处理 msg.type==='reset' 与 'hint'，无 feedback 相关分支。",
+          "suggestion": "按契约补充学习者反馈输入框与发送按钮，并在 onHostMessage 中处理 feedback/feedback_rendered。"
+        },
+        {
+          "severity": "minor",
+          "category": "teaching",
+          "location": "第 1 步选项区 #sub-note",
+          "description": "第 1 步选择题下方常驻提示“串联只有一条路，电荷不能堆积，也不会在半路消失”，几乎直接给出正确选项 B，削弱了“先破除直觉”的诊断价值。",
+          "evidence": "#sub-note 文本与选项 B 语义高度重合，且在选择前即显示。",
+          "suggestion": "将该提示改为点击“提示”后再显示，或改为更中性的引导语。"
+        }
+      ],
+      "confidence": "high",
+      "usage": {
+        "input": 8270,
+        "output": 875,
+        "total": 9145,
+        "cache_hit": 768
+      },
+      "wall_ms": 5444,
+      "snapshot_checks_pass": true,
+      "screenshots": [
+        "good-circuit-step2-1280x800-initial.png",
+        "good-circuit-step2-900x700-initial.png"
+      ]
+    },
+    {
+      "name": "good-go-step1",
+      "label": "Phase G 围棋 step1（已知正确页面）",
+      "kind": "good",
+      "domain": "go",
+      "source": "qa/agent-page-proto/go/03-step1",
+      "expected_pass": true,
+      "actual_pass": false,
+      "detected_correctly": false,
+      "summary": "棋盘局面与答案键本身正确（角上三颗黑子唯一气为 (1,1)），但页面用紫色小点直接标出该气并在选中时提示“在这块黑棋的气上”，构成答案泄露，且缺少 learner-feedback-input/learner-feedback-send 页内反馈通道。",
+      "issue_count": 3,
+      "specific_issue_count": 3,
+      "issues": [
+        {
+          "severity": "major",
+          "category": "leakage",
+          "location": "#board 中 TARGET_LIBS 渲染的紫色圆点（cx=72,cy=72）及 #sel-info 文案",
+          "description": "页面在棋盘上直接绘制紫色小点标出目标黑棋的唯一气，并在选中该点时显示“（在这块黑棋的气上）”，等于把唯一正确答案直接呈现给学习者，任务退化为点击高亮点。",
+          "evidence": "渲染 DOM 中 <circle cx=\"72\" cy=\"72\" r=\"5\" fill=\"#B98BD6\"> 位于 (1,1)，即 BULLSEYE；updateInfo() 中 isLib 分支输出“（在这块黑棋的气上）”；页面文案亦写“紫色小点标出黑棋当前的气”。",
+          "suggestion": "移除紫色气标记（或仅在提交错误后作为提示显示），并去掉选中时的“在这块黑棋的气上”判定文案，改为中性坐标显示，让学生自行数气。"
+        },
+        {
+          "severity": "major",
+          "category": "contract",
+          "location": "页面 DOM 与脚本（无 learner-feedback-input / learner-feedback-send）",
+          "description": "缺少统一的页内反馈输入框与发送按钮，也没有 feedback/feedback_rendered 相关处理，仅有一个 #feedback 状态区，不满足页内反馈通道契约。",
+          "evidence": "渲染 DOM 中只有 #submit-btn、#reset-btn 两个按钮和 #feedback 状态 div；脚本中无 learner-feedback-input、learner-feedback-send 元素，也无 feedback_rendered 处理逻辑。",
+          "suggestion": "按契约加入 learner-feedback-input 输入框与 learner-feedback-send 发送按钮，并实现 feedback/feedback_rendered 消息处理。"
+        },
+        {
+          "severity": "minor",
+          "category": "teaching",
+          "location": "submit() 中 onLib 分支",
+          "description": "错误分支中 onLib 判断在 TARGET_LIBS 只有唯一气时永远为 false，属死代码；且错误反馈未真正引导学生数气。",
+          "evidence": "TARGET_LIBS 经 libertiesOf([[0,0],[1,0],[0,1]]) 计算仅含 [1,1]，故 onLib 分支不可达。",
+          "suggestion": "删除死分支，或改为在错误落子后给出“该点不是黑棋的气/黑棋仍有 N 口气”的通用提示。"
+        }
+      ],
+      "confidence": "high",
+      "usage": {
+        "input": 13983,
+        "output": 865,
+        "total": 14848,
+        "cache_hit": 768
+      },
+      "wall_ms": 5295,
+      "snapshot_checks_pass": true,
+      "screenshots": [
+        "good-go-step1-1280x800-initial.png",
+        "good-go-step1-900x700-initial.png"
+      ]
+    }
+  ]
+}

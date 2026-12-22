@@ -130,10 +130,54 @@ node e2e/agent-page-proto/run-proto.js --stage sandbox
 node e2e/agent-page-proto/run-proto.js --domain circuits --stage plan
 ```
 
+## 5A. Phase H four-agent flow (opt-in validation: Conductor / Generator / Expert Reviewer / Grader)
+
+Phase H validates the owner-approved mechanism that replaces rule engines / domain-specific checkers with an **independent expert review agent**. Implementation: `e2e/agent-page-proto-h/`; evidence: `qa/agent-page-proto-h/` (see `REPORT.md`). Product default is unchanged and the Phase G legacy/simple ArtboardDoc path remains fallback.
+
+### Roles & independence
+
+| Role | Fresh context inputs | Output / responsibility |
+|---|---|---|
+| **Conductor / Orchestrator** | learner profile, real fetched source excerpts (orchestrator retrieves), confirmed plan, learner state (attempts/verdicts/feedback), in-page learner feedback | research notes + learning plan; incremental plan revision + diff; next-step decision + adaptation signals; local-revision guidance for in-page feedback. The harness holds plan/state/attempts and dispatches roles. |
+| **Generator (Teacher)** | current step goal + unit/acceptance criteria + plan outline + learner context/adaptation guidance + (on revision) current page/manifest + structured issues/feedback. Never sees Reviewer reasoning beyond structured issues. | self-contained interactive `page.html` + thin `manifest.json` + `notes.md` (tagged sections `===MANIFEST===` / `===PAGE_HTML===` / `===NOTES===`). |
+| **Expert Reviewer** | ONLY step goal, manifest, and real Chromium rendered content (visible text, controls, SVG summary, rendered DOM/HTML after removing host-injected bridge/probe/tokens) + probe/metadata; **never** Generator reasoning or notes assertions. | structured `{pass: bool, confidence, summary, issues:[{severity,category,location,description,evidence,suggestion}], checked}`. Recomputes rules/figures/calculations/answer keys itself (Go liberties/capture/suicide/ko, circuit SVG endpoint continuity/topology/values, etc.). Critical/major issue ⇒ fail. |
+| **Grader (Coach)** | step goal, task/page visible content, manifest answer_key/rubric, and the learner's actual submission payload; never Generator/Reviewer reasoning. | structured `{verdict: pass|retry|partial, correct, score, feedback, error_attribution, next_step, reasoning_summary}`; specific Chinese feedback (not generic). |
+
+All roles run as fresh direct **deepseek-flash** API calls (no shared transcript; no other model). The API key is read at runtime and never written to artifacts.
+
+### Flow validated end-to-end (both 围棋 and 电子电路)
+
+1. **A) Research + plan**: orchestrator fetches real source excerpts (Wikipedia REST), Conductor produces `research.md` + `plan.v1.json`; workbench renders plan screen (screenshots at 1280×800 + full page).
+2. **B) Natural-language feedback → incremental revision**: Conductor receives feedback (Go: “太基础，跳过棋盘介绍，直接气/提子/死活，想快点下棋”; circuits: “别铺理论，直接看懂电路图、会算串并联”), outputs revised plan + reply + changes; harness computes kept/modified/removed/added/reordered diff; workbench renders negotiation/diff screen; simulated owner confirmation.
+3. **C) Step 1 with progress UI**: progress screen shows staged messages/skeletons — “正在调研…” → “正在生成第1步教案…” → “专家正在审校…” (and “专家提出 N 条修改意见，正在修订第 N 轮…” on rejection; timeout/retry friendly state supported). Generator produces page+manifest; harness runs static validation + Chromium render check + interaction preflight (selectors exist, wrong/correct submissions differ, no lock, in-page feedback renders) — these are contract/interaction checks, **not domain semantics**. Reviewer independently gates the rendered page; on fail its structured issues go back to Generator (bounded: initial review + max 2 revision rounds, plus bounded validation/preflight repairs); only Reviewer-pass pages are shown to the learner. If still failing after cap, harness marks degraded/safe fallback instead of showing the page.
+4. **D) Interaction + Grader in-page feedback**: learner wrong answer and correct answer are submitted through the page's own inputs → postMessage payload → host `/api/grade` → Grader verdict → host sends `{type:'feedback', payload}` back into the **same page**; page implements `window.sparky.onHostMessage` and renders `#page-feedback` in its own layout, then emits `feedback_rendered` (host fallback card renders inside the same artboard frame if no ack). No separate side input/output panels; attempts recorded.
+5. **E) Unified in-page learner feedback**: page includes one compact `#learner-feedback-input` + `#learner-feedback-send` (no side panel); sends `event('learner_feedback', {text})` → Conductor interprets intent (“没听懂/换个例子” vs “太简单”) and guides a local Generator revision → Reviewer re-reviews → updated page shown (same unit/step; manifest/anchor IDs/qa_driver/feedback channel preserved).
+6. **F) Step 2 adaptation**: Conductor uses learner state from step 1 (wrong payload, Grader error attribution/feedback, hints used, in-page feedback, revision summary) to choose the next plan unit and produce `adaptation` signals + generator brief. Generator creates a different exercise/scaffold; manifest includes `adaptation {from_step, signals_used, focus_rationale}`; Reviewer gates it; page shown and interacted with. Adaptation check verifies unit progression, task change, adaptation metadata and references to learner signals.
+
+### Thin contract additions for Phase H
+
+On top of the Phase G contract (`agent-page-1`, tokens, sandbox/CSP, bridge, answer_key/spec consistency, qa_driver, safe fallback):
+
+- Page must provide **in-page feedback**: visible `#page-feedback`; handle host `feedback` message; render feedback/next-step/attribution in its own layout; emit `window.sparky.event('feedback_rendered', {attempt_id, rendered:true})`.
+- Page must provide **one unified in-page learner feedback channel**: `#learner-feedback-input` + `#learner-feedback-send`; on send emit `event('learner_feedback', {text})` and show a small in-page confirmation.
+- Page must **never lock** after submit: no `submitted/answered` guard that ignores later clicks; wrong then correct actions must produce different payloads and the form stays editable.
+- Manifest `qa_driver` selectors must exist and be clickable in the initial DOM; Reviewer gate is semantic, while static/render/preflight harness checks enforce these H contract items. (Legacy Phase G pages lacking only these H channel items are treated as minor contract gaps by the Reviewer so known-good semantic pages can still pass the gate.)
+
+### Reviewer gate validation
+
+Known-bad Phase G pages are snapshotted in Chromium and fed to fresh Reviewer sessions (rendered DOM/visible text/SVG + manifest + step goal): (a) circuits step1 wrong wiring, (b) Go step2 contradictory answer key (legal move marked suicide). Known-good pages: Phase G circuits step2 and a corrected Go step1 copy (the original leaked the target liberty with a purple marker; iteration 1 rejected it for that real leak; the corrected copy removes the marker). Official gate run (iteration 2): **2/2 bad rejected with specific issues, 2/2 good passed**. Prompt iteration 1/2 and later leak-check strengthening are documented honestly in `qa/agent-page-proto-h/REPORT.md`; the gate checks are prompt-based and not a guarantee.
+
+### Phase H limits (see REPORT for measurements)
+
+- Still a prototype harness (Node + direct API + Playwright), not wired into the Tauri product or default legacy flow.
+- Reviewer is an LLM expert gate, not deterministic; false negatives are possible (it can miss subtle layout/leakage/UX issues; it also sometimes raises minor contract notes). Harness interaction checks catch broken selectors/locks/feedback channel, not semantics.
+- Generator/Reviewer loops can be expensive (tokens/latency); some generated pages put the main exercise below the fold; multi-part tasks may only submit one verifier payload; raw error_attribution enum may show in Chinese UI; step_id metadata may not change across units.
+- No rule engines were added by design; if productization needs stronger guarantees, combine Reviewer gate with deterministic checkers or human spot checks.
+
 ## 6. Limits & productization notes
 
 - **QA driver is prototype-only**: `qa_driver` selectors/actions let the harness drive arbitrary pages; a product host should not require test selectors from the agent (or could keep them optional/training-time only). Real user interaction replaces the driver.
-- **No semantic domain checker yet** (critical): host checks schema/security/layout/interaction but cannot tell whether a circuit diagram is wired correctly or a Go answer key is legal. The Phase G run actually found both kinds of semantic errors (see `qa/agent-page-proto/REPORT.md`): a mis-wired series diagram, and a Go Q1 answer key that says a legal move is illegal. Productization needs independent domain verifiers/checkers (Go rules engine recomputation, circuit netlist/geometry checks) and/or a stronger agent self-check + critic pass.
+- **Semantic gate**: Phase G host checks schema/security/layout/interaction but cannot tell whether a circuit diagram is wired correctly or a Go answer key is legal; the Phase H four-agent flow (§5A) adds an independent Expert Reviewer agent as the correctness gate (no rule engines) and validates detection on the known-bad Phase G pages. It remains prompt-based (not deterministic) and is not the product default; see `qa/agent-page-proto-h/REPORT.md` for detection results and residual false-negative risk.
 - **Host location**: move shell + iframe + local grading into the existing Tauri/WebView2 frontend (Rust command layer) with the same manifest/sandbox/CSP; rubric grading stays host-side (flash) and never exposes the key to the page.
 - **Plan negotiation UI**: the prototype simulates owner feedback with fixed text; product needs a real chat/editable-plan UI showing diffs/confirmed units and incremental replays (the agent already emits diff-friendly plans).
 - **Pi integration options**: keep Pi as a build-time/QA harness (current, simplest, proven), or run an external local agent service / native agent loop inside the app. Do not embed the Node Pi runtime into the shipped desktop binary without sandboxing/size/latency review (see Phase F report). The token/latency cost is the main product constraint (Phase G: tuned per-page generation ~15–40k tokens, 30–50s wall; revision/correction adds more).

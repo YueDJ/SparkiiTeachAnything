@@ -1,0 +1,53 @@
+{
+  "tag": "gate",
+  "domain": "go",
+  "step_goal": "气与提子入门：在实战局面里数气、落子提子：跳过棋盘介绍，直接用 9 路实战小局面：一边数气（上下左右正交相邻空点，整块棋共享气只算一次，边上少气、角上最少），一边立刻把气用到落子上——点在这块棋最后一口气上把对方提掉（整块拿离棋盘），以及当自己被对手打吃（只剩 1 气）时在气上逃。练习：数气计数题 + 在给定局面点击能提子的落点，程序模拟并自动移除 0 气棋块。",
+  "manifest_step_id": "u1-s1",
+  "verdict": {
+    "pass": false,
+    "confidence": "high",
+    "summary": "棋盘局面与答案键本身正确（角上三颗黑子唯一气为 (1,1)），但页面用紫色小点直接标出该气并在选中时提示“在这块黑棋的气上”，构成答案泄露，且缺少 learner-feedback-input/learner-feedback-send 页内反馈通道。",
+    "issues": [
+      {
+        "severity": "major",
+        "category": "leakage",
+        "location": "#board 中 TARGET_LIBS 渲染的紫色圆点（cx=72,cy=72）及 #sel-info 文案",
+        "description": "页面在棋盘上直接绘制紫色小点标出目标黑棋的唯一气，并在选中该点时显示“（在这块黑棋的气上）”，等于把唯一正确答案直接呈现给学习者，任务退化为点击高亮点。",
+        "evidence": "渲染 DOM 中 <circle cx=\"72\" cy=\"72\" r=\"5\" fill=\"#B98BD6\"> 位于 (1,1)，即 BULLSEYE；updateInfo() 中 isLib 分支输出“（在这块黑棋的气上）”；页面文案亦写“紫色小点标出黑棋当前的气”。",
+        "suggestion": "移除紫色气标记（或仅在提交错误后作为提示显示），并去掉选中时的“在这块黑棋的气上”判定文案，改为中性坐标显示，让学生自行数气。"
+      },
+      {
+        "severity": "major",
+        "category": "contract",
+        "location": "页面 DOM 与脚本（无 learner-feedback-input / learner-feedback-send）",
+        "description": "缺少统一的页内反馈输入框与发送按钮，也没有 feedback/feedback_rendered 相关处理，仅有一个 #feedback 状态区，不满足页内反馈通道契约。",
+        "evidence": "渲染 DOM 中只有 #submit-btn、#reset-btn 两个按钮和 #feedback 状态 div；脚本中无 learner-feedback-input、learner-feedback-send 元素，也无 feedback_rendered 处理逻辑。",
+        "suggestion": "按契约加入 learner-feedback-input 输入框与 learner-feedback-send 发送按钮，并实现 feedback/feedback_rendered 消息处理。"
+      },
+      {
+        "severity": "minor",
+        "category": "teaching",
+        "location": "submit() 中 onLib 分支",
+        "description": "错误分支中 onLib 判断在 TARGET_LIBS 只有唯一气时永远为 false，属死代码；且错误反馈未真正引导学生数气。",
+        "evidence": "TARGET_LIBS 经 libertiesOf([[0,0],[1,0],[0,1]]) 计算仅含 [1,1]，故 onLib 分支不可达。",
+        "suggestion": "删除死分支，或改为在错误落子后给出“该点不是黑棋的气/黑棋仍有 N 口气”的通用提示。"
+      }
+    ],
+    "checked": {
+      "domain_rules": "重算：黑块 (0,0),(1,0),(0,1) 的正交邻点中 (2,0),(2,1),(0,2),(1,2) 均为白子，唯一空点为 (1,1)，故气=1，白落 (1,1) 后黑块 0 气被提，规则与图示一致；中腹4气/边3气/角2气速览正确。",
+      "answer_key": "manifest.answer_key 与 verifier.spec 均为 (1,1) white，与页面 BULLSEYE 及提交逻辑一致；qa_driver 的 #pt-1-1 存在且可点击。",
+      "task_alignment": "任务目标（数气→落子提子）与题目一致，可解；但紫色气标记使难度被消解。",
+      "leakage_ambiguity": "存在明显答案泄露：紫色小点直接标出唯一气，选中后文案直接确认“在这块黑棋的气上”。",
+      "contract_teaching": "有提交/重选/重试与 #feedback 状态区，但缺少 learner-feedback-input/learner-feedback-send 页内反馈通道及 feedback_rendered 处理。"
+    }
+  },
+  "usage": {
+    "input": 13983,
+    "output": 865,
+    "total": 14848,
+    "cache_hit": 768
+  },
+  "wall_ms": 5295,
+  "model": "deepseek-flash",
+  "finish_reason": "stop"
+}

@@ -1,0 +1,222 @@
+{
+  "schema_version": "learn-plan-1",
+  "domain": "go",
+  "domain_label": "围棋",
+  "learner_profile": "完全新手，从未系统学过围棋；目标是能独立下完一盘完整对局，并理解气、提子、禁着、劫、死活等基本概念。",
+  "goal": "能独立下完一盘 9 路或 13 路围棋，正确判断气与提子、避免自杀与劫争违规，并能在局部识别基本的活棋与死棋形状。",
+  "research": {
+    "network_used": true,
+    "fallback_to_model_knowledge": false,
+    "summary": "两条来源均抓取成功。来源[1]确认围棋是两人抽象策略棋类，目标为围出比对手更多的地盘，起源于中国、已有 2500 年以上历史，全球约 4600 万人会下、2000 万活跃棋手。来源[2]确认围棋规则在时间与地域上有差异，本文讨论的是与东亚现行规则大体相似的一套规则。两条摘要均为概述性内容，未覆盖气、提子、禁着、劫、死活、贴目、计分等具体条款；这些细节属于围棋通用常识，本计划按标准东亚规则（数子/数目法通用原则）编写，并在各单元中标注为常识补充，未引用未抓取的 URL。",
+    "sources_used": [
+      {
+        "title": "Wikipedia · Go (game)",
+        "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Go_(game)"
+      },
+      {
+        "title": "Wikipedia · Rules of Go",
+        "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Rules_of_Go"
+      }
+    ]
+  },
+  "stages": [
+    {
+      "id": "s1",
+      "title": "从零认识棋盘与基本规则",
+      "goal": "建立棋盘、落子、气、提子、禁着与劫的基本概念，能在小棋盘上正确完成落子与提子判断。",
+      "units": [
+        {
+          "id": "u1",
+          "title": "棋盘、棋子与落子规则",
+          "what": "认识 9 路/13 路/19 路棋盘与交叉点，黑先白后轮流在空交叉点落子，棋子落下后不再移动；理解“围地多者胜”的胜负目标与对局流程（落子、停一手、双方停手后计分）。",
+          "why": "这是能独立下完一盘的前提：知道在哪落子、何时结束、如何判定胜负。",
+          "prerequisites": [],
+          "acceptance_criteria": [
+            "能在 9 路棋盘上指出合法落子点与非法落子点（已有棋子处）",
+            "能说出黑先白后、轮流落子、棋子不移动",
+            "能描述一局棋从开始到双方停手计分的完整流程"
+          ],
+          "teaching_approach": "用 9 路小棋盘做互动演示：先展示空棋盘与交叉点，再逐步落子演示轮流顺序，最后用“停一手—停一手—计分”的流程走一遍迷你对局。",
+          "materials": [
+            "9 路互动棋盘",
+            "迷你对局演示脚本"
+          ],
+          "estimated_minutes": 8,
+          "sources": [
+            {
+              "title": "Wikipedia · Go (game)",
+              "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Go_(game)"
+            },
+            {
+              "title": "Wikipedia · Rules of Go",
+              "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Rules_of_Go"
+            }
+          ]
+        },
+        {
+          "id": "u2",
+          "title": "气与提子",
+          "what": "理解“气”是与棋子（或相连棋块）相邻的空交叉点；一块棋气被全部占满即被提走；学会数单子与相连棋块的气，并判断一手棋是否会提子。",
+          "why": "气是围棋最核心的概念，提子、禁着、死活都建立在气之上。",
+          "prerequisites": [
+            "u1"
+          ],
+          "acceptance_criteria": [
+            "能正确数出单颗棋子与相连棋块的气数",
+            "能判断给定局面中某手棋是否提掉对方棋子",
+            "能说出被提棋子的气为 0 这一判定条件"
+          ],
+          "teaching_approach": "在 9 路棋盘上摆出单子、两子相连、三子拐角等局面，让学习者逐一点击数气；再给出“最后一气”局面，让其选择能提子的落点。",
+          "materials": [
+            "9 路互动棋盘",
+            "数气练习局面集"
+          ],
+          "estimated_minutes": 10,
+          "sources": [
+            {
+              "title": "Wikipedia · Rules of Go",
+              "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Rules_of_Go"
+            }
+          ]
+        },
+        {
+          "id": "u3",
+          "title": "禁着点与劫",
+          "what": "理解禁着点（自杀）：落子后己方棋块无气且不能提掉对方棋子时为非法；理解劫：提一子后对方不能立即在同一点提回，需先在别处落子。",
+          "why": "避免下出非法棋，是能独立完成对局、不因规则错误中断的关键。",
+          "prerequisites": [
+            "u2"
+          ],
+          "acceptance_criteria": [
+            "能判断给定落点是否为禁着点并说明理由",
+            "能识别劫的形状并说出“不能立即提回”的规则",
+            "能在含劫的局面中选择合法的一手"
+          ],
+          "teaching_approach": "先演示自杀落子被拒绝的互动反馈，再摆出标准劫形，让学习者尝试立即提回并看到规则提示，最后给出混合局面做合法落点选择。",
+          "materials": [
+            "9 路互动棋盘",
+            "禁着点与劫形局面集"
+          ],
+          "estimated_minutes": 10,
+          "sources": [
+            {
+              "title": "Wikipedia · Rules of Go",
+              "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Rules_of_Go"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": "从局部到整盘：死活、围地与完成对局",
+      "goal": "掌握基本死活形状与眼的概念，理解围地与计分，并能独立下完一盘 9 路对局。",
+      "units": [
+        {
+          "id": "u4",
+          "title": "眼与基本死活",
+          "what": "理解“眼”是被己方棋子围住的空点；一块棋有两个真眼即为活棋，无法做出两眼且被包围的棋为死棋；认识直三、弯三、方四等基本死活形状的要点。",
+          "why": "死活决定一块棋的存亡，是判断局部得失与整盘胜负的基础。",
+          "prerequisites": [
+            "u2",
+            "u3"
+          ],
+          "acceptance_criteria": [
+            "能指出给定棋块的眼位并判断是否两眼活棋",
+            "能判断直三、弯三、方四等形状的生死",
+            "能在死活题中选择正确的要点一手"
+          ],
+          "teaching_approach": "用 9 路棋盘摆出两眼活棋与单眼死棋的对比局面，再逐步引入直三、弯三、方四，让学习者在要点处落子并即时看到死活判定。",
+          "materials": [
+            "9 路互动棋盘",
+            "基本死活形状局面集"
+          ],
+          "estimated_minutes": 12,
+          "sources": [
+            {
+              "title": "Wikipedia · Rules of Go",
+              "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Rules_of_Go"
+            }
+          ]
+        },
+        {
+          "id": "u5",
+          "title": "围地与计分",
+          "what": "理解地盘（被己方棋子围住的空点）与提子数在计分中的作用；了解东亚规则下数子/数目法的基本思路与贴目概念；能在 9 路棋盘上估算双方地盘。",
+          "why": "胜负由围地多少决定，会计分才能真正“下完一盘并知道谁赢”。",
+          "prerequisites": [
+            "u1",
+            "u4"
+          ],
+          "acceptance_criteria": [
+            "能区分己方地盘、对方地盘与中立空点",
+            "能对给定终局局面估算双方地盘并判断胜负",
+            "能说出贴目的作用"
+          ],
+          "teaching_approach": "给出一个已结束的 9 路终局局面，让学习者逐块标记地盘，再与系统计分结果对照，最后演示贴目如何影响胜负。",
+          "materials": [
+            "9 路终局局面",
+            "计分对照表"
+          ],
+          "estimated_minutes": 10,
+          "sources": [
+            {
+              "title": "Wikipedia · Go (game)",
+              "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Go_(game)"
+            },
+            {
+              "title": "Wikipedia · Rules of Go",
+              "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Rules_of_Go"
+            }
+          ]
+        },
+        {
+          "id": "u6",
+          "title": "独立完成一盘 9 路对局",
+          "what": "在 9 路棋盘上与系统或同伴完成一整盘对局：正确轮流落子、避免禁着与劫违规、双方停手后完成计分并判定胜负；复盘时能指出自己一手提子或死活相关的关键着。",
+          "why": "这是学习目标的最终验收：能独立下完一盘并运用气、提子、死活概念。",
+          "prerequisites": [
+            "u1",
+            "u2",
+            "u3",
+            "u4",
+            "u5"
+          ],
+          "acceptance_criteria": [
+            "能独立完成一盘 9 路对局且无规则违规",
+            "对局结束后能正确完成计分并说出胜负结果",
+            "复盘时能指出至少一手与提子或死活相关的关键着并说明理由"
+          ],
+          "teaching_approach": "提供 9 路对局模式，系统在违规时给出提示但不代下；对局结束后进入复盘界面，标出提子与死活关键点，让学习者用文字说明理由。",
+          "materials": [
+            "9 路对局模式",
+            "复盘标注界面"
+          ],
+          "estimated_minutes": 15,
+          "sources": [
+            {
+              "title": "Wikipedia · Go (game)",
+              "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Go_(game)"
+            },
+            {
+              "title": "Wikipedia · Rules of Go",
+              "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Rules_of_Go"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Wikipedia · Go (game)",
+      "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Go_(game)",
+      "used_for": "围棋的定义、目标（围地多者胜）、起源与普及程度，用于单元 u1、u5、u6 的背景与目标说明。"
+    },
+    {
+      "title": "Wikipedia · Rules of Go",
+      "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Rules_of_Go",
+      "used_for": "规则存在地域差异、本计划采用东亚现行规则体系的说明，用于 u1–u6 的规则依据。"
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "tag": "gate",
+  "domain": "go",
+  "step_goal": "打吃、逃子与禁着点：实战落子合法性（自杀 / 劫）：在实战局面里区分「该提、该逃」：对方只剩 1 气就提，自己只剩 1 气就在气上逃；然后学会两种不能下的点——自杀（落子后自己无气、又没提掉对方任何棋子）与劫（提劫后对方不能立刻回提，需先在别处下一手），并知道「能提掉对方子时，即使自己无气也是合法提子」。练习：逃子/提子二选题 + 6 道「这个点能不能下」点击题 + 识别标准劫形。",
+  "manifest_step_id": "u2-s1",
+  "verdict": {
+    "pass": false,
+    "confidence": "high",
+    "summary": "第 1 题（也是唯一向 host 计分的题）的答案键与页面自身规则引擎矛盾：紫圈 J5 落白子后白棋仍有气，属合法着，页面却把「不能下」设为正确答案，且 manifest.answer_key 与页面判定也不一致。",
+    "issues": [
+      {
+        "severity": "critical",
+        "category": "answer_key",
+        "location": "ITEMS[0]（q1，第 1/5 题）与 manifest.answer_key / verifier.spec",
+        "description": "第 1 题局面为白 (8,3)、(8,2)、(7,4)，黑 (6,3)，候选点 (8,4)=J5，轮到白走。按页面自己的 tryMove 规则引擎模拟：白落 (8,4) 后，白块 {(8,4),(8,3),(8,2),(7,4)} 的气为 (7,3) 与 (7,2) 两个空点（(8,5) 越界），气数=2>0，且未提掉黑 (6,3)（黑子气为 (6,4),(6,2),(5,3)），因此该着是合法着，正确答案应为「能下」。但 ITEMS[0].expected 被硬编码为 \"C_NO\"，页面会判「能下」为错、判「不能下」为对，并据此向 host 提交 board 载荷（答对时提交 (8,4) 白子，答错时提交空点集），导致计分与规则完全相反。",
+        "evidence": "重算：白块气 = {(7,3),(7,2)} → 2 气；黑 (6,3) 气 = {(6,4),(6,2),(5,3)} → 3 气，无提子。tryMove 返回 legal:true, liberties:2。页面 answerOf() 因 it.expected 存在直接返回 \"C_NO\"，与 sim.legal 冲突。manifest.answer_key 为 {x:8,y:4,side:\"white\"}（即认为该点可落子），与页面 expected=\"C_NO\" 自相矛盾；QA 探针的 correct 路径（选 C_NO 提交）正是把错误答案当作正确。",
+        "suggestion": "二选一修正并保持一致：(a) 若保留该局面，把 ITEMS[0].expected 改为 \"C_OK\"，并同步修改 note 文案（当前「角上的白棋三颗已经连成一块」也不准确，白块是 (8,3),(8,2),(7,4) 三颗但并未封死）；或 (b) 若想考「角上自杀」，需补一颗黑子封住 (7,3) 与 (7,2)（例如黑 (7,3)、(7,2)），使白落 (8,4) 后气=0 且不提子，此时 expected=\"C_NO\" 才成立，并同步更新 manifest.answer_key/verifier.spec 与 qa_driver 的 correct 路径。"
+      },
+      {
+        "severity": "major",
+        "category": "domain_correctness",
+        "location": "ITEMS[2]（q3）与 ITEMS[3]（q4）",
+        "description": "q3：黑走 (4,3)，白子 (4,2),(4,1),(3,2),(3,3),(3,4)，黑 (5,1),(5,3)。白块 {(4,2),(4,1),(3,2),(3,3),(3,4)} 的气为 (4,3) 与 (2,2)（(2,3) 空、(2,4) 空？需按坐标核）——按 9 路坐标重算：白块相邻空点为 (4,3)、(2,2)、(2,3)、(2,4)，共 4 气，黑落 (4,3) 后白块仍有 3 气，黑自身气为 (4,4)、(5,2) 等，属合法着，页面却 expected=\"C_NO\"。q4：黑走 (1,1)，白子 (3,4),(1,4),(1,3),(1,2)，黑 (2,4),(2,3),(2,5),(1,5)。白块 {(1,4),(1,3),(1,2)} 的气为 (1,1) 与 (2,2)（(2,3) 被黑占），黑落 (1,1) 后白块仍有 (2,2) 一气，黑子 (1,1) 自身气为 (2,1)（空），属合法着，页面却 expected=\"C_NO\"。两题均把合法着标为「不能下」，与页面自身规则引擎结果相反。",
+        "evidence": "按 tryMove 逻辑重算：q3 落子后白块 libs 非空、黑块 libs 非空 → legal:true；q4 落子后白块 libs={(2,2)}、黑块 libs={(2,1)} → legal:true。页面 answerOf() 因硬编码 expected 返回 C_NO，与 sim.legal 冲突，且提交后检查器会显示「合法 · 落子后共 N 口气」而反馈却说「这个是自杀」，自相矛盾。",
+        "suggestion": "逐题用规则引擎重算并修正局面或 expected：若要考自杀，必须让落子后己方整块气=0 且不提子（例如把白块最后一气封死）；否则把 expected 改为 \"C_OK\" 并改写 note 与 explain 文案。建议删除硬编码 expected，统一由 tryMove 推导答案，避免文案与引擎再次背离。"
+      },
+      {
+        "severity": "major",
+        "category": "answer_key",
+        "location": "manifest.answer_key / verifier.spec 与页面 ITEMS[0].expected",
+        "description": "manifest 的 answer_key 与 verifier.spec 声明 (8,4) 白子为正确落子（即该点可下），而页面把同一题的正确选项设为「不能下」，两者直接冲突；同时页面只在第 1 题向 host 提交 board 载荷，导致计分依据与页面教学判定不一致。",
+        "evidence": "manifest: answer_key.points=[{x:8,y:4,side:\"white\"}]；页面: ITEMS[0].expected=\"C_NO\"，submit() 中 correct 时提交该点、错误时提交空集。",
+        "suggestion": "统一答案键：确定第 1 题真实答案后，同时更新 manifest.answer_key/verifier.spec、ITEMS[0].expected、qa_driver.correct 路径与 explain 文案。"
+      },
+      {
+        "severity": "minor",
+        "category": "teaching",
+        "location": "ITEMS[0].note 与 explain()",
+        "description": "第 1 题 note 称「角上的白棋三颗已经连成一块」，但 (8,3),(8,2),(7,4) 中 (7,4) 与 (8,3) 并不正交相邻，白块实际是 {(8,3),(8,2)} 与 {(7,4)} 两块，描述与棋盘不符。",
+        "evidence": "坐标 (7,4) 与 (8,3) 斜向相邻，非上下左右相邻。",
+        "suggestion": "修正 note 文案或调整棋子位置使白棋确实连成一块。"
+      }
+    ],
+    "checked": {
+      "domain_rules": "按 9 路坐标逐题重算气与提子：q1 落 (8,4) 后白块 2 气、合法；q3 落 (4,3) 后白块仍有气、合法；q4 落 (1,1) 后白块仍有 (2,2) 一气、合法；q2 落 (1,7) 提白 (2,6),(3,6),(1,5) 合法；q5 为劫形，koPoint 判定正确。页面硬编码 expected 与自身 tryMove 结果在 q1/q3/q4 冲突。",
+      "answer_key": "manifest.answer_key 与页面 ITEMS[0].expected 直接矛盾；q3/q4 的 expected 与规则引擎结果相反。",
+      "task_alignment": "任务描述（5 题、紫圈候选点、能下/不能下/劫三选项）与实现结构一致，但第 1 题（唯一计分题）答案错误，导致任务目标与判定背离。",
+      "leakage_ambiguity": "未见直接答案泄露；但 q1/q3/q4 的反馈文案（「这个是自杀」）与检查器显示的「合法 · 落子后共 N 口气」自相矛盾，构成歧义。",
+      "contract_teaching": "交互可操作（选择/提交/重选/下一题），有页内反馈与检查器；但缺少 #page-feedback / learner-feedback-input 通道（旧版契约，列为 minor）；主要问题是判题反馈与规则引擎结果矛盾，妨碍学习。"
+    }
+  },
+  "usage": {
+    "input": 17262,
+    "output": 1991,
+    "total": 19253,
+    "cache_hit": 768
+  },
+  "wall_ms": 11819,
+  "model": "deepseek-flash",
+  "finish_reason": "stop"
+}

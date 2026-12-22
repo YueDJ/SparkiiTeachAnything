@@ -1,0 +1,34 @@
+{
+  "verdict": "retry",
+  "correct": false,
+  "score": 0,
+  "feedback": "你点的 (2,4) 不是白子的气。白子在中央，上、左、右已被黑子占住，只剩正下方 (4,5) 这个空点，落在那里才能提子。",
+  "error_attribution": "wrong_point",
+  "next_step": "重新看白子正下方的空交叉点，点击 (4,5) 提交。",
+  "reasoning_summary": "白子位于中央，其四邻中上、左、右为黑子，唯一剩余气为下方 (4,5)；学生提交 (2,4) 与白子不相邻，非气。",
+  "source": "grader",
+  "model": "deepseek-flash",
+  "usage": {
+    "input": 801,
+    "output": 147,
+    "total": 948,
+    "cache_hit": 384
+  },
+  "wall_ms": 1351,
+  "finish_reason": "stop",
+  "case": "go/04-revision",
+  "payload": {
+    "type": "board",
+    "value": {
+      "points": [
+        {
+          "x": 2,
+          "y": 4,
+          "side": "black"
+        }
+      ]
+    }
+  },
+  "attempt_index": 1,
+  "hints_used": 1
+}

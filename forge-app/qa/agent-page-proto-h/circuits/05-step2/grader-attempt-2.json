@@ -1,0 +1,28 @@
+{
+  "verdict": "pass",
+  "correct": true,
+  "score": 1,
+  "feedback": "答案正确！你把 2kΩ 换算成 2000Ω，再用 I=U/R=6/2000=0.003A，单位统一和公式选择都到位。",
+  "error_attribution": "none",
+  "next_step": "可再练一题：U=12V、R=4kΩ，用同样步骤求 I（A）。",
+  "reasoning_summary": "R=2kΩ=2000Ω，I=U/R=6/2000=0.003A，与 answer_key 0.003A 一致，在容差内。",
+  "source": "grader",
+  "model": "deepseek-flash",
+  "usage": {
+    "input": 887,
+    "output": 140,
+    "total": 1027,
+    "cache_hit": 384
+  },
+  "wall_ms": 1028,
+  "finish_reason": "stop",
+  "case": "circuits/05-step2",
+  "payload": {
+    "type": "numeric",
+    "value": {
+      "value": 0.003
+    }
+  },
+  "attempt_index": 2,
+  "hints_used": 1
+}

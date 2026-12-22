@@ -1,0 +1,47 @@
+{
+  "schema_version": "agent-page-1",
+  "domain": "circuits",
+  "unit_id": "u3",
+  "step_id": "u3-s1",
+  "title": "串联中的电流与电压：用定律而非直觉",
+  "task": "判断串联电路中两处电流的大小关系，并用 U=6V、R1=10Ω、R2=20Ω 算出 I、U1、U2，检查 U1+U2 是否等于总电压。",
+  "size_mode": "standard",
+  "verifier": {
+    "type": "choice",
+    "spec": { "expected": ["B"] }
+  },
+  "answer_key": { "choice": "B" },
+  "hints": [
+    "串联只有一条电流路径，电荷不能堆积也不能消失，所以各处电流相等——不会在灯泡里被“消耗”。",
+    "先求 R总 = R1 + R2 = 30 Ω，再用 I = U / R总 求电流；然后 U1 = I×R1、U2 = I×R2。",
+    "检查：U1 + U2 应等于总电压 6 V；两盏灯的电流必须相同。"
+  ],
+  "sources": [
+    { "title": "Series and parallel circuits (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Series_and_parallel_circuits" },
+    { "title": "Ohm's law (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Ohm%27s_law" }
+  ],
+  "teaching_approach": "先以选择题正面破除“电流被消耗”的常见直觉误解（串联电流处处相等），再在同一新情境（两盏串联灯泡）中用欧姆定律逐步算出 I、U1、U2，并让学生用 U1+U2=U总 自检；页面把“先求总电阻、再分压”的公式脚手架放在可展开提示里，供需要时使用。",
+  "qa_driver": {
+    "wrong": [
+      { "action": "click", "selector": "#sub-A" },
+      { "action": "fill", "selector": "#in-I", "value": "0.2" },
+      { "action": "fill", "selector": "#in-U1", "value": "6" },
+      { "action": "fill", "selector": "#in-U2", "value": "12" }
+    ],
+    "submit": [ { "action": "click", "selector": "#submit-btn" } ],
+    "correct": [
+      { "action": "click", "selector": "#sub-B" },
+      { "action": "fill", "selector": "#in-U1", "value": "2" },
+      { "action": "fill", "selector": "#in-U2", "value": "4" }
+    ]
+  },
+  "adaptation": {
+    "from_step": "u2-s1",
+    "signals_used": [
+      "step1 首次作答错误（weak_points: first_attempt_wrong:wrong_choice，error_attribution: wrong_choice）",
+      "step1 使用了 1 条提示后才答对（hints_used: 1）",
+      "学生反馈“我没听懂，换个例子”，并看过换例解释面板"
+    ],
+    "focus_rationale": "首次选择错误+需要提示才答对，说明对“电流关系”仍靠直觉而非判据；故本步先用一个具体的新情境（两盏一样的灯泡串联）做低门槛的直觉纠错选择（把“电流被消耗”作为干扰项正面呈现），再用刚补的“只有一条路/电流相等”判据进入定量计算，使概念巩固与欧姆定律应用同屏完成；针对“换个例子”的反馈，题目换成与 step1 不同的情境（串联灯泡 + 数值分压），并保留可展开公式脚手架以防再卡住。"
+  }
+}

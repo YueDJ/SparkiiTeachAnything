@@ -1,0 +1,45 @@
+{
+  "tag": "step1-attempt-3",
+  "domain": "go",
+  "step_goal": "气与提子：理解“气”是与棋子（或相连棋块）相邻的空交叉点；一块棋气被全部占满即被提走；学会数单子与相连棋块的气，并判断一手棋是否会提子。",
+  "manifest_step_id": "s1-u2-step1",
+  "verdict": {
+    "pass": true,
+    "confidence": "high",
+    "summary": "棋盘局面与答案键一致：白棋三子（C5/D5/E5）唯一气为 D6(3,6)，黑棋落此即提子，交互可点选、可重试，无答案泄露。",
+    "issues": [
+      {
+        "severity": "minor",
+        "category": "diagram",
+        "location": "页面文案 .rule 与 manifest.task",
+        "description": "文案称“黑棋已占住它上方与左右两侧”，但实际棋盘上白块下方两侧 C6(2,6)、E6(4,6) 也各有一枚黑子，仅 D6 空。文案未提及这两子，学习者若只按文案数气会误以为白块有 3 气。",
+        "evidence": "STONES 含 {x:2,y:6,side:'black'} 与 {x:4,y:6,side:'black'}；渲染 SVG 中 (101,259) 与 (219.5,259) 为黑子，白块下方仅 (140.5,259) 为空点。",
+        "suggestion": "将文案改为“黑棋已占住白块上方、左右两侧以及下方两端，只剩一个空点”，或删去 C6/E6 两子并相应调整答案键。"
+      },
+      {
+        "severity": "minor",
+        "category": "teaching",
+        "location": "#page-feedback 反馈区",
+        "description": "页面自身不判定对错，仅依赖宿主回传 feedback 消息；若宿主未回传，学习者点击提交后无任何反馈。",
+        "evidence": "submit() 仅调用 window.sparky.submit，未在本地渲染任何提示；#page-feedback 初始 display:none。",
+        "suggestion": "在 submit 后至少显示“已提交，等待判定”或本地给出气数提示，保证无宿主时也有可学习反馈。"
+      }
+    ],
+    "checked": {
+      "domain_rules": "重算：白块 C5(2,5)/D5(3,5)/E5(4,5) 相邻点：上方 C4/D4/E4 为黑，左右 B5/F5 为黑，下方 C6/E6 为黑，仅 D6(3,6) 空 → 唯一气 1 个；黑落 D6 后白块 0 气被提，合法且非自杀（黑子自身有气）。答案键 (3,6) 正确。",
+      "answer_key": "manifest.answer_key/verifier.spec 的 (3,6,black) 与页面 data-pt=\"3,6\" 及 QA correct 选择器一致；wrong 探针 (3,3) 为无关空点，判定为错合理。",
+      "task_alignment": "任务“点击白棋最后一气”与局面唯一气 D6 对应，可解且唯一；符合步骤目标（数相连棋块的气、判断提子）。",
+      "leakage_ambiguity": "初始渲染中所有空点均为同色小圆点，无高亮/虚线/箭头/徽标指向 D6；选中态仅在用户点击后出现，无答案泄露。",
+      "contract_teaching": "具备 #page-feedback、learner-feedback-input/send、feedback_rendered 通道，提交/重选按钮可用，答错可重选重试；仅存在文案与棋盘不符及依赖宿主反馈两处 minor。"
+    }
+  },
+  "usage": {
+    "input": 11636,
+    "output": 723,
+    "total": 12359,
+    "cache_hit": 896
+  },
+  "wall_ms": 4467,
+  "model": "deepseek-flash",
+  "finish_reason": "stop"
+}

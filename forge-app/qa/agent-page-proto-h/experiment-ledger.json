@@ -1,0 +1,80 @@
+{
+  "note": "All model calls during Phase H development/validation, including failed attempts, prompt iterations and debug calls. Superseded artifacts were overwritten by resumable reruns; this ledger preserves the total spend honestly.",
+  "runs": [
+    {
+      "id": "api-shape-debug",
+      "description": "tiny DeepSeek flash JSON smoke test",
+      "tokens_total": 60
+    },
+    {
+      "id": "reviewer-gate-iter1",
+      "description": "4 gate cases with initial Reviewer prompt (go step1 rejected for real answer leakage)",
+      "tokens_total": 60600
+    },
+    {
+      "id": "go-plan-failed",
+      "description": "first Go plan-only run; output shape mismatch, 3 Conductor calls",
+      "tokens_total": 11469
+    },
+    {
+      "id": "go-run1",
+      "description": "Go end-to-end run attempt 1 (Grader wiring bug discovered)",
+      "tokens_total": 142215
+    },
+    {
+      "id": "grader-debug",
+      "description": "two standalone Grader debug calls while wiring /api/grade",
+      "tokens_total": 1455
+    },
+    {
+      "id": "go-run2",
+      "description": "Go end-to-end run attempt 2 (alias-ready validator false negative discovered)",
+      "tokens_total": 88596
+    },
+    {
+      "id": "reviewer-gate-iter2",
+      "description": "4 gate cases after Reviewer contract-severity fix + corrected Go step1 leak; 2/2 bad rejected, 2/2 good passed (official gate)",
+      "tokens_total": 60138
+    },
+    {
+      "id": "go-run3",
+      "description": "Go end-to-end run attempt 3 (alias validation + submit alias issues)",
+      "tokens_total": 78523
+    },
+    {
+      "id": "go-run4",
+      "description": "Go end-to-end run attempt 4 (revision click re-render bug caught)",
+      "tokens_total": 147676
+    },
+    {
+      "id": "go-run5",
+      "description": "Go end-to-end run attempt 5 (preflight added; step1/revision passed, step2 degraded after 3 reviews)",
+      "tokens_total": 136618
+    },
+    {
+      "id": "go-run6",
+      "description": "Go end-to-end run attempt 6 (single-answer guidance; step1/revision passed, step2 degraded)",
+      "tokens_total": 234349
+    },
+    {
+      "id": "go-step2-resume-A",
+      "description": "Go step2-only resumed run A (preflight caught submitted-lock + swapped qa_driver)",
+      "tokens_total": 89380
+    },
+    {
+      "id": "go-step2-resume-B",
+      "description": "Go step2-only resumed run B (passed Reviewer attempt 5; final Go step2 artifacts)",
+      "tokens_total": 127025
+    },
+    {
+      "id": "circuits-run1",
+      "description": "Circuits end-to-end run attempt 1 (host validator rejected bridge alias; 6 step1 attempts)",
+      "tokens_total": 101810
+    },
+    {
+      "id": "circuits-run2",
+      "description": "Circuits end-to-end run attempt 2 (final; all stages passed reviewer)",
+      "tokens_total": 190348
+    }
+  ]
+}

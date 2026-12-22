@@ -1,0 +1,53 @@
+{
+  "tag": "gate",
+  "domain": "circuits",
+  "step_goal": "串联中的电流、电压：用定律而非直觉：掌握串联规律：I 处处相等（I = I1 = I2），U总 = U1 + U2；结合 I = U/R 计算串联电路中灯泡/电阻的电流、分得的电压和总电压。",
+  "manifest_step_id": "u3-s1",
+  "verdict": {
+    "pass": true,
+    "confidence": "high",
+    "summary": "页面串联电路概念与计算均正确（I=0.2A、U1=2V、U2=4V、U1+U2=6V），答案键 B 与判定逻辑一致，交互可重试且有页内反馈，仅存在 SVG 导线重复绘制与缺少 learner-feedback 输入框等次要问题。",
+    "issues": [
+      {
+        "severity": "minor",
+        "category": "diagram",
+        "location": "#circuit SVG 的 wires 组",
+        "description": "导线路径重复：`M365 115 V190 H55` 与 `M365 190 H55` 两条路径完全重叠，属于冗余绘制（不影响连通性判断）。",
+        "evidence": "SVG 中 wires 组内同时存在 `<path d=\"M365 115 V190 H55\">` 和 `<path d=\"M365 190 H55\">`，后者是前者的子段。",
+        "suggestion": "删除重复的 `M365 190 H55` 路径，保留一条即可。"
+      },
+      {
+        "severity": "minor",
+        "category": "contract",
+        "location": "页面底部反馈区（#fb / #hintbox 所在卡片）",
+        "description": "页面提供了页内反馈显示区 #fb 与提交/提示按钮，但未提供 learner-feedback-input / learner-feedback-send 这类学习者反馈输入通道，也未处理 feedback/feedback_rendered 消息。",
+        "evidence": "渲染 DOM 中仅有 #fb、#hint-btn、#submit-btn；脚本只处理 msg.type==='reset' 与 'hint'，无 feedback 相关分支。",
+        "suggestion": "按契约补充学习者反馈输入框与发送按钮，并在 onHostMessage 中处理 feedback/feedback_rendered。"
+      },
+      {
+        "severity": "minor",
+        "category": "teaching",
+        "location": "第 1 步选项区 #sub-note",
+        "description": "第 1 步选择题下方常驻提示“串联只有一条路，电荷不能堆积，也不会在半路消失”，几乎直接给出正确选项 B，削弱了“先破除直觉”的诊断价值。",
+        "evidence": "#sub-note 文本与选项 B 语义高度重合，且在选择前即显示。",
+        "suggestion": "将该提示改为点击“提示”后再显示，或改为更中性的引导语。"
+      }
+    ],
+    "checked": {
+      "domain_rules": "串联电路：R总=10+20=30Ω，I=6/30=0.2A，U1=0.2×10=2V，U2=0.2×20=4V，U1+U2=6V=U总，电流处处相等；SVG 为单回路（电源—开关—L1—L2—回电源），无悬空端子、无短路，符号与标注正确。",
+      "answer_key": "manifest.answer_key.choice=B 与页面选项 B（两处电流完全相等）一致；本地判定 choiceOk=state.choice==='B'、near(I,0.2)/near(U1,2)/near(U2,4) 与 verifier.spec.expected=['B'] 一致。",
+      "task_alignment": "任务要求判断电流关系并用 U=6V、R1=10Ω、R2=20Ω 求 I、U1、U2 并检查 U1+U2=U总，页面第 1、2 步与自动检查行完整覆盖，符合步骤目标。",
+      "leakage_ambiguity": "选项互斥无歧义；第 1 步常驻提示接近答案（列为 minor），第 2 步输入框 placeholder 给出“例如 0.2 / 2 / 4”与正确答案数值相同，属轻微泄露，但需自行判断与计算，未构成直接答案泄露。",
+      "contract_teaching": "可选择、可输入、可提交，答错后保留可编辑并给出分项纠错，可重试；有 #fb 页内反馈区与提示折叠；缺少 learner-feedback-input/send 与 feedback 消息处理（minor）。版式无溢出、字号≥13px、对比度正常。"
+    }
+  },
+  "usage": {
+    "input": 8270,
+    "output": 875,
+    "total": 9145,
+    "cache_hit": 768
+  },
+  "wall_ms": 5444,
+  "model": "deepseek-flash",
+  "finish_reason": "stop"
+}

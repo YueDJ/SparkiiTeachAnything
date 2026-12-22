@@ -1,0 +1,66 @@
+{
+  "schema_version": "agent-page-1",
+  "domain": "go",
+  "unit_id": "u2",
+  "step_id": "s1-u2-step1",
+  "title": "气与提子：找出白子的最后一气（单子被围版）",
+  "task": "看 9 路棋盘：中央有一颗白子，黑棋已占住它上、左、右三个相邻点。请点击这颗白子的最后一个气——落在那里就能把白子提走。",
+  "size_mode": "compact",
+  "verifier": {
+    "type": "board",
+    "spec": {
+      "points": [
+        {
+          "x": 4,
+          "y": 5,
+          "side": "black"
+        }
+      ]
+    }
+  },
+  "answer_key": {
+    "points": [
+      {
+        "x": 4,
+        "y": 5,
+        "side": "black"
+      }
+    ]
+  },
+  "hints": [
+    "气 = 紧挨着棋子的空交叉点（上下左右四个方向），数一数还剩几个空点。",
+    "先看白子正上方、正左方、正右方：这三个点都已被黑子占住，不算气。",
+    "白子只剩一个方向还是空的——那个空点就是它的最后一气，落在那里白子气为 0 就被提走。"
+  ],
+  "sources": [
+    {
+      "title": "Wikipedia · Rules of Go",
+      "url": "https://en.wikipedia.org/wiki/Rules_of_Go"
+    },
+    {
+      "title": "Sensei's Library · Liberty",
+      "url": "https://senseis.xmp.net/?Liberty"
+    }
+  ],
+  "teaching_approach": "先用一句话加小图示讲清“气=紧挨着棋子的空交叉点，气被占满=被提走”，再在 9 路棋盘上给出单颗白子被黑棋三面围住的直观局面，让学习者点击最后一气并即时看到提子动画；通过后补一句相连棋块共享气的提示。",
+  "qa_driver": {
+    "wrong": [
+      {
+        "action": "click",
+        "selector": "[data-pt=\"2,4\"]"
+      }
+    ],
+    "submit": [
+      {
+        "action": "click",
+        "selector": "#submit-btn"
+      }
+    ],
+    "correct": [
+      {
+        "action": "click",
+        "selector": "[data-pt=\"4,5\"]"
+      }
+    ]
+  }
+}

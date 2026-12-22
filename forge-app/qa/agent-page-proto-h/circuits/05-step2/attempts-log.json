@@ -1,0 +1,193 @@
+[
+  {
+    "attempt": 1,
+    "ok": false,
+    "phase": "static",
+    "validation": {
+      "ok": false,
+      "issues": [
+        "missing answer_key object",
+        "qa_driver.wrong must be a non-empty action array",
+        "qa_driver.correct must be a non-empty action array",
+        "qa_driver.submit must be a non-empty action array",
+        "page does not consume any --sp-* design tokens"
+      ],
+      "warnings": [
+        "page does not subscribe with window.sparky.onHostMessage (hint/feedback messages ignored)"
+      ],
+      "base": {
+        "ok": false,
+        "issues": [
+          "missing answer_key object",
+          "qa_driver.wrong must be a non-empty action array",
+          "qa_driver.correct must be a non-empty action array",
+          "qa_driver.submit must be a non-empty action array",
+          "page does not call window.sparky.ready()",
+          "page does not call window.sparky.submit(...)",
+          "page does not consume any --sp-* design tokens"
+        ],
+        "warnings": [
+          "page does not subscribe with window.sparky.onHostMessage (hint/feedback messages ignored)"
+        ],
+        "manifest": {
+          "ok": false,
+          "issues": [
+            "missing answer_key object",
+            "qa_driver.wrong must be a non-empty action array",
+            "qa_driver.correct must be a non-empty action array",
+            "qa_driver.submit must be a non-empty action array"
+          ],
+          "warnings": []
+        },
+        "page": {
+          "ok": false,
+          "issues": [
+            "page does not call window.sparky.ready()",
+            "page does not call window.sparky.submit(...)",
+            "page does not consume any --sp-* design tokens"
+          ],
+          "warnings": [
+            "page does not subscribe with window.sparky.onHostMessage (hint/feedback messages ignored)"
+          ],
+          "stats": {
+            "bytes": 10450,
+            "tokenUses": 0,
+            "styleBytes": 3259
+          }
+        }
+      }
+    },
+    "generator": {
+      "tokens": {
+        "input": 6655,
+        "output": 4725,
+        "total": 11380,
+        "cache_hit": 1664
+      },
+      "wall_ms": 12961,
+      "finish_reason": "stop"
+    }
+  },
+  {
+    "attempt": 2,
+    "ok": true,
+    "phase": "static",
+    "validation": {
+      "ok": true,
+      "issues": [],
+      "warnings": [
+        "page does not subscribe with window.sparky.onHostMessage (hint/feedback messages ignored)"
+      ],
+      "base": {
+        "ok": false,
+        "issues": [
+          "page does not call window.sparky.ready()",
+          "page does not call window.sparky.submit(...)"
+        ],
+        "warnings": [
+          "page does not subscribe with window.sparky.onHostMessage (hint/feedback messages ignored)"
+        ],
+        "manifest": {
+          "ok": true,
+          "issues": [],
+          "warnings": []
+        },
+        "page": {
+          "ok": false,
+          "issues": [
+            "page does not call window.sparky.ready()",
+            "page does not call window.sparky.submit(...)"
+          ],
+          "warnings": [
+            "page does not subscribe with window.sparky.onHostMessage (hint/feedback messages ignored)"
+          ],
+          "stats": {
+            "bytes": 10733,
+            "tokenUses": 24,
+            "styleBytes": 3756
+          }
+        }
+      }
+    },
+    "generator": {
+      "tokens": {
+        "input": 11326,
+        "output": 4884,
+        "total": 16210,
+        "cache_hit": 6528
+      },
+      "wall_ms": 10922,
+      "finish_reason": "stop"
+    },
+    "render_checks": {
+      "pass": true,
+      "failures": [],
+      "warnings": [
+        "small_font_count:1"
+      ]
+    },
+    "qa_driver_preflight": {
+      "caseRel": "circuits/05-step2",
+      "tag": "attempt2",
+      "pass": true,
+      "failures": [],
+      "errors": [],
+      "submissions": [
+        {
+          "phase": "wrong",
+          "payload": {
+            "type": "numeric",
+            "value": {
+              "value": 0.012
+            }
+          },
+          "verdict": "retry",
+          "render_mode": "page"
+        },
+        {
+          "phase": "correct",
+          "payload": {
+            "type": "numeric",
+            "value": {
+              "value": 0.003
+            }
+          },
+          "verdict": "retry",
+          "render_mode": "page"
+        }
+      ],
+      "at": "2026-12-22T10:30:58.631Z",
+      "pageErrors": []
+    },
+    "reviewer": {
+      "pass": true,
+      "summary": "页面语义正确：U=6V、R=2kΩ 换算为 2000Ω 后 I=U/R=0.003A，与 answer_key/verifier 一致；电路图为单回路电源+电阻，无答案泄露，交互与反馈通道完整可用。",
+      "issues": [
+        {
+          "severity": "minor",
+          "category": "diagram",
+          "location": "③ 电路图 SVG（viewBox 0 0 320 170）",
+          "description": "电源符号画成两条不等长平行线（长线 x1=28→52、短线 x1=34→46），但两条线都横跨在 x=40 的竖直导线上，长线从 28 延伸到 52 把导线“穿过”，且长线比导线左侧多出 12px，符号与导线连接关系略显含糊；另外电阻矩形画在回路顶边（y=20~40）而顶边导线 y=30 穿过矩形内部，视觉上电阻是“压在”导线上而非串入导线。",
+          "evidence": "SVG 中 rect x=40,y=30,w=240,h=110 的顶边 y=30 与电阻 rect y=20,h=20 重叠；电源长线 x1=28,x2=52 与竖线 x=40 交叉。",
+          "suggestion": "把电阻矩形改为断开顶边导线（顶边分两段到矩形左右边），电源长/短线改为以 x=40 为中心对称（如 30→50 与 34→46），避免导线穿过符号。"
+        },
+        {
+          "severity": "minor",
+          "category": "teaching",
+          "location": "#page-feedback 渲染逻辑",
+          "description": "页面自身不判定对错，仅依赖宿主回传 feedback 消息；若宿主未回传，学习者提交后无任何页内反馈。当前 QA 显示 hostMessagesReceived=2，通道正常，故不构成阻断。",
+          "evidence": "submit() 只调用 bridge.submit/bridge.event，renderFeedback 仅在 bridge.onHostMessage 收到 type='feedback' 时触发。",
+          "suggestion": "可在 submit 后先显示“已提交，正在判定…”占位，避免宿主延迟时界面无响应。"
+        },
+        {
+          "severity": "minor",
+          "category": "contract",
+          "location": "SVG text 'I=?'",
+          "description": "字号 12px 略小（QA 警告 small_font_count:1），不影响理解。",
+          "evidence": "probe.tinyFonts: text 'I=?' px 12。",
+          "suggestion": "可提升到 13–14px。"
+        }
+      ]
+    }
+  }
+]
