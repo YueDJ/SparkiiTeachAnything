@@ -154,9 +154,9 @@ function prepareIsolatedDir() {
   for (const p of (src.providers || [])) {
     if (p && p.base_url && p.base_url.includes('deepseek')) {
       p.base_url = `http://127.0.0.1:${PROXY_PORT}`;
-      if (modelOverride) p.model = modelOverride;
-      if (qualityOverride) p.quality_model = qualityOverride;
-      if (forceCriticModel) p.quality_model = forceCriticModel;
+      // Default all QA model roles to deepseek-flash (all-Flash policy). Explicit overrides remain allowed.
+      p.model = modelOverride || 'deepseek-flash';
+      p.quality_model = forceCriticModel || qualityOverride || 'deepseek-flash';
     }
   }
   src.active = '';

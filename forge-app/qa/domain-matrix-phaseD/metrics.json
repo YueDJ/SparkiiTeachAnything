@@ -1,0 +1,155 @@
+{
+  "session": "Phase D small-set (all deepseek-flash)",
+  "baseline": {
+    "records": 9,
+    "gen_tokens": 204536,
+    "gen_calls": 49,
+    "avg_calls_per_round": 5.44,
+    "judge_tokens": 83197,
+    "total_tokens": 287733,
+    "models": {
+      "deepseek-flash": 49
+    },
+    "avg_scores": {
+      "visual_score": 3.67,
+      "content_score": 3.11,
+      "control_fit_score": 3.67,
+      "leakage_triviality_score": 3.67,
+      "layout_score": 4.11
+    },
+    "pass": 5,
+    "pass_ids": [
+      "go-owner-fixture",
+      "junior-math",
+      "algorithms",
+      "negotiation",
+      "color-theory"
+    ],
+    "failed": [
+      {
+        "id": "mechanics",
+        "issues": [
+          "content_wrong",
+          "content_mismatch"
+        ],
+        "primary": "content_wrong",
+        "reason": "F₅从底面向上指入物块应为支持力却未入答案键，F₂、F₆背离物块是反作用力却入键，F₄与绳线重合无法区分，答案键与图形规则矛盾。"
+      },
+      {
+        "id": "philosophy",
+        "issues": [
+          "control_mismatch",
+          "content_mismatch",
+          "answer_leakage",
+          "broken_layout",
+          "malformed_ui"
+        ],
+        "primary": "control_mismatch",
+        "reason": "r5与r4重叠且覆盖结论句，r6/r7落在前提正文成无意义干扰；提示逐字列出“如果…那么/但是/所以”且图例标“结论/连接词”，答案可对号入座；regions全选即对。"
+      },
+      {
+        "id": "piano-theory",
+        "issues": [
+          "content_mismatch",
+          "control_mismatch",
+          "trivial",
+          "answer_leakage"
+        ],
+        "primary": "content_mismatch",
+        "reason": "键盘图与regions仅标“白键1–7”，无C起始音标注，无法确定哪个键是C；answer_key为全部7个白键，全选即对，题目不可解且琐碎。"
+      },
+      {
+        "id": "film-language",
+        "issues": [
+          "content_wrong",
+          "content_mismatch"
+        ],
+        "primary": "content_wrong",
+        "reason": "六格人形均为矩形+圆头无腿脚，按表格“全景=全身完整入画”无任何一格成立，答案键B/E无依据；C/E/F图形几乎相同，景别梯度不成立。"
+      }
+    ]
+  },
+  "after1_reverted": {
+    "records": 9,
+    "gen_tokens": 195742,
+    "gen_calls": 48,
+    "avg_calls_per_round": 5.33,
+    "judge_tokens": 65247,
+    "total_tokens": 260989,
+    "models": {
+      "deepseek-flash": 48
+    },
+    "avg_scores": {
+      "visual_score": 3.33,
+      "content_score": 2.78,
+      "control_fit_score": 3.33,
+      "leakage_triviality_score": 4.33,
+      "layout_score": 4.22
+    },
+    "pass": 5,
+    "pass_ids": [
+      "junior-math",
+      "mechanics",
+      "algorithms",
+      "negotiation",
+      "film-language"
+    ],
+    "failed": [
+      {
+        "id": "go-owner-fixture",
+        "issues": [
+          "content_wrong",
+          "control_mismatch"
+        ],
+        "primary": "content_wrong",
+        "reason": "三块黑棋气数均为8，无1气块，题面无解；answer_key的(5,2)(12,12)与黑块不相邻且与棋子重叠，requiredCount=2矛盾。"
+      },
+      {
+        "id": "philosophy",
+        "issues": [
+          "content_mismatch",
+          "visual_needed_but_text",
+          "control_mismatch",
+          "other"
+        ],
+        "primary": "content_mismatch",
+        "reason": "降级为通用练习卡，未给出任何三段论材料，题面要求“排成前提与结论”却只有空白文本框，无法作答；SVG因NaN被弃用。"
+      },
+      {
+        "id": "piano-theory",
+        "issues": [
+          "content_wrong",
+          "content_mismatch"
+        ],
+        "primary": "content_wrong",
+        "reason": "谱线y=110/130/150/170/190，n1在y=210为中央C正确，但n4在y=140为第四间E非C，answer_key[n1,n4]错误；六音中仅n1是C，与requiredCount=2及“全部C音”矛盾。"
+      },
+      {
+        "id": "color-theory",
+        "issues": [
+          "content_wrong",
+          "content_mismatch",
+          "control_mismatch",
+          "visual_needed_but_text"
+        ],
+        "primary": "content_wrong",
+        "reason": "色相环12个区域只有0°–330°角度标签，无任何颜色填充或色名，用户无法辨认红黄蓝；answer_key为h0/h2/h6（0°/60°/180°）间隔60/120/180，不符合三原色120°等距，且与标准红0°黄60°蓝240°不符。"
+      }
+    ]
+  },
+  "phaseD_v1_saved_artifacts": {
+    "note": "not produced in this continuation session; uncommitted solver-run1 artifacts",
+    "run1": {
+      "records": 60,
+      "gen_tokens": 1364883,
+      "gen_calls": 359,
+      "judge_tokens": 491393,
+      "models": {
+        "deepseek-flash": 166,
+        "deepseek-v4-pro": 193
+      },
+      "pass_domains": 30,
+      "pass_fixture": false
+    }
+  }
+}

@@ -3,16 +3,18 @@
 日期：2026-02（Phase C follow-up，PR #11 同一分支 `YueDJ/phase-b-architecture-redesign`）
 基线：Phase B（`qa/domain-matrix-phaseB/`）整体通过率 43/59 (72.9%)；本轮未改任何领域专属分支/提示/关键词映射，仅改通用契约、原语、提示自检/评审/修复回环、通用确定性 lints 与 QA 评审口径。
 
+> **Phase D 更新（2026-02 后续）**：owner 已明确所有模型（生成/critic/修复/评审/QA）统一使用 `deepseek-flash`，默认质量模型已改为 `deepseek-flash`；Phase D 回退记录、小集合实验结果与全 Flash 确认见 `qa/domain-matrix-phaseD/REPORT.md`。本报告保留 Phase C 历史结果（当时 critic/repair/judge 使用旧质量档模型），不再作为当前默认配置。
+
 ## 1. 结论（诚实汇报）
 
-- **目标门槛未稳定达成**：要求 59 领域连续两次完整运行 `overall_pass ≥ 48/59 (80%)`；本轮最终代码连续两次完整运行（同一 `--owner-go --quality-model deepseek-v4-pro` 配置）为 **43/59 (72.9%)** 与 **42/59 (71.2%)**，未达到 80%。
+- **目标门槛未稳定达成**：要求 59 领域连续两次完整运行 `overall_pass ≥ 48/59 (80%)`；本轮最终代码连续两次完整运行（同一 `--owner-go --quality-model 旧质量档模型` 配置）为 **43/59 (72.9%)** 与 **42/59 (71.2%)**，未达到 80%。
 - 结构性失败簇已明显收敛：fallback 1–2/60、render_check 60/60、overflow 0–1、默认黑块 SVG 0–1；`look_task_mismatch` 0–2；`answer_leakage` 7–12（仍偏高）；主要失败变为**内容材料不完整 / 领域事实与答案键错误 / 提示直接泄露答案**。
 - 亮点：owner Go fixture 在第二次运行通过；`fix` 类（requiredCount 自动对齐、lints 放宽、last_valid 兜底）消除了大部分 generic fallback。
-- 实验记录：启用“事实核验二次调用（fact_critic）”会显著增加调用/时延且修复成功率低（trial3 9/22，RunA 33/59），最终**关闭**；把生成也切换到 quality model（v4-pro）实验 RunD 为 37/59、时延/Token 翻倍且更差，**已回退**为 flash 生成 + v4-pro 评审/修复。所有实验目录已清理，仅保留本报告两次最终完整运行产物。
+- 实验记录：启用“事实核验二次调用（fact_critic）”会显著增加调用/时延且修复成功率低（trial3 9/22，RunA 33/59），最终**关闭**；把生成也切换到 quality model（旧质量档模型）实验 RunD 为 37/59、时延/Token 翻倍且更差，**已回退**为 flash 生成 + 旧质量档模型 评审/修复。所有实验目录已清理，仅保留本报告两次最终完整运行产物。
 
 ## 2. 两次连续完整运行结果（最终代码）
 
-配置：`cd forge-app/e2e/real-domain-matrix && node run-matrix.js --owner-go --quality-model deepseek-v4-pro --out ../...`；隔离 `FORGE_DATA_DIR`；API key 仅运行时从本机 settings 读取，不写入/打印。判分用 `judge.js --model deepseek-v4-pro`（temperature 0，只给用户可见/渲染观测，不把隐藏 `answer_key` 本身算泄漏）。
+配置：`cd forge-app/e2e/real-domain-matrix && node run-matrix.js --owner-go --quality-model 旧质量档模型 --out ../...`；隔离 `FORGE_DATA_DIR`；API key 仅运行时从本机 settings 读取，不写入/打印。判分用 `judge.js --model 旧质量档模型`（temperature 0，只给用户可见/渲染观测，不把隐藏 `answer_key` 本身算泄漏）。
 
 | 指标 | Phase B 基线 | Run 1 (`run1/`, runC) | Run 2 (`run2/`, runE) |
 |---|---|---|---|
@@ -70,7 +72,7 @@
    - 根因：flash 生成常把“题面/评分 rubric”写全，但漏掉具体阅读/数据/图/代码材料；critic 现已能检出，但修复模型在 2 次内常改不完整或直接触发 lints/回退。属于通用生成完整性问题，不是某领域特判能解决。
 2. **领域事实/答案键错误（content_wrong/content_mismatch，约 2–4/59）**
    - 例：junior-math 最大数算错；electronics/circuit 图形符号/区域不符；color-theory 色相环扇形绘制错位；piano/psychology answer regions 与图/规则矛盾。
-   - 根因：flash 对几何/符号/计算/棋盘规则的知识与自检能力有限；v4 critic 可发现部分但修复常无法一次改对；把生成切到 v4-pro 实验反而整体通过率降到 37/59 且时延/Token 翻倍，说明不是简单换模型能解决。
+   - 根因：flash 对几何/符号/计算/棋盘规则的知识与自检能力有限；v4 critic 可发现部分但修复常无法一次改对；把生成切到 旧质量档模型 实验反而整体通过率降到 37/59 且时延/Token 翻倍，说明不是简单换模型能解决。
 3. **答案泄漏/提示过明（answer_leakage 3–4 单标签，多标签 7–12）**
    - 例：piano-theory/color-theory callout 写出“中央C在第一条加线/三原色红黄蓝”；film-language/order 表格按答案顺序列全；psychology/gardening 图注直接标出目标；philosophy/contract-law 选项说明直接暴露正确项。
    - 根因：模型倾向在 content/callout/图注中“先讲规则/给提示”，而题目正是考该规则；auto_redact 能删除含答案 needle 的组件/表格，但图内文字、区域标签与规则性提示仍易漏；需要更强的通用“题干—提示分离”生成策略/渲染层去标签化，而不是领域特判。
@@ -81,7 +83,7 @@
 
 ## 5. 建议（供 owner 决策）
 
-- **默认 quality model 建议设为 `deepseek-v4-pro`（用于 critic/repair）**：本轮矩阵即 `--quality-model deepseek-v4-pro`；如果保持 `quality_model=deepseek-flash`，critic/repair 能力会明显下降（当前架构下 critic 是防止错误/泄漏的核心闸门）。可考虑新安装默认 quality 用 v4-pro，或至少首次/高风险题（视觉/棋类/公式/多步）自动升级质量模型；不建议把初始生成也默认切到 v4-pro（RunD 实测 37/59 更差且成本翻倍）。
+- **默认 quality model 建议设为 `旧质量档模型`（用于 critic/repair）**：本轮矩阵即 `--quality-model 旧质量档模型`；如果保持 `quality_model=deepseek-flash`，critic/repair 能力会明显下降（当前架构下 critic 是防止错误/泄漏的核心闸门）。可考虑新安装默认 quality 用 旧质量档模型，或至少首次/高风险题（视觉/棋类/公式/多步）自动升级质量模型；不建议把初始生成也默认切到 旧质量档模型（RunD 实测 37/59 更差且成本翻倍）。
 - 若严格追求 80% 门槛，下一步需要的是**更强的通用内容生成/自检协议**（例如两阶段：先产出“材料+可验证答案草稿”，再渲染成 ArtboardDoc 并强制由确定性/领域无关校验交叉检查；或对答案键做结构化重算字段），而不是继续增加领域提示或放松 judge。当前架构已经把“渲染/控件/fallback/泄漏-lints”做到较稳，瓶颈转移到模型内容事实与材料完整性。
 
 ## 6. 复现命令与产物
@@ -90,7 +92,7 @@
 cd forge-app/src-tauri && cargo test --bin forge          # 118 passed, 0 failed, 2 ignored
 cd forge-app && node e2e/run.js --no-window               # 266/266 passed
 cd forge-app/e2e/real-domain-matrix
-node run-matrix.js --owner-go --quality-model deepseek-v4-pro --out ../../qa/domain-matrix-phaseC/runX
+node run-matrix.js --owner-go --quality-model 旧质量档模型 --out ../../qa/domain-matrix-phaseC/runX
 node judge.js --records ../../qa/domain-matrix-phaseC/runX/records.jsonl --out .../judgments.jsonl --concurrency 6
 node analyze.js --out ../../qa/domain-matrix-phaseC/runX
 ```

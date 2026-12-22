@@ -12,10 +12,10 @@ pub const SETTINGS_VERSION: u32 = 2;
 pub const TRACE_MAX_BYTES: u64 = 512 * 1024;
 
 // DeepSeek 官方 OpenAI 兼容端点 / 模型（api-docs.deepseek.com）：
-// base_url=https://api.deepseek.com，deepseek-flash 为便宜档，deepseek-v4-pro 为质量档。
+// base_url=https://api.deepseek.com；主模型与质量模型默认均为 deepseek-flash。
 pub const DEFAULT_BASE_URL: &str = "https://api.deepseek.com";
 pub const DEFAULT_MODEL: &str = "deepseek-flash";
-pub const QUALITY_MODEL_HINT: &str = "deepseek-v4-pro";
+pub const QUALITY_MODEL_HINT: &str = "deepseek-flash";
 
 static ROOT: OnceLock<RwLock<PathBuf>> = OnceLock::new();
 static WRITE_LOCK: Mutex<()> = Mutex::new(());
@@ -3343,7 +3343,7 @@ mod tests {
     #[test]
     fn providers_crud_and_clear_key_and_offline() {
         let (_g, _d) = test_root("providers");
-        let s = upsert_provider(None, "DeepSeek", "https://api.deepseek.com", "deepseek-flash", "deepseek-v4-pro", Some("sk-a"), false, true).unwrap();
+        let s = upsert_provider(None, "DeepSeek", "https://api.deepseek.com", "deepseek-flash", "deepseek-flash", Some("sk-a"), false, true).unwrap();
         assert!(s.online());
         let id_a = s.active_provider_id.clone();
         let s = upsert_provider(None, "Local", "http://127.0.0.1:11434/v1", "llama3", "", Some("ollama"), false, false).unwrap();
@@ -3356,7 +3356,7 @@ mod tests {
         let s = set_active_provider(&id_a).unwrap();
         assert!(s.online());
         // 编辑留空 api_key 保留旧密钥
-        let s = upsert_provider(Some(&id_a), "DeepSeek", "https://api.deepseek.com", "deepseek-flash", "deepseek-v4-pro", Some(""), false, false).unwrap();
+        let s = upsert_provider(Some(&id_a), "DeepSeek", "https://api.deepseek.com", "deepseek-flash", "deepseek-flash", Some(""), false, false).unwrap();
         assert_eq!(s.providers[0].api_key, "sk-a");
         // 显式清除密钥
         let s = clear_provider_key(&id_a).unwrap();
@@ -3516,7 +3516,7 @@ mod tests {
         let (_g, d) = test_root("trace");
         let ev = TraceEvent::new("judge", "ok", 42, "")
             .duration(123)
-            .model("deepseek-v4-pro")
+            .model("deepseek-flash")
             .prompt("judge-v1")
             .verifier("board-v1");
         trace_record(&ev, 100_000);
@@ -3528,7 +3528,7 @@ mod tests {
         assert_eq!(lines[0]["stage"], "judge");
         assert_eq!(lines[0]["duration_ms"], 123);
         assert_eq!(lines[0]["tokens"], 42);
-        assert_eq!(lines[0]["model"], "deepseek-v4-pro");
+        assert_eq!(lines[0]["model"], "deepseek-flash");
         assert_eq!(lines[0]["prompt_version"], "judge-v1");
         assert_eq!(lines[0]["result"], "ok");
         assert_eq!(lines[0]["verifier"], "board-v1");
@@ -3553,7 +3553,7 @@ mod tests {
         ensure_direction("吉他", "弹一首歌", &["和弦".into(), "节奏".into()]).unwrap();
         mark_item("吉他", 0, true);
         append_round_meta("吉他", "节奏", "C3", "点评", "过（本地判定 board-v1）", "board-v1").unwrap();
-        upsert_provider(None, "DeepSeek", "https://api.deepseek.com", "deepseek-flash", "deepseek-v4-pro", Some("sk-secret-key"), false, true).unwrap();
+        upsert_provider(None, "DeepSeek", "https://api.deepseek.com", "deepseek-flash", "deepseek-flash", Some("sk-secret-key"), false, true).unwrap();
         set_current("吉他");
         let entries = export_entries().unwrap();
         let bytes = crate::zipmini::write_zip(&entries).unwrap();
@@ -4056,7 +4056,7 @@ mod tests {
             "DeepSeek",
             "https://api.deepseek.com",
             "deepseek-flash",
-            "deepseek-v4-pro",
+            "deepseek-flash",
             Some("sk-import-secret"),
             false,
             true,

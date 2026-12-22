@@ -159,14 +159,14 @@ function makeState(params) {
   }
   if (providerFlag) {
     s.providers = [
-      { id: 'p1', name: 'DeepSeek', base_url: 'https://api.deepseek.com', model: 'deepseek-flash', quality_model: 'deepseek-v4-pro', api_key: 'sk-saved', provider: 'DeepSeek', has_key: true },
+      { id: 'p1', name: 'DeepSeek', base_url: 'https://api.deepseek.com', model: 'deepseek-flash', quality_model: 'deepseek-flash', api_key: 'sk-saved', provider: 'DeepSeek', has_key: true },
       { id: 'p2', name: '本地 (Ollama)', base_url: 'http://127.0.0.1:11434/v1', model: 'qwen2.5:7b', quality_model: 'qwen2.5:7b', api_key: 'ollama', provider: '本地', has_key: true }
     ];
     s.activeProviderId = 'p1';
     s.key = 'sk-saved';
     s.model = 'deepseek-flash';
     s.baseUrl = 'https://api.deepseek.com';
-    s.qualityModel = 'deepseek-v4-pro';
+    s.qualityModel = 'deepseek-flash';
   }
   return s;
 }
@@ -442,7 +442,7 @@ function systemData() {
     model, base_url: baseUrl, has_key: hasKey,
     logs_path: 'C:\\Users\\YDJ\\AppData\\Roaming\\com.forge.desktop\\forge\\logs',
     pet_hidden: false, quality_model: quality,
-    quality_model_hint: 'deepseek-v4-pro',
+    quality_model_hint: 'deepseek-flash',
     provider: p ? (p.provider || p.name || 'DeepSeek') : providerKind(baseUrl),
     providers,
     active_provider_id: p ? p.id : '',

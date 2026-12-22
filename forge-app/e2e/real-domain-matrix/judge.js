@@ -2,7 +2,7 @@
    Reads qa records.jsonl, asks DeepSeek (temperature 0) to score each domain
    on visual/content/control-fit/leakage/layout and classify failure clusters.
    API key is read at runtime from local settings (never written to artifacts).
-   Usage: node judge.js --records <records.jsonl> --out <judgments.jsonl> [--settings <settings.json>] [--model deepseek-v4-pro] [--concurrency 5]
+   Usage: node judge.js --records <records.jsonl> --out <judgments.jsonl> [--settings <settings.json>] [--model deepseek-flash] [--concurrency 5]
 */
 'use strict';
 const fs = require('fs');
@@ -19,7 +19,7 @@ const ROOT = __dirname;
 const RECORDS = path.resolve(arg('records', path.resolve(ROOT, '..', '..', 'qa', 'domain-matrix-phaseA', 'records.jsonl')));
 const OUT = path.resolve(arg('out', path.resolve(ROOT, '..', '..', 'qa', 'domain-matrix-phaseA', 'judgments.jsonl')));
 const SETTINGS = arg('settings', path.join(process.env.APPDATA || '', 'com.forge.desktop', 'forge', 'settings.json'));
-const MODEL = arg('model', 'deepseek-v4-pro');
+const MODEL = arg('model', 'deepseek-flash');
 const CONCURRENCY = Number(arg('concurrency', 5));
 const BASE = 'https://api.deepseek.com';
 

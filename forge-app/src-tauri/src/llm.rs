@@ -3392,7 +3392,7 @@ mod tests {
     fn deepseek_defaults_match_official_docs() {
         assert_eq!(state::DEFAULT_BASE_URL, "https://api.deepseek.com");
         assert_eq!(state::DEFAULT_MODEL, "deepseek-flash");
-        assert_eq!(state::QUALITY_MODEL_HINT, "deepseek-v4-pro");
+        assert_eq!(state::QUALITY_MODEL_HINT, "deepseek-flash");
         assert_eq!(
             format!("{}/chat/completions", state::DEFAULT_BASE_URL),
             "https://api.deepseek.com/chat/completions"

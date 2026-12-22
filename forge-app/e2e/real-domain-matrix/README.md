@@ -28,7 +28,7 @@ cd forge-app/src-tauri && cargo build --bin forge
 
 # 2) full 59-domain matrix + owner Go fixture (isolated temp data dir, real key)
 cd forge-app/e2e/real-domain-matrix
-node run-matrix.js --owner-go --quality-model deepseek-v4-pro --out ../../qa/domain-matrix-phaseB
+node run-matrix.js --owner-go --out ../../qa/domain-matrix-phaseB
 
 # 3) rubric judge (reads key from %APPDATA%/com.forge.desktop/forge/settings.json at runtime)
 node judge.js --records ../../qa/domain-matrix-phaseB/records.jsonl --out ../../qa/domain-matrix-phaseB/judgments.jsonl --concurrency 6
@@ -39,7 +39,7 @@ node analyze.js --out ../../qa/domain-matrix-phaseB
 
 Options: `--only id1,id2`, `--limit N`, `--with-second-round` (also submits a synthetic
 answer and requests a fresh variant round), `--settings <path>`, `--cdp-port`, `--proxy-port`.
-Full 60-record run with critic/repair takes ~8-12 minutes on deepseek-flash generation + quality-tier critic; --quality-model sets the critic tier in the isolated QA settings copy only. Phase B artifacts live in ../../qa/domain-matrix-phaseB/ (REPORT.md, summary.md, failures_gallery.md).
+Full 60-record run with critic/repair takes ~8-12 minutes on deepseek-flash generation + quality-tier critic; --quality-model sets the critic tier in the isolated QA settings copy only (default deepseek-flash for main/quality/critic/repair/judge). Phase B artifacts live in ../../qa/domain-matrix-phaseB/ (REPORT.md, summary.md, failures_gallery.md).
 
 ## Notes
 

@@ -327,7 +327,7 @@
   var PRESETS = {
     deepseek: {
       name: 'DeepSeek', base_url: 'https://api.deepseek.com',
-      model: 'deepseek-flash', quality_model: 'deepseek-v4-pro',
+      model: 'deepseek-flash', quality_model: 'deepseek-flash',
       key_link: 'https://platform.deepseek.com/api_keys'
     },
     openai: {
@@ -673,7 +673,7 @@
       + '<label class="pf-field">配置名称<input data-field="p_name" value="' + F.esc(pf.name || '') + '" placeholder="DeepSeek" spellcheck="false"></label>'
       + '<label class="pf-field">服务地址（base_url）<input data-field="p_base_url" value="' + F.esc(pf.base_url || '') + '" placeholder="https://api.deepseek.com" spellcheck="false"></label>'
       + '<label class="pf-field">主模型<input data-field="p_model" value="' + F.esc(pf.model || '') + '" placeholder="deepseek-flash" spellcheck="false"></label>'
-      + '<label class="pf-field">点评模型（质量档，可选）<input data-field="p_quality_model" value="' + F.esc(pf.quality_model || '') + '" placeholder="deepseek-v4-pro" spellcheck="false"></label>'
+      + '<label class="pf-field">点评模型（质量档，可选）<input data-field="p_quality_model" value="' + F.esc(pf.quality_model || '') + '" placeholder="deepseek-flash" spellcheck="false"></label>'
       + '<div class="pf-quality-tip" data-quality-hint><span>质量档用于点评/复盘；更强的模型延迟约 1.2s+、费用更高；可点右侧沿用主模型。</span>'
       + '<span class="link" data-act="quality-same-main">与主模型相同</span></div>'
       + '<label class="pf-field">API Key<input data-field="p_key" type="password" value="' + F.esc(pf.api_key || '') + '" placeholder="'

@@ -147,7 +147,7 @@ md.push('# Phase B 领域矩阵汇总（通用 ArtboardDoc + Validate/RenderChec
 md.push('');
 md.push(`- 生成时间：${summary.generated_at}`);
 md.push(`- 样本：${domains.length} 个学习领域 + 1 个 owner 围棋固定夹具（共 ${all.length} 条记录）；每条走真实 Rust 命令层 clarify→create_direction→get_round，并在真实 WebView2 渲染截图。`);
-md.push(`- 模型：真实 DeepSeek（生成 deepseek-flash，critic 质量档）；评审：${summary.judge_model || 'deepseek-v4-pro'}（temperature 0）。`);
+md.push(`- 模型：真实 DeepSeek（生成 deepseek-flash，critic 质量档）；评审：${summary.judge_model || 'deepseek-flash'}（temperature 0）。`);
 md.push('');
 md.push('## 头条数字');
 md.push('');

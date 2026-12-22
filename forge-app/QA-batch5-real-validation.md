@@ -1,7 +1,7 @@
 # Batch 5 · 真机真 key 验收与内测打磨记录
 
 日期：2026-12-21（本机 Windows / WebView2 159.0.4402.72 / debug build）
-模型：DeepSeek `https://api.deepseek.com`，主模型 `deepseek-flash`，质量模型（owner 配置）`deepseek-flash`；另探测 `deepseek-v4-pro` 也被端点接受。
+模型：DeepSeek `https://api.deepseek.com`，主模型 `deepseek-flash`，质量模型（owner 配置）`deepseek-flash`；另探测 `旧质量档模型` 也被端点接受。
 **所有输出、日志、报告、导出包、提交记录均不包含 API key；密钥只在运行时从环境变量 / 隔离目录读取。**
 
 ## 1. 隔离数据目录（新增）
@@ -33,7 +33,7 @@ cargo test --bin forge deepseek_live_validation -- --ignored --nocapture
 | 阶段 | 实测 | 延迟 | tokens | 结果 |
 |---|---|---|---|---|
 | `test_connection`（saved + 表单未保存值） | 主/质量模型均连通，返回 OK | 296ms / 266ms | 0（连接自检） | pass |
-| 模型名接受度 | `deepseek-flash` 296ms；`deepseek-v4-pro` 1887ms | — | — | 均 OK |
+| 模型名接受度 | `deepseek-flash` 296ms；`旧质量档模型` 1887ms | — | — | 均 OK |
 | clarify（地图生成） | 围棋 map=8、AI Agent map=8，非离线降级 | 1750 / 2646ms | 550 / 532 | pass |
 | get_round（look_html + task + control） | 围棋 board 19 路（answer=1，本地可判）；AI Agent text；look 721 / 1030 chars，无降级 | 1416 / 1677ms | 1261 / 1297 | pass |
 | hint level 1 / 2（含防泄漏） | 2 次请求均 model 直出、≤80 字、未命中答案/选项/坐标，level 2 与 level 1 不同；第 3 级被本地硬拒 | 721/532ms；604/594ms | 202/212；200/205 | pass |
@@ -63,7 +63,7 @@ cargo test --bin forge deepseek_live_validation -- --ignored --nocapture
     - clarify 1521ms / draft 8 项；get_round 1131ms，19 路 board、task 正常；hint1 913ms / hint2 669ms，按钮 2/2→1/2→0/2，第 3 级被拒；submit 1298ms，本地 board-v1 + 结构化错因 UI；review 1529ms、regenerate 1608ms 且显示「重新生成中」并替换正文；变式轮 1951ms 且题面不同；日志 2 轮、错因本 2 类、当前错点 2 条；导出约 3.8KB、无 key；导入生成 backups/ 且**保留本地 key 并保持 online**；report-v1 润色 867–1021ms `label=polished`。
   - 系统菜单 / 多 Provider Phase B：**11/11**。系统菜单 272×528 无裁切；编辑区回填 base/model/quality，key 留空；面板「测试」真实连通（341ms · OK）；错误 key 测试返回 `HTTP 401 · 鉴权失败…`（不崩溃）；新增坏 provider → 保存 → 测试失败 → 删除 → 恢复原 provider，隔离 settings key 完整；退出时留下未完成轮次 + 1 级提示。
   - 重启持久化：**4/4**。杀进程重启后 pet 点击打开黑板，恢复同一题面与 1 级提示（剩余 1/2）、方向/轮次/错因本/报告全部保留，无 JS 错误。
-  - 首次运行 onboarding + 离线模式：**9/9**（修复 onboarding 被 `forge-view(round)` 覆盖后）。首启显示引导、3 个预设、默认 DeepSeek（`deepseek-flash` / `deepseek-v4-pro`）；错误 key 测试显示 401 且留在表单；真实 key 测试 `已连通 · 主模型 275ms · 质量模型 1236ms`；保存后进入在线入口且 `onboarding_done=true`；清除密钥 → 离线模式标签；离线 clarify 显示「离线草稿（未调用模型）」；离线提交显示「离线自评 · 未计入进度」；离线复盘显示「离线复盘（未调用模型）」。
+  - 首次运行 onboarding + 离线模式：**9/9**（修复 onboarding 被 `forge-view(round)` 覆盖后）。首启显示引导、3 个预设、默认 DeepSeek（`deepseek-flash` / `旧质量档模型`）；错误 key 测试显示 401 且留在表单；真实 key 测试 `已连通 · 主模型 275ms · 质量模型 1236ms`；保存后进入在线入口且 `onboarding_done=true`；清除密钥 → 离线模式标签；离线 clarify 显示「离线草稿（未调用模型）」；离线提交显示「离线自评 · 未计入进度」；离线复盘显示「离线复盘（未调用模型）」。
   - 方向管理（隔离离线目录）：删除确认/取消/确认返回入口通过；离线重画地图成功（离线模板确定性相同，故「题面必须变化」的脚本断言不适用，无 JS 错误）。
   - 最终构建冒烟：**3/3**（level-2 提示最终文本 48 字、句末完整无「而不…」截断；最终 report-v1 润色 `polished=true`；无 JS 错误）。
 - 真实 Win32 全局鼠标点击（`win32.ps1 -Action click`）本次会话返回 clicked=true 但未触发 pet 点击（board 仍隐藏）；改用 CDP 真实点击 pet 页面 `#stage` 可正常打开黑板窗口。本机 Win32 几何探针工作正常；合成 `mouse_event` 点击受会话/前台影响，未作为通过依据。托盘右键菜单、拖动 pet 等全局鼠标手势未自动验证（见遗留项）。
@@ -113,7 +113,7 @@ node forge-app/e2e/run.js               # app 运行中：245/245 passed（含�
 尚未验证：
 
 - 仅覆盖两个领域（围棋、AI Agent）与少量轮次；未做长时间/多方向高频稳定性与并发操作压测。
-- 真实模型只跑了 `deepseek-flash`（主/质量）与一次 `deepseek-v4-pro` 探测；未接入 OpenAI/Ollama 实机验证。
+- 真实模型只跑了 `deepseek-flash`（主/质量）与一次 `旧质量档模型` 探测；未接入 OpenAI/Ollama 实机验证。
 - 真实窗口交互通过 CDP + Win32 几何探针完成；Win32 全局鼠标合成点击打开 board 本次未生效（见第 3 节），托盘右键菜单、宠物拖动、窗口缩放拖拽、高 DPI/多显示器、键盘导航/无障碍未验证。
 - 发布构建（`tauri build`/安装包/签名/CI）不在本轮范围，未验证。
 - choice 控件：真实 AI Agent 两轮均生成 text；choice 本地 verifier 与优先判分通过真机构造控件 + 真实 LLM judge 验证，但真实模型在普通题目里很少主动选 choice。
@@ -123,7 +123,7 @@ node forge-app/e2e/run.js               # app 运行中：245/245 passed（含�
 1. **P1 提示词与真实输出质量**：变式仍偶发近似换皮（`deepseek-flash`）；入门地图项偶发要求注册/下载软件等外部动作；judge 反馈偶发生硬/怪词；建议补提示词约束与真实模型回归样本集（保留本地兜底）。
 2. **P1 错误展示打磨**：测试连接失败时把上游原始 JSON body 片段直接展示给用户（key 已被上游打码），建议只显示归类后的中文原因 + 简短状态码，避免长串英文 JSON 撑高菜单。
 3. **P1 系统菜单状态新鲜度**：面板依赖 focus/visibility 重载；若面板已打开而其他窗口改了密钥/Provider，可能短暂显示旧状态，建议 show 时主动刷新。
-4. **P2 质量模型默认与成本可见性**：onboarding 默认质量模型 `deepseek-v4-pro`（实测可用但延迟约 1.2s+），owner 配置用 `deepseek-flash`；建议在配置界面标注质量档延迟/费用差异，或提供一键同款。
+4. **P2 质量模型默认与成本可见性**：onboarding 默认质量模型 `旧质量档模型`（实测可用但延迟约 1.2s+），owner 配置用 `deepseek-flash`；建议在配置界面标注质量档延迟/费用差异，或提供一键同款。
 5. **P2 复盘/报告文案**：模型润色校验仍是关键词启发式，后续如再误杀可考虑基于统计一致性校验；报告/日志复制与导出交互可再简化。
 6. **P2 无障碍与窗口手势**：键盘可达性、焦点顺序、托盘菜单键盘操作、拖动/缩放边界体验在真机上补测。
 

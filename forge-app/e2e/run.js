@@ -399,7 +399,7 @@ async function layerMenuRefresh(browser) {
   const beforeModel = (((await panel.locator('.model').textContent()) || '')).trim();
   await panel.request.post(`http://127.0.0.1:${PORT}/__invoke`, {
     data: { cmd: 'save_provider', args: { id: 'p1', name: 'DeepSeek', base_url: 'https://api.deepseek.com',
-      model: 'deepseek-v4', quality_model: 'deepseek-v4-pro', make_active: true } }
+      model: 'custom-main', quality_model: 'custom-quality', make_active: true } }
   });
   const sysBefore = (await calls(panel)).calls.filter(x => x.cmd === 'system').length;
   await panel.evaluate(() => window.__FORGE_EMIT('forge-menu-refresh', 'sysMenu'));
@@ -407,7 +407,7 @@ async function layerMenuRefresh(browser) {
   const afterModel = (((await panel.locator('.model').textContent()) || '')).trim();
   const sysAfter = (await calls(panel)).calls.filter(x => x.cmd === 'system').length;
   check('sysMenu refreshes immediately on backend show event (no focus event needed)',
-    beforeModel === 'deepseek-flash' && afterModel === 'deepseek-v4' && sysAfter > sysBefore,
+    beforeModel === 'deepseek-flash' && afterModel === 'custom-main' && sysAfter > sysBefore,
     `model ${beforeModel} -> ${afterModel}, system calls ${sysBefore} -> ${sysAfter}`);
   await panel.close();
 
@@ -694,7 +694,7 @@ async function layerOnboardingProviders(browser) {
   }));
   check('onboarding defaults to DeepSeek preset and allows offline trial',
     pre.base === 'https://api.deepseek.com' && pre.model === 'deepseek-flash'
-      && pre.quality === 'deepseek-v4-pro' && pre.offlineBtn, JSON.stringify(pre));
+      && pre.quality === 'deepseek-flash' && pre.offlineBtn, JSON.stringify(pre));
   const onbQHint = (await page.locator('[data-quality-hint]').textContent().catch(() => '')) || '';
   check('onboarding explains quality-model latency/cost and offers one-click same-as-main',
     /延迟/.test(onbQHint) && /费用/.test(onbQHint)
@@ -708,7 +708,7 @@ async function layerOnboardingProviders(browser) {
   const tc = c1.calls.filter(x => x.cmd === 'test_connection').pop();
   check('onboarding test verifies both main and quality model with unsaved form',
     /已连通/.test(hint) && !!tc && tc.args.api_key === 'sk-e2e-onboard'
-      && tc.args.model === 'deepseek-flash' && tc.args.quality_model === 'deepseek-v4-pro',
+      && tc.args.model === 'deepseek-flash' && tc.args.quality_model === 'deepseek-flash',
     `hint="${hint}", args=${tc ? JSON.stringify(tc.args) : 'none'}`);
   await page.locator('[data-field="p_model"]').fill('deepseek-flash');
   await page.locator('[data-act="quality-same-main"]').click();

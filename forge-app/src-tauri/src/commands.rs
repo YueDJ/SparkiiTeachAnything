@@ -3872,7 +3872,7 @@ mod tests {
             "DeepSeek",
             "https://api.deepseek.com",
             "deepseek-flash",
-            "deepseek-v4-pro",
+            "deepseek-flash",
             Some("sk-export-secret"),
             false,
             true,
@@ -4409,7 +4409,7 @@ mod tests {
         assert!(panel.contains("与主模型相同") && panel.contains("data-quality-hint"));
         assert!(board.contains("与主模型相同") && board.contains("data-quality-hint"));
         assert!(
-            board.contains("quality_model: 'deepseek-v4-pro'"),
+            board.contains("quality_model: 'deepseek-flash'"),
             "默认质量模型保持不变（不改变已有配置），只加清晰提示与一键同主模型"
         );
     }
