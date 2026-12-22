@@ -38,4 +38,4 @@
 - 视觉细化留给设计 worker（当前为行为/结构清理，进度页与入口已保持可继续设计的干净结构）。
 - 桌面后台目前还有 owner 自己启动的 v2 beta 打包实例（`Sparky Learn Anything.exe`）未被触碰；真实冒烟按 PID/profile 隔离。
 
-PR：待创建（见最终交付消息）。
+PR：https://github.com/YueDJ/SparkiiTeachAnything/pull/12
