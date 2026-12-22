@@ -1,0 +1,207 @@
+{
+  "started_at": "2026-12-22T14:30:05.161Z",
+  "domain": "电子电路",
+  "keys_scrubbed": true,
+  "stages": {
+    "onboarding": {
+      "entry": true,
+      "onlineBadge": "DeepSeek",
+      "legacySeen": [],
+      "legacyNow": 0,
+      "view": "entry"
+    },
+    "research_progress": {
+      "title": "正在调研并规划学习路径",
+      "msg": "正在联网检索可靠来源…",
+      "steps": 5,
+      "current": true,
+      "skeletonBlocks": 0,
+      "anim": "none",
+      "legacyNow": 0
+    },
+    "plan": {
+      "status": "已参考联网来源生成计划（2 个来源）",
+      "network_used_ui": "true",
+      "units": 6,
+      "plan_research": {
+        "network_used": true,
+        "fallback_to_model_knowledge": false,
+        "summary": "本次联网检索仅获得两条与电子电路产业背景相关的真实来源：工信部（MIIT）条目说明其负责电子信息产品、软件产业与通信等监管与发展；紫光国微（Guoxin Micro）条目说明其主营集成电路芯片设计、智能安全芯片与功率半导体器件，并给出 SIM 卡芯片全球份额估计。两条来源可用于说明电子电路/半导体产业的宏观背景与典型芯片应用场景，但不包含电路理论、元件参数或分析方法等教学内容。因此本计划中的电路理论、元件特性、分析方法与实验步骤均基于通用电子工程基础知识组织，未引用未抓取来源；产业背景部分严格引用上述两条真实 URL，并明确其知识边界为产业与公司层面，而非电路教学材料。",
+        "sources_used": [
+          {
+            "title": "Ministry of Industry and Information Technology",
+            "url": "https://en.wikipedia.org/wiki/Ministry_of_Industry_and_Information_Technology",
+            "used_for": "说明电子信息产品、通信与软件产业的监管与发展背景，用于课程导入与产业认知单元。"
+          },
+          {
+            "title": "Guoxin Micro",
+            "url": "https://en.wikipedia.org/wiki/Guoxin_Micro",
+            "used_for": "说明集成电路芯片设计、智能安全芯片与功率半导体器件的典型应用，用于连接电路基础与芯片产业场景。"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "title": "Ministry of Industry and Information Technology",
+          "url": "https://en.wikipedia.org/wiki/Ministry_of_Industry_and_Information_Technology",
+          "used_for": "电子信息产品、通信与软件产业监管与发展背景，用于课程导入与数字接口应用场景。"
+        },
+        {
+          "title": "Guoxin Micro",
+          "url": "https://en.wikipedia.org/wiki/Guoxin_Micro",
+          "used_for": "集成电路芯片设计、智能安全芯片与功率半导体器件的产业应用背景，用于连接电路基础与芯片场景。"
+        }
+      ],
+      "research_md_head": "本次已联网检索，实际抓取到的真实来源仅两条，且均为产业/公司层面的百科条目，不含电路理论教学内容：\n\n1. Ministry of Industry and Information Technology — https://en.wikipedia.org/wiki/Ministry_of_Industry_and_Information_Technology\n要点：该条目说明工信部是中国国务院组",
+      "legacy_now": 0,
+      "legacy_seen": []
+    },
+    "step1": {
+      "step_id": "v1-u1-s1",
+      "unit_id": "u1",
+      "title": "欧姆定律：已知电压与电阻求电流",
+      "degraded": false,
+      "page_html_len": 10390,
+      "dom": {
+        "stepId": "u1 · v1-u1-s1",
+        "title": "欧姆定律：已知电压与电阻求电流",
+        "legacyNow": 0,
+        "view": "step"
+      },
+      "frame_text": "欧姆定律 · 单回路求电流\nu1 · 电路基本量\nV = 12 V\nR = 4 Ω\nI = ?\n欧姆定律：V = I · R  →  I = V / R  →  R = V / I\n单位：V（伏特）÷ Ω（欧姆）= A（安培）\n\n已知电源电压 V = 12 V，电阻 R = 4 Ω。求回路电流 I：\n\nA\n提交答案\n填"
+    },
+    "after_focus_outside": {
+      "foreground_before": {
+        "hwnd": 856838,
+        "title": "Windows 默认锁屏界面",
+        "pid": 23300,
+        "cursorX": 1370,
+        "cursorY": 270
+      },
+      "blur_and_outside_events_dispatched": true,
+      "note": "desktop session locked; blur/outside click verified via real WebView2 events + E2E; Win32 foreground change unavailable",
+      "board_visible_before": true,
+      "board_visible_after": true,
+      "dom": {
+        "stepId": "u1 · v1-u1-s1",
+        "frame": true,
+        "legacy": 0,
+        "hasFocus": true
+      }
+    },
+    "hide_and_restore": {
+      "board_hidden_after_hide_btn": true,
+      "pet_double_click_via_real_handler": {
+        "fired": 2,
+        "at": 1797949873827
+      },
+      "board_visible_after_pet_dblclick": true,
+      "dom": {
+        "stepId": "u1 · v1-u1-s1",
+        "frame": true,
+        "loadingHidden": true,
+        "legacy": 0,
+        "view": "step"
+      }
+    },
+    "menus": {
+      "petMenu": {
+        "exists": true,
+        "text": "退出",
+        "isLast": true
+      },
+      "sysMenu": {
+        "exists": true,
+        "text": "退出",
+        "isLast": true
+      }
+    },
+    "quit": {
+      "app_exit_code": 0,
+      "exited": true,
+      "before_quit_processes": [
+        {
+          "pid": 10688,
+          "name": "forge.exe"
+        },
+        {
+          "pid": 35756,
+          "name": "msedgewebview2.exe"
+        },
+        {
+          "pid": 34456,
+          "name": "msedgewebview2.exe"
+        },
+        {
+          "pid": 6920,
+          "name": "msedgewebview2.exe"
+        },
+        {
+          "pid": 20208,
+          "name": "msedgewebview2.exe"
+        },
+        {
+          "pid": 35044,
+          "name": "msedgewebview2.exe"
+        },
+        {
+          "pid": 28176,
+          "name": "msedgewebview2.exe"
+        },
+        {
+          "pid": 35172,
+          "name": "msedgewebview2.exe"
+        },
+        {
+          "pid": 25800,
+          "name": "msedgewebview2.exe"
+        },
+        {
+          "pid": 26688,
+          "name": "msedgewebview2.exe"
+        },
+        {
+          "pid": 33552,
+          "name": "msedgewebview2.exe"
+        },
+        {
+          "pid": 22692,
+          "name": "msedgewebview2.exe"
+        }
+      ],
+      "lingering_processes": [],
+      "sysmenu_quit_clicked": true
+    },
+    "trace": {
+      "events": 6,
+      "models": [
+        "deepseek-flash"
+      ],
+      "roles": [
+        "agent:Conductor:research_plan",
+        "agent:Conductor:next_step",
+        "agent:Generator:generate_step",
+        "agent:Reviewer:step1_review1",
+        "agent:Generator:layout_repair"
+      ]
+    }
+  },
+  "checks": {
+    "onboarding_to_agent_entry": true,
+    "progress_calm_no_flash_blocks": true,
+    "progress_no_legacy_flash": true,
+    "research_status_honest": true,
+    "plan_no_legacy_flash": true,
+    "step1_generated": true,
+    "focus_outside_keeps_board": true,
+    "hide_explicit_and_pet_dblclick_restores_same_agent_page": true,
+    "menus_have_quit_bottom": true,
+    "quit_clean_exit": true,
+    "all_flash_only": true,
+    "no_key_in_trace": true
+  },
+  "startup_log_has_tray_ready": true,
+  "startup_log_tray_menu_failed": false,
+  "startup_log_tail": "22:30:05 main entered\n22:30:05 setup entered\n22:30:05 state initialized\n22:30:05 build_windows entered\n22:30:05 tray ready\n22:30:05 pet created\n22:30:05 board created\n22:30:05 pet menu created\n22:30:05 sys menu created\n22:30:05 setup returned\n",
+  "board_visible_after_open": true
+}

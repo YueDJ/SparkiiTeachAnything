@@ -313,6 +313,7 @@
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
+  var LEGACY_COMPAT = !!window.__FORGE_E2E_LEGACY__;
   var surface = $('#surface'), rail = $('#rail'), content = $('#content'), toast = $('#toast');
 
   function cut(s, n) {
@@ -1104,6 +1105,29 @@
     try { S.state = await call('get_state'); } catch (e) { S.state = null; }
     paintRail();
   }
+  function isOnlineState() {
+    var st = S.state || {};
+    return !!(st.has_key && !st.offline);
+  }
+  // Single-track new shell home: onboarding -> Agent entry / restore, offline -> calm fallback.
+  async function restoreNewHome(force) {
+    await refreshState();
+    if (S.state && S.state.needs_onboarding) {
+      if (window.AgentUI && AgentUI.isActive && AgentUI.isActive()) AgentUI.deactivate();
+      if (!S.pf) S.pf = presetFields('deepseek');
+      S.view = 'onboarding';
+      paint();
+      return;
+    }
+    if (window.AgentUI && AgentUI.restore) {
+      AgentUI.restore(!!force);
+      return;
+    }
+  }
+  async function restoreNewHomeFromLog() {
+    if (window.AgentUI && AgentUI.deactivate && AgentUI.isActive && AgentUI.isActive()) AgentUI.deactivate();
+    await restoreNewHome(true);
+  }
   async function loadSystem() {
     try { S.system = await call('system'); } catch (e) { S.system = null; }
   }
@@ -1231,6 +1255,7 @@
   }
 
   async function openProviders() {
+    if (window.AgentUI && AgentUI.isActive && AgentUI.isActive()) AgentUI.deactivate();
     S.view = 'providers';
     S.providerHint = ''; S.providerHintOk = false; S.pendingDeleteProvider = '';
     if (!S.pf) S.pf = presetFields('deepseek');
@@ -1255,6 +1280,36 @@
   }
   function onView(payload) {
     var v = String(payload == null ? '' : payload);
+    if (!LEGACY_COMPAT) {
+      if (v === 'resume' || v === 'round') {
+        if (S.state && S.state.needs_onboarding) {
+          if (!S.pf) S.pf = presetFields('deepseek');
+          S.view = 'onboarding';
+          paint();
+          return;
+        }
+        if (window.AgentUI && AgentUI.restore) AgentUI.restore(false);
+        return;
+      }
+      if (v === 'entry') {
+        if (S.state && S.state.needs_onboarding) {
+          if (!S.pf) S.pf = presetFields('deepseek');
+          S.view = 'onboarding';
+          paint();
+          return;
+        }
+        if (window.AgentUI) {
+          refreshState().then(function () {
+            if (isOnlineState()) AgentUI.showEntry();
+            else AgentUI.renderOffline();
+          });
+        }
+        return;
+      }
+      if (v === 'log') { loadLog(); return; }
+      if (v === 'providers') { openProviders(); return; }
+      return;
+    }
     if (v === 'round' && S.agentStarting) return;
     if (v === 'entry') showEntry();
     else if (v === 'log') loadLog();
@@ -1344,8 +1399,14 @@
     await refreshState();
     if (afterView === 'onboarding') {
       S.pf = null;
-      if (S.state && S.state.has_direction) await loadRound();
-      else { S.view = 'entry'; paint(); }
+      if (LEGACY_COMPAT) {
+        if (S.state && S.state.has_direction) await loadRound();
+        else { S.view = 'entry'; paint(); }
+      } else {
+        // Online Agent flow is the single user-visible track: go straight to Agent
+        // entry / restore, never the legacy clarify outline or round view.
+        await restoreNewHome(true);
+      }
     } else {
       await loadSystem();
       paint();
@@ -1418,6 +1479,10 @@
       return;
     }
     if (act === 'back-round') {
+      if (!LEGACY_COMPAT) {
+        guarded(function () { return restoreNewHomeFromLog(); });
+        return;
+      }
       if (S.state && S.state.has_direction) {
         if (S.state.has_key && !S.state.offline && window.AgentUI && AgentUI.tryResume) {
           AgentUI.tryResume(function () { loadRound(); });
@@ -1431,6 +1496,11 @@
         await call('switch_direction', { name: el.getAttribute('data-name') || '' });
         invalidateRound();
         await refreshState();
+        if (!LEGACY_COMPAT) {
+          if (wasLog) await loadLog();
+          else if (window.AgentUI && AgentUI.restore) AgentUI.restore(true);
+          return;
+        }
         if (wasLog) await loadLog();
         else if (S.state && S.state.has_key && !S.state.offline && window.AgentUI && AgentUI.tryResume) {
           AgentUI.tryResume(function () { loadRound(); });
@@ -1641,6 +1711,10 @@
 
     if (act === 'open-providers') { openProviders(); return; }
     if (act === 'back-entry') {
+      if (!LEGACY_COMPAT) {
+        guarded(function () { return restoreNewHome(true); });
+        return;
+      }
       if (S.view === 'onboarding') { S.view = 'entry'; paint(); return; }
       guarded(async function () { await refreshState(); S.view = (S.state && S.state.has_direction) ? 'round' : 'entry'; if (S.view === 'round') await loadRound(); else paint(); });
       return;
@@ -1650,6 +1724,10 @@
         await call('dismiss_onboarding');
         S.pf = null;
         await refreshState();
+        if (!LEGACY_COMPAT) {
+          if (window.AgentUI && AgentUI.renderOffline) AgentUI.renderOffline();
+          return;
+        }
         if (S.state && S.state.has_direction) await loadRound();
         else { S.view = 'entry'; paint(); }
       });
@@ -2164,21 +2242,10 @@
     }
   });
 
-  document.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Escape') call('hide_board').catch(function () {});
-  });
-  document.addEventListener('click', function (ev) {
-    var path = ev.composedPath ? ev.composedPath() : [];
-    if (path.indexOf(surface) >= 0 || surface.contains(ev.target)) return;
-    call('hide_board').catch(function () {});
-  });
+  // Board window is non-activating by design: clicking outside / another window no longer
+  // hides or destroys the lesson. Hide only via explicit 收起 button, pet dot toggle, or tray.
   document.addEventListener('contextmenu', function (ev) {
     if (!ev.target.closest || !ev.target.closest('input,textarea')) ev.preventDefault();
-  });
-  window.addEventListener('blur', function () {
-    setTimeout(function () {
-      if (!document.hasFocus()) call('hide_board').catch(function () {});
-    }, 160);
   });
   window.addEventListener('focus', function () {
     if (S.view === 'providers') loadSystem().then(function () { paint(); }).catch(function () {});
@@ -2204,15 +2271,25 @@
   }
   (async function () {
     await refreshState();
+    if (LEGACY_COMPAT) {
+      if (S.state && S.state.needs_onboarding) {
+        S.pf = presetFields('deepseek');
+        S.view = 'onboarding';
+        paint();
+      } else if (S.state && S.state.has_direction) {
+        if (S.state.has_key && !S.state.offline && window.AgentUI && AgentUI.tryResume) {
+          AgentUI.tryResume(function () { loadRound(); });
+        } else await loadRound();
+      } else { S.view = 'entry'; paint(); }
+      return;
+    }
     if (S.state && S.state.needs_onboarding) {
       S.pf = presetFields('deepseek');
       S.view = 'onboarding';
       paint();
-    } else if (S.state && S.state.has_direction) {
-      if (S.state.has_key && !S.state.offline && window.AgentUI && AgentUI.tryResume) {
-        AgentUI.tryResume(function () { loadRound(); });
-      } else await loadRound();
-    } else { S.view = 'entry'; paint(); }
+    } else {
+      await restoreNewHome(true);
+    }
   })();
 })();
 </script>

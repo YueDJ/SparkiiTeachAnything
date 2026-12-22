@@ -60,7 +60,9 @@
       + '<div class="m-row" data-act="resume"><span class="nm">继续</span></div>'
       + '<div class="m-row" data-act="last"><span class="nm">上一笔</span></div>'
       + '<div class="m-line"></div>'
-      + '<div class="m-row" data-act="close"><span class="nm">关闭</span></div>';
+      + '<div class="m-row" data-act="close"><span class="nm">关闭</span></div>'
+      + '<div class="m-line"></div>'
+      + '<div class="m-row" data-act="quit"><span class="nm" style="color:var(--warm)">退出</span></div>';
     menu.innerHTML = h;
   }
 
@@ -90,6 +92,8 @@
     } else if (act === 'close') {
       await call('hide_pet');
       await call('hide_pet_menu');
+    } else if (act === 'quit') {
+      await call('quit');
     }
   });
 
