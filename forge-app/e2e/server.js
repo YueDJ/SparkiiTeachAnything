@@ -32,11 +32,41 @@ const MOCK = `(() => {
     return j.data === undefined ? {} : j.data;
   };
   window.__FORGE_EMIT = emit;
+  const currentWin = {
+    startDragging: () => invoke('plugin:window|start_dragging', {label:'board'}),
+    startResizeDragging: (value) => invoke('plugin:window|start_resize_dragging', {label:'board', value}),
+    maximize: () => invoke('plugin:window|maximize', {label:'board'}),
+    unmaximize: () => invoke('plugin:window|unmaximize', {label:'board'})
+  };
   window.__TAURI__ = {core:{invoke}, event:{listen:(n,f)=>{
     (window.__FORGE_LISTENERS[n]=window.__FORGE_LISTENERS[n]||[]).push(f);
     return Promise.resolve(()=>{});
-  }}};
+  }}, window:{getCurrentWindow:()=>currentWin}};
   window.__TAURI_INTERNALS__ = {invoke};
+  // Mirror Tauri 2 window/scripts/drag.js so E2E can assert drag-region wiring.
+  (() => {
+    const CLICKABLE = new Set(['A','BUTTON','INPUT','SELECT','TEXTAREA','LABEL','SUMMARY']);
+    const ROLES = new Set(['button','link','menuitem','tab','checkbox','radio','switch','option']);
+    const clickable = el => CLICKABLE.has(el.tagName) || (el.hasAttribute('contenteditable') && el.getAttribute('contenteditable') !== 'false') || (el.hasAttribute('tabindex') && el.getAttribute('tabindex') !== '-1') || ROLES.has(el.getAttribute('role'));
+    const isRegion = path => {
+      for (const el of path) {
+        if (!(el instanceof HTMLElement)) continue;
+        const attr = el.getAttribute('data-tauri-drag-region');
+        if (clickable(el) && attr === null) return false;
+        if (attr === null) continue;
+        if (attr === 'false') return false;
+        if (attr === 'deep') return true;
+        if (attr === '' || attr === 'true') return el === path[0];
+      }
+      return false;
+    };
+    document.addEventListener('mousedown', e => {
+      if (e.button !== 0 || !(e.detail === 1 || e.detail === 2) || !isRegion(e.composedPath())) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      invoke('plugin:window|' + (e.detail === 2 ? 'internal_toggle_maximize' : 'start_dragging'));
+    });
+  })();
 })();`;
 
 function providerKind(base) {
@@ -1642,6 +1672,9 @@ function handle(cmd, args) {
       return { data, delay: S.reviewRegenDelay || S.reviewDelay || undefined };
     }
     case 'resize_board': case 'resize_menu': return { data: {} };
+    case 'plugin:window|start_dragging': case 'plugin:window|start_resize_dragging':
+    case 'plugin:window|internal_toggle_maximize': case 'plugin:window|maximize': case 'plugin:window|unmaximize':
+      return { data: null };
     case 'switch_direction': {
       const name = String(args.name || '');
       const prev = activeDir();

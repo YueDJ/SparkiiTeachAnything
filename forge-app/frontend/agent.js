@@ -8,22 +8,17 @@
 
   var CSS = [
     '#agent-root{font-family:var(--sp-font,"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif);color:var(--sp-text,#E6EDF2);font-size:14px;line-height:1.55;letter-spacing:.012em;width:100%;-webkit-user-select:text;user-select:text;font-variant-numeric:tabular-nums;}',
-    '#surface.agent-active{width:calc(100vw - 36px) !important;max-width:1320px !important;margin:0 auto !important;background:transparent !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;overflow:visible !important;max-height:none !important;animation:none !important;border-radius:0 !important;}',
+    '#surface.agent-active{width:100vw !important;height:100vh !important;max-width:none !important;max-height:none !important;margin:0 !important;background:transparent !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;overflow:hidden !important;animation:none !important;border-radius:22px !important;}',
     '#surface.agent-active #rail{display:none;}',
-    '#agent-root .ag-app{padding:8px;width:100%;box-sizing:border-box;}',
-    '#agent-root .ag-shell{--shell-w:1232px;--shell-h:688px;width:100%;max-width:min(var(--shell-w),calc(100vw - 52px));height:var(--shell-h);max-height:calc(100vh - 52px);margin:0 auto;display:flex;flex-direction:column;min-height:0;border-radius:22px;border:1px solid rgba(196,212,224,.12);background:var(--sp-glass),rgba(13,19,25,.90);-webkit-backdrop-filter:blur(28px) saturate(1.25);backdrop-filter:blur(28px) saturate(1.25);box-shadow:var(--sp-shadow-window,0 32px 96px rgba(0,0,0,.58),0 6px 22px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.065));overflow:hidden;position:relative;}',
-    '#agent-root .ag-app[data-agent-view="entry"] .ag-shell{--shell-w:1040px;--shell-h:620px;}',
-    '#agent-root .ag-app[data-agent-view="progress"] .ag-shell{--shell-w:920px;--shell-h:636px;}',
-    '#agent-root .ag-app[data-agent-view="plan"] .ag-shell{--shell-w:1180px;--shell-h:688px;}',
-    '#agent-root .ag-app[data-agent-view="step"] .ag-shell{--shell-w:1240px;--shell-h:700px;}',
-    '#agent-root .ag-app[data-agent-view="offline"] .ag-shell{--shell-w:980px;--shell-h:636px;}',
-    '#agent-root .ag-app[data-agent-view="direction"] .ag-shell{--shell-w:1040px;--shell-h:620px;}',
-    '#agent-root .ag-app[data-agent-view="cancelled"] .ag-shell,#agent-root .ag-app[data-agent-view="error"] .ag-shell,#agent-root .ag-app[data-agent-view="done"] .ag-shell{--shell-w:1120px;--shell-h:660px;}',
-    '#agent-root .ag-shell.size-compact{--shell-w:780px;}',
-    '#agent-root .ag-shell.size-fullscreen{--shell-w:1600px;--shell-h:960px;max-width:calc(100vw - 52px);}',
-    '@media (max-width:1000px){#agent-root .ag-shell{--shell-h:588px !important;}}',
+    '#surface.agent-active #content{overflow:hidden;}',
+    '#agent-root{width:100%;height:100%;min-height:0;display:flex;flex-direction:column;}',
+    '#agent-root .ag-app{padding:0;width:100%;height:100%;min-height:0;display:flex;box-sizing:border-box;}',
+    '#agent-root .ag-shell{width:100%;height:100%;max-width:none;max-height:none;margin:0;display:flex;flex-direction:column;min-height:0;border-radius:22px;border:1px solid rgba(196,212,224,.12);background:var(--sp-glass),rgba(13,19,25,.90);-webkit-backdrop-filter:blur(28px) saturate(1.25);backdrop-filter:blur(28px) saturate(1.25);box-shadow:inset 0 0 0 1px rgba(226,240,250,.075),inset 0 1px 0 rgba(255,255,255,.065);overflow:hidden;position:relative;}',
+    /* size-mode classes stay on the DOM for state/prefs; the window itself is freely resizable */
+    '#agent-root .ag-shell.size-fullscreen{border-radius:0;}',
     /* topbar */
-    '#agent-root .ag-topbar{height:54px;flex:none;display:flex;align-items:center;gap:12px;padding:0 16px 0 20px;border-bottom:1px solid var(--sp-line-soft);min-width:0;}',
+    '#agent-root .ag-topbar{height:54px;flex:none;display:flex;align-items:center;gap:12px;padding:0 16px 0 20px;border-bottom:1px solid var(--sp-line-soft);min-width:0;cursor:grab;}',
+    '#agent-root .ag-topbar:active{cursor:grabbing;}',
     '#agent-root .sp-brand{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600;letter-spacing:.015em;color:var(--sp-text);white-space:nowrap;flex:none;}',
     '#agent-root .sp-brand .ic{width:22px;height:22px;color:var(--sp-accent);}',
     '#agent-root .sp-ctx{display:flex;align-items:center;gap:8px;min-width:0;color:var(--sp-muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
@@ -31,6 +26,7 @@
     '#agent-root .sp-ctx b{color:var(--sp-text-soft);font-weight:500;overflow:hidden;text-overflow:ellipsis;}',
     '#agent-root .sp-top-actions{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none;}',
     '@media (max-width:1000px){#agent-root .ag-topbar{height:50px;padding:0 12px 0 16px;}}',
+    '@media (max-width:900px){#agent-root .ag-topbar{gap:8px;padding:0 10px 0 14px;}#agent-root .ag-topbar .sp-ctx,#agent-root .ag-topbar .sp-step-progress,#agent-root .ag-topbar .ag-badge:not([data-agent-plan-status]):not([data-agent-step-id]){display:none;}#agent-root .sp-top-actions{gap:4px;}#agent-root .sp-iconbtn{width:30px;height:30px;}}',
     /* shared controls */
     '#agent-root .ag-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--sp-line-strong);background:transparent;font:inherit;font-size:12.5px;font-weight:500;line-height:1.3;color:var(--sp-text);white-space:nowrap;cursor:pointer;transition:background var(--sp-dur-fast,120ms),border-color var(--sp-dur-fast,120ms),color var(--sp-dur-fast,120ms);}',
     '#agent-root .ag-btn:hover{border-color:var(--sp-accent-line);background:var(--sp-surface-hover);}',
@@ -205,7 +201,7 @@
     '#agent-root .fchip{height:25px;padding:0 9px;border-radius:999px;border:1px solid var(--sp-line);background:rgba(255,255,255,.02);font-size:11.5px;color:var(--sp-text-soft);white-space:nowrap;cursor:pointer;}',
     '#agent-root .fchip:hover{border-color:var(--sp-accent-line);color:var(--sp-accent-hi);}',
     '#agent-root .sp-dock-note{margin-left:auto;font-size:11px;color:var(--sp-faint);white-space:nowrap;}',
-    '@media (max-width:1000px){#agent-root .sp-plan-head{padding:11px 20px 9px;gap:10px;}#agent-root .sp-plan-head h1{font-size:20px;}#agent-root .sp-plan-grid{grid-template-columns:minmax(0,1fr);padding:0 20px;gap:0;}#agent-root .sp-plan-rail{display:none;}#agent-root .sp-plan-dock{padding:8px 20px 10px;}#agent-root .sp-dock-note{display:none;}#agent-root .sp-unit{padding:7px 11px 8px;}}',
+    '@media (max-width:1000px){#agent-root .sp-plan-head{padding:11px 20px 9px;gap:10px;flex-wrap:wrap;}#agent-root .sp-plan-head h1{font-size:20px;}#agent-root .sp-plan-head-right{flex-direction:row;align-items:center;gap:8px;margin-left:0;}#agent-root .sp-plan-grid{grid-template-columns:minmax(0,1fr);padding:0 20px;gap:0;}#agent-root .sp-plan-rail{display:none;}#agent-root .sp-plan-dock{padding:8px 20px 10px;}#agent-root .sp-dock-row{flex-wrap:wrap;}#agent-root .sp-dock-note{display:none;}#agent-root .sp-unit{padding:7px 11px 8px;}}',
     /* step shell + paper artboard */
     '#agent-root .sp-lesson-shell{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 14px 10px;gap:8px;}',
     '#agent-root .sp-shell-bar{height:40px;flex:none;display:flex;align-items:center;gap:8px;padding:0 2px;min-width:0;}',
@@ -308,7 +304,7 @@
     '#agent-root .sp-rev-busy .line{height:2px;border-radius:2px;background:rgba(73,54,32,.10);overflow:hidden;}',
     '#agent-root .sp-rev-busy .line i{display:block;width:38%;height:100%;background:linear-gradient(90deg,transparent,#2E6F84,transparent);animation:spLine 3.2s ease-in-out infinite;}',
     '#agent-root .sp-rev-error{font-size:12px;color:var(--sp-danger-ink);line-height:1.55;}',
-    '@media (max-width:1000px){#agent-root .sp-rev-sheet{bottom:10px;width:calc(100% - 20px);padding:11px 12px 9px;}#agent-root .sp-rev-keep{display:none;}#agent-root .sp-shell-bar{gap:4px;}#agent-root .sp-seg button{padding:0 7px;}#agent-root .sp-shell-btn{padding:0 7px;font-size:12px;}}',
+    '@media (max-width:1000px){#agent-root .sp-rev-sheet{bottom:10px;width:calc(100% - 20px);padding:11px 12px 9px;}#agent-root .sp-rev-keep{display:none;}#agent-root .sp-lesson-shell{padding:8px 10px;gap:6px;}#agent-root .sp-shell-bar{gap:4px;flex-wrap:wrap;height:auto;min-height:40px;}#agent-root .sp-shell-bar .sp-grow{display:none;}#agent-root .sp-tool-group{flex-wrap:wrap;}#agent-root .sp-seg button{padding:0 7px;}#agent-root .sp-shell-btn{padding:0 7px;font-size:12px;}}',
     /* toast */
     '#agent-root .sp-toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:20;padding:8px 14px;border-radius:999px;border:1px solid var(--sp-line-strong);background:rgba(16,22,29,.92);color:var(--sp-text-soft);font-size:12px;box-shadow:var(--sp-shadow-pop,0 16px 44px rgba(0,0,0,.46));white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .18s ease;}',
     '#agent-root .sp-toast.show{opacity:1;}',
@@ -389,7 +385,7 @@
     return '<button type="button" class="sp-iconbtn" data-agent-act="open-providers" title="设置" aria-label="设置">' + icon('settings') + '</button>';
   }
   function topbarHtml(ctxHtml, actionsHtml) {
-    return '<header class="ag-topbar"><div class="sp-brand">' + icon('spark') + '<span>Sparky</span></div>'
+    return '<header class="ag-topbar" data-tauri-drag-region="deep"><div class="sp-brand">' + icon('spark') + '<span>Sparky</span></div>'
       + (ctxHtml ? '<div class="sp-ctx">' + ctxHtml + '</div>' : '')
       + '<div class="sp-top-actions">' + (actionsHtml || '') + '</div></header>';
   }
@@ -469,24 +465,15 @@
     A.root.hidden = false;
     fit();
   }
-  function viewShellSize() {
-    var vw = window.innerWidth || 1280, vh = window.innerHeight || 800;
-    var sizes = { entry: [1040, 620], progress: [920, 636], plan: [1180, 688], step: [1240, 700], offline: [980, 636], direction: [1040, 620], cancelled: [1120, 660], error: [1120, 660], done: [1120, 660] };
-    var s = sizes[A.view] || [1120, 660];
-    var w = s[0], h = s[1];
-    if (A.view === 'step') {
-      var m = A.stepSizeMode || 'standard';
-      if (m === 'compact') w = 780;
-      else if (m === 'fullscreen') { w = Math.min(1600, vw); h = Math.min(960, vh); }
+  function fit(explicit) {
+    if (!A || !A.active || !explicit) return;
+    // Size-mode buttons are an explicit user action: request a sensible OS window size for that mode.
+    var w = 1280, h = 800;
+    if (A.stepSizeMode === 'compact') { w = 820; h = 680; }
+    else if (A.stepSizeMode === 'fullscreen') {
+      w = Math.max(980, Number((window.screen && window.screen.availWidth) || 1600) - 24);
+      h = Math.max(640, Number((window.screen && window.screen.availHeight) || 960) - 24);
     }
-    if (vw <= 1000) h = Math.min(h, 588);
-    return { w: w, h: h };
-  }
-  function fit() {
-    if (!A || !A.active) return;
-    var s = viewShellSize();
-    // Window includes 52px transparent shadow/safe margin around the shell.
-    var w = s.w + 52, h = s.h + 52;
     try { safeCall('resize_board', { w: w, h: h }).catch(function () {}); } catch (e) {}
   }
 
@@ -1027,13 +1014,10 @@
     return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">' + inject + '</head><body>' + out + '</body></html>';
   }
   function frameDims() {
-    // Mirror the displayed artboard iframe geometry for audit renders (see CSS above).
+    // Mirror the displayed artboard iframe geometry for audit renders (shell fills the window).
     var vw = window.innerWidth || 1280, vh = window.innerHeight || 800;
-    var shellW = Math.min(1240, vw - 52);
-    if (A && A.stepSizeMode === 'compact') shellW = Math.min(780, vw - 52);
-    var shellH = vw <= 1000 ? Math.min(588, vh - 52) : Math.min(700, vh - 52);
-    var w = Math.max(320, shellW - 28);
-    var h = Math.max(300, shellH - 54 - 40 - 26 - 36);
+    var w = Math.max(320, vw - 28);
+    var h = Math.max(300, vh - 54 - 40 - 26 - 36);
     return { w: Math.round(w), h: Math.round(h) };
   }
   function evalRenderChecks(probe, ready, loadError) {
@@ -2094,7 +2078,7 @@
       }
       var segs = A.root.querySelectorAll('[data-agent-act="size-mode"]');
       for (var si = 0; si < segs.length; si++) segs[si].classList.toggle('on', segs[si].getAttribute('data-mode') === m);
-      fit();
+      fit(true);
       return;
     }
     if (act === 'revise') { openReviseSheet(); return; }
@@ -2233,7 +2217,7 @@
       currentDirection: function () { return A ? A.direction : ''; },
       currentView: function () { return A ? A.view : ''; },
       isActive: function () { return !!(A && A.active); },
-      fit: function () { fit(); },
+      fit: function (explicit) { fit(explicit); },
       handleEscape: handleEscape,
       __state: function () { return A; }
     };

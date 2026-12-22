@@ -487,9 +487,10 @@ async function main() {
     } catch (e) { flow.stages.layout_note = scrub(String(e && e.message || e)); }
     frame = findFrame(pages.board) || frame;
     flow.stages.layout = { compact: pCompact, standard: pStd, at900: p900 };
-    flow.checks.step_shell_compact = !!(pCompact.outer.shell && pCompact.outer.shell.l >= 24 && pCompact.outer.shell.t >= 24 && pCompact.outer.topbarH >= 50 && pCompact.inner.paper === 'paper' && /244, 237, 224/.test(pCompact.outer.artBg || '') && !pCompact.outer.overflow && pCompact.firstOk);
-    flow.checks.step_shell_standard = !!(pStd.outer.shell && pStd.outer.shell.l >= 24 && pStd.outer.shell.t >= 24 && pStd.outer.topbarH === 54 && pStd.inner.paper === 'paper' && /244, 237, 224/.test(pStd.outer.artBg || '') && !pStd.outer.overflow && pStd.firstOk);
-    if (p900) flow.checks.step_shell_900_emulated = !!(p900.outer.shell && p900.outer.shell.l >= 24 && p900.outer.shell.r <= 876 && !p900.outer.overflow && p900.firstOk);
+    const shellFills = p => !!(p && p.outer.shell && Math.abs(p.outer.shell.l) <= 1 && Math.abs(p.outer.shell.t) <= 1 && Math.abs(p.outer.shell.r - p.outer.viewport.w) <= 2 && Math.abs(p.outer.shell.b - p.outer.viewport.h) <= 2);
+    flow.checks.step_shell_compact = !!(shellFills(pCompact) && pCompact.outer.topbarH >= 50 && pCompact.inner.paper === 'paper' && /244, 237, 224/.test(pCompact.outer.artBg || '') && !pCompact.outer.overflow && pCompact.firstOk);
+    flow.checks.step_shell_standard = !!(shellFills(pStd) && pStd.outer.topbarH === 54 && pStd.inner.paper === 'paper' && /244, 237, 224/.test(pStd.outer.artBg || '') && !pStd.outer.overflow && pStd.firstOk);
+    if (p900) flow.checks.step_shell_900_emulated = !!(shellFills(p900) && !p900.outer.overflow && p900.firstOk);
 
     // wrong -> correct in-page feedback
     const manifest = pending1.manifest || {};

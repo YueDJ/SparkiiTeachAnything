@@ -113,7 +113,8 @@ fn build_windows(app: &tauri::AppHandle) {
         Err(e) => mark(&format!("pet failed: {}", e)),
     }
 
-    let board = WebviewWindowBuilder::new(app, "board", WebviewUrl::App("board.html".into()))
+    let saved_board = commands::restore_board_geometry(app);
+    let mut board_builder = WebviewWindowBuilder::new(app, "board", WebviewUrl::App("board.html".into()))
         .title("Sparky · 黑板")
         .transparent(true)
         .decorations(false)
@@ -121,11 +122,18 @@ fn build_windows(app: &tauri::AppHandle) {
         .skip_taskbar(true)
         .visible(false)
         .resizable(true)
-        .inner_size(760.0, 520.0)
-        .build();
-    match board {
-        Ok(_) => {
-            commands::place_board(app);
+        .min_inner_size(760.0, 600.0);
+    board_builder = match saved_board {
+        Some(g) => board_builder.inner_size(g.w, g.h),
+        None => board_builder.inner_size(commands::BOARD_DEFAULT_WIDTH, commands::BOARD_DEFAULT_HEIGHT),
+    };
+    match board_builder.build() {
+        Ok(w) => {
+            if let Some(g) = saved_board {
+                let _ = w.set_position(tauri::LogicalPosition::new(g.x, g.y));
+            } else {
+                commands::place_board(app);
+            }
             mark("board created");
         }
         Err(e) => mark(&format!("board failed: {}", e)),
@@ -184,9 +192,30 @@ fn main() {
             mark("setup returned");
             Ok(())
         })
-        .on_window_event(|_window, event| {
-            if let tauri::WindowEvent::CloseRequested { .. } = event {
-                commands::cancel_inflight();
+        .on_window_event(|window, event| {
+            match event {
+                tauri::WindowEvent::CloseRequested { .. } => {
+                    commands::cancel_inflight();
+                }
+                tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) => {
+                    if window.label() == "board" {
+                        if let (Ok(pos), Ok(size), Ok(scale)) = (
+                            window.outer_position(),
+                            window.inner_size(),
+                            window.scale_factor(),
+                        ) {
+                            commands::observe_board_window(
+                                window.label(),
+                                scale,
+                                (pos.x, pos.y),
+                                (size.width, size.height),
+                                window.is_maximized().unwrap_or(false),
+                                window.is_minimized().unwrap_or(false),
+                            );
+                        }
+                    }
+                }
+                _ => {}
             }
         })
         .on_tray_icon_event(|app, event| {

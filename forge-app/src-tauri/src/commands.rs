@@ -1,5 +1,5 @@
 use serde::Serialize;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager};
@@ -2446,7 +2446,6 @@ pub fn new_direction(app: tauri::AppHandle) -> StateView {
     reset_coach();
     emit_view(&app, "entry");
     if let Some(w) = window(&app, "board") {
-        place_board(&app);
         let _ = w.show();
         let _ = w.set_focus();
     }
@@ -3582,6 +3581,158 @@ fn is_visible(w: &tauri::WebviewWindow) -> bool {
     w.is_visible().unwrap_or(false)
 }
 
+// ---------------------------------------------------------------- 黑板窗口几何持久化
+
+/// 黑板窗口最小尺寸（逻辑像素），与 main.rs 的 min_inner_size 保持一致。
+pub const BOARD_MIN_WIDTH: f64 = 760.0;
+pub const BOARD_MIN_HEIGHT: f64 = 600.0;
+pub const BOARD_DEFAULT_WIDTH: f64 = 1180.0;
+pub const BOARD_DEFAULT_HEIGHT: f64 = 760.0;
+
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct BoardGeometry {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+static BOARD_GEOM_SAVED_MS: AtomicU64 = AtomicU64::new(0);
+
+pub fn board_geometry_path() -> std::path::PathBuf {
+    state::root_dir().join("window-board.json")
+}
+
+pub fn load_board_geometry() -> Option<BoardGeometry> {
+    let raw = std::fs::read_to_string(board_geometry_path()).ok()?;
+    let g: BoardGeometry = serde_json::from_str(&raw).ok()?;
+    if g.x.is_finite() && g.y.is_finite() && g.w.is_finite() && g.h.is_finite() && g.w > 0.0 && g.h > 0.0 {
+        Some(g)
+    } else {
+        None
+    }
+}
+
+fn save_board_geometry(g: BoardGeometry) {
+    if let Ok(body) = serde_json::to_string_pretty(&g) {
+        let _ = state::atomic_write(&board_geometry_path(), body.as_bytes());
+    }
+}
+
+fn logical_monitor_rects(app: &tauri::AppHandle) -> Vec<(f64, f64, f64, f64)> {
+    app.available_monitors()
+        .unwrap_or_default()
+        .into_iter()
+        .map(|m| {
+            let sc = m.scale_factor().max(0.1);
+            let p = m.position();
+            let s = m.size();
+            (p.x as f64 / sc, p.y as f64 / sc, s.width as f64 / sc, s.height as f64 / sc)
+        })
+        .collect()
+}
+
+/// 把恢复的窗口几何夹到当前显示器可见范围，并保证不小于最小尺寸。
+pub fn sanitize_board_geometry(
+    g: BoardGeometry,
+    monitors: &[(f64, f64, f64, f64)],
+) -> Option<BoardGeometry> {
+    if !g.x.is_finite() || !g.y.is_finite() || !g.w.is_finite() || !g.h.is_finite() || g.w <= 0.0 || g.h <= 0.0 {
+        return None;
+    }
+    let min_w = BOARD_MIN_WIDTH;
+    let min_h = BOARD_MIN_HEIGHT;
+    if monitors.is_empty() {
+        return Some(BoardGeometry { x: g.x, y: g.y, w: g.w.max(min_w), h: g.h.max(min_h) });
+    }
+    let cx = g.x + g.w / 2.0;
+    let cy = g.y + g.h / 2.0;
+    let mut best_i = 0usize;
+    let mut best_score = f64::NEG_INFINITY;
+    for (i, (mx, my, mw, mh)) in monitors.iter().enumerate() {
+        let ix = ((g.x + g.w).min(mx + mw) - g.x.max(*mx)).max(0.0);
+        let iy = ((g.y + g.h).min(my + mh) - g.y.max(*my)).max(0.0);
+        let inter = ix * iy;
+        let ddx = cx - (mx + mw / 2.0);
+        let ddy = cy - (my + mh / 2.0);
+        let score = if inter > 0.0 { 1e15 + inter } else { -(ddx * ddx + ddy * ddy) };
+        if score > best_score {
+            best_score = score;
+            best_i = i;
+        }
+    }
+    let (mx, my, mw, mh) = monitors[best_i];
+    let avail_w = (mw - 24.0).max(min_w);
+    let avail_h = (mh - 24.0).max(min_h);
+    let w = g.w.max(min_w).min(avail_w);
+    let h = g.h.max(min_h).min(avail_h);
+    let min_x = mx + 12.0;
+    let max_x = (mx + mw - 12.0 - w).max(min_x);
+    let min_y = my + 12.0;
+    let max_y = (my + mh - 12.0 - h).max(min_y);
+    Some(BoardGeometry { x: g.x.clamp(min_x, max_x), y: g.y.clamp(min_y, max_y), w, h })
+}
+
+pub fn restore_board_geometry(app: &tauri::AppHandle) -> Option<BoardGeometry> {
+    let g = load_board_geometry()?;
+    sanitize_board_geometry(g, &logical_monitor_rects(app))
+}
+
+/// 窗口移动/缩放事件里节流保存，避免拖动时高频落盘。
+pub fn observe_board_window(
+    label: &str,
+    scale: f64,
+    pos: (i32, i32),
+    size: (u32, u32),
+    maximized: bool,
+    minimized: bool,
+) {
+    if label != "board" || maximized || minimized || size.0 == 0 || size.1 == 0 {
+        return;
+    }
+    let sc = if scale.is_finite() && scale > 0.1 { scale } else { 1.0 };
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+    let last = BOARD_GEOM_SAVED_MS.load(Ordering::Relaxed);
+    if now.saturating_sub(last) < 180 {
+        return;
+    }
+    BOARD_GEOM_SAVED_MS.store(now, Ordering::Relaxed);
+    save_board_geometry(BoardGeometry {
+        x: pos.0 as f64 / sc,
+        y: pos.1 as f64 / sc,
+        w: size.0 as f64 / sc,
+        h: size.1 as f64 / sc,
+    });
+}
+
+/// 隐藏/退出前强制落盘最终几何，避免节流漏掉最后一次移动。
+pub fn save_current_board_geometry(app: &tauri::AppHandle) {
+    if let Some(win) = window(app, "board") {
+        if win.is_maximized().unwrap_or(false) || win.is_minimized().unwrap_or(false) {
+            return;
+        }
+        let sc = win.scale_factor().unwrap_or(1.0);
+        if let (Ok(p), Ok(s)) = (win.outer_position(), win.inner_size()) {
+            if s.width > 0 && s.height > 0 {
+                let now = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_millis() as u64)
+                    .unwrap_or(0);
+                BOARD_GEOM_SAVED_MS.store(now, Ordering::Relaxed);
+                save_board_geometry(BoardGeometry {
+                    x: p.x as f64 / sc,
+                    y: p.y as f64 / sc,
+                    w: s.width as f64 / sc,
+                    h: s.height as f64 / sc,
+                });
+            }
+        }
+    }
+}
+
 /// 纯几何：给定桌宠圆点中心、屏幕物理矩形、黑板物理尺寸，算 (x, y, w, h)。
 fn board_geometry(dot: (i32, i32), screen: (i32, i32, i32, i32), w: i32, h: i32) -> (i32, i32, i32, i32) {
     let (left, top, right, bottom) = screen;
@@ -3666,7 +3817,6 @@ pub fn open_board(app: tauri::AppHandle) {
         // Never force the legacy round view on reopen. Frontend restores the current
         // Agent view (plan / progress / active step) or the new-shell home.
         emit_view(&app, "resume");
-        place_board(&app);
         let _ = w.show();
         let _ = w.set_focus();
     }
@@ -3676,6 +3826,7 @@ pub fn open_board(app: tauri::AppHandle) {
 pub fn show_board(app: tauri::AppHandle) {
     if let Some(w) = window(&app, "board") {
         if is_visible(&w) {
+            save_current_board_geometry(&app);
             let _ = w.hide();
             return;
         }
@@ -3686,6 +3837,7 @@ pub fn show_board(app: tauri::AppHandle) {
 #[tauri::command(rename_all = "snake_case")]
 pub fn hide_board(app: tauri::AppHandle) {
     if let Some(w) = window(&app, "board") {
+        save_current_board_geometry(&app);
         let _ = w.hide();
     }
 }
@@ -3694,7 +3846,6 @@ pub fn hide_board(app: tauri::AppHandle) {
 pub fn show_providers(app: tauri::AppHandle) {
     if let Some(w) = window(&app, "board") {
         emit_view(&app, "providers");
-        place_board(&app);
         let _ = w.show();
         let _ = w.set_focus();
     }
@@ -3704,7 +3855,6 @@ pub fn show_providers(app: tauri::AppHandle) {
 pub fn show_log_view(app: tauri::AppHandle) {
     if let Some(w) = window(&app, "board") {
         emit_view(&app, "log");
-        place_board(&app);
         let _ = w.show();
         let _ = w.set_focus();
     }
@@ -3798,8 +3948,8 @@ pub fn resize_menu(app: tauri::AppHandle, label: String, w: f64, h: f64) {
 #[tauri::command(rename_all = "snake_case")]
 pub fn resize_board(app: tauri::AppHandle, w: f64, h: f64) {
     if let Some(win) = window(&app, "board") {
-        let lw = w.max(420.0).min(1600.0);
-        let lh = h.max(200.0).min(1000.0);
+        let lw = w.max(BOARD_MIN_WIDTH).min(2400.0);
+        let lh = h.max(BOARD_MIN_HEIGHT).min(1600.0);
         let scale = win.scale_factor().unwrap_or(1.0);
         let (pw, ph) = ((lw * scale) as i32, (lh * scale) as i32);
         if let Ok(cur) = win.inner_size() {
@@ -3808,7 +3958,19 @@ pub fn resize_board(app: tauri::AppHandle, w: f64, h: f64) {
             }
         }
         let _ = win.set_size(tauri::LogicalSize::new(lw, lh));
-        anchor_board(&app, pw, ph);
+        // 保留用户拖动后的位置：只在新尺寸越出显示器时夹回可见区域，不再重新吸附到桌宠。
+        if let Ok(p) = win.outer_position() {
+            if let Some(g) = sanitize_board_geometry(
+                BoardGeometry { x: p.x as f64 / scale, y: p.y as f64 / scale, w: lw, h: lh },
+                &logical_monitor_rects(&app),
+            ) {
+                let nx = (g.x * scale).round() as i32;
+                let ny = (g.y * scale).round() as i32;
+                if nx != p.x || ny != p.y {
+                    let _ = win.set_position(tauri::PhysicalPosition::new(nx, ny));
+                }
+            }
+        }
     }
 }
 
@@ -3830,6 +3992,7 @@ pub fn quit(app: tauri::AppHandle) {
         let _ = tray.set_visible(false);
     }
     let _ = app.remove_tray_by_id(crate::TRAY_ID);
+    save_current_board_geometry(&app);
     for (_label, w) in app.webview_windows() {
         let _ = w.hide();
     }
@@ -3938,6 +4101,63 @@ mod tests {
         assert_eq!(y, 12, "clamped to the top edge");
         let (x2, _, _, _) = board_geometry((1880, 1040), SCREEN, 682, 369);
         assert!(x2 + 682 <= 1908);
+    }
+
+    #[test]
+    fn board_window_geometry_clamps_to_monitor_and_min_size() {
+        let monitors = vec![(0.0, 0.0, 1920.0, 1040.0)];
+        let g = sanitize_board_geometry(
+            BoardGeometry { x: -9000.0, y: 9000.0, w: 300.0, h: 100.0 },
+            &monitors,
+        )
+        .expect("valid geometry");
+        assert_eq!((g.w, g.h), (BOARD_MIN_WIDTH, BOARD_MIN_HEIGHT));
+        assert!(g.x >= 12.0 && g.x + g.w <= 1908.0, "x clamped inside monitor: {:?}", g);
+        assert!(g.y >= 12.0 && g.y + g.h <= 1028.0, "y clamped inside monitor: {:?}", g);
+
+        let multi = vec![(0.0, 0.0, 1920.0, 1040.0), (1920.0, 0.0, 2560.0, 1400.0)];
+        let g2 = sanitize_board_geometry(
+            BoardGeometry { x: 2200.0, y: 120.0, w: 1180.0, h: 760.0 },
+            &multi,
+        )
+        .expect("valid geometry");
+        assert_eq!((g2.x, g2.y, g2.w, g2.h), (2200.0, 120.0, 1180.0, 760.0));
+        assert!(sanitize_board_geometry(BoardGeometry { x: 0.0, y: 0.0, w: f64::NAN, h: 600.0 }, &monitors).is_none());
+    }
+
+    #[test]
+    fn board_window_chrome_contracts_drag_resize_min_size_and_no_outer_shadow() {
+        let main = include_str!("main.rs");
+        let board_start = main.find("WebviewWindowBuilder::new(app, \"board\"").expect("board builder");
+        let board_end = main[board_start..].find("WebviewWindowBuilder::new(app, \"petMenu\"").map(|i| board_start + i).unwrap_or(main.len());
+        let board = &main[board_start..board_end];
+        for needle in [
+            ".transparent(true)",
+            ".decorations(false)",
+            ".shadow(false)",
+            ".resizable(true)",
+            ".min_inner_size(760.0, 600.0)",
+        ] {
+            assert!(board.contains(needle), "board window builder missing {}:
+{}", needle, board);
+        }
+        let caps = std::fs::read_to_string("capabilities/default.json").expect("capabilities");
+        assert!(caps.contains("core:window:allow-start-dragging"));
+        assert!(caps.contains("core:window:allow-start-resize-dragging"));
+
+        let html = include_str!("../../frontend/board.html");
+        assert!(html.contains("data-tauri-drag-region=\"deep\""), "board topbars must be draggable");
+        for dir in ["North", "South", "East", "West", "NorthEast", "NorthWest", "SouthEast", "SouthWest"] {
+            assert!(html.contains(&format!("data-resize-dir=\"{}\"", dir)), "missing resize handle {}", dir);
+        }
+        assert!(html.contains("start_resize_dragging") || html.contains("startResizeDragging"));
+        assert!(!html.contains("box-shadow:var(--sp-shadow-window"), "no exterior window shadow");
+        let agent = include_str!("../../frontend/agent.js");
+        assert!(agent.contains("data-tauri-drag-region=\"deep\""), "agent topbar draggable");
+        assert!(!agent.contains("box-shadow:var(--sp-shadow-window"), "no exterior agent window shadow");
+        let tokens = include_str!("../../frontend/tokens.css");
+        assert!(tokens.contains("--sp-shadow-window: inset"), "window shadow token must be inset-only");
+        assert!(!tokens.contains("0 32px 96px"), "old square CSS shadow must be gone");
     }
 
     fn mock_401(_base_path: &str) -> (String, std::thread::JoinHandle<()>) {

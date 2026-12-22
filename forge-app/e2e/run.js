@@ -172,13 +172,13 @@ async function layerLayout(browser) {
   check('resize_board called (auto-sizing wired)', !!last,
     last ? `last w=${last.args.w} h=${last.args.h}, count=${rz.length}` : 'never called');
   if (last) {
-    // body 四周 18px 透明边距用于承载悬浮阴影，窗口 = 内容 + 36 + 2。
+    // 圆角窗体填满窗口（无外部阴影留白）；仅兼容旧视图按内容自适应请求尺寸。
     check('requested window width matches content, not the 1000px cap',
-      last.args.w >= 420 && last.args.w < 1000 && Math.abs(last.args.w - (L.surface.w + 38)) <= 6,
-      `w=${last.args.w}, surface width=${L.surface.w}, shadow inset=38`);
+      last.args.w >= 420 && last.args.w < 1000 && last.args.w <= L.surface.w + 2,
+      `w=${last.args.w}, surface width=${L.surface.w}`);
     check('requested window height covers content (no vertical clipping after resize)',
-      Math.abs(last.args.h - (L.surface.scrollHeight + 38)) <= 8,
-      `h=${last.args.h}, content height=${Math.round(L.surface.scrollHeight)}, shadow inset=38`);
+      last.args.h >= Math.min(820, L.surface.scrollHeight) - 2,
+      `h=${last.args.h}, content height=${Math.round(L.surface.scrollHeight)}`);
   }
   await page.close();
   return L;
@@ -2470,8 +2470,9 @@ async function layerAgentMode(browser) {
     check('agent: sandboxed iframe is allow-scripts only (no allow-same-origin) and opaque to host',
       hostLayout.sandbox === 'allow-scripts' && (hostLayout.hostLeak === 'blocked' || hostLayout.hostLeak === false),
       JSON.stringify({ sandbox: hostLayout.sandbox, hostLeak: hostLayout.hostLeak }));
-    check('agent: host shell margins >=24px and no horizontal overflow at 1280x800',
-      hostLayout.shell.l >= 24 && hostLayout.shell.t >= 24 && hostLayout.shell.r <= hostLayout.vw - 24 && hostLayout.noOuterOverflow,
+    check('agent: host shell fills the rounded window with no horizontal overflow at 1280x800',
+      Math.abs(hostLayout.shell.l) <= 1 && Math.abs(hostLayout.shell.t) <= 1
+        && Math.abs(hostLayout.shell.r - hostLayout.vw) <= 2 && Math.abs(hostLayout.shell.b - hostLayout.vh) <= 2 && hostLayout.noOuterOverflow,
       JSON.stringify(hostLayout.shell));
     const f1 = agentFrame(page);
     const frameProbe = await f1.evaluate(() => {
@@ -2659,8 +2660,9 @@ async function layerAgentMode(browser) {
       const fr = document.querySelector('#agent-frame').getBoundingClientRect();
       return { vw: innerWidth, vh: innerHeight, shell: { l: shell.left, t: shell.top, r: shell.right, b: shell.bottom }, frame: { w: fr.width, h: fr.height }, overflow: document.documentElement.scrollWidth > innerWidth + 1 };
     });
-    check('agent 900x700: host shell margins >=24px, no horizontal overflow',
-      host.shell.l >= 24 && host.shell.t >= 24 && host.shell.r <= host.vw - 24 && host.shell.b <= host.vh + 1 && !host.overflow, JSON.stringify(host));
+    check('agent 900x700: host shell fills the rounded window, no horizontal overflow',
+      Math.abs(host.shell.l) <= 1 && Math.abs(host.shell.t) <= 1
+        && Math.abs(host.shell.r - host.vw) <= 2 && Math.abs(host.shell.b - host.vh) <= 2 && !host.overflow, JSON.stringify(host));
     const f = agentFrame(page);
     const fp = await f.evaluate(() => {
       const r = id => { const e = document.querySelector(id); const x = e.getBoundingClientRect(); return { l: x.left, t: x.top, r: x.right, b: x.bottom }; };
@@ -3135,7 +3137,7 @@ async function layerPhaseK(browser) {
     const filled = await page.locator('input[data-field=ask]').inputValue();
     check('phaseK: entry 02 is a calm composer with quick chips + lower cards, 54px topbar, no legacy view',
       entry.composer && entry.chips >= 5 && entry.lower && /今天想学点什么/.test(entry.head)
-        && entry.topH === 54 && entry.shell.l >= 24 && entry.shell.t >= 24 && entry.legacy === 0 && /围棋入门/.test(filled) && errs.length === 0,
+        && entry.topH === 54 && Math.abs(entry.shell.l) <= 1 && Math.abs(entry.shell.t) <= 1 && Math.abs(entry.shell.r - 1280) <= 2 && entry.legacy === 0 && /围棋入门/.test(filled) && errs.length === 0,
       JSON.stringify({ ...entry, filled }));
     await page.close();
   }
@@ -3279,8 +3281,8 @@ async function layerPhaseK(browser) {
       paper: getComputedStyle(el).getPropertyValue('--sp-paper').trim(),
       bodyBg: getComputedStyle(document.body).backgroundColor
     }));
-    check('phaseK: lesson 06 shell margins, 54px topbar, size seg + tools, warm-paper artboard iframe, no overflow',
-      shell.shell.l >= 24 && shell.shell.t >= 24 && shell.shell.r <= 1256 && shell.shell.b <= 800
+    check('phaseK: lesson 06 shell fills window, 54px topbar, size seg + tools, warm-paper artboard iframe, no overflow',
+      Math.abs(shell.shell.l) <= 1 && Math.abs(shell.shell.t) <= 1 && Math.abs(shell.shell.r - 1280) <= 2 && Math.abs(shell.shell.b - 800) <= 2
         && shell.topH === 54 && shell.segs === 3 && shell.tools.every(Boolean) && shell.statusbar
         && /244,\s*237,\s*224|rgb\(244/.test(shell.artBg) && !shell.overflow
         && frameInfo.surface === 'paper' && frameInfo.paper === '#F0E8DA'
@@ -3535,6 +3537,277 @@ async function layerPhaseK(browser) {
   }
 }
 
+// ---------------------------------------------------------------- Layer 4d: Phase K2 window chrome
+async function layerWindowFix(browser) {
+  console.log('\n--- Phase K2: borderless window chrome (drag/resize/no square shadow/responsive) ---');
+  const onlyInset = css => !css || css === 'none' || css.split(/,(?![^(]*\))/).every(part => /inset/.test(part));
+  const fills = (r, w, h) => r && Math.abs(r.l) <= 1 && Math.abs(r.t) <= 1 && Math.abs(r.w - w) <= 2 && Math.abs(r.h - h) <= 2;
+  const root = path.resolve(__dirname, '..');
+  const mainRs = fs.readFileSync(path.join(root, 'src-tauri', 'src', 'main.rs'), 'utf8');
+  const caps = fs.readFileSync(path.join(root, 'src-tauri', 'capabilities', 'default.json'), 'utf8');
+  const boardHtml = fs.readFileSync(path.join(root, 'frontend', 'board.html'), 'utf8');
+  const agentJs = fs.readFileSync(path.join(root, 'frontend', 'agent.js'), 'utf8');
+  const tokensCss = fs.readFileSync(path.join(root, 'frontend', 'tokens.css'), 'utf8');
+  const boardSeg = mainRs.slice(mainRs.indexOf('WebviewWindowBuilder::new(app, "board"'), mainRs.indexOf('WebviewWindowBuilder::new(app, "petMenu"'));
+  const tokenVal = name => { const m = tokensCss.match(new RegExp('--' + name + ':([^;]+);')); return m ? m[1].replace(/\s+/g, ' ') : ''; };
+
+  check('window-fix: board window is transparent, borderless, shadowless, resizable with min 760x600',
+    /\.transparent\(true\)/.test(boardSeg) && /\.decorations\(false\)/.test(boardSeg) && /\.shadow\(false\)/.test(boardSeg)
+      && /\.resizable\(true\)/.test(boardSeg) && /\.min_inner_size\([^)]*760[^)]*600/.test(boardSeg),
+    boardSeg.replace(/\s+/g, ' ').slice(0, 260));
+  check('window-fix: capabilities allow drag + 8-direction resize dragging',
+    caps.includes('core:window:allow-start-dragging') && caps.includes('core:window:allow-start-resize-dragging'),
+    caps.replace(/\s+/g, ' ').slice(0, 220));
+  const winShadowToken = tokenVal('sp-shadow-window');
+  check('window-fix: window shadow token is inset-only and shells never apply an exterior window shadow',
+    /inset/.test(winShadowToken) && !/0\s+32px\s+96px/.test(winShadowToken)
+      && !/box-shadow\s*:\s*var\(--sp-shadow-window/.test(boardHtml)
+      && !/box-shadow\s*:\s*var\(--sp-shadow-window/.test(agentJs),
+    `token=${winShadowToken.slice(0, 120)}`);
+
+  // 1) onboarding window: fills viewport, rounded, transparent corners, no exterior shadow, drag topbar, 8 handles
+  {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: 1 });
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=entry&onboarding=1`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('.b-onboarding', { timeout: 10000 });
+    await page.waitForTimeout(350);
+    const info = await page.evaluate(() => {
+      const s = document.querySelector('#surface');
+      const cs = getComputedStyle(s);
+      const r = s.getBoundingClientRect();
+      const body = getComputedStyle(document.body);
+      const top = document.querySelector('.sp-topbar');
+      return {
+        bodyBg: body.backgroundColor, bodyPad: body.padding,
+        surface: { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), radius: parseFloat(cs.borderTopLeftRadius), shadow: cs.boxShadow },
+        drag: top ? top.getAttribute('data-tauri-drag-region') : null,
+        handles: Array.from(document.querySelectorAll('[data-resize-dir]')).map(el => ({ dir: el.getAttribute('data-resize-dir'), cursor: getComputedStyle(el).cursor, pe: getComputedStyle(el).pointerEvents })),
+        overflow: document.documentElement.scrollWidth > innerWidth + 1
+      };
+    });
+    check('window-fix: onboarding surface fills window with rounded corners, transparent body and inset-only shadow',
+      info.bodyBg === 'rgba(0, 0, 0, 0)' && info.bodyPad === '0px' && fills(info.surface, 1200, 800)
+        && info.surface.radius >= 20 && onlyInset(info.surface.shadow) && !info.overflow,
+      JSON.stringify(info.surface) + ` body=${info.bodyBg}/${info.bodyPad}`);
+    check('window-fix: board topbar has data-tauri-drag-region and 8 resize handles with proper cursors',
+      info.drag === 'deep' && info.handles.length === 8
+        && ['North', 'South', 'East', 'West', 'NorthEast', 'NorthWest', 'SouthEast', 'SouthWest'].every(d => info.handles.some(h => h.dir === d))
+        && info.handles.every(h => h.pe === 'auto'),
+      JSON.stringify({ drag: info.drag, handles: info.handles }));
+    await page.close();
+  }
+
+  // 2) onboarding reflow at 760x600
+  {
+    const page = await browser.newPage({ viewport: { width: 760, height: 600 }, deviceScaleFactor: 1 });
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=entry&onboarding=1`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('.b-onboarding', { timeout: 10000 });
+    await page.waitForTimeout(250);
+    const ob = await page.evaluate(() => {
+      const r = document.querySelector('#surface').getBoundingClientRect();
+      const key = document.querySelector('.pf-keywrap').getBoundingClientRect();
+      const cta = document.querySelector('[data-act="save-provider"]').getBoundingClientRect();
+      const form = document.querySelector('.sp-ob-form');
+      return {
+        shell: { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) },
+        keyIn: key.left >= 0 && key.right <= innerWidth, ctaIn: cta.left >= 0 && cta.right <= innerWidth,
+        formScroll: getComputedStyle(form).overflowY,
+        overflow: document.documentElement.scrollWidth > innerWidth + 1 || document.body.scrollWidth > innerWidth + 1
+      };
+    });
+    check('window-fix: onboarding reflows at 760x600 without horizontal overflow and scrolls the form',
+      fills(ob.shell, 760, 600) && ob.keyIn && ob.ctaIn && /auto|scroll/.test(ob.formScroll) && !ob.overflow, JSON.stringify(ob));
+    await page.close();
+  }
+
+  // 3) agent entry: drag region, button exclusion, 8-direction resize handle wiring, no snap-back resize, 5 sizes
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    const errs = [];
+    page.on('pageerror', e => errs.push(String(e)));
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=30`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-agent-entry]', { timeout: 12000 });
+    await page.waitForTimeout(200);
+    const sh = await page.evaluate(() => {
+      const s = document.querySelector('.ag-shell');
+      const r = s.getBoundingClientRect();
+      const cs = getComputedStyle(s);
+      const top = document.querySelector('.ag-topbar');
+      const handles = Array.from(document.querySelectorAll('[data-resize-dir]'));
+      const expected = { North: 'ns-resize', South: 'ns-resize', East: 'ew-resize', West: 'ew-resize', NorthEast: 'nesw-resize', SouthWest: 'nesw-resize', NorthWest: 'nwse-resize', SouthEast: 'nwse-resize' };
+      const center = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+      return {
+        shell: { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) },
+        radius: parseFloat(cs.borderTopLeftRadius), shadow: cs.boxShadow,
+        drag: top ? top.getAttribute('data-tauri-drag-region') : null,
+        handles: handles.map(el => ({ dir: el.getAttribute('data-resize-dir'), cursor: getComputedStyle(el).cursor, w: Math.round(el.getBoundingClientRect().width), h: Math.round(el.getBoundingClientRect().height) })),
+        cursorsOk: handles.length === 8 && handles.every(el => expected[el.getAttribute('data-resize-dir')] === getComputedStyle(el).cursor),
+        centerIsHandle: !!(center && center.closest && center.closest('[data-resize-dir]')),
+        bodyBg: getComputedStyle(document.body).backgroundColor,
+        overflow: document.documentElement.scrollWidth > innerWidth + 1
+      };
+    });
+    check('window-fix: agent shell fills window with rounded corners and inset-only shadow (no square backing)',
+      fills(sh.shell, 1280, 800) && sh.radius >= 20 && onlyInset(sh.shadow) && sh.bodyBg === 'rgba(0, 0, 0, 0)' && !sh.overflow,
+      JSON.stringify(sh.shell) + ` radius=${sh.radius} shadow=${sh.shadow}`);
+    check('window-fix: agent topbar drag region + 8 resize handles with correct cursors and center reachable',
+      sh.drag === 'deep' && sh.handles.length === 8 && sh.cursorsOk && !sh.centerIsHandle, JSON.stringify({ drag: sh.drag, handles: sh.handles }));
+
+    const brand = await page.locator('.ag-topbar .sp-brand span').first().boundingBox();
+    await page.mouse.move(brand.x + brand.width / 2, brand.y + brand.height / 2);
+    await page.mouse.down(); await page.mouse.up();
+    await page.waitForTimeout(250);
+    const dragCalls = (await calls(page)).calls.filter(x => x.cmd === 'plugin:window|start_dragging');
+    check('window-fix: mousedown on topbar drag region invokes Tauri start_dragging', dragCalls.length >= 1, `calls=${dragCalls.length}`);
+    const beforeBtnDrag = (await calls(page)).calls.filter(x => x.cmd === 'plugin:window|start_dragging').length;
+    const hideBox = await page.locator('.ag-topbar [data-agent-act="hide-board"]').boundingBox();
+    await page.mouse.move(hideBox.x + hideBox.width / 2, hideBox.y + hideBox.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(200);
+    const afterBtnDrag = (await calls(page)).calls.filter(x => x.cmd === 'plugin:window|start_dragging').length;
+    await page.mouse.up();
+    check('window-fix: topbar buttons are excluded from the drag region', afterBtnDrag === beforeBtnDrag, `${beforeBtnDrag}->${afterBtnDrag}`);
+
+    const beforeRz = (await calls(page)).calls.filter(x => x.cmd === 'plugin:window|start_resize_dragging').length;
+    await page.evaluate(() => {
+      document.querySelectorAll('[data-resize-dir]').forEach(el => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerId: 1 })));
+    });
+    await page.waitForTimeout(300);
+    const rzCalls = (await calls(page)).calls.filter(x => x.cmd === 'plugin:window|start_resize_dragging').slice(beforeRz);
+    const rzDirs = rzCalls.map(x => x.args && x.args.value);
+    check('window-fix: every resize handle calls start_resize_dragging with its direction',
+      ['North', 'South', 'East', 'West', 'NorthEast', 'NorthWest', 'SouthEast', 'SouthWest'].every(d => rzDirs.includes(d)), JSON.stringify(rzDirs));
+
+    const beforeAuto = (await calls(page)).calls.filter(x => x.cmd === 'resize_board').length;
+    await page.setViewportSize({ width: 760, height: 600 });
+    await page.waitForTimeout(300);
+    const afterAuto = (await calls(page)).calls.filter(x => x.cmd === 'resize_board').length;
+    check('window-fix: user window resize does not trigger auto resize_board snap-back', afterAuto === beforeAuto, `${beforeAuto}->${afterAuto}`);
+
+    for (const [w, h] of [[760, 600], [900, 700], [1100, 760], [1280, 800], [1400, 900]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(120);
+      const p = await page.evaluate(() => {
+        const sr = document.querySelector('.ag-shell').getBoundingClientRect();
+        const inp = document.querySelector('input[data-field="ask"]').getBoundingClientRect();
+        const btn = document.querySelector('[data-agent-act="start-plan"]').getBoundingClientRect();
+        const top = document.querySelector('.ag-topbar').getBoundingClientRect();
+        const actions = Array.from(document.querySelectorAll('.ag-topbar .sp-top-actions > *')).filter(el => el.offsetWidth > 0).map(el => el.getBoundingClientRect());
+        return {
+          shell: { l: Math.round(sr.left), t: Math.round(sr.top), w: Math.round(sr.width), h: Math.round(sr.height) },
+          overflow: document.documentElement.scrollWidth > innerWidth + 1 || document.body.scrollWidth > innerWidth + 1,
+          inView: inp.left >= 0 && inp.right <= innerWidth && btn.left >= 0 && btn.right <= innerWidth && btn.top >= 0 && btn.bottom <= innerHeight,
+          topRight: Math.round(top.right), actionsRight: Math.round(Math.max.apply(null, actions.map(r => r.right).concat([0]))),
+          vw: innerWidth
+        };
+      });
+      check(`window-fix: entry reflows at ${w}x${h} (shell fills, no overflow, composer/CTA in view, topbar actions inside)`,
+        fills(p.shell, w, h) && !p.overflow && p.inView && p.topRight <= p.vw + 1 && p.actionsRight <= p.vw + 1, JSON.stringify(p));
+    }
+    check('window-fix: entry keeps zero page errors through resize/drag checks', errs.length === 0, errs.join(' | ').slice(0, 160));
+    await page.close();
+  }
+
+  // 4) plan reflow at 760x600 and 1400x900
+  {
+    const page = await browser.newPage({ viewport: { width: 760, height: 600 }, deviceScaleFactor: 1 });
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=30`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.locator('input[data-field=ask]').fill('电子电路');
+    await page.locator('[data-agent-act="start-plan"]').click();
+    await page.waitForSelector('[data-agent-plan-status]', { timeout: 15000 });
+    await page.waitForTimeout(150);
+    const probe = async () => page.evaluate(() => {
+      const sr = document.querySelector('.ag-shell').getBoundingClientRect();
+      const btn = document.querySelector('[data-agent-act="confirm-plan"]').getBoundingClientRect();
+      const inp = document.querySelector('#agent-plan-feedback-input').getBoundingClientRect();
+      const rail = getComputedStyle(document.querySelector('.sp-plan-rail')).display;
+      return {
+        shell: { l: Math.round(sr.left), t: Math.round(sr.top), w: Math.round(sr.width), h: Math.round(sr.height) },
+        overflow: document.documentElement.scrollWidth > innerWidth + 1 || document.body.scrollWidth > innerWidth + 1,
+        confirmIn: btn.left >= 0 && btn.right <= innerWidth && btn.top >= 0 && btn.bottom <= innerHeight,
+        inputIn: inp.left >= 0 && inp.right <= innerWidth && inp.top >= 0 && inp.bottom <= innerHeight,
+        rail
+      };
+    });
+    const p760 = await probe();
+    check('window-fix: plan reflows at 760x600 (shell fills, no overflow, dock controls visible, rail hidden)',
+      fills(p760.shell, 760, 600) && !p760.overflow && p760.confirmIn && p760.inputIn && p760.rail === 'none', JSON.stringify(p760));
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.waitForTimeout(200);
+    const p1400 = await probe();
+    check('window-fix: plan reflows at 1400x900 (shell fills, rail visible, no overflow)',
+      fills(p1400.shell, 1400, 900) && !p1400.overflow && p1400.confirmIn && p1400.inputIn && p1400.rail !== 'none', JSON.stringify(p1400));
+    await page.close();
+  }
+
+  // 5) lesson shell reflow at 760x600
+  {
+    const page = await browser.newPage({ viewport: { width: 760, height: 600 }, deviceScaleFactor: 1 });
+    const errs = [];
+    page.on('pageerror', e => errs.push(String(e)));
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=30`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.locator('input[data-field=ask]').fill('电子电路');
+    await page.locator('[data-agent-act="start-plan"]').click();
+    await page.waitForSelector('[data-agent-plan-status]', { timeout: 15000 });
+    await page.locator('[data-agent-act="confirm-plan"]').click();
+    await page.waitForSelector('#agent-frame', { timeout: 20000 });
+    await page.frameLocator('#agent-frame').locator('#exercise').waitFor({ timeout: 20000 });
+    await page.waitForFunction(() => document.querySelector('#ag-page-loading') && document.querySelector('#ag-page-loading').hidden, null, { timeout: 20000 });
+    await page.waitForTimeout(200);
+    const step = await page.evaluate(() => {
+      const sr = document.querySelector('.ag-shell').getBoundingClientRect();
+      const top = document.querySelector('.ag-topbar').getBoundingClientRect();
+      const bar = document.querySelector('.sp-shell-bar').getBoundingClientRect();
+      const art = document.querySelector('.sp-artboard').getBoundingClientRect();
+      const actions = Array.from(document.querySelectorAll('.ag-topbar .sp-top-actions > *')).filter(el => el.offsetWidth > 0).map(el => el.getBoundingClientRect());
+      const barControls = Array.from(document.querySelectorAll('.sp-shell-bar button')).filter(el => el.offsetWidth > 0).map(el => el.getBoundingClientRect());
+      return {
+        shell: { l: Math.round(sr.left), t: Math.round(sr.top), w: Math.round(sr.width), h: Math.round(sr.height) },
+        overflow: document.documentElement.scrollWidth > innerWidth + 1 || document.body.scrollWidth > innerWidth + 1,
+        topRight: Math.round(top.right), actionsRight: Math.round(Math.max.apply(null, actions.map(r => r.right).concat([0]))),
+        barRight: Math.round(bar.right), barControlsRight: Math.round(Math.max.apply(null, barControls.map(r => r.right).concat([0]))),
+        art: { w: Math.round(art.width), h: Math.round(art.height), l: Math.round(art.left), r: Math.round(art.right), b: Math.round(art.bottom) },
+        vw: innerWidth, vh: innerHeight
+      };
+    });
+    check('window-fix: lesson shell reflows at 760x600 (no overflow, toolbar/header controls inside, artboard visible)',
+      fills(step.shell, 760, 600) && !step.overflow && step.topRight <= step.vw + 1 && step.actionsRight <= step.vw + 1
+        && step.barRight <= step.vw + 1 && step.barControlsRight <= step.vw + 1
+        && step.art.w >= 400 && step.art.h >= 200 && step.art.l >= 0 && step.art.r <= step.vw + 1 && step.art.b <= step.vh + 1 && errs.length === 0,
+      JSON.stringify(step));
+    await page.close();
+  }
+
+  // 6) settings at 760x600
+  {
+    const page = await browser.newPage({ viewport: { width: 760, height: 600 }, deviceScaleFactor: 1 });
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=entry&providers=1`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(250);
+    await page.locator('[data-act="open-providers"]').click();
+    await page.waitForSelector('.b-providers.sp-settings', { timeout: 10000 });
+    await page.waitForTimeout(200);
+    const set = await page.evaluate(() => {
+      const sr = document.querySelector('#surface').getBoundingClientRect();
+      const scroll = document.querySelector('.sp-set-scroll');
+      const foot = document.querySelector('.sp-set-foot').getBoundingClientRect();
+      return {
+        shell: { l: Math.round(sr.left), t: Math.round(sr.top), w: Math.round(sr.width), h: Math.round(sr.height) },
+        overflow: document.documentElement.scrollWidth > innerWidth + 1 || document.body.scrollWidth > innerWidth + 1,
+        scrollY: getComputedStyle(scroll).overflowY, footIn: foot.bottom <= innerHeight + 1 && foot.top >= 0
+      };
+    });
+    check('window-fix: settings reflows at 760x600 (no horizontal overflow, sticky footer in view, scroll area)',
+      fills(set.shell, 760, 600) && !set.overflow && /auto|scroll/.test(set.scrollY) && set.footIn, JSON.stringify(set));
+    await page.close();
+  }
+}
+
 
   if (!skipWindow) { console.log('--- Layer 1: real Win32 windows ---'); layerWindow(); }
   else console.log('--- Layer 1: skipped (--no-window) ---');
@@ -3596,6 +3869,7 @@ async function layerPhaseK(browser) {
     await layerAgentMode(browser);
     await layerPhaseJ(browser);
     await layerPhaseK(browser);
+    await layerWindowFix(browser);
   } finally {
     await browser.close();
     server.close();

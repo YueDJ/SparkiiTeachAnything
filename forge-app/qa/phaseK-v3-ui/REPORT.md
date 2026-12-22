@@ -72,3 +72,10 @@
 - 报告柱状图/掌握度条（需要后端暴露稳定的按日统计聚合）；错因本真实小棋盘缩略图（需要持久化每轮棋盘 payload 并在日志解析）。
 - 设置“外观”分区、桌宠 hover 气泡（若未来放大桌宠窗口）、托盘左键弹出菜单（当前左键打开课堂，右键原生菜单，符合 J-A 托盘行为）。
 - 所有环节模型均为 `deepseek-flash`，无 Key 写入文件或日志。
+
+## 7. Phase K2 桌面窗口修复（owner 反馈）
+
+- **方形阴影根因 & 修复**：原生 `transparent/decorations(false)/shadow(false)` 已开启，方形暗影来自透明窗口内 18–26px 留白 + 外阴影 `--sp-shadow-window: 0 32px 96px...` 被窗口矩形裁切。现圆角窗体填满窗口（body padding 0），删除全部窗口外壳外阴影/留白，仅留 inset 边缘高光；`--sp-shadow-window`/`--sp-shadow-menu` 改为 inset-only。
+- **拖拽/缩放**：顶部栏全部支持 `data-tauri-drag-region="deep"`（grab/grabbing 光标，按钮自动排除）；新增 8 向透明边缘/角落热区（6px 边/14px 角）调用 Tauri `start_resize_dragging`，capability 增加 `allow-start-resize-dragging`；`resizable(true)` + `min_inner_size(760,600)`；`fit()/resize_board` 不再在视图渲染/窗口 resize 时抢回尺寸或位置（仅「专注/标准/全屏」显式按钮调整尺寸）；布局改为填满窗口响应式。
+- **几何持久化**：移动/缩放写入 `window-board.json`，重启按显示器可见区夹取恢复（真实验证 `(120,90,980×680)` 重启精确还原）。
+- **验证**：`cargo test --bin forge` 146 passed/0 failed/2 ignored；`node e2e/run.js --no-window` 360/360；`node e2e/phaseK-window-fix-verify.js` 11/11（真实 Tauri/WebView2，隔离数据目录，raw alpha 四角=0、圆角外 alpha 最大=0，5 尺寸截图合成桌面背景）。证据与截图见 `qa/phaseK-v3-ui/window-fix/`（含 `REPORT.md`、`WINDOW-FIX-VERIFY.json`、`screenshots/desktop-*.png`、旧问题对照 `before-entry_old-square-shadow.png`）。

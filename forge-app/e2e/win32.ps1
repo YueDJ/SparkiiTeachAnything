@@ -1,7 +1,7 @@
 # FORGE E2E: real Win32 window probe (ASCII only inside C# block).
 #   powershell -ExecutionPolicy Bypass -File win32.ps1 -Action probe
 #   powershell -ExecutionPolicy Bypass -File win32.ps1 -Action click
-param([string]$Action = 'probe', [int]$ProcId = 0, [int]$X = 0, [int]$Y = 0)
+param([string]$Action = 'probe', [int]$ProcId = 0, [int]$X = 0, [int]$Y = 0, [int]$W = 0, [int]$H = 0, [long]$Hwnd = 0)
 
 Add-Type -TypeDefinition @'
 using System;
@@ -139,6 +139,13 @@ public class ForgeWin {
     return "{\"hwnd\":" + h.ToInt64() + ",\"root\":" + root.ToInt64() + ",\"title\":" + J(t.ToString()) + ",\"pid\":" + pid + "}";
   }
 
+  public static string SetRect(long hwnd, int x, int y, int w, int h) {
+    bool ok = SetWindowPos((IntPtr)hwnd, IntPtr.Zero, x, y, w, h, 0x0004 | 0x0010);
+    RECT r; GetWindowRect((IntPtr)hwnd, out r);
+    return "{\"ok\":" + (ok ? "true" : "false") + ",\"x\":" + r.Left + ",\"y\":" + r.Top +
+      ",\"w\":" + (r.Right - r.Left) + ",\"h\":" + (r.Bottom - r.Top) + "}";
+  }
+
   public static string ClickOutside() {
     // Board is anchored bottom-right (x >= ~580 on 1920x1080); click the desktop at left.
     int x = 80, y = 300;
@@ -159,6 +166,7 @@ switch ($Action) {
   'hit-test' { [ForgeWin]::HitTest($X, $Y) }
   'fg' { [ForgeWin]::Foreground() }
   'focus-pet' { [ForgeWin]::FocusOther($ProcId) }
+  'set-rect' { [ForgeWin]::SetRect($Hwnd, $X, $Y, $W, $H) }
   default {
     $wa = [ForgeWin]::WorkArea()
     $rows = [ForgeWin]::Rows()
