@@ -260,7 +260,7 @@ fn cap_chars(s: &str, max: usize) -> String {
 }
 
 /// 脱敏：兜底抹掉 sk-… / Bearer … 形式，避免上游回显或错误串泄漏。
-fn redact_secret_patterns(input: &str) -> String {
+pub(crate) fn redact_secret_patterns(input: &str) -> String {
     let chars: Vec<char> = input.chars().collect();
     let mut out = String::with_capacity(input.len());
     let mut i = 0usize;
@@ -506,7 +506,7 @@ pub(crate) async fn ask_with_policy(
     ask_with_policy_temp(prompt, model, p, cancel, policy, None).await
 }
 
-async fn ask_with_policy_temp(
+pub(crate) async fn ask_with_policy_temp(
     prompt: &str,
     model: &str,
     p: &ProviderConfig,
@@ -1508,7 +1508,7 @@ fn feed_block(misconceptions: &str) -> String {
     }
 }
 
-fn prompt_artboard(
+pub(crate) fn prompt_artboard(
     direction: &str,
     goal: &str,
     item: &str,
@@ -1585,7 +1585,7 @@ fn prompt_artboard_retry(
     )
 }
 
-fn prompt_critic(direction: &str, goal: &str, item: &str, doc: &Value, render_summary: &str) -> String {
+pub(crate) fn prompt_critic(direction: &str, goal: &str, item: &str, doc: &Value, render_summary: &str) -> String {
     let d = cap_plain_chars(&serde_json::to_string_pretty(doc).unwrap_or_default(), 22000);
     let r = cap_plain_chars(render_summary.trim(), 1400);
     let domain = if direction.trim().is_empty() { "（未提供方向名，按目标与地图项判断）" } else { direction.trim() };
@@ -2260,6 +2260,155 @@ pub async fn clarify_cancellable(
     }
 }
 
+/// Phase E bounded agent tool-loop round generation (opt-in via FORGE_AGENT_LOOP=1).
+/// Output contract / variant / safe fallback semantics mirror the legacy pipeline.
+async fn make_round_via_agent(
+    direction: &str,
+    goal: &str,
+    item: &str,
+    recent: &str,
+    misconceptions: &str,
+    variant: Option<&VariantInput>,
+    p: &ProviderConfig,
+    cancel: &CancelToken,
+) -> Result<RoundResult, LlmError> {
+    let model = chosen_model(p, &p.model).to_string();
+    let limits = crate::agent::AgentLimits::default();
+    let out = crate::agent::run_agent_loop(
+        direction,
+        goal,
+        item,
+        recent,
+        misconceptions,
+        variant,
+        p,
+        cancel,
+        limits,
+    )
+    .await?;
+    let validate_errors = out.validation_errors.clone();
+    let errors_all = out.errors_all.clone();
+    let render_meta = out.render_meta.clone();
+    let critic_meta = out.last_critic.clone();
+    let mut variant_status = String::new();
+    let mut variant_note = String::new();
+    let mut used_fallback = false;
+    let mut fallback_reason = String::new();
+    let mut final_doc = out.final_doc.clone();
+    if out.variant_forced_fallback && variant.is_some() {
+        final_doc = None;
+    }
+    let mut spec = if let Some(doc) = final_doc.take() {
+        if let Some(_vi) = variant {
+            if out.variant_retried {
+                variant_status = state::VARIANT_RETRIED.to_string();
+                variant_note = "首次变式与旧题重复，已重试 1 次生成".into();
+                state::trace_event(
+                    state::TraceEvent::new("round.variant", "ok", 0, "")
+                        .model(&model)
+                        .note("variant=retried")
+                        .prompt(crate::agent::PROMPT_VERSION_AGENT),
+                );
+            } else {
+                variant_status = state::VARIANT_MODEL.to_string();
+                state::trace_event(
+                    state::TraceEvent::new("round.variant", "ok", 0, "")
+                        .model(&model)
+                        .note("variant=model")
+                        .prompt(crate::agent::PROMPT_VERSION_AGENT),
+                );
+            }
+        }
+        round_spec_from_doc(doc)
+    } else if let Some(vi) = variant {
+        used_fallback = true;
+        variant_status = state::VARIANT_FALLBACK.to_string();
+        if out.variant_forced_fallback {
+            variant_note = "连续 2 次模型变式仍与旧题重复，已改用本地兜底变式（未复用原题）".into();
+            fallback_reason = "变式重复：已使用本地兜底变式".into();
+        } else {
+            variant_note = "题目生成/校验未通过，已改用本地兜底变式".into();
+            fallback_reason = format!(
+                "agent loop 未产出可用候选（{}）；已改用本地兜底变式",
+                out.stop_reason
+            );
+        }
+        state::trace_event(
+            state::TraceEvent::new("round.variant", "degraded", 0, "")
+                .model(&model)
+                .note("fallback=local")
+                .prompt(crate::agent::PROMPT_VERSION_AGENT),
+        );
+        local_variant_round(goal, item, vi)
+    } else {
+        used_fallback = true;
+        fallback_reason = format!(
+            "agent loop 未产出可用候选（{}），使用安全降级通用练习卡",
+            out.stop_reason
+        );
+        state::trace_event(
+            state::TraceEvent::new(
+                "round.fallback",
+                "degraded",
+                0,
+                &short(&fallback_reason, 500),
+            )
+            .model(&model)
+            .prompt(crate::agent::PROMPT_VERSION_AGENT),
+        );
+        let fb = artboard::fallback_doc(goal, item, None);
+        round_spec_from_doc(fb)
+    };
+    let doc_degraded = spec
+        .doc
+        .get("degraded")
+        .and_then(|x| x.as_bool())
+        .unwrap_or(false);
+    let fallback = doc_degraded || used_fallback;
+    let has_agent_doc = out.final_doc.is_some() && !out.variant_forced_fallback;
+    let generation = json!({
+        "prompt_version": artboard::PROMPT_VERSION_ROUND,
+        "final_prompt_version": crate::agent::PROMPT_VERSION_AGENT,
+        "critic_prompt_version": artboard::PROMPT_VERSION_CRITIC,
+        "attempts": out.steps,
+        "repairs": 0,
+        "max_repairs": 0,
+        "validation_errors": validate_errors,
+        "render_check": render_meta,
+        "critic": critic_meta,
+        "fact_critic": Value::Null,
+        "tokens": out.tokens,
+        "degraded": fallback,
+        "fallback": fallback,
+        "fallback_reason": fallback_reason,
+        "variant": variant_status,
+        "agent": {
+            "enabled": true,
+            "steps": out.steps,
+            "max_steps": out.limits.max_steps,
+            "token_budget": out.limits.max_tokens,
+            "wall_timeout_ms": out.limits.wall_timeout.as_millis() as u64,
+            "wall_ms": out.wall_ms,
+            "stop_reason": out.stop_reason,
+            "tool_counts": out.tool_counts,
+            "tools": crate::agent::AGENT_TOOLS,
+            "final_doc": has_agent_doc
+        }
+    });
+    spec.doc["generation"] = generation;
+    spec.task = artboard::doc_task(&spec.doc);
+    spec.control = artboard::legacy_control(&spec.doc);
+    Ok(RoundResult {
+        spec,
+        tokens: out.tokens,
+        look_degraded: fallback,
+        task_degraded: fallback,
+        error: errors_all.join("；"),
+        variant: variant_status,
+        variant_note,
+    })
+}
+
 pub async fn make_round(
     goal: &str,
     item: &str,
@@ -2305,7 +2454,7 @@ pub async fn make_round_cancellable_with_context(
 
 /// D4：带变式输入（上一次题面/作答/控件摘要）的出题入口。
 /// 板书段仍只接收 goal + item，绝不接收上一次答案；题目段带变式说明。
-fn parse_critic(content: &str) -> Option<(bool, Vec<String>, Value)> {
+pub(crate) fn parse_critic(content: &str) -> Option<(bool, Vec<String>, Value)> {
     let v = json_object(content)?;
     let scores = v.get("scores").cloned().unwrap_or_else(|| json!({}));
     let overall = v
@@ -2447,6 +2596,20 @@ pub async fn make_round_cancellable_with_variant_dir(
             variant: variant_status,
             variant_note,
         });
+    }
+
+    if crate::agent::agent_loop_enabled() {
+        return make_round_via_agent(
+            direction,
+            goal,
+            item,
+            recent,
+            misconceptions,
+            variant,
+            p,
+            cancel,
+        )
+        .await;
     }
 
     let mut tokens = 0u64;
@@ -4293,6 +4456,53 @@ mod tests {
         assert!(events.iter().any(|e| e["stage"] == "round.validate" && e["result"] == "error"));
         assert!(events.iter().any(|e| e["stage"] == "round.critic" && e["result"] == "ok"));
 
+    }
+
+    #[test]
+    fn phasee_agent_loop_wrapper_records_meta_and_falls_back_safely() {
+        let (_g, d) = crate::state::test_root("phasee-agent-wrapper");
+        let invalid = json!({
+            "schema_version": "artboard-1",
+            "task": "填一个点",
+            "content": [{"type": "markdown", "text": "在棋盘上标出。"}],
+            "interaction": {"type": "board", "mode": "mark"},
+            "answer_key": {"points": [[99, 99]]}
+        });
+        let body = openai_ok(&invalid.to_string());
+        let responses: Vec<(String, String)> = (0..crate::agent::AGENT_MAX_STEPS)
+            .map(|_| (body.clone(), "200 OK".into()))
+            .collect();
+        let (base, rx) = mock_server(responses);
+        let p = online_provider(base);
+        let rr = block_on(make_round_via_agent(
+            "方向",
+            "能下完一盘",
+            "在棋盘上标出星位",
+            "",
+            "",
+            None,
+            &p,
+            &CancelToken::new(),
+        ))
+        .unwrap();
+        assert!(rr.degraded());
+        assert_eq!(rr.spec.doc["interaction"]["type"], "text");
+        assert!(crate::artboard::validate_doc(&rr.spec.doc).is_empty());
+        let ag = &rr.spec.doc["generation"]["agent"];
+        assert_eq!(ag["enabled"], true);
+        assert_eq!(ag["steps"], crate::agent::AGENT_MAX_STEPS as u64);
+        assert_eq!(ag["stop_reason"], "max_steps");
+        assert_eq!(ag["final_doc"], false);
+        assert!(ag["tool_counts"].is_object());
+        assert_eq!(rr.spec.doc["generation"]["final_prompt_version"], crate::agent::PROMPT_VERSION_AGENT);
+        let mut got = 0;
+        while rx.recv_timeout(Duration::from_millis(50)).is_ok() {
+            got += 1;
+        }
+        assert_eq!(got, crate::agent::AGENT_MAX_STEPS);
+        let trace = std::fs::read_to_string(d.join("trace.jsonl")).unwrap_or_default();
+        assert!(trace.contains("round.agent.step") && trace.contains("round.agent.done"));
+        assert!(trace.contains("round.fallback"));
     }
 
     #[test]

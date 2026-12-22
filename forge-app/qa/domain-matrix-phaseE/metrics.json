@@ -1,0 +1,133 @@
+{
+  "session": "Phase E bounded agent tool-loop small-set experiment (all deepseek-flash)",
+  "code": {
+    "branch": "YueDJ/phase-b-architecture-redesign",
+    "base_head": "ca7b511",
+    "agent_module": "src-tauri/src/agent.rs",
+    "activation": "opt-in via FORGE_AGENT_LOOP=1; legacy pipeline remains default",
+    "bounds": {
+      "max_agent_steps": 8,
+      "max_round_tokens": 28000,
+      "wall_timeout_ms": 120000,
+      "run_js_timeout_ms": 2000,
+      "run_js_max_code_chars": 4000,
+      "run_js_max_output_chars": 2000
+    },
+    "tools": ["validate_artboard", "check_leak", "run_js", "critic_feedback"],
+    "render_check": "local deterministic artboard::render_check inside validate_artboard; no DOM screenshot inside loop"
+  },
+  "baseline_saved_phaseD": {
+    "source": "qa/domain-matrix-phaseD/metrics.json (clean Phase C code + all-Flash; same 9 records and same flash judge)",
+    "records": 9,
+    "pass": 5,
+    "pass_ids": ["go-owner-fixture", "junior-math", "algorithms", "negotiation", "color-theory"],
+    "failed_ids": ["mechanics", "philosophy", "piano-theory", "film-language"],
+    "go_fixture": "PASS",
+    "avg_scores_all9": {
+      "visual": 3.67,
+      "content": 3.11,
+      "control_fit": 3.67,
+      "leakage_triviality": 3.67,
+      "layout": 4.11
+    },
+    "gen_tokens": 204536,
+    "gen_calls": 49,
+    "avg_calls_per_round": 5.44,
+    "avg_tokens_per_record_summary_cost": 20116.78,
+    "judge_tokens": 83197,
+    "total_tokens": 287733,
+    "avg_round_ms": 13053,
+    "median_round_ms": null,
+    "p95_round_ms": null,
+    "models": {"deepseek-flash": 49}
+  },
+  "after1_agent": {
+    "run": "FORGE_AGENT_LOOP=1; same fixed 9-record small set; judge.js all-Flash",
+    "records": 9,
+    "pass": 2,
+    "pass_ids": ["philosophy", "piano-theory"],
+    "failed_ids": ["go-owner-fixture", "junior-math", "mechanics", "algorithms", "negotiation", "color-theory", "film-language"],
+    "go_fixture": "FAIL",
+    "avg_scores_all9": {
+      "visual": 3.33,
+      "content": 2.78,
+      "control_fit": 3.0,
+      "leakage_triviality": 3.44,
+      "layout": 4.11
+    },
+    "issue_counts": {
+      "content_mismatch": 5,
+      "trivial": 3,
+      "control_mismatch": 3,
+      "other": 3,
+      "answer_leakage": 1,
+      "content_wrong": 1,
+      "visual_needed_but_text": 1
+    },
+    "primary_clusters_all9": {
+      "content_mismatch": 4,
+      "answer_leakage": 1,
+      "control_mismatch": 1,
+      "none": 1,
+      "other": 1,
+      "content_wrong": 1
+    },
+    "round_tokens": 270339,
+    "clarify_tokens": 20655,
+    "generation_side_tokens": 290994,
+    "round_model_calls": 44,
+    "clarify_calls": 16,
+    "total_model_calls": 60,
+    "avg_calls_per_round_total": 6.67,
+    "avg_calls_per_round_round_only": 4.89,
+    "avg_round_tokens": 30037.67,
+    "avg_tokens_per_call": 4850,
+    "max_tokens_per_call": 7975,
+    "agent_steps_total": 40,
+    "agent_avg_steps": 4.44,
+    "parse_error_steps": 9,
+    "critic_calls": 4,
+    "tool_counts": {"validate_artboard": 17, "run_js": 2, "check_leak": 0, "critic_feedback": 0},
+    "stop_reasons": {"token_budget": 5, "final": 4},
+    "judge_tokens": 82981,
+    "total_tokens": 373975,
+    "median_round_ms": 14674,
+    "p95_round_ms": 17219,
+    "avg_round_ms": 14634,
+    "avg_llm_ms": 13529,
+    "median_llm_ms": 13735,
+    "p95_llm_ms": 16259,
+    "fallback_rounds": 0,
+    "interaction_types": {"regions": 6, "order": 1, "match": 1, "board": 1},
+    "models": {"deepseek-flash": 60},
+    "judge_models": {"deepseek-flash": 9}
+  },
+  "smoke_pre_run": {
+    "run": "FORGE_AGENT_LOOP=1; mechanics only; pre-budget tuning (34k cap) and pre-parser-tolerance",
+    "records": 1,
+    "round_tokens": 35363,
+    "clarify_tokens": 2541,
+    "total_gen_tokens": 37904,
+    "calls": 8,
+    "steps": 4,
+    "critic_calls": 2,
+    "stop_reason": "token_budget",
+    "models": {"deepseek-flash": 8},
+    "judged": false
+  },
+  "session_token_spend": {
+    "baseline_rerun": 0,
+    "smoke_gen": 37904,
+    "after1_gen_including_clarify": 290994,
+    "after1_judge": 82981,
+    "total": 411879,
+    "budget": 450000,
+    "full_59_domain_runs": 0
+  },
+  "tests": {
+    "cargo_test_bin_forge": "124 passed; 0 failed; 2 ignored",
+    "cargo_build_bin_forge": "debug build ok",
+    "node_e2e_no_window": "266/266 passed",
+    "new_unit_tests": 6
+  }
+}

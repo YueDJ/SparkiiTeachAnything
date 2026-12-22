@@ -1,0 +1,16 @@
+{
+  "generated_at": "2026-12-22T05:27:39.657Z",
+  "app": "C:\\Users\\YDJ\\orca\\workspaces\\Forge\\rusalka\\forge-app\\src-tauri\\target\\debug\\forge.exe",
+  "model": "configured real provider via capture proxy",
+  "domains": 1,
+  "with_second_round": false,
+  "records": [
+    {
+      "id": "mechanics",
+      "category": "stem",
+      "name": "物理力学",
+      "error": "",
+      "screenshot": "screenshots/mechanics.png"
+    }
+  ]
+}

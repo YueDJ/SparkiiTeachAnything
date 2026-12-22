@@ -1,0 +1,1635 @@
+{
+  "id": "junior-math",
+  "category": "stem",
+  "name": "初中数学",
+  "ask": "我想学初中数学",
+  "started_at": "2026-12-22T05:28:38.390Z",
+  "clarify": {
+    "goal": "能独立解出七年级一元一次方程应用题并写出完整过程",
+    "reply": "目标是能独立解七年级一元一次方程应用题并写完整过程，大分项是数与式、方程不等式、几何图形、统计概率；能独立解并写过程算做成，不同就改。",
+    "sections": [
+      "数与式",
+      "方程与不等式",
+      "几何图形",
+      "函数初步",
+      "统计与概率"
+    ],
+    "map": [
+      "在数轴上圈出所给整数中的负数",
+      "计算所给有理数的四则混合式",
+      "合并同类项写出给定多项式的化简结果",
+      "去括号写出给定整式的化简结果",
+      "解出所给的一元一次方程",
+      "判断所给不等式变形是否正确",
+      "在方格图上画出给定角的余角",
+      "在表格中圈出所给数据的中位数"
+    ],
+    "suggested_name": "初中数学",
+    "degraded": false,
+    "error": "",
+    "map_note": ""
+  },
+  "direction": {
+    "name": "初中数学",
+    "goal": "能独立解出七年级一元一次方程应用题并写出完整过程"
+  },
+  "round": {
+    "active": "初中数学",
+    "goal": "能独立解出七年级一元一次方程应用题并写出完整过程",
+    "look_html": "",
+    "doc": {
+      "answer_key": {
+        "regions": [
+          "p1",
+          "p2",
+          "p3",
+          "p4",
+          "p5"
+        ]
+      },
+      "content": [
+        {
+          "caption": "",
+          "scene": {
+            "backgroundSvg": "<svg viewBox=\"0 0 760 300\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"760\" height=\"300\" fill=\"#FFFFFF\"/><line x1=\"40\" y1=\"170\" x2=\"720\" y2=\"170\" stroke=\"#1B2026\" stroke-width=\"2\"/><polygon points=\"720,170 706,164 706,176\" fill=\"#1B2026\"/><line x1=\"380\" y1=\"150\" x2=\"380\" y2=\"190\" stroke=\"#1B2026\" stroke-width=\"2\"/><text x=\"380\" y=\"212\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">0</text><line x1=\"300\" y1=\"158\" x2=\"300\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"220\" y1=\"158\" x2=\"220\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"140\" y1=\"158\" x2=\"140\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"158\" x2=\"60\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"460\" y1=\"158\" x2=\"460\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"540\" y1=\"158\" x2=\"540\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"620\" y1=\"158\" x2=\"620\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"700\" y1=\"158\" x2=\"700\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><circle cx=\"60\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"60\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">-5</text><circle cx=\"140\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"140\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">-4</text><circle cx=\"220\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"220\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">-3</text><circle cx=\"300\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"300\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">-2</text><circle cx=\"380\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"380\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">-1</text><circle cx=\"460\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"460\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">1</text><circle cx=\"540\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"540\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">2</text><circle cx=\"620\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"620\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">3</text><circle cx=\"700\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"700\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">4</text></svg>",
+            "caption": "",
+            "height": 300,
+            "kind": "regions",
+            "regions": [
+              {
+                "h": 100,
+                "id": "p1",
+                "label": "-5",
+                "shape": "rect",
+                "w": 60,
+                "x": 30,
+                "y": 120
+              },
+              {
+                "h": 100,
+                "id": "p2",
+                "label": "-4",
+                "shape": "rect",
+                "w": 60,
+                "x": 110,
+                "y": 120
+              },
+              {
+                "h": 100,
+                "id": "p3",
+                "label": "-3",
+                "shape": "rect",
+                "w": 60,
+                "x": 190,
+                "y": 120
+              },
+              {
+                "h": 100,
+                "id": "p4",
+                "label": "-2",
+                "shape": "rect",
+                "w": 60,
+                "x": 270,
+                "y": 120
+              },
+              {
+                "h": 100,
+                "id": "p5",
+                "label": "-1",
+                "shape": "rect",
+                "w": 60,
+                "x": 350,
+                "y": 120
+              },
+              {
+                "h": 100,
+                "id": "p6",
+                "label": "1",
+                "shape": "rect",
+                "w": 60,
+                "x": 430,
+                "y": 120
+              },
+              {
+                "h": 100,
+                "id": "p7",
+                "label": "2",
+                "shape": "rect",
+                "w": 60,
+                "x": 510,
+                "y": 120
+              },
+              {
+                "h": 100,
+                "id": "p8",
+                "label": "3",
+                "shape": "rect",
+                "w": 60,
+                "x": 590,
+                "y": 120
+              },
+              {
+                "h": 100,
+                "id": "p9",
+                "label": "4",
+                "shape": "rect",
+                "w": 60,
+                "x": 670,
+                "y": 120
+              }
+            ],
+            "width": 760
+          },
+          "type": "regions"
+        },
+        {
+          "text": "小于 0 的数叫负数，数轴上 0 的左侧表示负数。",
+          "title": "负数",
+          "tone": "info",
+          "type": "callout"
+        },
+        {
+          "caption": "数轴方向示意",
+          "svg": "<svg viewBox=\"0 0 360 120\" xmlns=\"http://www.w3.org/2000/svg\"><line x1=\"20\" y1=\"70\" x2=\"340\" y2=\"70\" stroke=\"#1B2026\" stroke-width=\"2\"/><polygon points=\"340,70 326,64 326,76\" fill=\"#1B2026\"/><line x1=\"180\" y1=\"52\" x2=\"180\" y2=\"88\" stroke=\"#1B2026\" stroke-width=\"2\"/><text x=\"180\" y=\"108\" font-size=\"14\" text-anchor=\"middle\" fill=\"#1B2026\">0</text><text x=\"90\" y=\"50\" font-size=\"14\" text-anchor=\"middle\" fill=\"#1B2026\">负数</text><text x=\"270\" y=\"50\" font-size=\"14\" text-anchor=\"middle\" fill=\"#1B2026\">正数</text></svg>",
+          "type": "svg"
+        }
+      ],
+      "design": {
+        "difficulty": "easy",
+        "direction": "初中数学",
+        "goal": "能独立解出七年级一元一次方程应用题并写出完整过程",
+        "item": "在数轴上圈出所给整数中的负数",
+        "source": "七年级数学·有理数",
+        "title": "数轴上圈出负数"
+      },
+      "generation": {
+        "agent": {
+          "enabled": true,
+          "final_doc": true,
+          "max_steps": 8,
+          "steps": 4,
+          "stop_reason": "token_budget",
+          "token_budget": 28000,
+          "tool_counts": {
+            "validate_artboard": 1
+          },
+          "tools": [
+            "validate_artboard",
+            "check_leak",
+            "run_js",
+            "critic_feedback"
+          ],
+          "wall_ms": 13213,
+          "wall_timeout_ms": 120000
+        },
+        "attempts": 4,
+        "critic": {
+          "issues": [
+            "content_wrong",
+            "control_mismatch"
+          ],
+          "overall_pass": false,
+          "problems": [
+            "answer_key 为 p1,p3,p5,p7,p9，但 p7=2、p9=4 是正数；正确负数应为 p1(-5)、p2(-4)、p3(-3)、p4(-2)、p5(-1)，答案键错选 2 项、漏选 2 项。",
+            "requiredCount=5 与 answer_key 数量一致，但答案键与 scene 标签矛盾，通用 regions verifier 会按错误键判定，导致正确作答被判错。",
+            "scene 中红/蓝圆点颜色与正负无对应关系（-5 红、-4 蓝、2 红、4 红），颜色不承载语义，易误导；且 callout 已直接说明“0 左边是负数”，使题目接近对号入座。"
+          ],
+          "repair_instructions": "将 answer_key.regions 改为 [\"p1\",\"p2\",\"p3\",\"p4\",\"p5\"]，与 requiredCount=5 及数轴标签一致；建议去掉或统一 scene 中红/蓝圆点的无语义配色，避免与正负混淆；callout 可保留定义但不宜直接点明本题答案位置。",
+          "scores": {
+            "content": 2,
+            "control_fit": 2,
+            "leakage": 4,
+            "visual": 4
+          }
+        },
+        "critic_prompt_version": "critic-v1",
+        "degraded": false,
+        "fact_critic": null,
+        "fallback": false,
+        "fallback_reason": "",
+        "final_prompt_version": "artboard-agent-v1",
+        "max_repairs": 0,
+        "prompt_version": "artboard-v1",
+        "render_check": {
+          "board": null,
+          "components": [
+            "regions",
+            "callout",
+            "svg"
+          ],
+          "interaction": "regions",
+          "pathCount": 0,
+          "pathsWithFill": 0,
+          "svgCount": 1,
+          "targets": 9,
+          "textLen": 25
+        },
+        "repairs": 0,
+        "tokens": 32505,
+        "validation_errors": [
+          "评审问题分类：content_wrong, control_mismatch",
+          "评审问题：answer_key 为 p1,p3,p5,p7,p9，但 p7=2、p9=4 是正数；正确负数应为 p1(-5)、p2(-4)、p3(-3)、p4(-2)、p5(-1)，答案键错选 2 项、漏选 2 项。",
+          "评审问题：requiredCount=5 与 answer_key 数量一致，但答案键与 scene 标签矛盾，通用 regions verifier 会按错误键判定，导致正确作答被判错。",
+          "评审问题：scene 中红/蓝圆点颜色与正负无对应关系（-5 红、-4 蓝、2 红、4 红），颜色不承载语义，易误导；且 callout 已直接说明“0 左边是负数”，使题目接近对号入座。",
+          "修复建议：将 answer_key.regions 改为 [\"p1\",\"p2\",\"p3\",\"p4\",\"p5\"]，与 requiredCount=5 及数轴标签一致；建议去掉或统一 scene 中红/蓝圆点的无语义配色，避免与正负混淆；callout 可保留定义但不宜直接点明本题答案位置。"
+        ],
+        "variant": ""
+      },
+      "interaction": {
+        "mode": "select",
+        "multi": true,
+        "requiredCount": 5,
+        "type": "regions"
+      },
+      "scene": {
+        "backgroundSvg": "<svg viewBox=\"0 0 760 300\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"760\" height=\"300\" fill=\"#FFFFFF\"/><line x1=\"40\" y1=\"170\" x2=\"720\" y2=\"170\" stroke=\"#1B2026\" stroke-width=\"2\"/><polygon points=\"720,170 706,164 706,176\" fill=\"#1B2026\"/><line x1=\"380\" y1=\"150\" x2=\"380\" y2=\"190\" stroke=\"#1B2026\" stroke-width=\"2\"/><text x=\"380\" y=\"212\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">0</text><line x1=\"300\" y1=\"158\" x2=\"300\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"220\" y1=\"158\" x2=\"220\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"140\" y1=\"158\" x2=\"140\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"158\" x2=\"60\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"460\" y1=\"158\" x2=\"460\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"540\" y1=\"158\" x2=\"540\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"620\" y1=\"158\" x2=\"620\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"700\" y1=\"158\" x2=\"700\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><circle cx=\"60\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"60\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">-5</text><circle cx=\"140\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"140\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">-4</text><circle cx=\"220\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"220\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">-3</text><circle cx=\"300\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"300\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">-2</text><circle cx=\"380\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"380\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">-1</text><circle cx=\"460\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"460\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">1</text><circle cx=\"540\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"540\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">2</text><circle cx=\"620\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"620\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">3</text><circle cx=\"700\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"700\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">4</text></svg>",
+        "caption": "",
+        "height": 300,
+        "kind": "regions",
+        "regions": [
+          {
+            "h": 100,
+            "id": "p1",
+            "label": "-5",
+            "shape": "rect",
+            "w": 60,
+            "x": 30,
+            "y": 120
+          },
+          {
+            "h": 100,
+            "id": "p2",
+            "label": "-4",
+            "shape": "rect",
+            "w": 60,
+            "x": 110,
+            "y": 120
+          },
+          {
+            "h": 100,
+            "id": "p3",
+            "label": "-3",
+            "shape": "rect",
+            "w": 60,
+            "x": 190,
+            "y": 120
+          },
+          {
+            "h": 100,
+            "id": "p4",
+            "label": "-2",
+            "shape": "rect",
+            "w": 60,
+            "x": 270,
+            "y": 120
+          },
+          {
+            "h": 100,
+            "id": "p5",
+            "label": "-1",
+            "shape": "rect",
+            "w": 60,
+            "x": 350,
+            "y": 120
+          },
+          {
+            "h": 100,
+            "id": "p6",
+            "label": "1",
+            "shape": "rect",
+            "w": 60,
+            "x": 430,
+            "y": 120
+          },
+          {
+            "h": 100,
+            "id": "p7",
+            "label": "2",
+            "shape": "rect",
+            "w": 60,
+            "x": 510,
+            "y": 120
+          },
+          {
+            "h": 100,
+            "id": "p8",
+            "label": "3",
+            "shape": "rect",
+            "w": 60,
+            "x": 590,
+            "y": 120
+          },
+          {
+            "h": 100,
+            "id": "p9",
+            "label": "4",
+            "shape": "rect",
+            "w": 60,
+            "x": 670,
+            "y": 120
+          }
+        ],
+        "width": 760
+      },
+      "schema_version": "artboard-1",
+      "task": "在数轴上圈出所给整数中的全部负数。",
+      "verifier": "regions-v1"
+    },
+    "task": "在数轴上圈出所给整数中的全部负数。",
+    "control": {
+      "artboard_doc": {
+        "answer_key": {
+          "regions": [
+            "p1",
+            "p2",
+            "p3",
+            "p4",
+            "p5"
+          ]
+        },
+        "content": [
+          {
+            "caption": "",
+            "scene": {
+              "backgroundSvg": "<svg viewBox=\"0 0 760 300\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"760\" height=\"300\" fill=\"#FFFFFF\"/><line x1=\"40\" y1=\"170\" x2=\"720\" y2=\"170\" stroke=\"#1B2026\" stroke-width=\"2\"/><polygon points=\"720,170 706,164 706,176\" fill=\"#1B2026\"/><line x1=\"380\" y1=\"150\" x2=\"380\" y2=\"190\" stroke=\"#1B2026\" stroke-width=\"2\"/><text x=\"380\" y=\"212\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">0</text><line x1=\"300\" y1=\"158\" x2=\"300\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"220\" y1=\"158\" x2=\"220\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"140\" y1=\"158\" x2=\"140\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"158\" x2=\"60\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"460\" y1=\"158\" x2=\"460\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"540\" y1=\"158\" x2=\"540\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"620\" y1=\"158\" x2=\"620\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"700\" y1=\"158\" x2=\"700\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><circle cx=\"60\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"60\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">-5</text><circle cx=\"140\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"140\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">-4</text><circle cx=\"220\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"220\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">-3</text><circle cx=\"300\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"300\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">-2</text><circle cx=\"380\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"380\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">-1</text><circle cx=\"460\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"460\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">1</text><circle cx=\"540\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"540\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">2</text><circle cx=\"620\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"620\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">3</text><circle cx=\"700\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"700\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">4</text></svg>",
+              "caption": "",
+              "height": 300,
+              "kind": "regions",
+              "regions": [
+                {
+                  "h": 100,
+                  "id": "p1",
+                  "label": "-5",
+                  "shape": "rect",
+                  "w": 60,
+                  "x": 30,
+                  "y": 120
+                },
+                {
+                  "h": 100,
+                  "id": "p2",
+                  "label": "-4",
+                  "shape": "rect",
+                  "w": 60,
+                  "x": 110,
+                  "y": 120
+                },
+                {
+                  "h": 100,
+                  "id": "p3",
+                  "label": "-3",
+                  "shape": "rect",
+                  "w": 60,
+                  "x": 190,
+                  "y": 120
+                },
+                {
+                  "h": 100,
+                  "id": "p4",
+                  "label": "-2",
+                  "shape": "rect",
+                  "w": 60,
+                  "x": 270,
+                  "y": 120
+                },
+                {
+                  "h": 100,
+                  "id": "p5",
+                  "label": "-1",
+                  "shape": "rect",
+                  "w": 60,
+                  "x": 350,
+                  "y": 120
+                },
+                {
+                  "h": 100,
+                  "id": "p6",
+                  "label": "1",
+                  "shape": "rect",
+                  "w": 60,
+                  "x": 430,
+                  "y": 120
+                },
+                {
+                  "h": 100,
+                  "id": "p7",
+                  "label": "2",
+                  "shape": "rect",
+                  "w": 60,
+                  "x": 510,
+                  "y": 120
+                },
+                {
+                  "h": 100,
+                  "id": "p8",
+                  "label": "3",
+                  "shape": "rect",
+                  "w": 60,
+                  "x": 590,
+                  "y": 120
+                },
+                {
+                  "h": 100,
+                  "id": "p9",
+                  "label": "4",
+                  "shape": "rect",
+                  "w": 60,
+                  "x": 670,
+                  "y": 120
+                }
+              ],
+              "width": 760
+            },
+            "type": "regions"
+          },
+          {
+            "text": "小于 0 的数叫负数，数轴上 0 的左侧表示负数。",
+            "title": "负数",
+            "tone": "info",
+            "type": "callout"
+          },
+          {
+            "caption": "数轴方向示意",
+            "svg": "<svg viewBox=\"0 0 360 120\" xmlns=\"http://www.w3.org/2000/svg\"><line x1=\"20\" y1=\"70\" x2=\"340\" y2=\"70\" stroke=\"#1B2026\" stroke-width=\"2\"/><polygon points=\"340,70 326,64 326,76\" fill=\"#1B2026\"/><line x1=\"180\" y1=\"52\" x2=\"180\" y2=\"88\" stroke=\"#1B2026\" stroke-width=\"2\"/><text x=\"180\" y=\"108\" font-size=\"14\" text-anchor=\"middle\" fill=\"#1B2026\">0</text><text x=\"90\" y=\"50\" font-size=\"14\" text-anchor=\"middle\" fill=\"#1B2026\">负数</text><text x=\"270\" y=\"50\" font-size=\"14\" text-anchor=\"middle\" fill=\"#1B2026\">正数</text></svg>",
+            "type": "svg"
+          }
+        ],
+        "design": {
+          "difficulty": "easy",
+          "direction": "初中数学",
+          "goal": "能独立解出七年级一元一次方程应用题并写出完整过程",
+          "item": "在数轴上圈出所给整数中的负数",
+          "source": "七年级数学·有理数",
+          "title": "数轴上圈出负数"
+        },
+        "generation": {
+          "agent": {
+            "enabled": true,
+            "final_doc": true,
+            "max_steps": 8,
+            "steps": 4,
+            "stop_reason": "token_budget",
+            "token_budget": 28000,
+            "tool_counts": {
+              "validate_artboard": 1
+            },
+            "tools": [
+              "validate_artboard",
+              "check_leak",
+              "run_js",
+              "critic_feedback"
+            ],
+            "wall_ms": 13213,
+            "wall_timeout_ms": 120000
+          },
+          "attempts": 4,
+          "critic": {
+            "issues": [
+              "content_wrong",
+              "control_mismatch"
+            ],
+            "overall_pass": false,
+            "problems": [
+              "answer_key 为 p1,p3,p5,p7,p9，但 p7=2、p9=4 是正数；正确负数应为 p1(-5)、p2(-4)、p3(-3)、p4(-2)、p5(-1)，答案键错选 2 项、漏选 2 项。",
+              "requiredCount=5 与 answer_key 数量一致，但答案键与 scene 标签矛盾，通用 regions verifier 会按错误键判定，导致正确作答被判错。",
+              "scene 中红/蓝圆点颜色与正负无对应关系（-5 红、-4 蓝、2 红、4 红），颜色不承载语义，易误导；且 callout 已直接说明“0 左边是负数”，使题目接近对号入座。"
+            ],
+            "repair_instructions": "将 answer_key.regions 改为 [\"p1\",\"p2\",\"p3\",\"p4\",\"p5\"]，与 requiredCount=5 及数轴标签一致；建议去掉或统一 scene 中红/蓝圆点的无语义配色，避免与正负混淆；callout 可保留定义但不宜直接点明本题答案位置。",
+            "scores": {
+              "content": 2,
+              "control_fit": 2,
+              "leakage": 4,
+              "visual": 4
+            }
+          },
+          "critic_prompt_version": "critic-v1",
+          "degraded": false,
+          "fact_critic": null,
+          "fallback": false,
+          "fallback_reason": "",
+          "final_prompt_version": "artboard-agent-v1",
+          "max_repairs": 0,
+          "prompt_version": "artboard-v1",
+          "render_check": {
+            "board": null,
+            "components": [
+              "regions",
+              "callout",
+              "svg"
+            ],
+            "interaction": "regions",
+            "pathCount": 0,
+            "pathsWithFill": 0,
+            "svgCount": 1,
+            "targets": 9,
+            "textLen": 25
+          },
+          "repairs": 0,
+          "tokens": 32505,
+          "validation_errors": [
+            "评审问题分类：content_wrong, control_mismatch",
+            "评审问题：answer_key 为 p1,p3,p5,p7,p9，但 p7=2、p9=4 是正数；正确负数应为 p1(-5)、p2(-4)、p3(-3)、p4(-2)、p5(-1)，答案键错选 2 项、漏选 2 项。",
+            "评审问题：requiredCount=5 与 answer_key 数量一致，但答案键与 scene 标签矛盾，通用 regions verifier 会按错误键判定，导致正确作答被判错。",
+            "评审问题：scene 中红/蓝圆点颜色与正负无对应关系（-5 红、-4 蓝、2 红、4 红），颜色不承载语义，易误导；且 callout 已直接说明“0 左边是负数”，使题目接近对号入座。",
+            "修复建议：将 answer_key.regions 改为 [\"p1\",\"p2\",\"p3\",\"p4\",\"p5\"]，与 requiredCount=5 及数轴标签一致；建议去掉或统一 scene 中红/蓝圆点的无语义配色，避免与正负混淆；callout 可保留定义但不宜直接点明本题答案位置。"
+          ],
+          "variant": ""
+        },
+        "interaction": {
+          "mode": "select",
+          "multi": true,
+          "requiredCount": 5,
+          "type": "regions"
+        },
+        "scene": {
+          "backgroundSvg": "<svg viewBox=\"0 0 760 300\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"760\" height=\"300\" fill=\"#FFFFFF\"/><line x1=\"40\" y1=\"170\" x2=\"720\" y2=\"170\" stroke=\"#1B2026\" stroke-width=\"2\"/><polygon points=\"720,170 706,164 706,176\" fill=\"#1B2026\"/><line x1=\"380\" y1=\"150\" x2=\"380\" y2=\"190\" stroke=\"#1B2026\" stroke-width=\"2\"/><text x=\"380\" y=\"212\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">0</text><line x1=\"300\" y1=\"158\" x2=\"300\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"220\" y1=\"158\" x2=\"220\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"140\" y1=\"158\" x2=\"140\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"158\" x2=\"60\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"460\" y1=\"158\" x2=\"460\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"540\" y1=\"158\" x2=\"540\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"620\" y1=\"158\" x2=\"620\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"700\" y1=\"158\" x2=\"700\" y2=\"182\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><circle cx=\"60\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"60\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">-5</text><circle cx=\"140\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"140\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">-4</text><circle cx=\"220\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"220\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">-3</text><circle cx=\"300\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"300\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">-2</text><circle cx=\"380\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"380\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">-1</text><circle cx=\"460\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"460\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">1</text><circle cx=\"540\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"540\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">2</text><circle cx=\"620\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"620\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">3</text><circle cx=\"700\" cy=\"170\" r=\"7\" fill=\"#4A6FA5\"/><text x=\"700\" y=\"140\" font-size=\"16\" text-anchor=\"middle\" fill=\"#1B2026\">4</text></svg>",
+          "caption": "",
+          "height": 300,
+          "kind": "regions",
+          "regions": [
+            {
+              "h": 100,
+              "id": "p1",
+              "label": "-5",
+              "shape": "rect",
+              "w": 60,
+              "x": 30,
+              "y": 120
+            },
+            {
+              "h": 100,
+              "id": "p2",
+              "label": "-4",
+              "shape": "rect",
+              "w": 60,
+              "x": 110,
+              "y": 120
+            },
+            {
+              "h": 100,
+              "id": "p3",
+              "label": "-3",
+              "shape": "rect",
+              "w": 60,
+              "x": 190,
+              "y": 120
+            },
+            {
+              "h": 100,
+              "id": "p4",
+              "label": "-2",
+              "shape": "rect",
+              "w": 60,
+              "x": 270,
+              "y": 120
+            },
+            {
+              "h": 100,
+              "id": "p5",
+              "label": "-1",
+              "shape": "rect",
+              "w": 60,
+              "x": 350,
+              "y": 120
+            },
+            {
+              "h": 100,
+              "id": "p6",
+              "label": "1",
+              "shape": "rect",
+              "w": 60,
+              "x": 430,
+              "y": 120
+            },
+            {
+              "h": 100,
+              "id": "p7",
+              "label": "2",
+              "shape": "rect",
+              "w": 60,
+              "x": 510,
+              "y": 120
+            },
+            {
+              "h": 100,
+              "id": "p8",
+              "label": "3",
+              "shape": "rect",
+              "w": 60,
+              "x": 590,
+              "y": 120
+            },
+            {
+              "h": 100,
+              "id": "p9",
+              "label": "4",
+              "shape": "rect",
+              "w": 60,
+              "x": 670,
+              "y": 120
+            }
+          ],
+          "width": 760
+        },
+        "schema_version": "artboard-1",
+        "task": "在数轴上圈出所给整数中的全部负数。",
+        "verifier": "regions-v1"
+      },
+      "interaction": {
+        "mode": "select",
+        "multi": true,
+        "requiredCount": 5,
+        "type": "regions"
+      },
+      "regions": [
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5"
+      ],
+      "type": "text"
+    },
+    "items": [
+      {
+        "text": "在数轴上圈出所给整数中的负数",
+        "state": " "
+      },
+      {
+        "text": "计算所给有理数的四则混合式",
+        "state": " "
+      },
+      {
+        "text": "合并同类项写出给定多项式的化简结果",
+        "state": " "
+      },
+      {
+        "text": "去括号写出给定整式的化简结果",
+        "state": " "
+      },
+      {
+        "text": "解出所给的一元一次方程",
+        "state": " "
+      },
+      {
+        "text": "判断所给不等式变形是否正确",
+        "state": " "
+      },
+      {
+        "text": "在方格图上画出给定角的余角",
+        "state": " "
+      },
+      {
+        "text": "在表格中圈出所给数据的中位数",
+        "state": " "
+      }
+    ],
+    "done": 0,
+    "total": 8,
+    "recent": [],
+    "no_more": false,
+    "look_degraded": false,
+    "task_degraded": false,
+    "degraded": false,
+    "error": "评审问题分类：content_wrong, control_mismatch；评审问题：answer_key 为 p1,p3,p5,p7,p9，但 p7=2、p9=4 是正数；正确负数应为 p1(-5)、p2(-4)、p3(-3)、p4(-2)、p5(-1)，答案键错选 2 项、漏选 2 项。；评审问题：requiredCount=5 与 answer_key 数量一致，但答案键与 scene 标签矛盾，通用 regions verifier 会按错误键判定，导致正确作答被判错。；评审问题：scene 中红/蓝圆点颜色与正负无对应关系（-5 红、-4 蓝、2 红、4 红），颜色不承载语义，易误导；且 callout 已直接说明“0 左边是负数”，使题目接近对号入座。；修复建议：将 answer_key.regions 改为 [\"p1\",\"p2\",\"p3\",\"p4\",\"p5\"]，与 requiredCount=5 及数轴标签一致；建议去掉或统一 scene 中红/蓝圆点的无语义配色，避免与正负混淆；callout 可保留定义但不宜直接点明本题答案位置。",
+    "hint_max": 2,
+    "hint_used": 0,
+    "hint_remaining": 2,
+    "hint_submitted": false,
+    "hints": [],
+    "policy_version": "scaffold-v1",
+    "item_state": " ",
+    "feedback_tier": "standard",
+    "misconception_feed": "",
+    "round_kind": "",
+    "variant": "",
+    "variant_note": "",
+    "variant_prompt": "",
+    "item_index": 0,
+    "resumed_feedback": null,
+    "resumed_did": "",
+    "resumed_review": null
+  },
+  "llm_calls": [
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 1042,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "有人只给了一句模糊的方向：「我想学初中数学」。\n请把它翻译成一句可验收的结果：学完能做成什么、拿什么算做成了，并在 goal 中保留用户所学的领域/对象名（例如“能独立完成一局围棋/能写英语短文”，不要只写“能下完一局”让人看不出领域）。禁止用「入门/进阶/精通/了解/掌握」这类等级词，也不要写成知识点或章节名。\n顺带亮出这个方向常见的 3-5 个大分项（名词短语，不是任务）。\n再给 6-8 件动词开头、今天就能动手做的具体任务，由易到难，覆盖这些分项，作为草稿地图；每项只写一个可当轮验收的练习动作，禁止用“并/同时/然后/再”把两个可独立验收的动作串在一项里（例如不要写“摆出棋盘并说出走法”；拆成两项：“在棋盘上摆出…”和“说出…”）；练“说出/写出/解释/默写”就单独成一项，练操作就单独成一项；尽量使用该领域明确的术语/对象，避免泛泛的“练习/了解”；不要编号、不要解释、不要给答案。\n地图项必须是可练习、可验收的能力动作，且在屏幕上的画板里就能完成并检验（可用文本/选择/排序/填表/棋盘/图示区域/画布/朗读练习等）：涉及棋盘/图/谱表/电路/色环/结构/照片等视觉载体时，优先用图上可完成的动作（标出/点出/圈出/画出/选出/连线匹配/排序/填写），不要把空间/图形类题写成“说出”；需要口头朗读/复述/口述时才单独写说/读类；其他知识题优先写判断/选择/写出/排列/计算/对照找出/填表等动作；不要写必须依赖真实录音、实物操作、线下测量、切菜/烹饪实操、使用万用表、设置软件列宽/公式/打印、下载安装或外部工具的步骤——需要这些能力时改写成可观察的判断或书面练习（例如「根据电路图计算分压输出」而不是「用万用表测量」；「为菜谱挑出错误步骤」而不是「做出这道菜」；「按景别给镜头分类/排序」而不是「拍摄/录音」）。禁止把「注册账号、下载/安装软件、购买器材、加微信/进群、关注公众号、扫码、充值/付费/订阅」当成地图项。若学某软件确实需要准备环境，也不要写安装/下载步骤，改写成屏幕上可完成的示例分析或代码练习（例如「写出示例代码并解释报错原因」）。\n若方向名在语境中可能对应多个相近变体/规则体系（不同棋种、不同语言变体、不同记谱/标准），地图项与后续出题要明确采用最常见/标准的那一种并在内容里写清规格，不能混用相近变体。\n地图项要写清可操作的具体对象（具体点/格/区域/条目/词语），不要要求“标出/画出整条线或整段范围”这种没有明确落点的对象（如需要可改成“标出边线上的交叉点/标出曲线的关键点/圈出句中的词”）。\n地图项不要写你不确定的具体数字/总数（例如不要写“标出48个黑格”这种可能算错的数量；用对象描述如“标出棋盘上全部深色格”），除非该数字是领域定义明确且不会错。\n长度硬约束：goal ≤30 字，reply ≤40 字，sections 每条 ≤8 字，map 每条 ≤24 字。只写结果，不写推理过程。\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"suggested_name\":\"2-6 字的方向名\",\"goal\":\"一句可验收结果\",\"reply\":\"一句自然的人话，把可验收结果和大分项说给他，让他点头或改；不追问、不讲课、不给等级\",\"sections\":[\"...\"],\"map\":[\"...\"]}",
+      "response_content": "{\"suggested_name\":\"初中数学\",\"goal\":\"能独立解出七年级一元一次方程应用题并写出完整过程\",\"reply\":\"目标是能独立解七年级一元一次方程应用题并写完整过程，大分项是数与式、方程不等式、几何图形、统计概率；能独立解并写过程算做成，不同就改。\",\"sections\":[\"数与式\",\"方程与不等式\",\"几何图形\",\"函数初步\",\"统计与概率\"],\"map\":[\"在数轴上圈出所给整数中的负数\",\"计算所给有理数的四则混合式\",\"合并同类项写出给定多项式的化简结果\",\"去括号写出给定整式的化简结果\",\"解出所给的一元一次方程并填入解\",\"判断所给不等式变形是否正确\",\"在方格图上画出给定角的余角\",\"在表格中找出所给数据的中位数\"]}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 984,
+        "completion_tokens": 175,
+        "total_tokens": 1159
+      },
+      "finish_reason": "stop",
+      "seq": 12,
+      "ts": "2026-12-22T05:28:39.439Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 839,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "有人只给了一句模糊的方向：「我想学初中数学」。\n请把它翻译成一句可验收的结果：学完能做成什么、拿什么算做成了，并在 goal 中保留用户所学的领域/对象名（例如“能独立完成一局围棋/能写英语短文”，不要只写“能下完一局”让人看不出领域）。禁止用「入门/进阶/精通/了解/掌握」这类等级词，也不要写成知识点或章节名。\n顺带亮出这个方向常见的 3-5 个大分项（名词短语，不是任务）。\n再给 6-8 件动词开头、今天就能动手做的具体任务，由易到难，覆盖这些分项，作为草稿地图；每项只写一个可当轮验收的练习动作，禁止用“并/同时/然后/再”把两个可独立验收的动作串在一项里（例如不要写“摆出棋盘并说出走法”；拆成两项：“在棋盘上摆出…”和“说出…”）；练“说出/写出/解释/默写”就单独成一项，练操作就单独成一项；尽量使用该领域明确的术语/对象，避免泛泛的“练习/了解”；不要编号、不要解释、不要给答案。\n地图项必须是可练习、可验收的能力动作，且在屏幕上的画板里就能完成并检验（可用文本/选择/排序/填表/棋盘/图示区域/画布/朗读练习等）：涉及棋盘/图/谱表/电路/色环/结构/照片等视觉载体时，优先用图上可完成的动作（标出/点出/圈出/画出/选出/连线匹配/排序/填写），不要把空间/图形类题写成“说出”；需要口头朗读/复述/口述时才单独写说/读类；其他知识题优先写判断/选择/写出/排列/计算/对照找出/填表等动作；不要写必须依赖真实录音、实物操作、线下测量、切菜/烹饪实操、使用万用表、设置软件列宽/公式/打印、下载安装或外部工具的步骤——需要这些能力时改写成可观察的判断或书面练习（例如「根据电路图计算分压输出」而不是「用万用表测量」；「为菜谱挑出错误步骤」而不是「做出这道菜」；「按景别给镜头分类/排序」而不是「拍摄/录音」）。禁止把「注册账号、下载/安装软件、购买器材、加微信/进群、关注公众号、扫码、充值/付费/订阅」当成地图项。若学某软件确实需要准备环境，也不要写安装/下载步骤，改写成屏幕上可完成的示例分析或代码练习（例如「写出示例代码并解释报错原因」）。\n若方向名在语境中可能对应多个相近变体/规则体系（不同棋种、不同语言变体、不同记谱/标准），地图项与后续出题要明确采用最常见/标准的那一种并在内容里写清规格，不能混用相近变体。\n地图项要写清可操作的具体对象（具体点/格/区域/条目/词语），不要要求“标出/画出整条线或整段范围”这种没有明确落点的对象（如需要可改成“标出边线上的交叉点/标出曲线的关键点/圈出句中的词”）。\n地图项不要写你不确定的具体数字/总数（例如不要写“标出48个黑格”这种可能算错的数量；用对象描述如“标出棋盘上全部深色格”），除非该数字是领域定义明确且不会错。\n长度硬约束：goal ≤30 字，reply ≤40 字，sections 每条 ≤8 字，map 每条 ≤24 字。只写结果，不写推理过程。\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"suggested_name\":\"2-6 字的方向名\",\"goal\":\"一句可验收结果\",\"reply\":\"一句自然的人话，把可验收结果和大分项说给他，让他点头或改；不追问、不讲课、不给等级\",\"sections\":[\"...\"],\"map\":[\"...\"]}\n\n上一次输出的地图项不符合通用约束，请只重写 map 为 6-8 个合规条目（其余字段保持同样 JSON 结构）：\n问题：\n1. 第 5 项「解出所给的一元一次方程并填入解」：复合动作「并填」\n上一次 map：在数轴上圈出所给整数中的负数 / 计算所给有理数的四则混合式 / 合并同类项写出给定多项式的化简结果 / 去括号写出给定整式的化简结果 / 解出所给的一元一次方程并填入解 / 判断所给不等式变形是否正确 / 在方格图上画出给定角的余角 / 在表格中找出所给数据的中位数\n硬约束：每项只含一个可在屏幕画板里一次作答验收的动作（写出/说出/标出/点出/圈出/画出/选出/填写/排序/连线匹配/判断/计算/解释等之一），禁止两个动作并列（不要并说/并写/并说明/同时/然后），禁止录音、实际操作、外部测量、下载安装、设置软件列宽/公式/打印等屏幕外步骤；仍然保留 6-8 项、由易到难、覆盖该方向。只输出完整 JSON 对象。",
+      "response_content": "{\"suggested_name\":\"初中数学\",\"goal\":\"能独立解初中一元一次方程、整式化简与几何作图题\",\"reply\":\"学完能独立解一元一次方程、化简整式、画几何辅助图，拿对错检验，这样验收行不行\",\"sections\":[\"数与式\",\"方程与不等式\",\"图形与几何\",\"统计与概率\"],\"map\":[\"在数轴上圈出所给整数中的负数\",\"计算所给有理数的四则混合式\",\"合并同类项写出给定多项式的化简结果\",\"去括号写出给定整式的化简结果\",\"解出所给的一元一次方程\",\"判断所给不等式变形是否正确\",\"在方格图上画出给定角的余角\",\"在表格中圈出所给数据的中位数\"]}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 1253,
+        "completion_tokens": 157,
+        "total_tokens": 1410
+      },
+      "finish_reason": "stop",
+      "seq": 13,
+      "ts": "2026-12-22T05:28:40.281Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 3451,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "temperature": 0.2,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "方向名称（本轮领域/棋种/语言身份，必须严格遵守）：初中数学\n你想练「能独立解出七年级一元一次方程应用题并写出完整过程」，今天轮到地图项：在数轴上圈出所给整数中的负数\n最近的记录：\n\n\n你一次产出一份「通用画板文档」ArtboardDoc（一个 JSON 对象）：教学板书 content、共享视觉状态 scene、题目 task、作答交互 interaction、答案键 answer_key、verifier。板书与题目共享同一 scene/design，禁止生成两份互不相干的板书与控件。\n【规则】\n1. 只输出 JSON，不要 markdown 代码块，不要解释。\n2. task：今天就能动手做的一件具体小事，一句话 ≤70 字；贴合当前地图项（当前地图项是方向目标下的一个具体练习，不必覆盖整个方向目标）；不讲解、不列清单、不直接给答案。\n2b. 自洽与可验证：构造 scene/answer_key 后必须按你写的规则在 scene 上逐点复核：答案点确实满足题面且不与预置棋子冲突（除非规则允许）；题面提到的目标棋子/区域/对象必须能从 scene 或 marks 明确识别；题面中写出的数量、interaction.requiredCount、answer_key 实际数量必须三者一致；如果题目对象很多/你不确定总数，不要写“共 N 个”，或改成能覆盖全部对象的 text/choice/order；若发现局面和答案键矛盾，请简化局面（删掉无关棋子/只留必要对象）并改成你能验证正确的答案，不要硬写坐标。坐标一律 0-based。\n2c-0. 不要出“照抄教学区现成表格/配方/答案”的题：如果地图项是“对照材料写出/抄写”或类似，content 只给最小方法/空白结构/示例，不要给出与答案键逐条相同的完整表格或配方；更推荐改成需要判断/比较/应用的小任务。task 里若出现“说出/写出/解释/说明”等口头或文字输出，interaction 必须是 text/code（或选择正确选项的 choice），不能是 board/regions/canvas 只点一下；反过来 board/regions/canvas 任务不要同时要求口头/文字作答。\n2c. 地图项对齐与一轮一事：task 必须直接回应地图项的核心动作和对象范围——地图项要求“标出/找出/写出 N 个对象/十二个色相/全部星位…”时，task 与 answer_key 必须覆盖同一范围（该用 multi 就 multi 标全，或完整写出），不能只做其中一个子集；不要换成地图项没有要求的另一种练习。若地图项是“说出/写出/解释/列出/说明/比较/默写”等口头或文字输出（尤其是要求覆盖多个对象/多个公式/多个名称），interaction 用 text、table、choice、match 或 code（需要读图时在 content 放参考图/表），不要在 regions/board 上画空白框让用户点（regions/board 不能接收文字输入）；若地图项确实适合动手操作（标出/点出/摆出/选出/走一步/画图），才用 board/regions/canvas/choice。题面只要求一个可判分动作，不要同时要求多个输出；题面明确说出的数量（如“三个/共五处”）必须与 answer_key 实际数量完全一致；如果地图项确实包含多个对象且一轮无法全部完成，用 text/choice 让用户完整覆盖，不要缩成一个对象。\n2c-1. 视觉载体的领域即使文字作答也要放参考图：如果方向/地图项属于有明确视觉载体或符号系统的领域（棋盘/棋类、电路、乐理/五线谱、色彩、几何/物理图示、摄影、地图、结构图等），即使 task 是“说出/默写/解释/选择”，content 也要放对应的参考图/棋盘/示意图/表格（可用 board/svg/regions/table），interaction 用 text/choice/code 完成文字判分；不要只有纯文字。\n2c-1b. SVG/图示必须真的画出要判断的对象，不能只画外框占位再用文字声称“外圈为色块/图中有音符/这里有元件”；该有的颜色、形状、符号、刻度、标签必须真实存在于 SVG/组件中（例如色环要真的画出色块并填对应颜色，五线谱要画谱线与音符，电路要画标准符号）。regions 的 label 只写中性位置/编号或图上的客观文字，不要写“主语/谓语/正确答案/ε区域”这类直接暴露答案类别的标签；答案区域标签不能与题面目标词相同到可直接对号入座。board 只用于棋子/点阵/矩阵/网格类天然离散题，不要用棋盘格代替真实场景/实物/照片/食物/图示布局（这些用 regions/svg/canvas）。\n2c-1c. 代码/终端/输出类题：content 的示例代码或终端截图不要直接展示本题要求用户写的代码/命令及其输出；示例要用不同输入或留空/占位，答案键放在 answer_key，不放在 content。文字题若要求复述/校对/解释某材料，content 可以给材料，但不要让答案键等于材料的整段照抄；改成需要比较/判断/改错/归纳的小任务。\n2c-2. 图形/符号/答案自检：涉及图形几何位置、记谱、颜色、坐标、符号的题，生成后逐项核对“图形实际位置/标签/颜色/数值”与 task、content 文字、answer_key 完全一致；不确定的复杂记谱/规则不要硬画，改用你能确认的简单例子或 choice；每个候选选项/区域/图形必须真的可区分（不能所有候选项特征相同导致任意选都对）。\n2d. 原语选择（通用，不分领域）：网格/交叉点/格子/棋子/点阵/矩阵类位置题用 board；在示意图、图、谱表、色环、电路图、照片、句段上点选/标注/圈选区域用 regions（背景用带 viewBox 的 svg，区域坐标与背景像素对齐、互不重叠，答案用区域 id）；自由画图/标注箭头用 canvas；左右配对/连线/分类/贴标签用 match；口头解释/写作/多对象说明用 text；编程用 code；有明确对错且适合选项时用 choice。不要把句子/图示/颜色/电路内容塞进无关 board 网格，也不要把需要点选区域的图题降成纯文字。\n2e. 领域真实形态与目标语言：content 必须使用该方向的真实材料与符号系统——学某种语言就用该目标语言的例句/文字，学编程就用该编程语言代码，学音乐用五线谱/音名，学电路用标准电路符号，学棋类必须使用该棋种的标准棋盘尺寸、真实棋子名称/走法规则，其他领域同理。生成前先自查：方向名/目标提到的领域、棋种、语言或符号系统，是否与 scene 的棋盘规格、棋子名称、背景图/示例文字完全属于同一领域；不能混用相近棋种/语言/符号系统（不同棋种棋盘尺寸与棋子不同），也不要用无关网格或调色板替代地图项要求的图示/记谱/结构。领域知识（规则/符号/术语/事实）必须准确，不确定就选最小且确定正确的概念。\n2f. 先按地图项决定交互（决策顺序）：\n ① 朗读/跟读/发音/口语/背诵/复述/口述/演讲/练读类 → interaction type=\"speak\"：interaction={type:\"speak\",prompt:\"朗读要求\",material:[\"要读的字母/音素/句子\"],checklist:[\"中性的自评步骤，如：是否读完材料/节奏是否平稳/是否注意重音（不要把本题答案要点/口型差异全写进 checklist）\"]}，answer_key={rubric:[评分要点]}；content 放音标表/口型/字母表/示例词等最小参考图或表格，不要用纯文本框假装录音，也不要用无关点选区域。\n ② 按时间顺序/排序/步骤/流程/字母顺序类 → interaction type=\"order\"：interaction={type:\"order\",items:[\"夏\",\"商\",\"周\",...],prompt:\"按顺序点击\"}，answer_key={order:[\"夏\",\"商\",\"周\",...]}（若 task 要求把全部 items 排序，order 必须是 items 的完整排列；若 task 要求从 items 中选出前 N/最该先做的 N 项按顺序排列，请设 requiredCount=N 且 answer_key.order 正好是这 N 项）；items 必须写用户能读懂的真实条目文本（不要用 c1/c2 这类内部 id），不要按正确顺序排列；content 只给最小判断依据/线索，不直接给出完整正确顺序；如果 content 画了时间轴/槽位图，槽位数量必须与 items 数量一致，否则不要画多余槽位。\n ③a 表格填写/录入/建表/Excel/数据表/字段与示例行类 → interaction type=\"table\"：interaction={type:\"table\",headers:[\"列1\",...],rows:[[\"\",\"\",...],...],prompt:\"填写表格\"}（rows 提供需要用户填写的空白/骨架行，不是答案），answer_key={cells:[{r:0,c:0,value:\"应填内容\"},...]}（r/c 为 0-based 行/列）；content 用 table 给空表头/字段说明或示例结构，不要预填与答案相同的值、不要给可直接照抄的完整数据；若地图项要求列宽/公式/打印等表格控件无法验证的操作，选其中最可验证的填写/建表子动作出题并写清；不要用 board 棋盘或纯 regions 代替表格录入。\n ③b 配对/匹配/连线/分类/贴标签/左右对应类（把左列与右列配对、给结构贴标签、把句子与用途匹配、为多个字母组合各选音标等“每个左项各配一个右项”的题）→ interaction type=\"match\"——凡是多个对象各自需要匹配/选择一个答案，必须用 match，不要用 choice 多选题（choice 只能回答一道独立选择题，不能表达多个左项各自的答案）：interaction={type:\"match\",left:[\"左项1\",\"左项2\",...],right:[\"右项1\",\"右项2\",...],prompt:\"...\"}（允许多个左项共用同一右项时 allowReuse:true；左右每个列表 2–12 项、文字真实可读，不要只放内部 id）；answer_key={pairs:[{left:\"左项\",right:\"右项\"},...]}（每个左项必须配一个右项）；content 只给最小判断依据，不要按正确配对顺序把全部答案列出来；如果地图项是“把 8 个标签贴到/连到对应位置”，用 match 而不是只画 4 个 regions 让用户点。\n ③ 默写/写出/列出/解释/说明/翻译/论证类 → interaction type=\"text\" 或 \"code\"（编程）；如果是棋盘/音乐/电路/语言/色彩等视觉或符号领域，content 仍要提供参考图/表/示例（board/svg/table/regions），但答案/完整表不要直接等于答案键。\n ④ 在图上点选/圈出/标出区域、图上匹配 → type=\"regions\"（背景 svg + 不重叠 regions，标签用中性编号/位置或图上客观文字，不能写答案类别）；在棋盘/网格/点阵上标点/摆子/走子 → type=\"board\"；自由画图/标箭头/草图 → type=\"canvas\"；有明确对错且适合选项 → type=\"choice\"。\n ⑤ 地图项要求的真实任务若确实需要多种输出，只选一个可判分动作（例如朗读用 speak 自评、排序用 order），不要把口述/书写塞进 board/regions。\n3. content：题前最小前置板书，1–4 个组件，可见文字总计 ≤300 字；只讲清本题需要的最小概念/术语/示意/读图方式，不出现答案、正确选项、正确坐标或「正确答案/应该选/正解是」等结论。SVG 里也不要把答案画出来或写出坐标。即使文字/开放题也不用只有一段纯 markdown：用 callout/table/小 svg/结构化卡片组织，让画板有清晰层次和可读性（但不放与答案键相同的完整表格/答案）。举例/提示不要使用本题要作答的对象或位置结论（例如题目要标某区域时，不要在 callout 里描述“它就在右侧三条线”这类等于给出答案位置的话）；interaction.placeholder/starter 只写“在此作答/写出你的答案”等中性占位，不要包含示例答案、数字或公式。\n4. scene 是共享视觉状态：棋盘/区域/画布题必须用它；content 里的参考图和后端自动补的参考图都引用同一 scene，因此文字里不要另说一个不同的棋盘尺寸、棋子数量或局面。\n5. interaction 必须匹配题目，不能把需要看图/标图/摆子/点选/画图/写代码的题降成纯文字：\n - 棋盘/网格/棋类/点阵：type=board，mode=place|mark|move|select。scene={kind:\"board\",w,h,shape:\"grid|hex|free\",theme:\"wood|checker|plain|paper\",placement:\"intersection|cell\",pieceTypes:[{id,label,side,shape:\"circle|disc|square|diamond|triangle|glyph\",color:\"#RRGGBB\",glyph?}],pieces:[{x,y,type,side}],stars?:[[x,y]],marks?:[{kind:\"ring|dot|highlight|arrow|label\",x,y,color?,label?,x2?,y2?,r?}],showCoords?:true}；x=列(0..w-1 从左到右)，y=行(0..h-1 从上到下)，都是 0-based。每一方必须有可区分颜色/字形（如黑 #1B2026、白 #F5F7F8、红 #C94C43）；只有棋子本身用文字/符号表示时才填 glyph（单个字符/符号如 ♞、車、帅；普通圆子留空 glyph，不要写“黑子/白兵”这类多字标签）；棋子放在交叉点用 placement:\"intersection\"，放在格子用 placement:\"cell\"（国际象棋/跳棋用 cell + checker）。如果题目指向某枚/某块棋子或某个位置，用 scene.marks（如 ring 圈出目标棋子，标签/箭头做读图提示）或 caption 明确标出，但 marks 不能把本题答案点直接圈出来；marks 坐标也必须在棋盘内。落子/摆放题：mode=place，sides 列出可放置方（如双方都可用则 canPickSides=true），answer_key.points=[{x,y,side}]；标出空点/位置：mode=mark，multi 按答案点数设置，answer_key.points=[[x,y],...] 或 [{x,y}]；题若要求落白子/黑子等，必须把 sides 和答案 side 写全；走一步棋：mode=move，answer_key.moves=[{from:{x,y},to:{x,y}}]。\n - 在示意图/矢量图上点选或标注区域：type=regions，scene={kind:\"regions\",width,height,backgroundSvg:\"<svg viewBox=\"0 0 W H\">…</svg>\",regions:[{id,label,x,y,w,h,shape:\"rect|circle|ellipse|poly\",points?}]}；坐标使用同一背景像素坐标，区域不要超出画布；answer_key.regions=[id,...]，多选设 interaction.multi=true。区域标签/答案 id 不要出现在 content 文本。\n - 需要用户自己画图/标箭头/画草图/写过程：type=canvas，scene={kind:\"canvas\",width,height,backgroundSvg?}，interaction={type:\"canvas\",tools:[...],requireStrokes:true}，answer_key.rubric=[判分要点]。\n - 有明确对错且选项合适：type=choice，options 2–6 个互不重复，answer_key={choice:\"正确选项原文\"}；多选 interaction.multi=true，answer_key={choices:[...]}。选项文字和答案不要出现在 content。\n - 开放解释/写作/论证：type=text，answer_key={key_points:[...],reference_answer:\"\",rubric:[...]}（只写判分要点，不在 content 泄露答案）。\n - 编程/代码：type=code，interaction.language=\"python|rust|js|sql|...\", answer_key={key_points:[...],reference_answer:\"参考实现简述\",rubric:[...]}。\n6. content 组件只能用以下通用原语：\n - {\"type\":\"markdown\",\"text\":\"...\"}：短段落/列表/行内公式 $...$/行内代码；\n - {\"type\":\"callout\",\"tone\":\"info|tip|warn|key\",\"title\":\"...\",\"text\":\"...\"}；\n - {\"type\":\"table\",\"headers\":[\"...\"],\"rows\":[[\"...\"]],\"caption\":\"...\"}；\n - {\"type\":\"svg\",\"svg\":\"<svg viewBox=\"0 0 W H\">...</svg>\",\"caption\":\"...\"}：静态示意；必须有 viewBox；每个 <path> 必须显式写 fill（线框/开放路径写 fill=\"none\"）；禁止 script/style/foreignObject/外部链接；几何/空间/颜色/结构/符号类概念（坐标轴、受力、电路、色环、五线谱、化学结构、构图框、键盘/和弦、分子等）都用 svg 的形状+文字+语义色表达，布局留白，文字不要过密或超出 viewBox；\n - {\"type\":\"board\",\"ref\":\"scene\"}（可选；不写后端会自动补同一 scene 的参考图）。禁止自由 HTML。\n7. 领域知识必须准确：先核对规则/符号/术语/事实再写；不确定就用最小且正确的概念，不要编造；不要把某个领域的棋盘/术语套到另一个领域。\n8. 视觉题优先让 content 真的有可用于读图的图（svg/board/regions/table），不要只堆文字。\n9. answer_key 必须完整、非空、可验证：board/regions/choice 的答案在界内、不重复、不与预置棋子冲突（mark/place 默认 occupiedPolicy=block；move 可吃子；select 可选中已有棋子）；多点/多选/多区域要设 multi=true 且把答案写全；requiredCount 与答案数量一致。\n10. 输出 schema 骨架（占位值必须换成真实内容）：\n{\"schema_version\":\"artboard-1\",\"task\":\"...\",\"design\":{\"title\":\"...\",\"source\":\"\"},\"scene\":{...},\"content\":[{...}],\"interaction\":{...},\"answer_key\":{...},\"verifier\":\"board-v1|board-v2|choice-v1|regions-v1|rubric-v1|code-v1|canvas-v1\",\"difficulty\":\"easy|medium|hard\"}\n只输出一个 JSON 对象，不要多余文字。\n【Agent 工具循环协议（本轮必须遵守；上面的 ArtboardDoc 规则全部仍然有效）】\n你不必一次就交卷，可以在有限步数内用工具验证并修正。每次只输出一个严格 JSON 对象（不要 markdown、不要解释），二选一：\n1) 工具调用：{\"type\":\"tool\",\"tool\":\"<工具名>\",\"args\":{...}}\n   可用工具（通用、确定性优先）：\n   - validate_artboard：args={\"doc\":{完整 ArtboardDoc}}（首次提交草稿时传 doc；省略 doc 表示检查你最近一次提交的文档）。运行确定性 schema/坐标/答案键/泄漏校验 + render_check，返回结构化 errors、render_summary、leak 报告。\n   - check_leak：args={} 或 {\"doc\":{...},\"student_view\":true}。返回学生可见内容（content/task/占位/区域标签）是否泄漏答案及命中项。\n   - run_js：args={\"code\":\"console.log(...)\"}。在本地 Node 运行 ≤4000 字符 JS（2 秒超时）用于精确计算/核对几何、逻辑、棋类气/合法性、数值与答案键；只返回 stdout/stderr。不要在里面访问外部网络或密钥。\n   - critic_feedback：args={} 或 {\"doc\":{...}}。调用独立 QA 评审返回 {overall_pass,issues,problems,repair_instructions,scores}；会消耗模型预算（约 5k tokens）。注意：final 时系统会自动调用一次独立评审并把问题返回给你，通常不需要手动调用 critic_feedback（除非你要提前自查）。\n   省略 doc 参数表示检查你最近一次提交的候选文档。\n2) 最终提交：{\"type\":\"final\",\"doc\":{完整 ArtboardDoc}}；如果最近一次提交的文档已通过 validate_artboard 且 critic_feedback overall_pass=true，可直接输出 {\"type\":\"final\"}（不要重复整份文档）。\n【工作方式（建议，控制在预算内）】\n- 第 1 步：直接给出完整 ArtboardDoc 草稿，用 validate_artboard 提交（或直接 final；但推荐先 validate 看清错误）。\n- 按观测修正：有 errors 必须逐条修；数学/几何/答案键/领域事实不要只靠心算，优先 run_js 独立计算核对（例如答案坐标/数量/角度/音位/棋气/公式）；怀疑泄漏可 check_leak。\n- 答案键/事实自检（必须）：只要题目含可核对的答案键/数值/坐标/区域/配对/顺序/公式/棋盘/乐理/几何/图形位置，在 final 前必须至少调用一次 run_js 独立重算或核对（脚本里比较你的答案与规则并输出 PASS/FAIL 及正确结果）；若不一致先修正文档再 final。纯开放文字/朗读题可跳过。\n- 确定性校验通过（且已按需 run_js 自检）后直接 final：系统会自动调用一次独立评审；若评审返回 problems，按问题做最小必要修改后再 validate_artboard/final（不要整篇无关重写，也不要因小瑕疵反复震荡）。\n- 最多 8 步 / 每轮 28000 tokens / 120 秒；预算耗尽时会采用最近一次通过确定性校验的候选，若没有则使用通用安全兜底。\n- 禁止输出与当前地图项无关的棋盘/练习；任务只练当前地图项；区域/答案不得泄漏；不确定的复杂领域知识改用最小且可验证的题。\n\n\n开始：请只输出下一步严格 JSON（建议先用 validate_artboard 提交完整 ArtboardDoc 草稿；或直接 final）。",
+      "response_content": "{\"type\":\"final\",\"doc\":{\"schema_version\":\"artboard-1\",\"task\":\"在数轴上圈出所给整数中所有的负数。\",\"design\":{\"title\":\"数轴上圈出负数\",\"source\":\"七年级·有理数·数轴\"},\"scene\":{\"kind\":\"regions\",\"width\":900,\"height\":260,\"backgroundSvg\":\"<svg viewBox=\\\"0 0 900 260\\\" xmlns=\\\"http://www.w3.org/2000/svg\\\"><rect x=\\\"0\\\" y=\\\"0\\\" width=\\\"900\\\" height=\\\"260\\\" fill=\\\"#FFFFFF\\\"/><line x1=\\\"40\\\" y1=\\\"150\\\" x2=\\\"860\\\" y2=\\\"150\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"2\\\"/><polygon points=\\\"860,150 846,144 846,156\\\" fill=\\\"#1B2026\\\"/><text x=\\\"866\\\" y=\\\"146\\\" font-size=\\\"16\\\" fill=\\\"#1B2026\\\">x</text><line x1=\\\"450\\\" y1=\\\"60\\\" x2=\\\"450\\\" y2=\\\"240\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"2\\\"/><polygon points=\\\"450,60 444,74 456,74\\\" fill=\\\"#1B2026\\\"/><text x=\\\"458\\\" y=\\\"56\\\" font-size=\\\"16\\\" fill=\\\"#1B2026\\\">0</text><g stroke=\\\"#1B2026\\\" stroke-width=\\\"2\\\"><line x1=\\\"110\\\" y1=\\\"142\\\" x2=\\\"110\\\" y2=\\\"158\\\"/><line x1=\\\"180\\\" y1=\\\"142\\\" x2=\\\"180\\\" y2=\\\"158\\\"/><line x1=\\\"250\\\" y1=\\\"142\\\" x2=\\\"250\\\" y2=\\\"158\\\"/><line x1=\\\"320\\\" y1=\\\"142\\\" x2=\\\"320\\\" y2=\\\"158\\\"/><line x1=\\\"380\\\" y1=\\\"142\\\" x2=\\\"380\\\" y2=\\\"158\\\"/><line x1=\\\"520\\\" y1=\\\"142\\\" x2=\\\"520\\\" y2=\\\"158\\\"/><line x1=\\\"590\\\" y1=\\\"142\\\" x2=\\\"590\\\" y2=\\\"158\\\"/><line x1=\\\"660\\\" y1=\\\"142\\\" x2=\\\"660\\\" y2=\\\"158\\\"/><line x1=\\\"730\\\" y1=\\\"142\\\" x2=\\\"730\\\" y2=\\\"158\\\"/><line x1=\\\"800\\\" y1=\\\"142\\\" x2=\\\"800\\\" y2=\\\"158\\\"/></g><g font-size=\\\"18\\\" fill=\\\"#1B2026\\\" text-anchor=\\\"middle\\\"><text x=\\\"110\\\" y=\\\"182\\\">-5</text><text x=\\\"180\\\" y=\\\"182\\\">-4</text><text x=\\\"250\\\" y=\\\"182\\\">-3</text><text x=\\\"320\\\" y=\\\"182\\\">-2</text><text x=\\\"380\\\" y=\\\"182\\\">-1</text><text x=\\\"520\\\" y=\\\"182\\\">1</text><text x=\\\"590\\\" y=\\\"182\\\">2</text><text x=\\\"660\\\" y=\\\"182\\\">3</text><text x=\\\"730\\\" y=\\\"182\\\">4</text><text x=\\\"800\\\" y=\\\"182\\\">5</text></g><g fill=\\\"#C94C43\\\"><circle cx=\\\"110\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"250\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"380\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"590\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"800\\\" cy=\\\"150\\\" r=\\\"6\\\"/></g><g fill=\\\"#2E6F9E\\\"><circle cx=\\\"180\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"320\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"520\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"660\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"730\\\" cy=\\\"150\\\" r=\\\"6\\\"/></g></svg>\",\"regions\":[{\"id\":\"p1\",\"label\":\"-5\",\"x\":80,\"y\":120,\"w\":60,\"h\":60,\"shape\":\"circle\"},{\"id\":\"p2\",\"label\":\"-4\",\"x\":150,\"y\":120,\"w\":60,\"h\":60,\"shape\":\"circle\"},{\"id\":\"p3\",\"label\":\"-3\",\"x\":220,\"y\":120,\"w\":60,\"h\":60,\"shape\":\"circle\"},{\"id\":\"p4\",\"label\":\"-2\",\"x\":290,\"y\":120,\"w\":60,\"h\":60,\"shape\":\"circle\"},{\"id\":\"p5\",\"label\":\"-1\",\"x\":350,\"y\":120,\"w\":60,\"h\":60,\"shape\":\"circle\"},{\"id\":\"p6\",\"label\":\"1\",\"x\":490,\"y\":120,\"w\":60,\"h\":60,\"shape\":\"circle\"},{\"id\":\"p7\",\"label\":\"2\",\"x\":560,\"y\":120,\"w\":60,\"h\":60,\"shape\":\"circle\"},{\"id\":\"p8\",\"label\":\"3\",\"x\":630,\"y\":120,\"w\":60,\"h\":60,\"shape\":\"circle\"},{\"id\":\"p9\",\"label\":\"4\",\"x\":700,\"y\":120,\"w\":60,\"h\":60,\"shape\":\"circle\"},{\"id\":\"p10\",\"label\":\"5\",\"x\":770,\"y\":120,\"w\":60,\"h\":60,\"shape\":\"circle\"}]},\"content\":[{\"type\":\"callout\",\"tone\":\"info\",\"title\":\"数轴上的负数\",\"text\":\"数轴上，0 左边的数是负数，0 右边的数是正数。点表示的数写在点的下方。\"},{\"type\":\"svg\",\"svg\":\"<svg viewBox=\\\"0 0 420 120\\\" xmlns=\\\"http://www.w3.org/2000/svg\\\"><line x1=\\\"20\\\" y1=\\\"70\\\" x2=\\\"400\\\" y2=\\\"70\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"2\\\"/><polygon points=\\\"400,70 386,64 386,76\\\" fill=\\\"#1B2026\\\"/><line x1=\\\"210\\\" y1=\\\"30\\\" x2=\\\"210\\\" y2=\\\"110\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"2\\\"/><text x=\\\"216\\\" y=\\\"28\\\" font-size=\\\"14\\\" fill=\\\"#1B2026\\\">0</text><text x=\\\"60\\\" y=\\\"100\\\" font-size=\\\"14\\\" fill=\\\"#1B2026\\\">负数</text><text x=\\\"300\\\" y=\\\"100\\\" font-size=\\\"14\\\" fill=\\\"#1B2026\\\">正数</text></svg>\",\"caption\":\"0 左侧为负数，右侧为正数\"}],\"interaction\":{\"type\":\"regions\",\"prompt\":\"点击数轴上表示负数的点（可多选）\",\"multi\":true,\"requiredCount\":5},\"answer_key\":{\"regions\":[\"p1\",\"p3\",\"p5\",\"p7\",\"p9\"]},\"verifier\":\"regions-v1\",\"difficulty\":\"easy\"}}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 5094,
+        "completion_tokens": 1553,
+        "total_tokens": 6647
+      },
+      "finish_reason": "stop",
+      "seq": 14,
+      "ts": "2026-12-22T05:28:43.762Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 1330,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "temperature": 0,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "你是严格的通用教学产品 QA 评审。请审查下面这一轮 ArtboardDoc（方向目标、地图项、task、content 组件、共享 scene、interaction、answer_key）。\n方向名称（领域/棋种/语言身份，必须核对内容是否属于该领域）：初中数学\n方向目标：能独立解出七年级一元一次方程应用题并写出完整过程\n当前地图项：在数轴上圈出所给整数中的负数\n确定性渲染检查摘要：\n{\"board\":null,\"components\":[\"regions\",\"callout\",\"svg\"],\"interaction\":\"regions\",\"pathCount\":0,\"pathsWithFill\":0,\"svgCount\":1,\"targets\":10,\"textLen\":36}\nArtboardDoc：\n{\n  \"answer_key\": {\n    \"regions\": [\n      \"p1\",\n      \"p3\",\n      \"p5\",\n      \"p7\",\n      \"p9\"\n    ]\n  },\n  \"content\": [\n    {\n      \"caption\": \"\",\n      \"scene\": {\n        \"backgroundSvg\": \"<svg viewBox=\\\"0 0 900 260\\\" xmlns=\\\"http://www.w3.org/2000/svg\\\"><rect x=\\\"0\\\" y=\\\"0\\\" width=\\\"900\\\" height=\\\"260\\\" fill=\\\"#FFFFFF\\\"/><line x1=\\\"40\\\" y1=\\\"150\\\" x2=\\\"860\\\" y2=\\\"150\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"2\\\"/><polygon points=\\\"860,150 846,144 846,156\\\" fill=\\\"#1B2026\\\"/><text x=\\\"866\\\" y=\\\"146\\\" font-size=\\\"16\\\" fill=\\\"#1B2026\\\">x</text><line x1=\\\"450\\\" y1=\\\"60\\\" x2=\\\"450\\\" y2=\\\"240\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"2\\\"/><polygon points=\\\"450,60 444,74 456,74\\\" fill=\\\"#1B2026\\\"/><text x=\\\"458\\\" y=\\\"56\\\" font-size=\\\"16\\\" fill=\\\"#1B2026\\\">0</text><g stroke=\\\"#1B2026\\\" stroke-width=\\\"2\\\"><line x1=\\\"110\\\" y1=\\\"142\\\" x2=\\\"110\\\" y2=\\\"158\\\"/><line x1=\\\"180\\\" y1=\\\"142\\\" x2=\\\"180\\\" y2=\\\"158\\\"/><line x1=\\\"250\\\" y1=\\\"142\\\" x2=\\\"250\\\" y2=\\\"158\\\"/><line x1=\\\"320\\\" y1=\\\"142\\\" x2=\\\"320\\\" y2=\\\"158\\\"/><line x1=\\\"380\\\" y1=\\\"142\\\" x2=\\\"380\\\" y2=\\\"158\\\"/><line x1=\\\"520\\\" y1=\\\"142\\\" x2=\\\"520\\\" y2=\\\"158\\\"/><line x1=\\\"590\\\" y1=\\\"142\\\" x2=\\\"590\\\" y2=\\\"158\\\"/><line x1=\\\"660\\\" y1=\\\"142\\\" x2=\\\"660\\\" y2=\\\"158\\\"/><line x1=\\\"730\\\" y1=\\\"142\\\" x2=\\\"730\\\" y2=\\\"158\\\"/><line x1=\\\"800\\\" y1=\\\"142\\\" x2=\\\"800\\\" y2=\\\"158\\\"/></g><g font-size=\\\"18\\\" fill=\\\"#1B2026\\\" text-anchor=\\\"middle\\\"><text x=\\\"110\\\" y=\\\"182\\\">-5</text><text x=\\\"180\\\" y=\\\"182\\\">-4</text><text x=\\\"250\\\" y=\\\"182\\\">-3</text><text x=\\\"320\\\" y=\\\"182\\\">-2</text><text x=\\\"380\\\" y=\\\"182\\\">-1</text><text x=\\\"520\\\" y=\\\"182\\\">1</text><text x=\\\"590\\\" y=\\\"182\\\">2</text><text x=\\\"660\\\" y=\\\"182\\\">3</text><text x=\\\"730\\\" y=\\\"182\\\">4</text><text x=\\\"800\\\" y=\\\"182\\\">5</text></g><g fill=\\\"#C94C43\\\"><circle cx=\\\"110\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"250\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"380\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"590\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"800\\\" cy=\\\"150\\\" r=\\\"6\\\"/></g><g fill=\\\"#2E6F9E\\\"><circle cx=\\\"180\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"320\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"520\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"660\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"730\\\" cy=\\\"150\\\" r=\\\"6\\\"/></g></svg>\",\n        \"caption\": \"\",\n        \"height\": 260,\n        \"kind\": \"regions\",\n        \"regions\": [\n          {\n            \"h\": 60.0,\n            \"id\": \"p1\",\n            \"label\": \"-5\",\n            \"shape\": \"circle\",\n            \"w\": 60.0,\n            \"x\": 80.0,\n            \"y\": 120.0\n          },\n          {\n            \"h\": 60.0,\n            \"id\": \"p2\",\n            \"label\": \"-4\",\n            \"shape\": \"circle\",\n            \"w\": 60.0,\n            \"x\": 150.0,\n            \"y\": 120.0\n          },\n          {\n            \"h\": 60.0,\n            \"id\": \"p3\",\n            \"label\": \"-3\",\n            \"shape\": \"circle\",\n            \"w\": 60.0,\n            \"x\": 220.0,\n            \"y\": 120.0\n          },\n          {\n            \"h\": 60.0,\n            \"id\": \"p4\",\n            \"label\": \"-2\",\n            \"shape\": \"circle\",\n            \"w\": 60.0,\n            \"x\": 290.0,\n            \"y\": 120.0\n          },\n          {\n            \"h\": 60.0,\n            \"id\": \"p5\",\n            \"label\": \"-1\",\n            \"shape\": \"circle\",\n            \"w\": 60.0,\n            \"x\": 350.0,\n            \"y\": 120.0\n          },\n          {\n            \"h\": 60.0,\n            \"id\": \"p6\",\n            \"label\": \"1\",\n            \"shape\": \"circle\",\n            \"w\": 60.0,\n            \"x\": 490.0,\n            \"y\": 120.0\n          },\n          {\n            \"h\": 60.0,\n            \"id\": \"p7\",\n            \"label\": \"2\",\n            \"shape\": \"circle\",\n            \"w\": 60.0,\n            \"x\": 560.0,\n            \"y\": 120.0\n          },\n          {\n            \"h\": 60.0,\n            \"id\": \"p8\",\n            \"label\": \"3\",\n            \"shape\": \"circle\",\n            \"w\": 60.0,\n            \"x\": 630.0,\n            \"y\": 120.0\n          },\n          {\n            \"h\": 60.0,\n            \"id\": \"p9\",\n            \"label\": \"4\",\n            \"shape\": \"circle\",\n            \"w\": 60.0,\n            \"x\": 700.0,\n            \"y\": 120.0\n          },\n          {\n            \"h\": 60.0,\n            \"id\": \"p10\",\n            \"label\": \"5\",\n            \"shape\": \"circle\",\n            \"w\": 60.0,\n            \"x\": 770.0,\n            \"y\": 120.0\n          }\n        ],\n        \"width\": 900\n      },\n      \"type\": \"regions\"\n    },\n    {\n      \"text\": \"数轴上，0 左边的数是负数，0 右边的数是正数。点表示的数写在点的下方。\",\n      \"title\": \"数轴上的负数\",\n      \"tone\": \"info\",\n      \"type\": \"callout\"\n    },\n    {\n      \"caption\": \"0 左侧为负数，右侧为正数\",\n      \"svg\": \"<svg viewBox=\\\"0 0 420 120\\\" xmlns=\\\"http://www.w3.org/2000/svg\\\"><line x1=\\\"20\\\" y1=\\\"70\\\" x2=\\\"400\\\" y2=\\\"70\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"2\\\"/><polygon points=\\\"400,70 386,64 386,76\\\" fill=\\\"#1B2026\\\"/><line x1=\\\"210\\\" y1=\\\"30\\\" x2=\\\"210\\\" y2=\\\"110\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"2\\\"/><text x=\\\"216\\\" y=\\\"28\\\" font-size=\\\"14\\\" fill=\\\"#1B2026\\\">0</text><text x=\\\"60\\\" y=\\\"100\\\" font-size=\\\"14\\\" fill=\\\"#1B2026\\\">负数</text><text x=\\\"300\\\" y=\\\"100\\\" font-size=\\\"14\\\" fill=\\\"#1B2026\\\">正数</text></svg>\",\n      \"type\": \"svg\"\n    }\n  ],\n  \"design\": {\n    \"difficulty\": \"easy\",\n    \"direction\": \"初中数学\",\n    \"goal\": \"能独立解出七年级一元一次方程应用题并写出完整过程\",\n    \"item\": \"在数轴上圈出所给整数中的负数\",\n    \"source\": \"七年级·有理数·数轴\",\n    \"title\": \"数轴上圈出负数\"\n  },\n  \"interaction\": {\n    \"mode\": \"select\",\n    \"multi\": true,\n    \"requiredCount\": 5,\n    \"type\": \"regions\"\n  },\n  \"scene\": {\n    \"backgroundSvg\": \"<svg viewBox=\\\"0 0 900 260\\\" xmlns=\\\"http://www.w3.org/2000/svg\\\"><rect x=\\\"0\\\" y=\\\"0\\\" width=\\\"900\\\" height=\\\"260\\\" fill=\\\"#FFFFFF\\\"/><line x1=\\\"40\\\" y1=\\\"150\\\" x2=\\\"860\\\" y2=\\\"150\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"2\\\"/><polygon points=\\\"860,150 846,144 846,156\\\" fill=\\\"#1B2026\\\"/><text x=\\\"866\\\" y=\\\"146\\\" font-size=\\\"16\\\" fill=\\\"#1B2026\\\">x</text><line x1=\\\"450\\\" y1=\\\"60\\\" x2=\\\"450\\\" y2=\\\"240\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"2\\\"/><polygon points=\\\"450,60 444,74 456,74\\\" fill=\\\"#1B2026\\\"/><text x=\\\"458\\\" y=\\\"56\\\" font-size=\\\"16\\\" fill=\\\"#1B2026\\\">0</text><g stroke=\\\"#1B2026\\\" stroke-width=\\\"2\\\"><line x1=\\\"110\\\" y1=\\\"142\\\" x2=\\\"110\\\" y2=\\\"158\\\"/><line x1=\\\"180\\\" y1=\\\"142\\\" x2=\\\"180\\\" y2=\\\"158\\\"/><line x1=\\\"250\\\" y1=\\\"142\\\" x2=\\\"250\\\" y2=\\\"158\\\"/><line x1=\\\"320\\\" y1=\\\"142\\\" x2=\\\"320\\\" y2=\\\"158\\\"/><line x1=\\\"380\\\" y1=\\\"142\\\" x2=\\\"380\\\" y2=\\\"158\\\"/><line x1=\\\"520\\\" y1=\\\"142\\\" x2=\\\"520\\\" y2=\\\"158\\\"/><line x1=\\\"590\\\" y1=\\\"142\\\" x2=\\\"590\\\" y2=\\\"158\\\"/><line x1=\\\"660\\\" y1=\\\"142\\\" x2=\\\"660\\\" y2=\\\"158\\\"/><line x1=\\\"730\\\" y1=\\\"142\\\" x2=\\\"730\\\" y2=\\\"158\\\"/><line x1=\\\"800\\\" y1=\\\"142\\\" x2=\\\"800\\\" y2=\\\"158\\\"/></g><g font-size=\\\"18\\\" fill=\\\"#1B2026\\\" text-anchor=\\\"middle\\\"><text x=\\\"110\\\" y=\\\"182\\\">-5</text><text x=\\\"180\\\" y=\\\"182\\\">-4</text><text x=\\\"250\\\" y=\\\"182\\\">-3</text><text x=\\\"320\\\" y=\\\"182\\\">-2</text><text x=\\\"380\\\" y=\\\"182\\\">-1</text><text x=\\\"520\\\" y=\\\"182\\\">1</text><text x=\\\"590\\\" y=\\\"182\\\">2</text><text x=\\\"660\\\" y=\\\"182\\\">3</text><text x=\\\"730\\\" y=\\\"182\\\">4</text><text x=\\\"800\\\" y=\\\"182\\\">5</text></g><g fill=\\\"#C94C43\\\"><circle cx=\\\"110\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"250\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"380\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"590\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"800\\\" cy=\\\"150\\\" r=\\\"6\\\"/></g><g fill=\\\"#2E6F9E\\\"><circle cx=\\\"180\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"320\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"520\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"660\\\" cy=\\\"150\\\" r=\\\"6\\\"/><circle cx=\\\"730\\\" cy=\\\"150\\\" r=\\\"6\\\"/></g></svg>\",\n    \"caption\": \"\",\n    \"height\": 260,\n    \"kind\": \"regions\",\n    \"regions\": [\n      {\n        \"h\": 60.0,\n        \"id\": \"p1\",\n        \"label\": \"-5\",\n        \"shape\": \"circle\",\n        \"w\": 60.0,\n        \"x\": 80.0,\n        \"y\": 120.0\n      },\n      {\n        \"h\": 60.0,\n        \"id\": \"p2\",\n        \"label\": \"-4\",\n        \"shape\": \"circle\",\n        \"w\": 60.0,\n        \"x\": 150.0,\n        \"y\": 120.0\n      },\n      {\n        \"h\": 60.0,\n        \"id\": \"p3\",\n        \"label\": \"-3\",\n        \"shape\": \"circle\",\n        \"w\": 60.0,\n        \"x\": 220.0,\n        \"y\": 120.0\n      },\n      {\n        \"h\": 60.0,\n        \"id\": \"p4\",\n        \"label\": \"-2\",\n        \"shape\": \"circle\",\n        \"w\": 60.0,\n        \"x\": 290.0,\n        \"y\": 120.0\n      },\n      {\n        \"h\": 60.0,\n        \"id\": \"p5\",\n        \"label\": \"-1\",\n        \"shape\": \"circle\",\n        \"w\": 60.0,\n        \"x\": 350.0,\n        \"y\": 120.0\n      },\n      {\n        \"h\": 60.0,\n        \"id\": \"p6\",\n        \"label\": \"1\",\n        \"shape\": \"circle\",\n        \"w\": 60.0,\n        \"x\": 490.0,\n        \"y\": 120.0\n      },\n      {\n        \"h\": 60.0,\n        \"id\": \"p7\",\n        \"label\": \"2\",\n        \"shape\": \"circle\",\n        \"w\": 60.0,\n        \"x\": 560.0,\n        \"y\": 120.0\n      },\n      {\n        \"h\": 60.0,\n        \"id\": \"p8\",\n        \"label\": \"3\",\n        \"shape\": \"circle\",\n        \"w\": 60.0,\n        \"x\": 630.0,\n        \"y\": 120.0\n      },\n      {\n        \"h\": 60.0,\n        \"id\": \"p9\",\n        \"label\": \"4\",\n        \"shape\": \"circle\",\n        \"w\": 60.0,\n        \"x\": 700.0,\n        \"y\": 120.0\n      },\n      {\n        \"h\": 60.0,\n        \"id\": \"p10\",\n        \"label\": \"5\",\n        \"shape\": \"circle\",\n        \"w\": 60.0,\n        \"x\": 770.0,\n        \"y\": 120.0\n      }\n    ],\n    \"width\": 900\n  },\n  \"schema_version\": \"artboard-1\",\n  \"task\": \"在数轴上圈出所给整数中所有的负数。\",\n  \"verifier\": \"regions-v1\"\n}\n\n请只依据文档本身检查（不要假设领域特例，但要运用你对该领域的准确知识）：\n- content_score：板书/组件是否讲了准确的领域知识、术语/规则/符号/事实是否正确、是否与当前地图项和 task 匹配；scene 的尺寸/局面/标签是否与 content 自洽。\n- visual_score：content 的 svg/board/table/regions 等是否真的适合呈现该领域内容、能否清楚读图（几何/颜色/标注是否合理，viewBox/fill/布局是否可用，是否只有纯文字却本应有图）。\n- control_fit_score：interaction 是否让用户能完成题目要求（需要标点/摆子/切换黑白方/走子/点区域/画图/代码/选择时是否用了匹配的通用原语；答案键是否能被通用 verifier 判定；是否把视觉题降成纯 text 或把无关棋盘套给非棋盘题）。\n- leakage_score：content 是否直接给出答案、正确选项、正确坐标或「正确答案/应该选/正解是」等结论；task 是否清晰非琐碎。\n- issues 只能从这些枚举里选：rendering_broken, control_mismatch, content_mismatch, content_wrong, visual_needed_but_text, answer_leakage, trivial, malformed_ui, broken_layout, look_task_mismatch, domain_bias, other。\n- problems 最多 3 条，每条 ≤120 字，只写能从文档/观测直接验证的事实，不要长篇推测；repair_instructions ≤200 字，给最小必要修改。\n- overall_pass：内容正确 + 控件适配 + 无泄漏 + 视觉可用才为 true；存在实质问题必须 false。小瑕疵（措辞、边距、多写一句引导、棋类圆子带不带字、可选信息略少）可 pass；不确定的猜测不要作为扣分依据。\n- 重要说明：\n  1) 「方向目标」是长期目标，本轮只练当前「地图项」；不要因为本轮没有覆盖整个方向目标而判 content_mismatch。只检查本轮 task/content/scene/answer_key 是否与当前地图项一致。\n  2) 不要发明契约之外的字段要求：board scene 合法字段是 kind,w,h,shape,theme,placement,pieceTypes,pieces,stars,marks,sides,showCoords,caption；marks 可圈出/标注目标或读图提示。不要因为没有某个额外字段就判 malformed/control_mismatch。\n  3) 检查答案键时按文档自己的规则在 scene 上实际推演（x=列,y=行，0-based��：若答案点其实不满足 task（例如标出的不是紧邻空点、与规则矛盾），或题面根本无法从 scene 确定要操作哪个对象，属于 content_wrong/content_mismatch/control_mismatch，必须 overall_pass=false 并在 problems 里给出具体矛盾坐标；若答案正确且题面对象可由 marks/caption/文字明确识别，则不要因为“可以更醒目”而判失败。\n  4) 对视觉题：如果领域/任务本应需要图（棋局、电路、色环、乐谱、几何/受力、构图等）而 content 只有文字且没有可用图，判 visual_needed_but_text/control_mismatch；若已有可用 svg/board/table/regions/canvas 且能读图，给至少 4 分。\n  5) 领域事实与标准规格：检查棋盘尺寸/棋子种类/走法、记谱、符号、科学/语言事实是否符合该领域标准；例如棋类必须使用该棋种标准棋盘规格与棋子，不能混用其他棋种规则；若地图项明确要求某种图示/对象而文档替换成另一种无关练习，判 content_mismatch/control_mismatch。\n  6) 不要凭猜测制造问题：只报告你能从文档/渲染观测直接验证的错误；不要要求文档提供契约外的字段，不要因为样式偏好、多写一句提示或可选信息不全而判失败。若确定性校验通过且没有上述实质错误，应给 overall_pass=true。\n  7) 图形完整性/标签/原语适配：检查文字声称的视觉对象是否真的画出来（不是只有线框占位）；regions answer 标签或图上文字是否直接泄露答案类别/让点击变成对号入座；是否用无关棋盘格代替真实场景/图示（如食物、照片、实物布局、电路/色环等应使用 svg/regions/canvas）。出现这些问题判 content_mismatch/control_mismatch/answer_leakage/domain_bias 并 overall_pass=false。\n  7b) 几何/符号/候选质量：检查图形元素的实际位置、标签、颜色、数值、区域框与 task/content/answer_key 是否逐项一致（如谱线音位、坐标、色块、电路连线、候选切片宽度/形状）；若文字说某位置/某类别但图中对不上、或所有候选项完全相同无法区分、或答案键与图形矛盾，必须判 content_wrong/content_mismatch 并 overall_pass=false，在 problems 写出具体不一致。棋类/乐理/电路/科学/语言等若发现明确事实错误（棋子/走法/棋盘规格/音名/公式/语法），必须 fail 并指出正确事实。\n  8) 领域身份一致性：scene/content 的棋盘规格、棋子名称、示例语言、图示/符号必须属于方向名和目标所指的同一领域/棋种/语言/符号系统；若混入另一相近领域（例如方向是 A 棋种却出现 B 棋种棋子/规则，方向是某语言却用另一语言例句），必须判 domain_bias + content_mismatch，并在 problems 里明确写出“这是哪个领域而不是哪个领域”；若方向本身与地图项明显不符，以方向名/目标为准检查。\n  9) 地图项—题目—控件三者对齐：task 必须与当前地图项同一动作/同一对象范围；不得把地图项要求的多个对象缩成其中一个子集（如地图项要十二色相 task 只点三原色），也不得换成另一动作（如地图项要“写出/默写/列出”却只让点选一个区域）。逐字检查 task 的每个动作要求（写/说/画/标/摆/连/配/排/填/选/解释/证明等）是否能由 interaction 实际完成：不能完成则 control_mismatch；task 同时要求多个输出或控件不支持的交互（拖拽/连线/设置列宽/录音/自由填写但只有 regions 等）必须 fail。\n  10) 答案泄漏与琐碎：若 answer_key 可通过全选所有选项/区域得到、或 content/图上标签/表格直接给出与答案相同的文字/坐标/完整配对/数据、或题干是主观题却固定唯一答案，必须判 answer_leakage/trivial 并 fail。\n  11) 渲染事实核对：结合上面的确定性渲染检查摘要和 SVG/组件源码检查图形是否真的画出了 task/content 声称的对象与差异（如有无黑键、色块颜色、谱线/音符位置、候选项形状/位置是否可区分、区域是否覆盖目标）；若声称与图形不符、候选全相同、或答案键与图形矛盾，必须判 content_wrong/content_mismatch 并 fail。\n  12) 独立重算答案键（最重要）：不要只复述文档或相信 answer_key。必须在内部按题目条件/文档规则/领域标准重新推导/核对每个答案点、区域、选项、配对、顺序、表格单元格、数值与数量，并与 scene/图/内容逐项比对；若答案键错误、漏项、多项、数量与 task/requiredCount 不一致，或与内容/图形矛盾，必须 overall_pass=false，并在 problems 给出具体错项与正确结果。\n  13) 内容材料完整性：若 task 要求“根据/阅读/观察/计算/判断”某材料（短文、对话、表格、数据、图、病例、题目等），content 必须真的提供该材料；若只给空模板/公式/定义/通用提示而缺少作答所需材料，判 content_mismatch 并 overall_pass=false。若任务要求写/算/填某物，而 content/answer_key 给出该物答案或可直接照抄的结果，判 answer_leakage。\n  14) 只有确认以上实质问题（含答案键重算）都不存在时才 overall_pass=true；可用但有小瑕疵可 pass，但不确定时宁愿复核后指出可验证的具体错误，不要猜测扣分。\n输出前必须逐项自检（在内部完成，不要把自检文字写进 JSON）：\n- 答案键：按题目条件重新推导一遍，确认每个答案正确、数量与题目/requiredCount 完全一致、与图形/标号/选项一一对应；不要漏选或多选；不要让所有可选对象都成为答案。\n- 内容材料：task 若要求“根据/阅读/观察/计算/判断”某材料，content 必须提供完整可读的材料（短文/对话/数据表/示例/图），不能只给模板或泛泛提示；content/callout 不要直接写出答案、正确选项、正确区域标签或可直接照抄的结论。\n- 控件适配：每个题面动作都要能被 interaction 实际完成；看图圈出/标出/点出用 regions（且图上对象/区域可区分、标注覆盖目标），棋类/棋盘用 board（标准棋盘规格、双方棋子颜色/glyph、必要时 marks 圈出目标），配对用 match，排序用 order，表格填写用 table，书写/解释/计算用 text/code，朗读用 speak。\n- 图形准确：SVG/board/regions 的几何位置、颜色、标签、数值、符号必须与题面/答案一致，图中不要出现可直接对号入座的答案标签；不要用空框或纯文字代替需要的图。\n只输出一个 JSON 对象，不要 markdown：\n{\"scores\":{\"visual\":4,\"content\":4,\"control_fit\":4,\"leakage\":5},\"overall_pass\":true,\"issues\":[],\"problems\":[],\"repair_instructions\":\"\"}",
+      "response_content": "{\"scores\":{\"visual\":4,\"content\":2,\"control_fit\":2,\"leakage\":4},\"overall_pass\":false,\"issues\":[\"content_wrong\",\"control_mismatch\"],\"problems\":[\"answer_key 为 p1,p3,p5,p7,p9，但 p7=2、p9=4 是正数；正确负数应为 p1(-5)、p2(-4)、p3(-3)、p4(-2)、p5(-1)，答案键错选 2 项、漏选 2 项。\",\"requiredCount=5 与 answer_key 数量一致，但答案键与 scene 标签矛盾，通用 regions verifier 会按错误键判定，导致正确作答被判错。\",\"scene 中红/蓝圆点颜色与正负无对应关系（-5 红、-4 蓝、2 红、4 红），颜色不承载语义，易误导；且 callout 已直接说明“0 左边是负数”，使题目接近对号入座。\"],\"repair_instructions\":\"将 answer_key.regions 改为 [\\\"p1\\\",\\\"p2\\\",\\\"p3\\\",\\\"p4\\\",\\\"p5\\\"]，与 requiredCount=5 及数轴标签一致；建议去掉或统一 scene 中红/蓝圆点的无语义配色，避免与正负混淆；callout 可保留定义但不宜直接点明本题答案位置。\"}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 5887,
+        "completion_tokens": 312,
+        "total_tokens": 6199
+      },
+      "finish_reason": "stop",
+      "seq": 15,
+      "ts": "2026-12-22T05:28:45.099Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 3660,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "temperature": 0.2,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "方向名称（本轮领域/棋种/语言身份，必须严格遵守）：初中数学\n你想练「能独立解出七年级一元一次方程应用题并写出完整过程」，今天轮到地图项：在数轴上圈出所给整数中的负数\n最近的记录：\n\n\n你一次产出一份「通用画板文档」ArtboardDoc（一个 JSON 对象）：教学板书 content、共享视觉状态 scene、题目 task、作答交互 interaction、答案键 answer_key、verifier。板书与题目共享同一 scene/design，禁止生成两份互不相干的板书与控件。\n【规则】\n1. 只输出 JSON，不要 markdown 代码块，不要解释。\n2. task：今天就能动手做的一件具体小事，一句话 ≤70 字；贴合当前地图项（当前地图项是方向目标下的一个具体练习，不必覆盖整个方向目标）；不讲解、不列清单、不直接给答案。\n2b. 自洽与可验证：构造 scene/answer_key 后必须按你写的规则在 scene 上逐点复核：答案点确实满足题面且不与预置棋子冲突（除非规则允许）；题面提到的目标棋子/区域/对象必须能从 scene 或 marks 明确识别；题面中写出的数量、interaction.requiredCount、answer_key 实际数量必须三者一致；如果题目对象很多/你不确定总数，不要写“共 N 个”，或改成能覆盖全部对象的 text/choice/order；若发现局面和答案键矛盾，请简化局面（删掉无关棋子/只留必要对象）并改成你能验证正确的答案，不要硬写坐标。坐标一律 0-based。\n2c-0. 不要出“照抄教学区现成表格/配方/答案”的题：如果地图项是“对照材料写出/抄写”或类似，content 只给最小方法/空白结构/示例，不要给出与答案键逐条相同的完整表格或配方；更推荐改成需要判断/比较/应用的小任务。task 里若出现“说出/写出/解释/说明”等口头或文字输出，interaction 必须是 text/code（或选择正确选项的 choice），不能是 board/regions/canvas 只点一下；反过来 board/regions/canvas 任务不要同时要求口头/文字作答。\n2c. 地图项对齐与一轮一事：task 必须直接回应地图项的核心动作和对象范围——地图项要求“标出/找出/写出 N 个对象/十二个色相/全部星位…”时，task 与 answer_key 必须覆盖同一范围（该用 multi 就 multi 标全，或完整写出），不能只做其中一个子集；不要换成地图项没有要求的另一种练习。若地图项是“说出/写出/解释/列出/说明/比较/默写”等口头或文字输出（尤其是要求覆盖多个对象/多个公式/多个名称），interaction 用 text、table、choice、match 或 code（需要读图时在 content 放参考图/表），不要在 regions/board 上画空白框让用户点（regions/board 不能接收文字输入）；若地图项确实适合动手操作（标出/点出/摆出/选出/走一步/画图），才用 board/regions/canvas/choice。题面只要求一个可判分动作，不要同时要求多个输出；题面明确说出的数量（如“三个/共五处”）必须与 answer_key 实际数量完全一致；如果地图项确实包含多个对象且一轮无法全部完成，用 text/choice 让用户完整覆盖，不要缩成一个对象。\n2c-1. 视觉载体的领域即使文字作答也要放参考图：如果方向/地图项属于有明确视觉载体或符号系统的领域（棋盘/棋类、电路、乐理/五线谱、色彩、几何/物理图示、摄影、地图、结构图等），即使 task 是“说出/默写/解释/选择”，content 也要放对应的参考图/棋盘/示意图/表格（可用 board/svg/regions/table），interaction 用 text/choice/code 完成文字判分；不要只有纯文字。\n2c-1b. SVG/图示必须真的画出要判断的对象，不能只画外框占位再用文字声称“外圈为色块/图中有音符/这里有元件”；该有的颜色、形状、符号、刻度、标签必须真实存在于 SVG/组件中（例如色环要真的画出色块并填对应颜色，五线谱要画谱线与音符，电路要画标准符号）。regions 的 label 只写中性位置/编号或图上的客观文字，不要写“主语/谓语/正确答案/ε区域”这类直接暴露答案类别的标签；答案区域标签不能与题面目标词相同到可直接对号入座。board 只用于棋子/点阵/矩阵/网格类天然离散题，不要用棋盘格代替真实场景/实物/照片/食物/图示布局（这些用 regions/svg/canvas）。\n2c-1c. 代码/终端/输出类题：content 的示例代码或终端截图不要直接展示本题要求用户写的代码/命令及其输出；示例要用不同输入或留空/占位，答案键放在 answer_key，不放在 content。文字题若要求复述/校对/解释某材料，content 可以给材料，但不要让答案键等于材料的整段照抄；改成需要比较/判断/改错/归纳的小任务。\n2c-2. 图形/符号/答案自检：涉及图形几何位置、记谱、颜色、坐标、符号的题，生成后逐项核对“图形实际位置/标签/颜色/数值”与 task、content 文字、answer_key 完全一致；不确定的复杂记谱/规则不要硬画，改用你能确认的简单例子或 choice；每个候选选项/区域/图形必须真的可区分（不能所有候选项特征相同导致任意选都对）。\n2d. 原语选择（通用，不分领域）：网格/交叉点/格子/棋子/点阵/矩阵类位置题用 board；在示意图、图、谱表、色环、电路图、照片、句段上点选/标注/圈选区域用 regions（背景用带 viewBox 的 svg，区域坐标与背景像素对齐、互不重叠，答案用区域 id）；自由画图/标注箭头用 canvas；左右配对/连线/分类/贴标签用 match；口头解释/写作/多对象说明用 text；编程用 code；有明确对错且适合选项时用 choice。不要把句子/图示/颜色/电路内容塞进无关 board 网格，也不要把需要点选区域的图题降成纯文字。\n2e. 领域真实形态与目标语言：content 必须使用该方向的真实材料与符号系统——学某种语言就用该目标语言的例句/文字，学编程就用该编程语言代码，学音乐用五线谱/音名，学电路用标准电路符号，学棋类必须使用该棋种的标准棋盘尺寸、真实棋子名称/走法规则，其他领域同理。生成前先自查：方向名/目标提到的领域、棋种、语言或符号系统，是否与 scene 的棋盘规格、棋子名称、背景图/示例文字完全属于同一领域；不能混用相近棋种/语言/符号系统（不同棋种棋盘尺寸与棋子不同），也不要用无关网格或调色板替代地图项要求的图示/记谱/结构。领域知识（规则/符号/术语/事实）必须准确，不确定就选最小且确定正确的概念。\n2f. 先按地图项决定交互（决策顺序）：\n ① 朗读/跟读/发音/口语/背诵/复述/口述/演讲/练读类 → interaction type=\"speak\"：interaction={type:\"speak\",prompt:\"朗读要求\",material:[\"要读的字母/音素/句子\"],checklist:[\"中性的自评步骤，如：是否读完材料/节奏是否平稳/是否注意重音（不要把本题答案要点/口型差异全写进 checklist）\"]}，answer_key={rubric:[评分要点]}；content 放音标表/口型/字母表/示例词等最小参考图或表格，不要用纯文本框假装录音，也不要用无关点选区域。\n ② 按时间顺序/排序/步骤/流程/字母顺序类 → interaction type=\"order\"：interaction={type:\"order\",items:[\"夏\",\"商\",\"周\",...],prompt:\"按顺序点击\"}，answer_key={order:[\"夏\",\"商\",\"周\",...]}（若 task 要求把全部 items 排序，order 必须是 items 的完整排列；若 task 要求从 items 中选出前 N/最该先做的 N 项按顺序排列，请设 requiredCount=N 且 answer_key.order 正好是这 N 项）；items 必须写用户能读懂的真实条目文本（不要用 c1/c2 这类内部 id），不要按正确顺序排列；content 只给最小判断依据/线索，不直接给出完整正确顺序；如果 content 画了时间轴/槽位图，槽位数量必须与 items 数量一致，否则不要画多余槽位。\n ③a 表格填写/录入/建表/Excel/数据表/字段与示例行类 → interaction type=\"table\"：interaction={type:\"table\",headers:[\"列1\",...],rows:[[\"\",\"\",...],...],prompt:\"填写表格\"}（rows 提供需要用户填写的空白/骨架行，不是答案），answer_key={cells:[{r:0,c:0,value:\"应填内容\"},...]}（r/c 为 0-based 行/列）；content 用 table 给空表头/字段说明或示例结构，不要预填与答案相同的值、不要给可直接照抄的完整数据；若地图项要求列宽/公式/打印等表格控件无法验证的操作，选其中最可验证的填写/建表子动作出题并写清；不要用 board 棋盘或纯 regions 代替表格录入。\n ③b 配对/匹配/连线/分类/贴标签/左右对应类（把左列与右列配对、给结构贴标签、把句子与用途匹配、为多个字母组合各选音标等“每个左项各配一个右项”的题）→ interaction type=\"match\"——凡是多个对象各自需要匹配/选择一个答案，必须用 match，不要用 choice 多选题（choice 只能回答一道独立选择题，不能表达多个左项各自的答案）：interaction={type:\"match\",left:[\"左项1\",\"左项2\",...],right:[\"右项1\",\"右项2\",...],prompt:\"...\"}（允许多个左项共用同一右项时 allowReuse:true；左右每个列表 2–12 项、文字真实可读，不要只放内部 id）；answer_key={pairs:[{left:\"左项\",right:\"右项\"},...]}（每个左项必须配一个右项）；content 只给最小判断依据，不要按正确配对顺序把全部答案列出来；如果地图项是“把 8 个标签贴到/连到对应位置”，用 match 而不是只画 4 个 regions 让用户点。\n ③ 默写/写出/列出/解释/说明/翻译/论证类 → interaction type=\"text\" 或 \"code\"（编程）；如果是棋盘/音乐/电路/语言/色彩等视觉或符号领域，content 仍要提供参考图/表/示例（board/svg/table/regions），但答案/完整表不要直接等于答案键。\n ④ 在图上点选/圈出/标出区域、图上匹配 → type=\"regions\"（背景 svg + 不重叠 regions，标签用中性编号/位置或图上客观文字，不能写答案类别）；在棋盘/网格/点阵上标点/摆子/走子 → type=\"board\"；自由画图/标箭头/草图 → type=\"canvas\"；有明确对错且适合选项 → type=\"choice\"。\n ⑤ 地图项要求的真实任务若确实需要多种输出，只选一个可判分动作（例如朗读用 speak 自评、排序用 order），不要把口述/书写塞进 board/regions。\n3. content：题前最小前置板书，1–4 个组件，可见文字总计 ≤300 字；只讲清本题需要的最小概念/术语/示意/读图方式，不出现答案、正确选项、正确坐标或「正确答案/应该选/正解是」等结论。SVG 里也不要把答案画出来或写出坐标。即使文字/开放题也不用只有一段纯 markdown：用 callout/table/小 svg/结构化卡片组织，让画板有清晰层次和可读性（但不放与答案键相同的完整表格/答案）。举例/提示不要使用本题要作答的对象或位置结论（例如题目要标某区域时，不要在 callout 里描述“它就在右侧三条线”这类等于给出答案位置的话）；interaction.placeholder/starter 只写“在此作答/写出你的答案”等中性占位，不要包含示例答案、数字或公式。\n4. scene 是共享视觉状态：棋盘/区域/画布题必须用它；content 里的参考图和后端自动补的参考图都引用同一 scene，因此文字里不要另说一个不同的棋盘尺寸、棋子数量或局面。\n5. interaction 必须匹配题目，不能把需要看图/标图/摆子/点选/画图/写代码的题降成纯文字：\n - 棋盘/网格/棋类/点阵：type=board，mode=place|mark|move|select。scene={kind:\"board\",w,h,shape:\"grid|hex|free\",theme:\"wood|checker|plain|paper\",placement:\"intersection|cell\",pieceTypes:[{id,label,side,shape:\"circle|disc|square|diamond|triangle|glyph\",color:\"#RRGGBB\",glyph?}],pieces:[{x,y,type,side}],stars?:[[x,y]],marks?:[{kind:\"ring|dot|highlight|arrow|label\",x,y,color?,label?,x2?,y2?,r?}],showCoords?:true}；x=列(0..w-1 从左到右)，y=行(0..h-1 从上到下)，都是 0-based。每一方必须有可区分颜色/字形（如黑 #1B2026、白 #F5F7F8、红 #C94C43）；只有棋子本身用文字/符号表示时才填 glyph（单个字符/符号如 ♞、車、帅；普通圆子留空 glyph，不要写“黑子/白兵”这类多字标签）；棋子放在交叉点用 placement:\"intersection\"，放在格子用 placement:\"cell\"（国际象棋/跳棋用 cell + checker）。如果题目指向某枚/某块棋子或某个位置，用 scene.marks（如 ring 圈出目标棋子，标签/箭头做读图提示）或 caption 明确标出，但 marks 不能把本题答案点直接圈出来；marks 坐标也必须在棋盘内。落子/摆放题：mode=place，sides 列出可放置方（如双方都可用则 canPickSides=true），answer_key.points=[{x,y,side}]；标出空点/位置：mode=mark，multi 按答案点数设置，answer_key.points=[[x,y],...] 或 [{x,y}]；题若要求落白子/黑子等，必须把 sides 和答案 side 写全；走一步棋：mode=move，answer_key.moves=[{from:{x,y},to:{x,y}}]。\n - 在示意图/矢量图上点选或标注区域：type=regions，scene={kind:\"regions\",width,height,backgroundSvg:\"<svg viewBox=\"0 0 W H\">…</svg>\",regions:[{id,label,x,y,w,h,shape:\"rect|circle|ellipse|poly\",points?}]}；坐标使用同一背景像素坐标，区域不要超出画布；answer_key.regions=[id,...]，多选设 interaction.multi=true。区域标签/答案 id 不要出现在 content 文本。\n - 需要用户自己画图/标箭头/画草图/写过程：type=canvas，scene={kind:\"canvas\",width,height,backgroundSvg?}，interaction={type:\"canvas\",tools:[...],requireStrokes:true}，answer_key.rubric=[判分要点]。\n - 有明确对错且选项合适：type=choice，options 2–6 个互不重复，answer_key={choice:\"正确选项原文\"}；多选 interaction.multi=true，answer_key={choices:[...]}。选项文字和答案不要出现在 content。\n - 开放解释/写作/论证：type=text，answer_key={key_points:[...],reference_answer:\"\",rubric:[...]}（只写判分要点，不在 content 泄露答案）。\n - 编程/代码：type=code，interaction.language=\"python|rust|js|sql|...\", answer_key={key_points:[...],reference_answer:\"参考实现简述\",rubric:[...]}。\n6. content 组件只能用以下通用原语：\n - {\"type\":\"markdown\",\"text\":\"...\"}：短段落/列表/行内公式 $...$/行内代码；\n - {\"type\":\"callout\",\"tone\":\"info|tip|warn|key\",\"title\":\"...\",\"text\":\"...\"}；\n - {\"type\":\"table\",\"headers\":[\"...\"],\"rows\":[[\"...\"]],\"caption\":\"...\"}；\n - {\"type\":\"svg\",\"svg\":\"<svg viewBox=\"0 0 W H\">...</svg>\",\"caption\":\"...\"}：静态示意；必须有 viewBox；每个 <path> 必须显式写 fill（线框/开放路径写 fill=\"none\"）；禁止 script/style/foreignObject/外部链接；几何/空间/颜色/结构/符号类概念（坐标轴、受力、电路、色环、五线谱、化学结构、构图框、键盘/和弦、分子等）都用 svg 的形状+文字+语义色表达，布局留白，文字不要过密或超出 viewBox；\n - {\"type\":\"board\",\"ref\":\"scene\"}（可选；不写后端会自动补同一 scene 的参考图）。禁止自由 HTML。\n7. 领域知识必须准确：先核对规则/符号/术语/事实再写；不确定就用最小且正确的概念，不要编造；不要把某个领域的棋盘/术语套到另一个领域。\n8. 视觉题优先让 content 真的有可用于读图的图（svg/board/regions/table），不要只堆文字。\n9. answer_key 必须完整、非空、可验证：board/regions/choice 的答案在界内、不重复、不与预置棋子冲突（mark/place 默认 occupiedPolicy=block；move 可吃子；select 可选中已有棋子）；多点/多选/多区域要设 multi=true 且把答案写全；requiredCount 与答案数量一致。\n10. 输出 schema 骨架（占位值必须换成真实内容）：\n{\"schema_version\":\"artboard-1\",\"task\":\"...\",\"design\":{\"title\":\"...\",\"source\":\"\"},\"scene\":{...},\"content\":[{...}],\"interaction\":{...},\"answer_key\":{...},\"verifier\":\"board-v1|board-v2|choice-v1|regions-v1|rubric-v1|code-v1|canvas-v1\",\"difficulty\":\"easy|medium|hard\"}\n只输出一个 JSON 对象，不要多余文字。\n【Agent 工具循环协议（本轮必须遵守；上面的 ArtboardDoc 规则全部仍然有效）】\n你不必一次就交卷，可以在有限步数内用工具验证并修正。每次只输出一个严格 JSON 对象（不要 markdown、不要解释），二选一：\n1) 工具调用：{\"type\":\"tool\",\"tool\":\"<工具名>\",\"args\":{...}}\n   可用工具（通用、确定性优先）：\n   - validate_artboard：args={\"doc\":{完整 ArtboardDoc}}（首次提交草稿时传 doc；省略 doc 表示检查你最近一次提交的文档）。运行确定性 schema/坐标/答案键/泄漏校验 + render_check，返回结构化 errors、render_summary、leak 报告。\n   - check_leak：args={} 或 {\"doc\":{...},\"student_view\":true}。返回学生可见内容（content/task/占位/区域标签）是否泄漏答案及命中项。\n   - run_js：args={\"code\":\"console.log(...)\"}。在本地 Node 运行 ≤4000 字符 JS（2 秒超时）用于精确计算/核对几何、逻辑、棋类气/合法性、数值与答案键；只返回 stdout/stderr。不要在里面访问外部网络或密钥。\n   - critic_feedback：args={} 或 {\"doc\":{...}}。调用独立 QA 评审返回 {overall_pass,issues,problems,repair_instructions,scores}；会消耗模型预算（约 5k tokens）。注意：final 时系统会自动调用一次独立评审并把问题返回给你，通常不需要手动调用 critic_feedback（除非你要提前自查）。\n   省略 doc 参数表示检查你最近一次提交的候选文档。\n2) 最终提交：{\"type\":\"final\",\"doc\":{完整 ArtboardDoc}}；如果最近一次提交的文档已通过 validate_artboard 且 critic_feedback overall_pass=true，可直接输出 {\"type\":\"final\"}（不要重复整份文档）。\n【工作方式（建议，控制在预算内）】\n- 第 1 步：直接给出完整 ArtboardDoc 草稿，用 validate_artboard 提交（或直接 final；但推荐先 validate 看清错误）。\n- 按观测修正：有 errors 必须逐条修；数学/几何/答案键/领域事实不要只靠心算，优先 run_js 独立计算核对（例如答案坐标/数量/角度/音位/棋气/公式）；怀疑泄漏可 check_leak。\n- 答案键/事实自检（必须）：只要题目含可核对的答案键/数值/坐标/区域/配对/顺序/公式/棋盘/乐理/几何/图形位置，在 final 前必须至少调用一次 run_js 独立重算或核对（脚本里比较你的答案与规则并输出 PASS/FAIL 及正确结果）；若不一致先修正文档再 final。纯开放文字/朗读题可跳过。\n- 确定性校验通过（且已按需 run_js 自检）后直接 final：系统会自动调用一次独立评审；若评审返回 problems，按问题做最小必要修改后再 validate_artboard/final（不要整篇无关重写，也不要因小瑕疵反复震荡）。\n- 最多 8 步 / 每轮 28000 tokens / 120 秒；预算耗尽时会采用最近一次通过确定性校验的候选，若没有则使用通用安全兜底。\n- 禁止输出与当前地图项无关的棋盘/练习；任务只练当前地图项；区域/答案不得泄漏；不确定的复杂领域知识改用最小且可验证的题。\n\n\n【上一步观测（工具/校验结果）】\n{\"issues\":[\"content_wrong\",\"control_mismatch\"],\"next\":\"请按评审问题对当前 ArtboardDoc 做最小必要修改，再用 validate_artboard 或 final 提交修正后的完整文档\",\"ok\":false,\"overall_pass\":false,\"problems\":[\"评审问题分类：content_wrong, control_mismatch\",\"评审问题：answer_key 为 p1,p3,p5,p7,p9，但 p7=2、p9=4 是正数；正确负数应为 p1(-5)、p2(-4)、p3(-3)、p4(-2)、p5(-1)，答案键错选 2 项、漏选 2 项。\",\"评审问题：requiredCount=5 与 answer_key 数量一致，但答案键与 scene 标签矛盾，通用 regions verifier 会按错误键判定，导致正确作答被判错。\",\"评审问题：scene 中红/蓝圆点颜色与正负无对应关系（-5 红、-4 蓝、2 红、4 红），颜色不承载语义，易误导；且 callout 已直接说明“0 左边是负数”，使题目接近对号入座。\",\"修复建议：将 answer_key.regions 改为 [\\\"p1\\\",\\\"p2\\\",\\\"p3\\\",\\\"p4\\\",\\\"p5\\\"]，与 requiredCount=5 及数轴标签一致；建议去掉或统一 scene 中红/蓝圆点的无语义配色，避免与正负混淆；callout 可保留定义但不宜直接点明本题答案位置。\"],\"repair_instructions\":\"将 answer_key.regions 改为 [\\\"p1\\\",\\\"p2\\\",\\\"p3\\\",\\\"p4\\\",\\\"p5\\\"]，与 requiredCount=5 及数轴标签一致；建议去掉或统一 scene 中红/蓝圆点的无语义配色，避免与正负混淆；callout 可保留定义但不宜直接点明本题答案位置。\",\"scores\":{\"content\":2,\"control_fit\":2,\"leakage\":4,\"visual\":4}}\n\n请根据观测只输出下一步严格 JSON（tool 或 final）。",
+      "response_content": "{\"type\":\"tool\",\"tool\":\"validate_artboard\",\"args\":{\"doc\":{\"schema_version\":\"artboard-1\",\"task\":\"在数轴上圈出所给整数中的全部负数。\",\"design\":{\"title\":\"数轴上圈出负数\",\"source\":\"七年级数学·有理数\"},\"scene\":{\"kind\":\"regions\",\"width\":760,\"height\":300,\"backgroundSvg\":\"<svg viewBox=\\\"0 0 760 300\\\" xmlns=\\\"http://www.w3.org/2000/svg\\\"><rect x=\\\"0\\\" y=\\\"0\\\" width=\\\"760\\\" height=\\\"300\\\" fill=\\\"#FFFFFF\\\"/><line x1=\\\"40\\\" y1=\\\"170\\\" x2=\\\"720\\\" y2=\\\"170\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"2\\\"/><polygon points=\\\"720,170 706,164 706,176\\\" fill=\\\"#1B2026\\\"/><line x1=\\\"380\\\" y1=\\\"150\\\" x2=\\\"380\\\" y2=\\\"190\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"2\\\"/><text x=\\\"380\\\" y=\\\"212\\\" font-size=\\\"16\\\" text-anchor=\\\"middle\\\" fill=\\\"#1B2026\\\">0</text><line x1=\\\"300\\\" y1=\\\"158\\\" x2=\\\"300\\\" y2=\\\"182\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"1.5\\\"/><line x1=\\\"220\\\" y1=\\\"158\\\" x2=\\\"220\\\" y2=\\\"182\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"1.5\\\"/><line x1=\\\"140\\\" y1=\\\"158\\\" x2=\\\"140\\\" y2=\\\"182\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"1.5\\\"/><line x1=\\\"60\\\" y1=\\\"158\\\" x2=\\\"60\\\" y2=\\\"182\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"1.5\\\"/><line x1=\\\"460\\\" y1=\\\"158\\\" x2=\\\"460\\\" y2=\\\"182\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"1.5\\\"/><line x1=\\\"540\\\" y1=\\\"158\\\" x2=\\\"540\\\" y2=\\\"182\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"1.5\\\"/><line x1=\\\"620\\\" y1=\\\"158\\\" x2=\\\"620\\\" y2=\\\"182\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"1.5\\\"/><line x1=\\\"700\\\" y1=\\\"158\\\" x2=\\\"700\\\" y2=\\\"182\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"1.5\\\"/><circle cx=\\\"60\\\" cy=\\\"170\\\" r=\\\"7\\\" fill=\\\"#4A6FA5\\\"/><text x=\\\"60\\\" y=\\\"140\\\" font-size=\\\"16\\\" text-anchor=\\\"middle\\\" fill=\\\"#1B2026\\\">-5</text><circle cx=\\\"140\\\" cy=\\\"170\\\" r=\\\"7\\\" fill=\\\"#4A6FA5\\\"/><text x=\\\"140\\\" y=\\\"140\\\" font-size=\\\"16\\\" text-anchor=\\\"middle\\\" fill=\\\"#1B2026\\\">-4</text><circle cx=\\\"220\\\" cy=\\\"170\\\" r=\\\"7\\\" fill=\\\"#4A6FA5\\\"/><text x=\\\"220\\\" y=\\\"140\\\" font-size=\\\"16\\\" text-anchor=\\\"middle\\\" fill=\\\"#1B2026\\\">-3</text><circle cx=\\\"300\\\" cy=\\\"170\\\" r=\\\"7\\\" fill=\\\"#4A6FA5\\\"/><text x=\\\"300\\\" y=\\\"140\\\" font-size=\\\"16\\\" text-anchor=\\\"middle\\\" fill=\\\"#1B2026\\\">-2</text><circle cx=\\\"380\\\" cy=\\\"170\\\" r=\\\"7\\\" fill=\\\"#4A6FA5\\\"/><text x=\\\"380\\\" y=\\\"140\\\" font-size=\\\"16\\\" text-anchor=\\\"middle\\\" fill=\\\"#1B2026\\\">-1</text><circle cx=\\\"460\\\" cy=\\\"170\\\" r=\\\"7\\\" fill=\\\"#4A6FA5\\\"/><text x=\\\"460\\\" y=\\\"140\\\" font-size=\\\"16\\\" text-anchor=\\\"middle\\\" fill=\\\"#1B2026\\\">1</text><circle cx=\\\"540\\\" cy=\\\"170\\\" r=\\\"7\\\" fill=\\\"#4A6FA5\\\"/><text x=\\\"540\\\" y=\\\"140\\\" font-size=\\\"16\\\" text-anchor=\\\"middle\\\" fill=\\\"#1B2026\\\">2</text><circle cx=\\\"620\\\" cy=\\\"170\\\" r=\\\"7\\\" fill=\\\"#4A6FA5\\\"/><text x=\\\"620\\\" y=\\\"140\\\" font-size=\\\"16\\\" text-anchor=\\\"middle\\\" fill=\\\"#1B2026\\\">3</text><circle cx=\\\"700\\\" cy=\\\"170\\\" r=\\\"7\\\" fill=\\\"#4A6FA5\\\"/><text x=\\\"700\\\" y=\\\"140\\\" font-size=\\\"16\\\" text-anchor=\\\"middle\\\" fill=\\\"#1B2026\\\">4</text></svg>\",\"regions\":[{\"id\":\"p1\",\"label\":\"-5\",\"x\":30,\"y\":120,\"w\":60,\"h\":100,\"shape\":\"rect\"},{\"id\":\"p2\",\"label\":\"-4\",\"x\":110,\"y\":120,\"w\":60,\"h\":100,\"shape\":\"rect\"},{\"id\":\"p3\",\"label\":\"-3\",\"x\":190,\"y\":120,\"w\":60,\"h\":100,\"shape\":\"rect\"},{\"id\":\"p4\",\"label\":\"-2\",\"x\":270,\"y\":120,\"w\":60,\"h\":100,\"shape\":\"rect\"},{\"id\":\"p5\",\"label\":\"-1\",\"x\":350,\"y\":120,\"w\":60,\"h\":100,\"shape\":\"rect\"},{\"id\":\"p6\",\"label\":\"1\",\"x\":430,\"y\":120,\"w\":60,\"h\":100,\"shape\":\"rect\"},{\"id\":\"p7\",\"label\":\"2\",\"x\":510,\"y\":120,\"w\":60,\"h\":100,\"shape\":\"rect\"},{\"id\":\"p8\",\"label\":\"3\",\"x\":590,\"y\":120,\"w\":60,\"h\":100,\"shape\":\"rect\"},{\"id\":\"p9\",\"label\":\"4\",\"x\":670,\"y\":120,\"w\":60,\"h\":100,\"shape\":\"rect\"}]},\"content\":[{\"type\":\"callout\",\"tone\":\"info\",\"title\":\"负数\",\"text\":\"小于 0 的数叫负数，数轴上 0 的左侧表示负数。\"},{\"type\":\"svg\",\"svg\":\"<svg viewBox=\\\"0 0 360 120\\\" xmlns=\\\"http://www.w3.org/2000/svg\\\"><line x1=\\\"20\\\" y1=\\\"70\\\" x2=\\\"340\\\" y2=\\\"70\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"2\\\"/><polygon points=\\\"340,70 326,64 326,76\\\" fill=\\\"#1B2026\\\"/><line x1=\\\"180\\\" y1=\\\"52\\\" x2=\\\"180\\\" y2=\\\"88\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"2\\\"/><text x=\\\"180\\\" y=\\\"108\\\" font-size=\\\"14\\\" text-anchor=\\\"middle\\\" fill=\\\"#1B2026\\\">0</text><text x=\\\"90\\\" y=\\\"50\\\" font-size=\\\"14\\\" text-anchor=\\\"middle\\\" fill=\\\"#1B2026\\\">负数</text><text x=\\\"270\\\" y=\\\"50\\\" font-size=\\\"14\\\" text-anchor=\\\"middle\\\" fill=\\\"#1B2026\\\">正数</text></svg>\",\"caption\":\"数轴方向示意\"}],\"interaction\":{\"type\":\"regions\",\"prompt\":\"点击数轴上所有负数所在的区域。\",\"multi\":true,\"requiredCount\":5},\"answer_key\":{\"regions\":[\"p1\",\"p2\",\"p3\",\"p4\",\"p5\"]},\"verifier\":\"regions-v1\",\"difficulty\":\"easy\"}}}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 5543,
+        "completion_tokens": 1715,
+        "total_tokens": 7258
+      },
+      "finish_reason": "stop",
+      "seq": 16,
+      "ts": "2026-12-22T05:28:48.763Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 568,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "temperature": 0.2,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "方向名称（本轮领域/棋种/语言身份，必须严格遵守）：初中数学\n你想练「能独立解出七年级一元一次方程应用题并写出完整过程」，今天轮到地图项：在数轴上圈出所给整数中的负数\n最近的记录：\n\n\n你一次产出一份「通用画板文档」ArtboardDoc（一个 JSON 对象）：教学板书 content、共享视觉状态 scene、题目 task、作答交互 interaction、答案键 answer_key、verifier。板书与题目共享同一 scene/design，禁止生成两份互不相干的板书与控件。\n【规则】\n1. 只输出 JSON，不要 markdown 代码块，不要解释。\n2. task：今天就能动手做的一件具体小事，一句话 ≤70 字；贴合当前地图项（当前地图项是方向目标下的一个具体练习，不必覆盖整个方向目标）；不讲解、不列清单、不直接给答案。\n2b. 自洽与可验证：构造 scene/answer_key 后必须按你写的规则在 scene 上逐点复核：答案点确实满足题面且不与预置棋子冲突（除非规则允许）；题面提到的目标棋子/区域/对象必须能从 scene 或 marks 明确识别；题面中写出的数量、interaction.requiredCount、answer_key 实际数量必须三者一致；如果题目对象很多/你不确定总数，不要写“共 N 个”，或改成能覆盖全部对象的 text/choice/order；若发现局面和答案键矛盾，请简化局面（删掉无关棋子/只留必要对象）并改成你能验证正确的答案，不要硬写坐标。坐标一律 0-based。\n2c-0. 不要出“照抄教学区现成表格/配方/答案”的题：如果地图项是“对照材料写出/抄写”或类似，content 只给最小方法/空白结构/示例，不要给出与答案键逐条相同的完整表格或配方；更推荐改成需要判断/比较/应用的小任务。task 里若出现“说出/写出/解释/说明”等口头或文字输出，interaction 必须是 text/code（或选择正确选项的 choice），不能是 board/regions/canvas 只点一下；反过来 board/regions/canvas 任务不要同时要求口头/文字作答。\n2c. 地图项对齐与一轮一事：task 必须直接回应地图项的核心动作和对象范围——地图项要求“标出/找出/写出 N 个对象/十二个色相/全部星位…”时，task 与 answer_key 必须覆盖同一范围（该用 multi 就 multi 标全，或完整写出），不能只做其中一个子集；不要换成地图项没有要求的另一种练习。若地图项是“说出/写出/解释/列出/说明/比较/默写”等口头或文字输出（尤其是要求覆盖多个对象/多个公式/多个名称），interaction 用 text、table、choice、match 或 code（需要读图时在 content 放参考图/表），不要在 regions/board 上画空白框让用户点（regions/board 不能接收文字输入）；若地图项确实适合动手操作（标出/点出/摆出/选出/走一步/画图），才用 board/regions/canvas/choice。题面只要求一个可判分动作，不要同时要求多个输出；题面明确说出的数量（如“三个/共五处”）必须与 answer_key 实际数量完全一致；如果地图项确实包含多个对象且一轮无法全部完成，用 text/choice 让用户完整覆盖，不要缩成一个对象。\n2c-1. 视觉载体的领域即使文字作答也要放参考图：如果方向/地图项属于有明确视觉载体或符号系统的领域（棋盘/棋类、电路、乐理/五线谱、色彩、几何/物理图示、摄影、地图、结构图等），即使 task 是“说出/默写/解释/选择”，content 也要放对应的参考图/棋盘/示意图/表格（可用 board/svg/regions/table），interaction 用 text/choice/code 完成文字判分；不要只有纯文字。\n2c-1b. SVG/图示必须真的画出要判断的对象，不能只画外框占位再用文字声称“外圈为色块/图中有音符/这里有元件”；该有的颜色、形状、符号、刻度、标签必须真实存在于 SVG/组件中（例如色环要真的画出色块并填对应颜色，五线谱要画谱线与音符，电路要画标准符号）。regions 的 label 只写中性位置/编号或图上的客观文字，不要写“主语/谓语/正确答案/ε区域”这类直接暴露答案类别的标签；答案区域标签不能与题面目标词相同到可直接对号入座。board 只用于棋子/点阵/矩阵/网格类天然离散题，不要用棋盘格代替真实场景/实物/照片/食物/图示布局（这些用 regions/svg/canvas）。\n2c-1c. 代码/终端/输出类题：content 的示例代码或终端截图不要直接展示本题要求用户写的代码/命令及其输出；示例要用不同输入或留空/占位，答案键放在 answer_key，不放在 content。文字题若要求复述/校对/解释某材料，content 可以给材料，但不要让答案键等于材料的整段照抄；改成需要比较/判断/改错/归纳的小任务。\n2c-2. 图形/符号/答案自检：涉及图形几何位置、记谱、颜色、坐标、符号的题，生成后逐项核对“图形实际位置/标签/颜色/数值”与 task、content 文字、answer_key 完全一致；不确定的复杂记谱/规则不要硬画，改用你能确认的简单例子或 choice；每个候选选项/区域/图形必须真的可区分（不能所有候选项特征相同导致任意选都对）。\n2d. 原语选择（通用，不分领域）：网格/交叉点/格子/棋子/点阵/矩阵类位置题用 board；在示意图、图、谱表、色环、电路图、照片、句段上点选/标注/圈选区域用 regions（背景用带 viewBox 的 svg，区域坐标与背景像素对齐、互不重叠，答案用区域 id）；自由画图/标注箭头用 canvas；左右配对/连线/分类/贴标签用 match；口头解释/写作/多对象说明用 text；编程用 code；有明确对错且适合选项时用 choice。不要把句子/图示/颜色/电路内容塞进无关 board 网格，也不要把需要点选区域的图题降成纯文字。\n2e. 领域真实形态与目标语言：content 必须使用该方向的真实材料与符号系统——学某种语言就用该目标语言的例句/文字，学编程就用该编程语言代码，学音乐用五线谱/音名，学电路用标准电路符号，学棋类必须使用该棋种的标准棋盘尺寸、真实棋子名称/走法规则，其他领域同理。生成前先自查：方向名/目标提到的领域、棋种、语言或符号系统，是否与 scene 的棋盘规格、棋子名称、背景图/示例文字完全属于同一领域；不能混用相近棋种/语言/符号系统（不同棋种棋盘尺寸与棋子不同），也不要用无关网格或调色板替代地图项要求的图示/记谱/结构。领域知识（规则/符号/术语/事实）必须准确，不确定就选最小且确定正确的概念。\n2f. 先按地图项决定交互（决策顺序）：\n ① 朗读/跟读/发音/口语/背诵/复述/口述/演讲/练读类 → interaction type=\"speak\"：interaction={type:\"speak\",prompt:\"朗读要求\",material:[\"要读的字母/音素/句子\"],checklist:[\"中性的自评步骤，如：是否读完材料/节奏是否平稳/是否注意重音（不要把本题答案要点/口型差异全写进 checklist）\"]}，answer_key={rubric:[评分要点]}；content 放音标表/口型/字母表/示例词等最小参考图或表格，不要用纯文本框假装录音，也不要用无关点选区域。\n ② 按时间顺序/排序/步骤/流程/字母顺序类 → interaction type=\"order\"：interaction={type:\"order\",items:[\"夏\",\"商\",\"周\",...],prompt:\"按顺序点击\"}，answer_key={order:[\"夏\",\"商\",\"周\",...]}（若 task 要求把全部 items 排序，order 必须是 items 的完整排列；若 task 要求从 items 中选出前 N/最该先做的 N 项按顺序排列，请设 requiredCount=N 且 answer_key.order 正好是这 N 项）；items 必须写用户能读懂的真实条目文本（不要用 c1/c2 这类内部 id），不要按正确顺序排列；content 只给最小判断依据/线索，不直接给出完整正确顺序；如果 content 画了时间轴/槽位图，槽位数量必须与 items 数量一致，否则不要画多余槽位。\n ③a 表格填写/录入/建表/Excel/数据表/字段与示例行类 → interaction type=\"table\"：interaction={type:\"table\",headers:[\"列1\",...],rows:[[\"\",\"\",...],...],prompt:\"填写表格\"}（rows 提供需要用户填写的空白/骨架行，不是答案），answer_key={cells:[{r:0,c:0,value:\"应填内容\"},...]}（r/c 为 0-based 行/列）；content 用 table 给空表头/字段说明或示例结构，不要预填与答案相同的值、不要给可直接照抄的完整数据；若地图项要求列宽/公式/打印等表格控件无法验证的操作，选其中最可验证的填写/建表子动作出题并写清；不要用 board 棋盘或纯 regions 代替表格录入。\n ③b 配对/匹配/连线/分类/贴标签/左右对应类（把左列与右列配对、给结构贴标签、把句子与用途匹配、为多个字母组合各选音标等“每个左项各配一个右项”的题）→ interaction type=\"match\"——凡是多个对象各自需要匹配/选择一个答案，必须用 match，不要用 choice 多选题（choice 只能回答一道独立选择题，不能表达多个左项各自的答案）：interaction={type:\"match\",left:[\"左项1\",\"左项2\",...],right:[\"右项1\",\"右项2\",...],prompt:\"...\"}（允许多个左项共用同一右项时 allowReuse:true；左右每个列表 2–12 项、文字真实可读，不要只放内部 id）；answer_key={pairs:[{left:\"左项\",right:\"右项\"},...]}（每个左项必须配一个右项）；content 只给最小判断依据，不要按正确配对顺序把全部答案列出来；如果地图项是“把 8 个标签贴到/连到对应位置”，用 match 而不是只画 4 个 regions 让用户点。\n ③ 默写/写出/列出/解释/说明/翻译/论证类 → interaction type=\"text\" 或 \"code\"（编程）；如果是棋盘/音乐/电路/语言/色彩等视觉或符号领域，content 仍要提供参考图/表/示例（board/svg/table/regions），但答案/完整表不要直接等于答案键。\n ④ 在图上点选/圈出/标出区域、图上匹配 → type=\"regions\"（背景 svg + 不重叠 regions，标签用中性编号/位置或图上客观文字，不能写答案类别）；在棋盘/网格/点阵上标点/摆子/走子 → type=\"board\"；自由画图/标箭头/草图 → type=\"canvas\"；有明确对错且适合选项 → type=\"choice\"。\n ⑤ 地图项要求的真实任务若确实需要多种输出，只选一个可判分动作（例如朗读用 speak 自评、排序用 order），不要把口述/书写塞进 board/regions。\n3. content：题前最小前置板书，1–4 个组件，可见文字总计 ≤300 字；只讲清本题需要的最小概念/术语/示意/读图方式，不出现答案、正确选项、正确坐标或「正确答案/应该选/正解是」等结论。SVG 里也不要把答案画出来或写出坐标。即使文字/开放题也不用只有一段纯 markdown：用 callout/table/小 svg/结构化卡片组织，让画板有清晰层次和可读性（但不放与答案键相同的完整表格/答案）。举例/提示不要使用本题要作答的对象或位置结论（例如题目要标某区域时，不要在 callout 里描述“它就在右侧三条线”这类等于给出答案位置的话）；interaction.placeholder/starter 只写“在此作答/写出你的答案”等中性占位，不要包含示例答案、数字或公式。\n4. scene 是共享视觉状态：棋盘/区域/画布题必须用它；content 里的参考图和后端自动补的参考图都引用同一 scene，因此文字里不要另说一个不同的棋盘尺寸、棋子数量或局面。\n5. interaction 必须匹配题目，不能把需要看图/标图/摆子/点选/画图/写代码的题降成纯文字：\n - 棋盘/网格/棋类/点阵：type=board，mode=place|mark|move|select。scene={kind:\"board\",w,h,shape:\"grid|hex|free\",theme:\"wood|checker|plain|paper\",placement:\"intersection|cell\",pieceTypes:[{id,label,side,shape:\"circle|disc|square|diamond|triangle|glyph\",color:\"#RRGGBB\",glyph?}],pieces:[{x,y,type,side}],stars?:[[x,y]],marks?:[{kind:\"ring|dot|highlight|arrow|label\",x,y,color?,label?,x2?,y2?,r?}],showCoords?:true}；x=列(0..w-1 从左到右)，y=行(0..h-1 从上到下)，都是 0-based。每一方必须有可区分颜色/字形（如黑 #1B2026、白 #F5F7F8、红 #C94C43）；只有棋子本身用文字/符号表示时才填 glyph（单个字符/符号如 ♞、車、帅；普通圆子留空 glyph，不要写“黑子/白兵”这类多字标签）；棋子放在交叉点用 placement:\"intersection\"，放在格子用 placement:\"cell\"（国际象棋/跳棋用 cell + checker）。如果题目指向某枚/某块棋子或某个位置，用 scene.marks（如 ring 圈出目标棋子，标签/箭头做读图提示）或 caption 明确标出，但 marks 不能把本题答案点直接圈出来；marks 坐标也必须在棋盘内。落子/摆放题：mode=place，sides 列出可放置方（如双方都可用则 canPickSides=true），answer_key.points=[{x,y,side}]；标出空点/位置：mode=mark，multi 按答案点数设置，answer_key.points=[[x,y],...] 或 [{x,y}]；题若要求落白子/黑子等，必须把 sides 和答案 side 写全；走一步棋：mode=move，answer_key.moves=[{from:{x,y},to:{x,y}}]。\n - 在示意图/矢量图上点选或标注区域：type=regions，scene={kind:\"regions\",width,height,backgroundSvg:\"<svg viewBox=\"0 0 W H\">…</svg>\",regions:[{id,label,x,y,w,h,shape:\"rect|circle|ellipse|poly\",points?}]}；坐标使用同一背景像素坐标，区域不要超出画布；answer_key.regions=[id,...]，多选设 interaction.multi=true。区域标签/答案 id 不要出现在 content 文本。\n - 需要用户自己画图/标箭头/画草图/写过程：type=canvas，scene={kind:\"canvas\",width,height,backgroundSvg?}，interaction={type:\"canvas\",tools:[...],requireStrokes:true}，answer_key.rubric=[判分要点]。\n - 有明确对错且选项合适：type=choice，options 2–6 个互不重复，answer_key={choice:\"正确选项原文\"}；多选 interaction.multi=true，answer_key={choices:[...]}。选项文字和答案不要出现在 content。\n - 开放解释/写作/论证：type=text，answer_key={key_points:[...],reference_answer:\"\",rubric:[...]}（只写判分要点，不在 content 泄露答案）。\n - 编程/代码：type=code，interaction.language=\"python|rust|js|sql|...\", answer_key={key_points:[...],reference_answer:\"参考实现简述\",rubric:[...]}。\n6. content 组件只能用以下通用原语：\n - {\"type\":\"markdown\",\"text\":\"...\"}：短段落/列表/行内公式 $...$/行内代码；\n - {\"type\":\"callout\",\"tone\":\"info|tip|warn|key\",\"title\":\"...\",\"text\":\"...\"}；\n - {\"type\":\"table\",\"headers\":[\"...\"],\"rows\":[[\"...\"]],\"caption\":\"...\"}；\n - {\"type\":\"svg\",\"svg\":\"<svg viewBox=\"0 0 W H\">...</svg>\",\"caption\":\"...\"}：静态示意；必须有 viewBox；每个 <path> 必须显式写 fill（线框/开放路径写 fill=\"none\"）；禁止 script/style/foreignObject/外部链接；几何/空间/颜色/结构/符号类概念（坐标轴、受力、电路、色环、五线谱、化学结构、构图框、键盘/和弦、分子等）都用 svg 的形状+文字+语义色表达，布局留白，文字不要过密或超出 viewBox；\n - {\"type\":\"board\",\"ref\":\"scene\"}（可选；不写后端会自动补同一 scene 的参考图）。禁止自由 HTML。\n7. 领域知识必须准确：先核对规则/符号/术语/事实再写；不确定就用最小且正确的概念，不要编造；不要把某个领域的棋盘/术语套到另一个领域。\n8. 视觉题优先让 content 真的有可用于读图的图（svg/board/regions/table），不要只堆文字。\n9. answer_key 必须完整、非空、可验证：board/regions/choice 的答案在界内、不重复、不与预置棋子冲突（mark/place 默认 occupiedPolicy=block；move 可吃子；select 可选中已有棋子）；多点/多选/多区域要设 multi=true 且把答案写全；requiredCount 与答案数量一致。\n10. 输出 schema 骨架（占位值必须换成真实内容）：\n{\"schema_version\":\"artboard-1\",\"task\":\"...\",\"design\":{\"title\":\"...\",\"source\":\"\"},\"scene\":{...},\"content\":[{...}],\"interaction\":{...},\"answer_key\":{...},\"verifier\":\"board-v1|board-v2|choice-v1|regions-v1|rubric-v1|code-v1|canvas-v1\",\"difficulty\":\"easy|medium|hard\"}\n只输出一个 JSON 对象，不要多余文字。\n【Agent 工具循环协议（本轮必须遵守；上面的 ArtboardDoc 规则全部仍然有效）】\n你不必一次就交卷，可以在有限步数内用工具验证并修正。每次只输出一个严格 JSON 对象（不要 markdown、不要解释），二选一：\n1) 工具调用：{\"type\":\"tool\",\"tool\":\"<工具名>\",\"args\":{...}}\n   可用工具（通用、确定性优先）：\n   - validate_artboard：args={\"doc\":{完整 ArtboardDoc}}（首次提交草稿时传 doc；省略 doc 表示检查你最近一次提交的文档）。运行确定性 schema/坐标/答案键/泄漏校验 + render_check，返回结构化 errors、render_summary、leak 报告。\n   - check_leak：args={} 或 {\"doc\":{...},\"student_view\":true}。返回学生可见内容（content/task/占位/区域标签）是否泄漏答案及命中项。\n   - run_js：args={\"code\":\"console.log(...)\"}。在本地 Node 运行 ≤4000 字符 JS（2 秒超时）用于精确计算/核对几何、逻辑、棋类气/合法性、数值与答案键；只返回 stdout/stderr。不要在里面访问外部网络或密钥。\n   - critic_feedback：args={} 或 {\"doc\":{...}}。调用独立 QA 评审返回 {overall_pass,issues,problems,repair_instructions,scores}；会消耗模型预算（约 5k tokens）。注意：final 时系统会自动调用一次独立评审并把问题返回给你，通常不需要手动调用 critic_feedback（除非你要提前自查）。\n   省略 doc 参数表示检查你最近一次提交的候选文档。\n2) 最终提交：{\"type\":\"final\",\"doc\":{完整 ArtboardDoc}}；如果最近一次提交的文档已通过 validate_artboard 且 critic_feedback overall_pass=true，可直接输出 {\"type\":\"final\"}（不要重复整份文档）。\n【工作方式（建议，控制在预算内）】\n- 第 1 步：直接给出完整 ArtboardDoc 草稿，用 validate_artboard 提交（或直接 final；但推荐先 validate 看清错误）。\n- 按观测修正：有 errors 必须逐条修；数学/几何/答案键/领域事实不要只靠心算，优先 run_js 独立计算核对（例如答案坐标/数量/角度/音位/棋气/公式）；怀疑泄漏可 check_leak。\n- 答案键/事实自检（必须）：只要题目含可核对的答案键/数值/坐标/区域/配对/顺序/公式/棋盘/乐理/几何/图形位置，在 final 前必须至少调用一次 run_js 独立重算或核对（脚本里比较你的答案与规则并输出 PASS/FAIL 及正确结果）；若不一致先修正文档再 final。纯开放文字/朗读题可跳过。\n- 确定性校验通过（且已按需 run_js 自检）后直接 final：系统会自动调用一次独立评审；若评审返回 problems，按问题做最小必要修改后再 validate_artboard/final（不要整篇无关重写，也不要因小瑕疵反复震荡）。\n- 最多 8 步 / 每轮 28000 tokens / 120 秒；预算耗尽时会采用最近一次通过确定性校验的候选，若没有则使用通用安全兜底。\n- 禁止输出与当前地图项无关的棋盘/练习；任务只练当前地图项；区域/答案不得泄漏；不确定的复杂领域知识改用最小且可验证的题。\n\n\n【上一步观测（工具/校验结果）】\n{\"error_count\":0,\"errors\":[],\"leak\":{\"hits\":[],\"leak\":false,\"phrase_hits\":[],\"student_view\":true,\"validation_issue_codes\":[],\"visible_chars\":86},\"next\":\"确定性校验通过：可调用 check_leak/run_js 复核，或 critic_feedback 获取评审；确认后输出 {\\\"type\\\":\\\"final\\\"}（当前候选已保留，可省略 doc）\",\"ok\":true,\"render_issues\":[],\"render_ok\":true,\"render_summary\":{\"board\":null,\"components\":[\"regions\",\"callout\",\"svg\"],\"interaction\":\"regions\",\"pathCount\":0,\"pathsWithFill\":0,\"svgCount\":1,\"targets\":9,\"textLen\":25}}\n\n请根据观测只输出下一步严格 JSON（tool 或 final）。",
+      "response_content": "{\"type\":\"run_js\",\"args\":{\"code\":\"const nums=[-7,4,-2,0,9,-5,3,-1,6];const neg=nums.filter(n=>n<0);console.log('negatives:',JSON.stringify(neg),'count',neg.length);const idx=nums.map((n,i)=>n<0?i:-1).filter(i=>i>=0);console.log('indices',JSON.stringify(idx));\"}}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 5255,
+        "completion_tokens": 97,
+        "total_tokens": 5352
+      },
+      "finish_reason": "stop",
+      "seq": 17,
+      "ts": "2026-12-22T05:28:49.339Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 4167,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "temperature": 0.2,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "方向名称（本轮领域/棋种/语言身份，必须严格遵守）：初中数学\n你想练「能独立解出七年级一元一次方程应用题并写出完整过程」，今天轮到地图项：在数轴上圈出所给整数中的负数\n最近的记录：\n\n\n你一次产出一份「通用画板文档」ArtboardDoc（一个 JSON 对象）：教学板书 content、共享视觉状态 scene、题目 task、作答交互 interaction、答案键 answer_key、verifier。板书与题目共享同一 scene/design，禁止生成两份互不相干的板书与控件。\n【规则】\n1. 只输出 JSON，不要 markdown 代码块，不要解释。\n2. task：今天就能动手做的一件具体小事，一句话 ≤70 字；贴合当前地图项（当前地图项是方向目标下的一个具体练习，不必覆盖整个方向目标）；不讲解、不列清单、不直接给答案。\n2b. 自洽与可验证：构造 scene/answer_key 后必须按你写的规则在 scene 上逐点复核：答案点确实满足题面且不与预置棋子冲突（除非规则允许）；题面提到的目标棋子/区域/对象必须能从 scene 或 marks 明确识别；题面中写出的数量、interaction.requiredCount、answer_key 实际数量必须三者一致；如果题目对象很多/你不确定总数，不要写“共 N 个”，或改成能覆盖全部对象的 text/choice/order；若发现局面和答案键矛盾，请简化局面（删掉无关棋子/只留必要对象）并改成你能验证正确的答案，不要硬写坐标。坐标一律 0-based。\n2c-0. 不要出“照抄教学区现成表格/配方/答案”的题：如果地图项是“对照材料写出/抄写”或类似，content 只给最小方法/空白结构/示例，不要给出与答案键逐条相同的完整表格或配方；更推荐改成需要判断/比较/应用的小任务。task 里若出现“说出/写出/解释/说明”等口头或文字输出，interaction 必须是 text/code（或选择正确选项的 choice），不能是 board/regions/canvas 只点一下；反过来 board/regions/canvas 任务不要同时要求口头/文字作答。\n2c. 地图项对齐与一轮一事：task 必须直接回应地图项的核心动作和对象范围——地图项要求“标出/找出/写出 N 个对象/十二个色相/全部星位…”时，task 与 answer_key 必须覆盖同一范围（该用 multi 就 multi 标全，或完整写出），不能只做其中一个子集；不要换成地图项没有要求的另一种练习。若地图项是“说出/写出/解释/列出/说明/比较/默写”等口头或文字输出（尤其是要求覆盖多个对象/多个公式/多个名称），interaction 用 text、table、choice、match 或 code（需要读图时在 content 放参考图/表），不要在 regions/board 上画空白框让用户点（regions/board 不能接收文字输入）；若地图项确实适合动手操作（标出/点出/摆出/选出/走一步/画图），才用 board/regions/canvas/choice。题面只要求一个可判分动作，不要同时要求多个输出；题面明确说出的数量（如“三个/共五处”）必须与 answer_key 实际数量完全一致；如果地图项确实包含多个对象且一轮无法全部完成，用 text/choice 让用户完整覆盖，不要缩成一个对象。\n2c-1. 视觉载体的领域即使文字作答也要放参考图：如果方向/地图项属于有明确视觉载体或符号系统的领域（棋盘/棋类、电路、乐理/五线谱、色彩、几何/物理图示、摄影、地图、结构图等），即使 task 是“说出/默写/解释/选择”，content 也要放对应的参考图/棋盘/示意图/表格（可用 board/svg/regions/table），interaction 用 text/choice/code 完成文字判分；不要只有纯文字。\n2c-1b. SVG/图示必须真的画出要判断的对象，不能只画外框占位再用文字声称“外圈为色块/图中有音符/这里有元件”；该有的颜色、形状、符号、刻度、标签必须真实存在于 SVG/组件中（例如色环要真的画出色块并填对应颜色，五线谱要画谱线与音符，电路要画标准符号）。regions 的 label 只写中性位置/编号或图上的客观文字，不要写“主语/谓语/正确答案/ε区域”这类直接暴露答案类别的标签；答案区域标签不能与题面目标词相同到可直接对号入座。board 只用于棋子/点阵/矩阵/网格类天然离散题，不要用棋盘格代替真实场景/实物/照片/食物/图示布局（这些用 regions/svg/canvas）。\n2c-1c. 代码/终端/输出类题：content 的示例代码或终端截图不要直接展示本题要求用户写的代码/命令及其输出；示例要用不同输入或留空/占位，答案键放在 answer_key，不放在 content。文字题若要求复述/校对/解释某材料，content 可以给材料，但不要让答案键等于材料的整段照抄；改成需要比较/判断/改错/归纳的小任务。\n2c-2. 图形/符号/答案自检：涉及图形几何位置、记谱、颜色、坐标、符号的题，生成后逐项核对“图形实际位置/标签/颜色/数值”与 task、content 文字、answer_key 完全一致；不确定的复杂记谱/规则不要硬画，改用你能确认的简单例子或 choice；每个候选选项/区域/图形必须真的可区分（不能所有候选项特征相同导致任意选都对）。\n2d. 原语选择（通用，不分领域）：网格/交叉点/格子/棋子/点阵/矩阵类位置题用 board；在示意图、图、谱表、色环、电路图、照片、句段上点选/标注/圈选区域用 regions（背景用带 viewBox 的 svg，区域坐标与背景像素对齐、互不重叠，答案用区域 id）；自由画图/标注箭头用 canvas；左右配对/连线/分类/贴标签用 match；口头解释/写作/多对象说明用 text；编程用 code；有明确对错且适合选项时用 choice。不要把句子/图示/颜色/电路内容塞进无关 board 网格，也不要把需要点选区域的图题降成纯文字。\n2e. 领域真实形态与目标语言：content 必须使用该方向的真实材料与符号系统——学某种语言就用该目标语言的例句/文字，学编程就用该编程语言代码，学音乐用五线谱/音名，学电路用标准电路符号，学棋类必须使用该棋种的标准棋盘尺寸、真实棋子名称/走法规则，其他领域同理。生成前先自查：方向名/目标提到的领域、棋种、语言或符号系统，是否与 scene 的棋盘规格、棋子名称、背景图/示例文字完全属于同一领域；不能混用相近棋种/语言/符号系统（不同棋种棋盘尺寸与棋子不同），也不要用无关网格或调色板替代地图项要求的图示/记谱/结构。领域知识（规则/符号/术语/事实）必须准确，不确定就选最小且确定正确的概念。\n2f. 先按地图项决定交互（决策顺序）：\n ① 朗读/跟读/发音/口语/背诵/复述/口述/演讲/练读类 → interaction type=\"speak\"：interaction={type:\"speak\",prompt:\"朗读要求\",material:[\"要读的字母/音素/句子\"],checklist:[\"中性的自评步骤，如：是否读完材料/节奏是否平稳/是否注意重音（不要把本题答案要点/口型差异全写进 checklist）\"]}，answer_key={rubric:[评分要点]}；content 放音标表/口型/字母表/示例词等最小参考图或表格，不要用纯文本框假装录音，也不要用无关点选区域。\n ② 按时间顺序/排序/步骤/流程/字母顺序类 → interaction type=\"order\"：interaction={type:\"order\",items:[\"夏\",\"商\",\"周\",...],prompt:\"按顺序点击\"}，answer_key={order:[\"夏\",\"商\",\"周\",...]}（若 task 要求把全部 items 排序，order 必须是 items 的完整排列；若 task 要求从 items 中选出前 N/最该先做的 N 项按顺序排列，请设 requiredCount=N 且 answer_key.order 正好是这 N 项）；items 必须写用户能读懂的真实条目文本（不要用 c1/c2 这类内部 id），不要按正确顺序排列；content 只给最小判断依据/线索，不直接给出完整正确顺序；如果 content 画了时间轴/槽位图，槽位数量必须与 items 数量一致，否则不要画多余槽位。\n ③a 表格填写/录入/建表/Excel/数据表/字段与示例行类 → interaction type=\"table\"：interaction={type:\"table\",headers:[\"列1\",...],rows:[[\"\",\"\",...],...],prompt:\"填写表格\"}（rows 提供需要用户填写的空白/骨架行，不是答案），answer_key={cells:[{r:0,c:0,value:\"应填内容\"},...]}（r/c 为 0-based 行/列）；content 用 table 给空表头/字段说明或示例结构，不要预填与答案相同的值、不要给可直接照抄的完整数据；若地图项要求列宽/公式/打印等表格控件无法验证的操作，选其中最可验证的填写/建表子动作出题并写清；不要用 board 棋盘或纯 regions 代替表格录入。\n ③b 配对/匹配/连线/分类/贴标签/左右对应类（把左列与右列配对、给结构贴标签、把句子与用途匹配、为多个字母组合各选音标等“每个左项各配一个右项”的题）→ interaction type=\"match\"——凡是多个对象各自需要匹配/选择一个答案，必须用 match，不要用 choice 多选题（choice 只能回答一道独立选择题，不能表达多个左项各自的答案）：interaction={type:\"match\",left:[\"左项1\",\"左项2\",...],right:[\"右项1\",\"右项2\",...],prompt:\"...\"}（允许多个左项共用同一右项时 allowReuse:true；左右每个列表 2–12 项、文字真实可读，不要只放内部 id）；answer_key={pairs:[{left:\"左项\",right:\"右项\"},...]}（每个左项必须配一个右项）；content 只给最小判断依据，不要按正确配对顺序把全部答案列出来；如果地图项是“把 8 个标签贴到/连到对应位置”，用 match 而不是只画 4 个 regions 让用户点。\n ③ 默写/写出/列出/解释/说明/翻译/论证类 → interaction type=\"text\" 或 \"code\"（编程）；如果是棋盘/音乐/电路/语言/色彩等视觉或符号领域，content 仍要提供参考图/表/示例（board/svg/table/regions），但答案/完整表不要直接等于答案键。\n ④ 在图上点选/圈出/标出区域、图上匹配 → type=\"regions\"（背景 svg + 不重叠 regions，标签用中性编号/位置或图上客观文字，不能写答案类别）；在棋盘/网格/点阵上标点/摆子/走子 → type=\"board\"；自由画图/标箭头/草图 → type=\"canvas\"；有明确对错且适合选项 → type=\"choice\"。\n ⑤ 地图项要求的真实任务若确实需要多种输出，只选一个可判分动作（例如朗读用 speak 自评、排序用 order），不要把口述/书写塞进 board/regions。\n3. content：题前最小前置板书，1–4 个组件，可见文字总计 ≤300 字；只讲清本题需要的最小概念/术语/示意/读图方式，不出现答案、正确选项、正确坐标或「正确答案/应该选/正解是」等结论。SVG 里也不要把答案画出来或写出坐标。即使文字/开放题也不用只有一段纯 markdown：用 callout/table/小 svg/结构化卡片组织，让画板有清晰层次和可读性（但不放与答案键相同的完整表格/答案）。举例/提示不要使用本题要作答的对象或位置结论（例如题目要标某区域时，不要在 callout 里描述“它就在右侧三条线”这类等于给出答案位置的话）；interaction.placeholder/starter 只写“在此作答/写出你的答案”等中性占位，不要包含示例答案、数字或公式。\n4. scene 是共享视觉状态：棋盘/区域/画布题必须用它；content 里的参考图和后端自动补的参考图都引用同一 scene，因此文字里不要另说一个不同的棋盘尺寸、棋子数量或局面。\n5. interaction 必须匹配题目，不能把需要看图/标图/摆子/点选/画图/写代码的题降成纯文字：\n - 棋盘/网格/棋类/点阵：type=board，mode=place|mark|move|select。scene={kind:\"board\",w,h,shape:\"grid|hex|free\",theme:\"wood|checker|plain|paper\",placement:\"intersection|cell\",pieceTypes:[{id,label,side,shape:\"circle|disc|square|diamond|triangle|glyph\",color:\"#RRGGBB\",glyph?}],pieces:[{x,y,type,side}],stars?:[[x,y]],marks?:[{kind:\"ring|dot|highlight|arrow|label\",x,y,color?,label?,x2?,y2?,r?}],showCoords?:true}；x=列(0..w-1 从左到右)，y=行(0..h-1 从上到下)，都是 0-based。每一方必须有可区分颜色/字形（如黑 #1B2026、白 #F5F7F8、红 #C94C43）；只有棋子本身用文字/符号表示时才填 glyph（单个字符/符号如 ♞、車、帅；普通圆子留空 glyph，不要写“黑子/白兵”这类多字标签）；棋子放在交叉点用 placement:\"intersection\"，放在格子用 placement:\"cell\"（国际象棋/跳棋用 cell + checker）。如果题目指向某枚/某块棋子或某个位置，用 scene.marks（如 ring 圈出目标棋子，标签/箭头做读图提示）或 caption 明确标出，但 marks 不能把本题答案点直接圈出来；marks 坐标也必须在棋盘内。落子/摆放题：mode=place，sides 列出可放置方（如双方都可用则 canPickSides=true），answer_key.points=[{x,y,side}]；标出空点/位置：mode=mark，multi 按答案点数设置，answer_key.points=[[x,y],...] 或 [{x,y}]；题若要求落白子/黑子等，必须把 sides 和答案 side 写全；走一步棋：mode=move，answer_key.moves=[{from:{x,y},to:{x,y}}]。\n - 在示意图/矢量图上点选或标注区域：type=regions，scene={kind:\"regions\",width,height,backgroundSvg:\"<svg viewBox=\"0 0 W H\">…</svg>\",regions:[{id,label,x,y,w,h,shape:\"rect|circle|ellipse|poly\",points?}]}；坐标使用同一背景像素坐标，区域不要超出画布；answer_key.regions=[id,...]，多选设 interaction.multi=true。区域标签/答案 id 不要出现在 content 文本。\n - 需要用户自己画图/标箭头/画草图/写过程：type=canvas，scene={kind:\"canvas\",width,height,backgroundSvg?}，interaction={type:\"canvas\",tools:[...],requireStrokes:true}，answer_key.rubric=[判分要点]。\n - 有明确对错且选项合适：type=choice，options 2–6 个��不重复，answer_key={choice:\"正确选项原文\"}；多选 interaction.multi=true，answer_key={choices:[...]}。选项文字和答案不要出现在 content。\n - 开放解释/写作/论证：type=text，answer_key={key_points:[...],reference_answer:\"\",rubric:[...]}（只写判分要点，不在 content 泄露答案）。\n - 编程/代码：type=code，interaction.language=\"python|rust|js|sql|...\", answer_key={key_points:[...],reference_answer:\"参考实现简述\",rubric:[...]}。\n6. content 组件只能用以下通用原语：\n - {\"type\":\"markdown\",\"text\":\"...\"}：短段落/列表/行内公式 $...$/行内代码；\n - {\"type\":\"callout\",\"tone\":\"info|tip|warn|key\",\"title\":\"...\",\"text\":\"...\"}；\n - {\"type\":\"table\",\"headers\":[\"...\"],\"rows\":[[\"...\"]],\"caption\":\"...\"}；\n - {\"type\":\"svg\",\"svg\":\"<svg viewBox=\"0 0 W H\">...</svg>\",\"caption\":\"...\"}：静态示意；必须有 viewBox；每个 <path> 必须显式写 fill（线框/开放路径写 fill=\"none\"）；禁止 script/style/foreignObject/外部链接；几何/空间/颜色/结构/符号类概念（坐标轴、受力、电路、色环、五线谱、化学结构、构图框、键盘/和弦、分子等）都用 svg 的形状+文字+语义色表达，布局留白，文字不要过密或超出 viewBox；\n - {\"type\":\"board\",\"ref\":\"scene\"}（可选；不写后端会自动补同一 scene 的参考图）。禁止自由 HTML。\n7. 领域知识必须准确：先核对规则/符号/术语/事实再写；不确定就用最小且正确的概念，不要编造；不要把某个领域的棋盘/术语套到另一个领域。\n8. 视觉题优先让 content 真的有可用于读图的图（svg/board/regions/table），不要只堆文字。\n9. answer_key 必须完整、非空、可验证：board/regions/choice 的答案在界内、不重复、不与预置棋子冲突（mark/place 默认 occupiedPolicy=block；move 可吃子；select 可选中已有棋子）；多点/多选/多区域要设 multi=true 且把答案写全；requiredCount 与答案数量一致。\n10. 输出 schema 骨架（占位值必须换成真实内容）：\n{\"schema_version\":\"artboard-1\",\"task\":\"...\",\"design\":{\"title\":\"...\",\"source\":\"\"},\"scene\":{...},\"content\":[{...}],\"interaction\":{...},\"answer_key\":{...},\"verifier\":\"board-v1|board-v2|choice-v1|regions-v1|rubric-v1|code-v1|canvas-v1\",\"difficulty\":\"easy|medium|hard\"}\n只输出一个 JSON 对象，不要多余文字。\n【Agent 工具循环协议（本轮必须遵守；上面的 ArtboardDoc 规则全部仍然有效）】\n你不必一次就交卷，可以在有限步数内用工具验证并修正。每次只输出一个严格 JSON 对象（不要 markdown、不要解释），二选一：\n1) 工具调用：{\"type\":\"tool\",\"tool\":\"<工具名>\",\"args\":{...}}\n   可用工具（通用、确定性优先）：\n   - validate_artboard：args={\"doc\":{完整 ArtboardDoc}}（首次提交草稿时传 doc；省略 doc 表示检查你最近一次提交的文档）。运行确定性 schema/坐标/答案键/泄漏校验 + render_check，返回结构化 errors、render_summary、leak 报告。\n   - check_leak：args={} 或 {\"doc\":{...},\"student_view\":true}。返回学生可见内容（content/task/占位/区域标签）是否泄漏答案及命中项。\n   - run_js：args={\"code\":\"console.log(...)\"}。在本地 Node 运行 ≤4000 字符 JS（2 秒超时）用于精确计算/核对几何、逻辑、棋类气/合法性、数值与答案键；只返回 stdout/stderr。不要在里面访问外部网络或密钥。\n   - critic_feedback：args={} 或 {\"doc\":{...}}。调用独立 QA 评审返回 {overall_pass,issues,problems,repair_instructions,scores}；会消耗模型预算（约 5k tokens）。注意：final 时系统会自动调用一次独立评审并把问题返回给你，通常不需要手动调用 critic_feedback（除非你要提前自查）。\n   省略 doc 参数表示检查你最近一次提交的候选文档。\n2) 最终提交：{\"type\":\"final\",\"doc\":{完整 ArtboardDoc}}；如果最近一次提交的文档已通过 validate_artboard 且 critic_feedback overall_pass=true，可直接输出 {\"type\":\"final\"}（不要重复整份文档）。\n【工作方式（建议，控制在预算内）】\n- 第 1 步：直接给出完整 ArtboardDoc 草稿，用 validate_artboard 提交（或直接 final；但推荐先 validate 看清错误）。\n- 按观测修正：有 errors 必须逐条修；数学/几何/答案键/领域事实不要只靠心算，优先 run_js 独立计算核对（例如答案坐标/数量/角度/音位/棋气/公式）；怀疑泄漏可 check_leak。\n- 答案键/事实自检（必须）：只要题目含可核对的答案键/数值/坐标/区域/配对/顺序/公式/棋盘/乐理/几何/图形位置，在 final 前必须至少调用一次 run_js 独立重算或核对（脚本里比较你的答案与规则并输出 PASS/FAIL 及正确结果）；若不一致先修正文档再 final。纯开放文字/朗读题可跳过。\n- 确定性校验通过（且已按需 run_js 自检）后直接 final：系统会自动调用一次独立评审；若评审返回 problems，按问题做最小必要修改后再 validate_artboard/final（不要整篇无关重写，也不要因小瑕疵反复震荡）。\n- 最多 8 步 / 每轮 28000 tokens / 120 秒；预算耗尽时会采用最近一次通过确定性校验的候选，若没有则使用通用安全兜底。\n- 禁止输出与当前地图项无关的棋盘/练习；任务只练当前地图项；区域/答案不得泄漏；不确定的复杂领域知识改用最小且可验证的题。\n\n\n【上一步观测（工具/校验结果）】\n{\"error\":\"未知 type「run_js」：只支持 tool / final\",\"next\":\"只输出一个严格 JSON 对象：{\\\"type\\\":\\\"tool\\\",...} 或 {\\\"type\\\":\\\"final\\\",...}\",\"ok\":false}\n\n请根据观测只输出下一步严格 JSON（tool 或 final）。",
+      "response_content": "{\"type\":\"tool\",\"tool\":\"validate_artboard\",\"args\":{\"doc\":{\"schema_version\":\"artboard-1\",\"task\":\"在数轴上圈出所给整数中所有的负数。\",\"design\":{\"title\":\"数轴上的负数\",\"source\":\"七年级数学·有理数\"},\"scene\":{\"kind\":\"regions\",\"width\":900,\"height\":300,\"backgroundSvg\":\"<svg viewBox=\\\"0 0 900 300\\\" xmlns=\\\"http://www.w3.org/2000/svg\\\"><rect x=\\\"0\\\" y=\\\"0\\\" width=\\\"900\\\" height=\\\"300\\\" fill=\\\"#FFFFFF\\\"/><line x1=\\\"60\\\" y1=\\\"170\\\" x2=\\\"840\\\" y2=\\\"170\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"2\\\"/><polygon points=\\\"840,170 826,164 826,176\\\" fill=\\\"#1B2026\\\"/><text x=\\\"846\\\" y=\\\"176\\\" font-size=\\\"16\\\" fill=\\\"#1B2026\\\">x</text><line x1=\\\"450\\\" y1=\\\"150\\\" x2=\\\"450\\\" y2=\\\"190\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"2\\\"/><text x=\\\"444\\\" y=\\\"212\\\" font-size=\\\"16\\\" fill=\\\"#1B2026\\\">0</text><line x1=\\\"510\\\" y1=\\\"158\\\" x2=\\\"510\\\" y2=\\\"182\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"1.5\\\"/><text x=\\\"504\\\" y=\\\"212\\\" font-size=\\\"16\\\" fill=\\\"#1B2026\\\">1</text><line x1=\\\"570\\\" y1=\\\"158\\\" x2=\\\"570\\\" y2=\\\"182\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"1.5\\\"/><text x=\\\"564\\\" y=\\\"212\\\" font-size=\\\"16\\\" fill=\\\"#1B2026\\\">2</text><line x1=\\\"630\\\" y1=\\\"158\\\" x2=\\\"630\\\" y2=\\\"182\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"1.5\\\"/><text x=\\\"624\\\" y=\\\"212\\\" font-size=\\\"16\\\" fill=\\\"#1B2026\\\">3</text><line x1=\\\"690\\\" y1=\\\"158\\\" x2=\\\"690\\\" y2=\\\"182\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"1.5\\\"/><text x=\\\"684\\\" y=\\\"212\\\" font-size=\\\"16\\\" fill=\\\"#1B2026\\\">4</text><line x1=\\\"750\\\" y1=\\\"158\\\" x2=\\\"750\\\" y2=\\\"182\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"1.5\\\"/><text x=\\\"744\\\" y=\\\"212\\\" font-size=\\\"16\\\" fill=\\\"#1B2026\\\">5</text><line x1=\\\"390\\\" y1=\\\"158\\\" x2=\\\"390\\\" y2=\\\"182\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"1.5\\\"/><text x=\\\"384\\\" y=\\\"212\\\" font-size=\\\"16\\\" fill=\\\"#1B2026\\\">-1</text><line x1=\\\"330\\\" y1=\\\"158\\\" x2=\\\"330\\\" y2=\\\"182\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"1.5\\\"/><text x=\\\"324\\\" y=\\\"212\\\" font-size=\\\"16\\\" fill=\\\"#1B2026\\\">-2</text><line x1=\\\"270\\\" y1=\\\"158\\\" x2=\\\"270\\\" y2=\\\"182\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"1.5\\\"/><text x=\\\"264\\\" y=\\\"212\\\" font-size=\\\"16\\\" fill=\\\"#1B2026\\\">-3</text><line x1=\\\"210\\\" y1=\\\"158\\\" x2=\\\"210\\\" y2=\\\"182\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"1.5\\\"/><text x=\\\"204\\\" y=\\\"212\\\" font-size=\\\"16\\\" fill=\\\"#1B2026\\\">-4</text><line x1=\\\"150\\\" y1=\\\"158\\\" x2=\\\"150\\\" y2=\\\"182\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"1.5\\\"/><text x=\\\"144\\\" y=\\\"212\\\" font-size=\\\"16\\\" fill=\\\"#1B2026\\\">-5</text><circle cx=\\\"210\\\" cy=\\\"170\\\" r=\\\"7\\\" fill=\\\"#C94C43\\\"/><text x=\\\"196\\\" y=\\\"140\\\" font-size=\\\"18\\\" fill=\\\"#1B2026\\\">-4</text><circle cx=\\\"330\\\" cy=\\\"170\\\" r=\\\"7\\\" fill=\\\"#C94C43\\\"/><text x=\\\"316\\\" y=\\\"140\\\" font-size=\\\"18\\\" fill=\\\"#1B2026\\\">-2</text><circle cx=\\\"450\\\" cy=\\\"170\\\" r=\\\"7\\\" fill=\\\"#C94C43\\\"/><text x=\\\"440\\\" y=\\\"140\\\" font-size=\\\"18\\\" fill=\\\"#1B2026\\\">0</text><circle cx=\\\"570\\\" cy=\\\"170\\\" r=\\\"7\\\" fill=\\\"#C94C43\\\"/><text x=\\\"560\\\" y=\\\"140\\\" font-size=\\\"18\\\" fill=\\\"#1B2026\\\">2</text><circle cx=\\\"690\\\" cy=\\\"170\\\" r=\\\"7\\\" fill=\\\"#C94C43\\\"/><text x=\\\"680\\\" y=\\\"140\\\" font-size=\\\"18\\\" fill=\\\"#1B2026\\\">4</text><circle cx=\\\"270\\\" cy=\\\"170\\\" r=\\\"7\\\" fill=\\\"#C94C43\\\"/><text x=\\\"256\\\" y=\\\"140\\\" font-size=\\\"18\\\" fill=\\\"#1B2026\\\">-3</text><circle cx=\\\"390\\\" cy=\\\"170\\\" r=\\\"7\\\" fill=\\\"#C94C43\\\"/><text x=\\\"376\\\" y=\\\"140\\\" font-size=\\\"18\\\" fill=\\\"#1B2026\\\">-1</text><circle cx=\\\"510\\\" cy=\\\"170\\\" r=\\\"7\\\" fill=\\\"#C94C43\\\"/><text x=\\\"500\\\" y=\\\"140\\\" font-size=\\\"18\\\" fill=\\\"#1B2026\\\">1</text><circle cx=\\\"630\\\" cy=\\\"170\\\" r=\\\"7\\\" fill=\\\"#C94C43\\\"/><text x=\\\"620\\\" y=\\\"140\\\" font-size=\\\"18\\\" fill=\\\"#1B2026\\\">3</text><circle cx=\\\"750\\\" cy=\\\"170\\\" r=\\\"7\\\" fill=\\\"#C94C43\\\"/><text x=\\\"740\\\" y=\\\"140\\\" font-size=\\\"18\\\" fill=\\\"#1B2026\\\">5</text></svg>\",\"regions\":[{\"id\":\"p1\",\"label\":\"点1\",\"x\":180,\"y\":120,\"w\":60,\"h\":100,\"shape\":\"rect\"},{\"id\":\"p2\",\"label\":\"点2\",\"x\":240,\"y\":120,\"w\":60,\"h\":100,\"shape\":\"rect\"},{\"id\":\"p3\",\"label\":\"点3\",\"x\":300,\"y\":120,\"w\":60,\"h\":100,\"shape\":\"rect\"},{\"id\":\"p4\",\"label\":\"点4\",\"x\":360,\"y\":120,\"w\":60,\"h\":100,\"shape\":\"rect\"},{\"id\":\"p5\",\"label\":\"点5\",\"x\":420,\"y\":120,\"w\":60,\"h\":100,\"shape\":\"rect\"},{\"id\":\"p6\",\"label\":\"点6\",\"x\":480,\"y\":120,\"w\":60,\"h\":100,\"shape\":\"rect\"},{\"id\":\"p7\",\"label\":\"点7\",\"x\":540,\"y\":120,\"w\":60,\"h\":100,\"shape\":\"rect\"},{\"id\":\"p8\",\"label\":\"点8\",\"x\":600,\"y\":120,\"w\":60,\"h\":100,\"shape\":\"rect\"},{\"id\":\"p9\",\"label\":\"点9\",\"x\\\":660,\"y\":120,\"w\":60,\"h\":100,\"shape\":\"rect\"},{\"id\":\"p10\",\"label\":\"点10\",\"x\":720,\"y\":120,\"w\":60,\"h\":100,\"shape\":\"rect\"}]},\"content\":[{\"type\":\"markdown\",\"text\":\"数轴上，原点 $0$ 左边的点表示负数，右边的点表示正数。\"},{\"type\":\"callout\",\"tone\":\"info\",\"title\":\"读图提示\",\"text\":\"图中红点表示所给的整数，每个点上方标有它的数值。请先看清每个点对应的数，再判断它是不是负数。\"}],\"interaction\":{\"type\":\"regions\",\"prompt\":\"在数轴上圈出所给整数中所有的负数。\",\"multi\":true,\"requiredCount\":4},\"answer_key\":{\"regions\":[\"p1\",\"p2\",\"p3\",\"p4\"]},\"verifier\":\"regions-v1\",\"difficulty\":\"easy\"}}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 5142,
+        "completion_tokens": 1907,
+        "total_tokens": 7049
+      },
+      "finish_reason": "stop",
+      "seq": 18,
+      "ts": "2026-12-22T05:28:53.521Z"
+    }
+  ],
+  "trace": [
+    {
+      "ts": "2026-12-22T05:28:40.283916900+00:00",
+      "stage": "clarify.map_lint",
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": "deepseek-flash",
+      "prompt_version": "clarify-v2",
+      "result": "ok",
+      "error": "",
+      "ok": true,
+      "note": "items=8;issues=0;地图项重写 1 条"
+    },
+    {
+      "ts": "2026-12-22T05:28:40.284267900+00:00",
+      "stage": "clarify",
+      "duration_ms": 1044,
+      "tokens": 2569,
+      "model": "deepseek-flash",
+      "prompt_version": "clarify-v2",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    },
+    {
+      "ts": "2026-12-22T05:28:43.766895300+00:00",
+      "stage": "round.validate",
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": "deepseek-flash",
+      "prompt_version": "artboard-agent-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true,
+      "note": "agent_step=1;final_check;issues=0"
+    },
+    {
+      "ts": "2026-12-22T05:28:43.767280+00:00",
+      "stage": "round.render_check",
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": "deepseek-flash",
+      "prompt_version": "artboard-agent-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true,
+      "note": "{\"board\":null,\"components\":[\"regions\",\"callout\",\"svg\"],\"interaction\":\"regions\",\"pathCount\":0,\"pathsWithFill\":0,\"svgCount\":1,\"targets\":10,\"textLen\":36}"
+    },
+    {
+      "ts": "2026-12-22T05:28:45.101713300+00:00",
+      "stage": "round.critic",
+      "duration_ms": 1333,
+      "tokens": 6199,
+      "model": "deepseek-flash",
+      "prompt_version": "artboard-agent-v1",
+      "result": "degraded",
+      "error": "评审问题分类：content_wrong, control_mismatch；评审问题：answer_key 为 p1,p3,p5,p7,p9，但 p7=2、p9=4 是正数；正确负数应为 p1(-5)、p2(-4)、p3(-3)、p4(-2)、p5(-1)，答案键错选 2 项、漏选 2 项。；评审问题：requiredCount=5 与 answer_key 数量一致，但答案键与 scene 标签矛盾，通用 regions verifier 会按错误键判定，导致正确作答被判错。；评审问题：scene 中红/蓝圆点颜色与正负无对应关系（-5 红、-4 蓝、2 红、4 红），颜色不承载语义，易误导；且 callout 已直接说明“0 左边是负数”，使题目接近对号入座。；修复建议：将 answer_key.regions 改为 [\"p1\",\"p2\",\"p3\",\"p4\",\"p5\"]，与 requiredCount=5 及数轴标签一致；建议去掉或统一 scene 中红/蓝圆点的无语义配色，避免与正负混淆；callout 可保留定义但不宜直接点明本题答案位置。",
+      "ok": false,
+      "note": "{\"issues\":[\"content_wrong\",\"control_mismatch\"],\"overall_pass\":false,\"problems\":[\"answer_key 为 p1,p3,p5,p7,p9，但 p7=2、p9=4 是正数；正确负数应为 p1(-5)、p2(-4)、p3(-3)、p4(-2)、p5(-1)，答案键错选 2 项、漏选 2 项。\",\"requiredCount=5 与 answer_key 数量一致，但答案键与 scene 标签矛盾，通用 regions verifier 会按错误键判定，导致正确作答被判错。\",\"scene 中红/蓝圆点颜色与正负无对应关系（-5 红、-4 蓝、2 红、4 红），颜色不承载语义，易误导；且 callout 已直接说明“0 左边是负数”，使题目接近对号入座。\"],\"repair_instructions\":\"将 answer_key.regions 改为 [\\\"p1\\\",\\\"p2\\\",\\\"p3\\\",\\\"p4\\\",\\\"p5\\\"]，与 requiredCount=5 及数轴标签一致；建议去掉或统一 scene 中红/蓝圆点的无语义配色，避免与正负混淆；callout 可保留定义但不宜直接点明本题答案位置。\",\"scores\":{\"content\":2,\"control_fit\":2,\"leakage\":4,\"visual\":4}}"
+    },
+    {
+      "ts": "2026-12-22T05:28:45.102431500+00:00",
+      "stage": "round.agent.step",
+      "duration_ms": 3453,
+      "tokens": 6647,
+      "model": "deepseek-flash",
+      "prompt_version": "artboard-agent-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true,
+      "note": "step=1;action=final;doc=provided;accepted=false;obs={\"issues\":[\"content_wrong\",\"control_mismatch\"],\"next\":\"请按评审问题对当前 ArtboardDoc 做最小必要修改，再用 validate_artboard 或 final 提交修正后的完整文档\",\"ok\":false,\"overall_pass\":false,\"problems\":[\"评审问题分类：content_wrong, control_mismatch\",\"评审问题：answer_key 为 p1,p3,p5,p7,p9，但 p7=2、p9=4 是正数；正确负数应为 p1(-5)、p2(-4)、p3(-3)、p4(-2)、p5(-1)，答案键错选 2 项、漏选 2 项。\",\"评审问题：requiredCount=5 与 answer_key 数量一致，但答案键与 scene 标签矛盾，通用 regions verifier 会按错误键判定，导致正确作答被判错。\",\"评审问题：scene 中红/蓝圆点颜色与正负无对应关系（-5 红、-4 蓝、2 红、4 红），颜色不承载语义，易误导；且 callout 已直接说明“0 左边是负数”，使题目接近对号入座。\",\"修复建议：将 answer_key.regions 改为 [\\\"p1\\\",\\\"p2\\\",\\\"p3\\\",\\\"p4\\\",\\\"p5\\\"]，与 requiredCount=5 及数轴标签一致；建议去掉或统一 scene 中红/蓝圆点的无语义配色，避免与正负混淆；callout 可保留定义但不宜直接点明本题答案位置。\"],\"repair_instructions\":\"将 a…"
+    },
+    {
+      "ts": "2026-12-22T05:28:48.769437100+00:00",
+      "stage": "round.validate",
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": "deepseek-flash",
+      "prompt_version": "artboard-agent-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true,
+      "note": "agent_step=2;tool=validate;issues=0"
+    },
+    {
+      "ts": "2026-12-22T05:28:48.769827600+00:00",
+      "stage": "round.render_check",
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": "deepseek-flash",
+      "prompt_version": "artboard-agent-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true,
+      "note": "{\"board\":null,\"components\":[\"regions\",\"callout\",\"svg\"],\"interaction\":\"regions\",\"pathCount\":0,\"pathsWithFill\":0,\"svgCount\":1,\"targets\":9,\"textLen\":25}"
+    },
+    {
+      "ts": "2026-12-22T05:28:48.770132800+00:00",
+      "stage": "round.agent.step",
+      "duration_ms": 3662,
+      "tokens": 7258,
+      "model": "deepseek-flash",
+      "prompt_version": "artboard-agent-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true,
+      "note": "step=2;action=tool:validate_artboard;doc=provided;obs={\"error_count\":0,\"errors\":[],\"leak\":{\"hits\":[],\"leak\":false,\"phrase_hits\":[],\"student_view\":true,\"validation_issue_codes\":[],\"visible_chars\":86},\"next\":\"确定性校验通过：可调用 check_leak/run_js 复核，或 critic_feedback 获取评审；确认后输出 {\\\"type\\\":\\\"final\\\"}（当前候选已保留，可省略 doc）\",\"ok\":true,\"render_issues\":[],\"render_ok\":true,\"render_summary\":{\"board\":null,\"components\":[\"regions\",\"callout\",\"svg\"],\"interaction\":\"regions\",\"pathCount\":0,\"pathsWithFill\":0,\"svgCount\":1,\"targets\":9,\"textLen\":25}}"
+    },
+    {
+      "ts": "2026-12-22T05:28:49.341406500+00:00",
+      "stage": "round.agent.step",
+      "duration_ms": 570,
+      "tokens": 5352,
+      "model": "deepseek-flash",
+      "prompt_version": "artboard-agent-v1",
+      "result": "degraded",
+      "error": "未知 type「run_js」：只支持 tool / final",
+      "ok": false,
+      "note": "step=3;action=parse_error"
+    },
+    {
+      "ts": "2026-12-22T05:28:53.523777700+00:00",
+      "stage": "round.agent.step",
+      "duration_ms": 4181,
+      "tokens": 7049,
+      "model": "deepseek-flash",
+      "prompt_version": "artboard-agent-v1",
+      "result": "degraded",
+      "error": "JSON 解析失败：expected `:` at line 1 column 4283",
+      "ok": false,
+      "note": "step=4;action=parse_error"
+    },
+    {
+      "ts": "2026-12-22T05:28:53.524173200+00:00",
+      "stage": "round.agent.done",
+      "duration_ms": 13213,
+      "tokens": 32505,
+      "model": "deepseek-flash",
+      "prompt_version": "artboard-agent-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true,
+      "note": "steps=4;stop=token_budget;final=true;tools=validate_artboard=1"
+    }
+  ],
+  "dom": {
+    "viewport": {
+      "w": 758,
+      "h": 578
+    },
+    "surface": {
+      "x": 6,
+      "y": 7,
+      "w": 713,
+      "h": 535,
+      "scrollWidth": 720,
+      "clientWidth": 720,
+      "scrollHeight": 540,
+      "clientHeight": 540
+    },
+    "bodyScrollWidth": 758,
+    "look": {
+      "text": "0\n-5\n-4\n-3\n-2\n-1\n1\n2\n3\n4\n-5\n-4\n-3\n-2\n-1\n1\n2\n3\n4\n负数\n\n小于 0 的数叫负数，数轴上 0 的左侧表示负数。\n\n0\n负数\n正数\n数轴方向示意",
+      "textLen": 93,
+      "htmlLen": 5716,
+      "rect": {
+        "w": 300,
+        "h": 398
+      },
+      "svgCount": 2,
+      "imgCount": 0,
+      "svgHasViewBox": true,
+      "shapes": [
+        {
+          "tag": "rect",
+          "fill": "rgb(255, 255, 255)",
+          "stroke": "none",
+          "fillAttr": "#FFFFFF",
+          "strokeAttr": null,
+          "w": 300,
+          "h": 118
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 269,
+          "h": 0
+        },
+        {
+          "tag": "polygon",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 6,
+          "h": 5
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 0,
+          "h": 16
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 0,
+          "h": 9
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 0,
+          "h": 9
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 0,
+          "h": 9
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 0,
+          "h": 9
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 0,
+          "h": 9
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 0,
+          "h": 9
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 0,
+          "h": 9
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 0,
+          "h": 9
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(74, 111, 165)",
+          "stroke": "none",
+          "fillAttr": "#4A6FA5",
+          "strokeAttr": null,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(74, 111, 165)",
+          "stroke": "none",
+          "fillAttr": "#4A6FA5",
+          "strokeAttr": null,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(74, 111, 165)",
+          "stroke": "none",
+          "fillAttr": "#4A6FA5",
+          "strokeAttr": null,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(74, 111, 165)",
+          "stroke": "none",
+          "fillAttr": "#4A6FA5",
+          "strokeAttr": null,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(74, 111, 165)",
+          "stroke": "none",
+          "fillAttr": "#4A6FA5",
+          "strokeAttr": null,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(74, 111, 165)",
+          "stroke": "none",
+          "fillAttr": "#4A6FA5",
+          "strokeAttr": null,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(74, 111, 165)",
+          "stroke": "none",
+          "fillAttr": "#4A6FA5",
+          "strokeAttr": null,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(74, 111, 165)",
+          "stroke": "none",
+          "fillAttr": "#4A6FA5",
+          "strokeAttr": null,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(74, 111, 165)",
+          "stroke": "none",
+          "fillAttr": "#4A6FA5",
+          "strokeAttr": null,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "tag": "rect",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 24,
+          "h": 39
+        },
+        {
+          "tag": "rect",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 24,
+          "h": 39
+        },
+        {
+          "tag": "rect",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 24,
+          "h": 39
+        },
+        {
+          "tag": "rect",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 24,
+          "h": 39
+        },
+        {
+          "tag": "rect",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 24,
+          "h": 39
+        },
+        {
+          "tag": "rect",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 24,
+          "h": 39
+        },
+        {
+          "tag": "rect",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 24,
+          "h": 39
+        },
+        {
+          "tag": "rect",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 24,
+          "h": 39
+        },
+        {
+          "tag": "rect",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 24,
+          "h": 39
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 267,
+          "h": 0
+        },
+        {
+          "tag": "polygon",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 12,
+          "h": 10
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 0,
+          "h": 30
+        }
+      ],
+      "filledPaths": 0,
+      "rawFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "renderedFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "overflowKids": [],
+      "docComponentTypes": [
+        "regions",
+        "callout",
+        "svg"
+      ],
+      "docSvgComponents": 1,
+      "docBoardComponents": 0
+    },
+    "taskPresent": true,
+    "taskText": "在数轴上圈出所给整数中的全部负数。",
+    "control": {
+      "rawType": "regions",
+      "interactionMode": "select",
+      "interactionSides": [],
+      "canPickSides": false,
+      "boardW": null,
+      "boardH": null,
+      "boardDom": false,
+      "boardSvg": false,
+      "boardCells": 0,
+      "boardCircles": 0,
+      "circleStats": {},
+      "pieceStats": {},
+      "pieceCount": 0,
+      "pieceTypes": [],
+      "pieceCountDoc": 0,
+      "sideButtons": 0,
+      "picksRendered": 0,
+      "regionTargets": 9,
+      "regionCountDoc": 9,
+      "canvasDom": false,
+      "canvasTools": 0,
+      "goCap": "",
+      "opts": 0,
+      "choiceOn": 0,
+      "tbox": false,
+      "codebox": false,
+      "submitDisabled": true
+    },
+    "renderCheck": {
+      "ok": true,
+      "issues": [],
+      "metrics": {
+        "svgCount": 2,
+        "pathCount": 0,
+        "defaultBlackPaths": 0,
+        "imgCount": 0,
+        "interaction": "regions",
+        "regionTargets": 9,
+        "regionExpected": 9,
+        "overflow": []
+      }
+    },
+    "hintsBtn": true,
+    "clickableActs": {
+      "dir": 2,
+      "log": 1,
+      "region": 9,
+      "cancel": 1,
+      "hint": 1,
+      "submit": 1
+    },
+    "feedbackPresent": false,
+    "degradedBadge": "",
+    "contentTextPreview": "接上下文上次卡点：还没有记录（先完成第一轮） · 当前进度：进度 0/8 · 当前：在数轴上圈出所给整数中的负数\n0\n-5\n-4\n-3\n-2\n-1\n1\n2\n3\n4\n-5\n-4\n-3\n-2\n-1\n1\n2\n3\n4\n负数\n\n小于 0 的数叫负数，数轴上 0 的左侧表示负数。\n\n0\n负数\n正数\n数轴方向示意\n在数轴上圈出所给整数中的全部负数。\n0\n-5\n-4\n-3\n-2\n-1\n1\n2\n3\n4\n-5\n-4\n-3\n-2\n-1\n1\n2\n3\n4\n·\n提示 · 剩余 2/2\n提交"
+  },
+  "screenshot": "screenshots/junior-math.png",
+  "interaction": {
+    "kind": "regions",
+    "clicked": true,
+    "before": {
+      "targets": 9,
+      "cap": "·"
+    },
+    "after": {
+      "on": 1,
+      "cap": "p1",
+      "submitDisabled": false
+    },
+    "ok": true
+  },
+  "checks": {
+    "doc_present": true,
+    "doc_content_types": [
+      "regions",
+      "callout",
+      "svg"
+    ],
+    "doc_generation": {
+      "agent": {
+        "enabled": true,
+        "final_doc": true,
+        "max_steps": 8,
+        "steps": 4,
+        "stop_reason": "token_budget",
+        "token_budget": 28000,
+        "tool_counts": {
+          "validate_artboard": 1
+        },
+        "tools": [
+          "validate_artboard",
+          "check_leak",
+          "run_js",
+          "critic_feedback"
+        ],
+        "wall_ms": 13213,
+        "wall_timeout_ms": 120000
+      },
+      "attempts": 4,
+      "critic": {
+        "issues": [
+          "content_wrong",
+          "control_mismatch"
+        ],
+        "overall_pass": false,
+        "problems": [
+          "answer_key 为 p1,p3,p5,p7,p9，但 p7=2、p9=4 是正数；正确负数应为 p1(-5)、p2(-4)、p3(-3)、p4(-2)、p5(-1)，答案键错选 2 项、漏选 2 项。",
+          "requiredCount=5 与 answer_key 数量一致，但答案键与 scene 标签矛盾，通用 regions verifier 会按错误键判定，导致正确作答被判错。",
+          "scene 中红/蓝圆点颜色与正负无对应关系（-5 红、-4 蓝、2 红、4 红），颜色不承载语义，易误导；且 callout 已直接说明“0 左边是负数”，使题目接近对号入座。"
+        ],
+        "repair_instructions": "将 answer_key.regions 改为 [\"p1\",\"p2\",\"p3\",\"p4\",\"p5\"]，与 requiredCount=5 及数轴标签一致；建议去掉或统一 scene 中红/蓝圆点的无语义配色，避免与正负混淆；callout 可保留定义但不宜直接点明本题答案位置。",
+        "scores": {
+          "content": 2,
+          "control_fit": 2,
+          "leakage": 4,
+          "visual": 4
+        }
+      },
+      "critic_prompt_version": "critic-v1",
+      "degraded": false,
+      "fact_critic": null,
+      "fallback": false,
+      "fallback_reason": "",
+      "final_prompt_version": "artboard-agent-v1",
+      "max_repairs": 0,
+      "prompt_version": "artboard-v1",
+      "render_check": {
+        "board": null,
+        "components": [
+          "regions",
+          "callout",
+          "svg"
+        ],
+        "interaction": "regions",
+        "pathCount": 0,
+        "pathsWithFill": 0,
+        "svgCount": 1,
+        "targets": 9,
+        "textLen": 25
+      },
+      "repairs": 0,
+      "tokens": 32505,
+      "validation_errors": [
+        "评审问题分类：content_wrong, control_mismatch",
+        "评审问题：answer_key 为 p1,p3,p5,p7,p9，但 p7=2、p9=4 是正数；正确负数应为 p1(-5)、p2(-4)、p3(-3)、p4(-2)、p5(-1)，答案键错选 2 项、漏选 2 项。",
+        "评审问题：requiredCount=5 与 answer_key 数量一致，但答案键与 scene 标签矛盾，通用 regions verifier 会按错误键判定，导致正确作答被判错。",
+        "评审问题：scene 中红/蓝圆点颜色与正负无对应关系（-5 红、-4 蓝、2 红、4 红），颜色不承载语义，易误导；且 callout 已直接说明“0 左边是负数”，使题目接近对号入座。",
+        "修复建议：将 answer_key.regions 改为 [\"p1\",\"p2\",\"p3\",\"p4\",\"p5\"]，与 requiredCount=5 及数轴标签一致；建议去掉或统一 scene 中红/蓝圆点的无语义配色，避免与正负混淆；callout 可保留定义但不宜直接点明本题答案位置。"
+      ],
+      "variant": ""
+    },
+    "doc_critic_scores": {
+      "content": 2,
+      "control_fit": 2,
+      "leakage": 4,
+      "visual": 4
+    },
+    "doc_repairs": 0,
+    "doc_attempts": 4,
+    "doc_fallback": false,
+    "doc_verifier": "regions-v1",
+    "clarify_ok": true,
+    "round_ok": false,
+    "control_type": "regions",
+    "control_matches_dom": true,
+    "board_cells": 0,
+    "board_size": null,
+    "board_w": null,
+    "board_h": null,
+    "board_shape": "",
+    "board_theme": "",
+    "board_placement": "",
+    "board_pieces_total": 0,
+    "board_stones_total": 0,
+    "board_stone_types": [],
+    "board_piece_types": [],
+    "board_piece_type_count": 0,
+    "board_distinct_piece_colors": 0,
+    "board_sides": [],
+    "board_can_pick_sides": false,
+    "board_side_buttons": 0,
+    "board_interaction_mode": "select",
+    "board_stones_with_color_field": 0,
+    "board_stones_colorless": 0,
+    "board_rendered_black": 0,
+    "board_rendered_white": 0,
+    "board_rendered_pieces": 0,
+    "board_piece_render_matches": true,
+    "board_click_targets": 0,
+    "board_picks_rendered": 0,
+    "task_mentions_white_or_black": false,
+    "task_mentions_stone_color_but_colorless": false,
+    "task_requires_place_side": "",
+    "board_side_choice_available": true,
+    "board_renders_white_and_black": false,
+    "look_filled_paths_default_black": 0,
+    "look_svg_count": 2,
+    "look_img_count": 0,
+    "look_text_len": 93,
+    "look_shape_count": 33,
+    "look_has_diagram": true,
+    "sanitizer_removed_something": false,
+    "look_raw_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "look_rendered_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "render_check_ok": true,
+    "render_check_issues": [],
+    "render_check_metrics": {
+      "svgCount": 2,
+      "pathCount": 0,
+      "defaultBlackPaths": 0,
+      "imgCount": 0,
+      "interaction": "regions",
+      "regionTargets": 9,
+      "regionExpected": 9,
+      "overflow": []
+    },
+    "layout_overflow": false,
+    "look_contains_answer_or_options": false,
+    "look_mentions_answer_like_phrase": false,
+    "task_heuristic_needs_visual": true,
+    "control_is_text": false,
+    "visual_expected_but_text_control": false,
+    "interaction_ok": true,
+    "look_task_item_present": {
+      "goal": "能独立解出七年级一元一次方程应用题并写出完整过程",
+      "item_index": 0,
+      "item_text": "在数轴上圈出所给整数中的负数",
+      "task": "在数轴上圈出所给整数中的全部负数。"
+    },
+    "task_mentions_color": false,
+    "all_ok_basic": false
+  },
+  "item_text": "在数轴上圈出所给整数中的负数",
+  "duration_ms": 15966
+}

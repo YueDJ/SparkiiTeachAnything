@@ -2883,6 +2883,83 @@ pub fn text_leaks_answers(text: &str, doc: &Value) -> bool {
     false
 }
 
+/// 结构化泄漏报告（供 agent 工具 check_leak / validate_artboard 与 QA 使用）。
+/// 只检查学生可见内容（content 组件可见文字 + task + placeholder/starter/prompt + region label），
+/// 不把隐藏的 answer_key 本身当泄漏。
+pub fn leak_report(doc: &Value, student_view: bool) -> Value {
+    let mut parts: Vec<String> = Vec::new();
+    if let Some(a) = doc.get("content").and_then(|x| x.as_array()) {
+        for c in a {
+            component_visible_text(c, &mut parts);
+        }
+    }
+    let task = doc_task(doc);
+    if !task.trim().is_empty() {
+        parts.push(task);
+    }
+    if let Some(inter) = doc.get("interaction") {
+        for k in ["placeholder", "starter", "prompt"] {
+            if let Some(s) = inter.get(k).and_then(|x| x.as_str()) {
+                if !s.trim().is_empty() {
+                    parts.push(s.to_string());
+                }
+            }
+        }
+    }
+    if let Some(regs) = doc.get("scene").and_then(|s| s.get("regions")).and_then(|x| x.as_array()) {
+        for r in regs {
+            if let Some(l) = r.get("label").and_then(|x| x.as_str()) {
+                if !l.trim().is_empty() {
+                    parts.push(l.to_string());
+                }
+            }
+        }
+    }
+    let visible = parts.join("\n");
+    let folded = fold_text(&visible);
+    let mut hits: Vec<String> = Vec::new();
+    for n in answer_needles(doc, true) {
+        let f = fold_text(&n);
+        if f.chars().count() < 2 {
+            continue;
+        }
+        if folded.contains(&f) || (f.chars().count() >= 4 && near_contains(&f, &folded)) {
+            let label = short(&n, 60);
+            if !hits.contains(&label) {
+                hits.push(label);
+            }
+            if hits.len() >= 8 {
+                break;
+            }
+        }
+    }
+    let phrase_list = ["正确答案", "正确选项", "应该选", "正确落子", "正解是", "答案就是"];
+    let phrase_hits: Vec<String> = phrase_list
+        .iter()
+        .filter(|p| visible.contains(**p))
+        .map(|p| p.to_string())
+        .collect();
+    let mut codes: Vec<String> = Vec::new();
+    for i in validate_doc(doc) {
+        let leakish = i.code.contains("leak")
+            || i.code.contains("trivial")
+            || i.code == "region_label_leak"
+            || i.code == "answer_trivial_all";
+        if leakish && !codes.contains(&i.code) {
+            codes.push(i.code);
+        }
+    }
+    let leak = !hits.is_empty() || !phrase_hits.is_empty() || !codes.is_empty();
+    json!({
+        "student_view": student_view,
+        "leak": leak,
+        "hits": hits,
+        "phrase_hits": phrase_hits,
+        "validation_issue_codes": codes,
+        "visible_chars": visible.chars().count()
+    })
+}
+
 /// Deterministically strip content components / placeholders that literally leak the answer
 /// for non-spatial interactions (text/code/table/order/match/speak). Returns None if nothing changed.
 pub fn auto_redact_leak(doc: &Value) -> Option<Value> {
