@@ -1,0 +1,500 @@
+{
+  "id": "networking",
+  "category": "stem",
+  "name": "计算机网络",
+  "ask": "我想学计算机网络",
+  "started_at": "2026-12-21T13:58:16.087Z",
+  "clarify": {
+    "goal": "独立抓包定位并修好一次连不上网的故障",
+    "reply": "学完能自己抓包定位并修好一次连不上的故障，顺着物理链路、地址、交换、路由、抓包五个方向走。",
+    "sections": [
+      "物理链路",
+      "地址与掩码",
+      "交换与广播域",
+      "路由与转发",
+      "抓包与时序"
+    ],
+    "map": [
+      "画出一次请求从输入网址到页面出现的路径",
+      "标出本机网卡IP、子网与网关并核对掩码",
+      "说出广播域冲突域边界并写出冲突会怎样",
+      "对照路由表推出一条转发的下一跳与出接口",
+      "用命令抓包记录握手与挥手并写出异常重传",
+      "复盘一次连不上故障并列出已排除的三个环节",
+      "复现一次丢包与延迟并对照原因写出差异",
+      "画出家庭与企业网络拓扑并标出故障隔离点"
+    ],
+    "suggested_name": "网络排障",
+    "degraded": false,
+    "error": "",
+    "map_note": ""
+  },
+  "direction": {
+    "name": "计算机网络",
+    "goal": "独立抓包定位并修好一次连不上网的故障"
+  },
+  "round": {
+    "active": "计算机网络",
+    "goal": "独立抓包定位并修好一次连不上网的故障",
+    "look_html": "<p>网址 → 浏览器解析 → DNS 查 IP → TCP 连接 → HTTP 请求 → 响应 → 渲染。</p><ul><li>域名：如 example.com，需 DNS 换成 IP。</li><li>TCP 连接：源端口到目的端口，SYN、ACK。</li><li>抓包：在网卡上记录报文，看源、目的、端口、标志。</li><li>连不上：请求未发出、被拒、超时，看哪一段断。</li></ul><svg viewBox=\"0 0 240 60\"><rect x=\"8\" y=\"18\" width=\"40\" height=\"24\" fill=\"#9CC6D2\"/><text x=\"14\" y=\"34\">浏览器</text><rect x=\"100\" y=\"18\" width=\"40\" height=\"24\" fill=\"#D8B98C\"/><text x=\"106\" y=\"34\">DNS</text><rect x=\"192\" y=\"18\" width=\"40\" height=\"24\" fill=\"#E8A15D\"/><text x=\"198\" y=\"34\">服务器</text><line x1=\"48\" y1=\"30\" x2=\"100\" y2=\"30\" stroke=\"#1B2026\"/><line x1=\"140\" y1=\"30\" x2=\"192\" y2=\"30\" stroke=\"#1B2026\"/></svg>",
+    "task": "在下图浏览器中发一次请求，标出截到包到页面出现的 5 个必然环节。",
+    "control": {
+      "answer": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          3,
+          1
+        ]
+      ],
+      "multi": true,
+      "size": 9,
+      "stones": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          3,
+          7
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          7,
+          3
+        ],
+        [
+          7,
+          5
+        ],
+        [
+          7,
+          7
+        ]
+      ],
+      "type": "board"
+    },
+    "items": [
+      {
+        "text": "画出一次请求从输入网址到页面出现的路径",
+        "state": " "
+      },
+      {
+        "text": "标出本机网卡IP、子网与网关并核对掩码",
+        "state": " "
+      },
+      {
+        "text": "说出广播域冲突域边界并写出冲突会怎样",
+        "state": " "
+      },
+      {
+        "text": "对照路由表推出一条转发的下一跳与出接口",
+        "state": " "
+      },
+      {
+        "text": "用命令抓包记录握手与挥手并写出异常重传",
+        "state": " "
+      },
+      {
+        "text": "复盘一次连不上故障并列出已排除的三个环节",
+        "state": " "
+      },
+      {
+        "text": "复现一次丢包与延迟并对照原因写出差异",
+        "state": " "
+      },
+      {
+        "text": "画出家庭与企业网络拓扑并标出故障隔离点",
+        "state": " "
+      }
+    ],
+    "done": 0,
+    "total": 8,
+    "recent": [],
+    "no_more": false,
+    "look_degraded": false,
+    "task_degraded": false,
+    "degraded": false,
+    "error": "",
+    "hint_max": 2,
+    "hint_used": 0,
+    "hint_remaining": 2,
+    "hint_submitted": false,
+    "hints": [],
+    "policy_version": "scaffold-v1",
+    "item_state": " ",
+    "feedback_tier": "standard",
+    "misconception_feed": "",
+    "round_kind": "",
+    "variant": "",
+    "variant_note": "",
+    "variant_prompt": "",
+    "item_index": 0,
+    "resumed_feedback": null,
+    "resumed_did": "",
+    "resumed_review": null
+  },
+  "llm_calls": [
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 1426,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "有人只给了一句模糊的方向：「我想学计算机网络」。\n请把它翻译成一句可验收的结果：学完能做成什么、拿什么算做成了。禁止用「入门/进阶/精通/了解/掌握」这类等级词，也不要写成知识点或章节名。\n顺带亮出这个方向常见的 3-5 个大分项（名词短语，不是任务）。\n再给 6-8 件动词开头、今天就能动手做的具体任务，由易到难，覆盖这些分项，作为草稿地图；不要编号、不要解释、不要给答案。\n地图项必须是可练习、可验收的能力动作（如说出/写出/标出/画出一张/复盘/对照找出），不能是账号或消费步骤：禁止把「注册账号、下载/安装软件、购买器材、加微信/进群、关注公众号、扫码、充值/付费/订阅」当成地图项。若学某软件确实需要准备环境，要写成可练习的能力动作（例如「安装环境并跑通第一个示例，写出报错原因」），不能只写安装或下载。\n长度硬约束：goal ≤30 字，reply ≤40 字，sections 每条 ≤8 字，map 每条 ≤24 字。只写结果，不写推理过程。\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"suggested_name\":\"2-6 字的方向名\",\"goal\":\"一句可验收结果\",\"reply\":\"一句自然的人话，把可验收结果和大分项说给他，让他点头或改；不追问、不讲课、不给等级\",\"sections\":[\"...\"],\"map\":[\"...\"]}",
+      "response_content": "{\"suggested_name\":\"网络排障\",\"goal\":\"独立抓包定位并修好一次连不上网的故障\",\"reply\":\"学完能自己抓包定位并修好一次连不上的故障，顺着物理链路、地址、交换、路由、抓包五个方向走。\",\"sections\":[\"物理链路\",\"地址与掩码\",\"交换与广播域\",\"路由与转发\",\"抓包与时序\"],\"map\":[\"画出一次请求从输入网址到页面出现的路径\",\"标出本机网卡IP、子网与网关并核对掩码\",\"说出广播域冲突域边界并写出冲突会怎样\",\"对照路由表推出一条转发的下一跳与出接口\",\"用命令抓包记录握手与挥手并写出异常重传\",\"复盘一次连不上故障并列出已排除的三个环节\",\"复现一次丢包与延迟并对照原因写出差异\",\"画出家庭与企业网络拓扑并标出故障隔离点\"]}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 446,
+        "completion_tokens": 195,
+        "total_tokens": 641
+      },
+      "finish_reason": "stop",
+      "seq": 128,
+      "ts": "2026-12-21T13:58:17.521Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 606,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "他想练「独立抓包定位并修好一次连不上网的故障」，今天轮到地图上的这一项：画出一次请求从输入网址到页面出现的路径\n最近的记录：\n\n\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n合格题干样例（一句话、不讲解、不列清单）：\n落一子，把这一块连成两口气。\n只负责「今天这一件事 + 作答控件」这一段，不要产出板书。\n1. task：今天就能动手做的一件具体小事，一句话（≤50 字），比上次稍难一点；不讲解、不给答案、不列清单。\n2. control：只能从三种里挑最贴合该领域的：{\"type\":\"text\"}、{\"type\":\"board\",\"size\":5|9|13|19,\"stones\":[[r,c]],\"answer\":[[r,c],...],\"multi\":true|false}（棋盘类领域用，r/c 是 0 到 size-1 的行列下标，stones 是预置子，answer 是一个或多个点，multi 为 true 时可在棋盘上标多个点）、{\"type\":\"choice\",\"options\":[\"...\",\"...\",\"...\"],\"answer\":\"正确选项文本\"}（有明确答案时把正确选项写进 answer，供本地确定性判分；没有把握可省略）。围棋/棋类方向优先用 board。凡题目要求「标出/圈出/摆出」多个位置的，必须用 board 且 multi:true，并把这些点写进 answer；板书段不画可交互棋盘，交互一律由 control 承担。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"task\":\"...\",\"control\":{...}}",
+      "response_content": "{\"task\":\"在下图浏览器中发一次请求，标出截到包到页面出现的 5 个必然环节。\",\"control\":{\"type\":\"board\",\"size\":9,\"stones\":[[1,1],[1,3],[1,5],[1,7],[3,1],[3,3],[3,5],[3,7],[5,1],[5,3],[5,5],[5,7],[7,1],[7,3],[7,5],[7,7]],\"answer\":[[1,1],[1,3],[1,5],[1,7],[3,1]],\"multi\":true}}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 439,
+        "completion_tokens": 133,
+        "total_tokens": 572
+      },
+      "finish_reason": "stop",
+      "seq": 129,
+      "ts": "2026-12-21T13:58:18.163Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 1461,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "他想练「独立抓包定位并修好一次连不上网的故障」，今天轮到地图上的这一项：画出一次请求从输入网址到页面出现的路径\n知识点范围：只覆盖本题需要的最小概念、术语、示意和读图方式，不出这个范围；不讲判定期望、不讲对错结论。\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n合格板书样例（只给最小概念，不求好看，不含解法）：\n<p>气：紧邻棋子的空点。数气只看上下左右四口。</p><svg viewBox=\"0 0 120 40\"><text x=\"8\" y=\"24\">四口</text></svg>\n只负责「题前最小前置板书」这一段：产出 look_html，HTML 片段（可含 <p>/<svg>/<ul>，允许简单内联样式），只讲清本题需要的最小概念、术语、示意。板书是纯呈现，不要画需要用户点击/落子的棋盘，那由作答控件承担。可见文字 ≤200 字，只写结果不写推理。\n示意图形可用语义色（只给图形用，不改文字颜色）：木色 #D8B98C、墨 #1B2026、白 #F5F7F8、冷青 #9CC6D2、暖橙 #E8A15D；背景保持透明，别把画面画成一片灰。\n绝对不能包含本题的解法、正确落子点或选项内容，不要写「应该怎么做」「正确答案是」。丑没关系，讲对就行。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"look_html\":\"...\"}",
+      "response_content": "{\"look_html\":\"<p>网址 → 浏览器解析 → DNS 查 IP → TCP 连接 → HTTP 请求 → 响应 → 渲染。</p><ul><li>域名：如 example.com，需 DNS 换成 IP。</li><li>TCP 连接：源端口到目的端口，SYN、ACK。</li><li>抓包：在网卡上记录报文，看源、目的、端口、标志。</li><li>连不上：请求未发出、被拒、超时，看哪一段断。</li></ul><svg viewBox=\\\"0 0 240 60\\\"><rect x=\\\"8\\\" y=\\\"18\\\" width=\\\"40\\\" height=\\\"24\\\" fill=\\\"#9CC6D2\\\"/><text x=\\\"14\\\" y=\\\"34\\\">浏览器</text><rect x=\\\"100\\\" y=\\\"18\\\" width=\\\"40\\\" height=\\\"24\\\" fill=\\\"#D8B98C\\\"/><text x=\\\"106\\\" y=\\\"34\\\">DNS</text><rect x=\\\"192\\\" y=\\\"18\\\" width=\\\"40\\\" height=\\\"24\\\" fill=\\\"#E8A15D\\\"/><text x=\\\"198\\\" y=\\\"34\\\">服务器</text><line x1=\\\"48\\\" y1=\\\"30\\\" x2=\\\"100\\\" y2=\\\"30\\\" stroke=\\\"#1B2026\\\"/><line x1=\\\"140\\\" y1=\\\"30\\\" x2=\\\"192\\\" y2=\\\"30\\\" stroke=\\\"#1B2026\\\"/></svg>\"}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 430,
+        "completion_tokens": 322,
+        "total_tokens": 752
+      },
+      "finish_reason": "stop",
+      "seq": 130,
+      "ts": "2026-12-21T13:58:19.018Z"
+    }
+  ],
+  "trace": [
+    {
+      "ts": "2026-12-21T13:58:17.523743400+00:00",
+      "stage": "clarify",
+      "duration_ms": 1429,
+      "tokens": 641,
+      "model": "deepseek-flash",
+      "prompt_version": "clarify-v2",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    },
+    {
+      "ts": "2026-12-21T13:58:19.019546800+00:00",
+      "stage": "round.look",
+      "duration_ms": 1463,
+      "tokens": 752,
+      "model": "deepseek-flash",
+      "prompt_version": "look-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    },
+    {
+      "ts": "2026-12-21T13:58:19.020250500+00:00",
+      "stage": "round.task",
+      "duration_ms": 608,
+      "tokens": 572,
+      "model": "deepseek-flash",
+      "prompt_version": "task-v5",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    }
+  ],
+  "dom": {
+    "viewport": {
+      "w": 818,
+      "h": 679
+    },
+    "surface": {
+      "x": 0,
+      "y": 0,
+      "w": 782,
+      "h": 641,
+      "scrollWidth": 782,
+      "clientWidth": 782,
+      "scrollHeight": 641,
+      "clientHeight": 641
+    },
+    "bodyScrollWidth": 818,
+    "look": {
+      "text": "网址 → 浏览器解析 → DNS 查 IP → TCP 连接 → HTTP 请求 → 响应 → 渲染。\n\n域名：如 example.com，需 DNS 换成 IP。\nTCP 连接：源端口到目的端口，SYN、ACK。\n抓包：在网卡上记录报文，看源、目的、端口、标志。\n连不上：请求未发出、被拒、超时，看哪一段断。\n浏览器\nDNS\n服务器",
+      "textLen": 167,
+      "htmlLen": 649,
+      "rect": {
+        "w": 303,
+        "h": 306
+      },
+      "svgCount": 1,
+      "imgCount": 0,
+      "svgHasViewBox": true,
+      "shapes": [
+        {
+          "tag": "rect",
+          "fill": "rgb(156, 198, 210)",
+          "stroke": "none",
+          "fillAttr": "#9CC6D2",
+          "strokeAttr": null,
+          "w": 51,
+          "h": 30
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(216, 185, 140)",
+          "stroke": "none",
+          "fillAttr": "#D8B98C",
+          "strokeAttr": null,
+          "w": 51,
+          "h": 30
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(232, 161, 93)",
+          "stroke": "none",
+          "fillAttr": "#E8A15D",
+          "strokeAttr": null,
+          "w": 51,
+          "h": 30
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 66,
+          "h": 0
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 66,
+          "h": 0
+        }
+      ],
+      "filledPaths": 0,
+      "rawFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "renderedFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "overflowKids": []
+    },
+    "taskPresent": true,
+    "taskText": "在下图浏览器中发一次请求，标出截到包到页面出现的 5 个必然环节。",
+    "control": {
+      "rawType": "board",
+      "boardDom": true,
+      "boardSvg": true,
+      "boardCells": 81,
+      "boardCircles": 113,
+      "circleStats": {
+        "fill=#1B2026|stroke=#58616D|r=11.8|act=": 16,
+        "fill=#58616D|stroke=|r=2.6|act=": 16,
+        "fill=transparent|stroke=|r=17.6|act=cell": 81
+      },
+      "goCap": "·",
+      "opts": 0,
+      "choiceOn": 0,
+      "tbox": false,
+      "submitDisabled": true
+    },
+    "hintsBtn": true,
+    "clickableActs": {
+      "dir": 26,
+      "log": 1,
+      "cell": 81,
+      "cancel": 1,
+      "hint": 1,
+      "submit": 1
+    },
+    "feedbackPresent": false,
+    "degradedBadge": "",
+    "contentTextPreview": "接上下文上次卡点：还没有记录（先完成第一轮） · 当前进度：进度 0/8 · 当前：画出一次请求从输入网址到页面出现的路径\n\n网址 → 浏览器解析 → DNS 查 IP → TCP 连接 → HTTP 请求 → 响应 → 渲染。\n\n域名：如 example.com，需 DNS 换成 IP。\nTCP 连接：源端口到目的端口，SYN、ACK。\n抓包：在网卡上记录报文，看源、目的、端口、标志。\n连不上：请求未发出、被拒、超时，看哪一段断。\n浏览器\nDNS\n服务器\n在下图浏览器中发一次请求，标出截到包到页面出现的 5 个必然环节。\nA\n1\nB\n2\nC\n3\nD\n4\nE\n5\nF\n6\nG\n7\nH\n8\nI\n9\n·\n提示 · 剩余 2/2\n提交"
+  },
+  "screenshot": "screenshots/networking.png",
+  "interaction": {
+    "kind": "board",
+    "clicked": {
+      "key": "4,4"
+    },
+    "before": {
+      "cap": "·",
+      "picks": 0
+    },
+    "after": {
+      "cap": "E5",
+      "picks": 2,
+      "submitDisabled": false
+    },
+    "ok": true
+  },
+  "screenshot_clicked": "screenshots/networking--clicked.png",
+  "checks": {
+    "clarify_ok": true,
+    "round_ok": true,
+    "control_type": "board",
+    "control_matches_dom": true,
+    "board_cells": 81,
+    "board_size": 9,
+    "board_stones_total": 16,
+    "board_stones_with_color_field": 0,
+    "board_stones_colorless": 16,
+    "board_rendered_black": 16,
+    "board_rendered_white": 0,
+    "board_click_targets": 81,
+    "task_mentions_white_or_black": false,
+    "task_mentions_stone_color_but_colorless": false,
+    "look_filled_paths_default_black": 0,
+    "look_svg_count": 1,
+    "look_img_count": 0,
+    "look_text_len": 167,
+    "sanitizer_removed_something": false,
+    "look_raw_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "look_rendered_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "layout_overflow": false,
+    "look_contains_answer_or_options": false,
+    "look_mentions_answer_like_phrase": false,
+    "task_heuristic_needs_visual": true,
+    "control_is_text": false,
+    "visual_expected_but_text_control": false,
+    "interaction_ok": true,
+    "look_task_item_present": {
+      "goal": "独立抓包定位并修好一次连不上网的故障",
+      "item_index": 0,
+      "item_text": "画出一次请求从输入网址到页面出现的路径",
+      "task": "在下图浏览器中发一次请求，标出截到包到页面出现的 5 个必然环节。"
+    },
+    "task_mentions_color": false,
+    "all_ok_basic": true
+  },
+  "item_text": "画出一次请求从输入网址到页面出现的路径",
+  "duration_ms": 3968
+}

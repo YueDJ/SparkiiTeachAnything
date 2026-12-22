@@ -1,0 +1,1099 @@
+{
+  "id": "film-language",
+  "category": "arts",
+  "name": "电影镜头语言",
+  "ask": "我想学电影镜头语言",
+  "started_at": "2026-12-22T08:36:19.685Z",
+  "fixed_inputs": {
+    "direction": "电影镜头语言",
+    "goal": "独立写出整场戏的景别、角度与运镜分镜表",
+    "item": "按景别给示例镜头分类",
+    "map": [
+      "按景别给示例镜头分类",
+      "圈出分镜图中越轴的镜头",
+      "排列镜头间的正反打次序",
+      "用术语写出镜头画面的构图要素",
+      "写出反打镜头的标准机位",
+      "导出分镜表中的景别跳变处",
+      "写出运镜方向与人物关系的对应",
+      "为整场戏写出单场分镜表"
+    ]
+  },
+  "pi": {
+    "model": "deepseek/deepseek-flash",
+    "tokens": {
+      "input": 31734,
+      "output": 2473,
+      "total": 34207
+    },
+    "wall_ms": 12546,
+    "turns": 6,
+    "stop_reason": "token_budget",
+    "exit_code": 1,
+    "tool_counts": {
+      "write": 1,
+      "bash": 3,
+      "edit": 2
+    },
+    "tool_calls": [
+      {
+        "tool": "write",
+        "arg": "draft.json"
+      },
+      {
+        "tool": "bash",
+        "arg": "node validate.js draft.json --save draft.json"
+      },
+      {
+        "tool": "edit",
+        "arg": "draft.json"
+      },
+      {
+        "tool": "edit",
+        "arg": "draft.json"
+      },
+      {
+        "tool": "bash",
+        "arg": "cd . && node -e \"const fs=require('fs');let s=fs.readFileSync('draft.json','utf8');s=s.replace('Z\\\\\\\" fill=\\\\\\\"#3a4a3a\\\\\\\"/>','Z\\\\\\\" fill=\\\\\\\"#3a4a3a\\\\\\\" stroke=\\\\\\\"none\\\\\\\"/>');s=s.replace('stroke-width=\\\\\\\"1\\\\\\\" fill=\\\\\\\"none\\\\\\\">','stroke-width=\\\\\\\"1\\\\\\\" fill=\\\\\\\"none\\\\\\\" stroke-linejoin=\\\\\\\"roun"
+      },
+      {
+        "tool": "bash",
+        "arg": "node -e \"const fs=require('fs');let s=fs.readFileSync('draft.json','utf8');const i=s.indexOf('Z');console.log(JSON.stringify(s.slice(i-80,i+60)))\""
+      }
+    ],
+    "artboard_source": "draft_fallback",
+    "validation": {
+      "ok": true,
+      "issue_count": 0,
+      "issues": []
+    },
+    "final_text": "",
+    "events_path": "pi_runs/film-language/events.jsonl"
+  },
+  "clarify": {
+    "goal": "独立写出整场戏的景别、角度与运镜分镜表",
+    "reply": "学完能独立写出整场戏的景别、角度与运镜分镜表，分成景别、角度、运镜、轴线、剪辑五块，改哪块？",
+    "sections": [
+      "景别",
+      "机位角度",
+      "运镜",
+      "轴线规则",
+      "剪辑衔接"
+    ],
+    "map": [
+      "按景别给示例镜头分类",
+      "圈出分镜图中越轴的镜头",
+      "排列镜头间的正反打次序",
+      "用术语写出镜头画面的构图要素",
+      "写出反打镜头的标准机位",
+      "导出分镜表中的景别跳变处",
+      "写出运镜方向与人物关系的对应",
+      "为整场戏写出单场分镜表"
+    ],
+    "suggested_name": "电影镜头语言",
+    "degraded": false,
+    "error": "",
+    "map_note": ""
+  },
+  "direction": {
+    "name": "电影镜头语言",
+    "goal": "独立写出整场戏的景别、角度与运镜分镜表"
+  },
+  "round": {
+    "active": "电影镜头语言",
+    "goal": "独立写出整场戏的景别、角度与运镜分镜表",
+    "look_html": "",
+    "doc": {
+      "answer_key": {
+        "pairs": [
+          {
+            "left": "图1",
+            "right": "远景"
+          },
+          {
+            "left": "图2",
+            "right": "全景"
+          },
+          {
+            "left": "图3",
+            "right": "中景"
+          },
+          {
+            "left": "图4",
+            "right": "特写"
+          },
+          {
+            "left": "图5",
+            "right": "大特写"
+          },
+          {
+            "left": "图6",
+            "right": "俯拍角度"
+          }
+        ]
+      },
+      "content": [
+        {
+          "text": "景别按**人物在画面中所占范围**划分：大特写（局部细节）＜特写（头肩）＜中景（腰以上）＜全景（全身含环境）＜远景（人与环境都小、环境为主）。俯拍是机位俯视的**角度**，不按大小归类。",
+          "type": "markdown"
+        },
+        {
+          "caption": "六个示例镜头（1-6）",
+          "svg": "<svg viewBox=\"0 0 600 380\"><rect x=\"0\" y=\"0\" width=\"600\" height=\"380\" fill=\"#10151B\"/><g stroke=\"#2B3642\" stroke-width=\"1\" fill=\"none\"><rect x=\"20\" y=\"20\" width=\"170\" height=\"110\"/><rect x=\"215\" y=\"20\" width=\"170\" height=\"110\"/><rect x=\"410\" y=\"20\" width=\"170\" height=\"110\"/><rect x=\"20\" y=\"150\" width=\"170\" height=\"110\"/><rect x=\"215\" y=\"150\" width=\"170\" height=\"110\"/><rect x=\"410\" y=\"150\" width=\"170\" height=\"110\"/></g><g><rect x=\"20\" y=\"20\" width=\"170\" height=\"110\" fill=\"#1B2A3A\"/><line x1=\"20\" y1=\"130\" x2=\"190\" y2=\"130\" stroke=\"#4A6A8A\" stroke-width=\"2\"/><circle cx=\"110\" cy=\"48\" r=\"4\" fill=\"#8FB4D8\"/><circle cx=\"70\" cy=\"56\" r=\"4\" fill=\"#8FB4D8\"/><circle cx=\"150\" cy=\"60\" r=\"4\" fill=\"#8FB4D8\"/><rect x=\"58\" y=\"88\" width=\"14\" height=\"22\" fill=\"#C9D6E2\"/><rect x=\"84\" y=\"84\" width=\"14\" height=\"24\" fill=\"#E6C84F\"/><rect x=\"100\" y=\"100\" width=\"30\" height=\"14\" fill=\"#E0E6EC\"/><rect x=\"136\" y=\"86\" width=\"14\" height=\"22\" fill=\"#C9D6E2\"/><rect x=\"154\" y=\"92\" width=\"10\" height=\"16\" fill=\"#E6C84F\"/><circle cx=\"65\" cy=\"79\" r=\"7\" fill=\"#E6C84F\"/><circle cx=\"91\" cy=\"74\" r=\"7\" fill=\"#E6C84F\"/><circle cx=\"143\" cy=\"77\" r=\"7\" fill=\"#E6C84F\"/><text x=\"28\" y=\"40\" font-size=\"14\" fill=\"#FFFFFF\">图1</text></g><g><rect x=\"215\" y=\"20\" width=\"170\" height=\"110\" fill=\"#243447\"/><rect x=\"215\" y=\"114\" width=\"170\" height=\"16\" fill=\"#3A4A5A\"/><circle cx=\"300\" cy=\"52\" r=\"12\" fill=\"#E6C84F\"/><rect x=\"284\" y=\"64\" width=\"32\" height=\"50\" fill=\"#E0E6EC\"/><rect x=\"288\" y=\"114\" width=\"10\" height=\"8\" fill=\"#3A4A5A\"/><rect x=\"302\" y=\"114\" width=\"10\" height=\"8\" fill=\"#3A4A5A\"/><text x=\"223\" y=\"40\" font-size=\"14\" fill=\"#FFFFFF\">图2</text></g><g><rect x=\"410\" y=\"20\" width=\"170\" height=\"110\" fill=\"#2A2A35\"/><rect x=\"410\" y=\"26\" width=\"170\" height=\"96\" fill=\"#3B3F5C\"/><circle cx=\"495\" cy=\"66\" r=\"24\" fill=\"#E6C84F\"/><rect x=\"460\" y=\"90\" width=\"70\" height=\"32\" fill=\"#E0E6EC\"/><text x=\"418\" y=\"40\" font-size=\"14\" fill=\"#FFFFFF\">图3</text></g><g><rect x=\"20\" y=\"150\" width=\"170\" height=\"110\" fill=\"#1D2630\"/><path d=\"M20 260 L60 225 L100 240 L140 215 L190 245 L190 260 Z\" fill=\"#3A4A3A\"/><circle cx=\"110\" cy=\"205\" r=\"18\" fill=\"#E6C84F\"/><rect x=\"88\" y=\"223\" width=\"44\" height=\"30\" fill=\"#E0E6EC\"/><text x=\"28\" y=\"170\" font-size=\"14\" fill=\"#FFFFFF\">图4</text></g><g><rect x=\"215\" y=\"150\" width=\"170\" height=\"110\" fill=\"#2A2A35\"/><rect x=\"215\" y=\"158\" width=\"170\" height=\"96\" fill=\"#4A4552\"/><circle cx=\"300\" cy=\"222\" r=\"34\" fill=\"#E6C84F\"/><circle cx=\"288\" cy=\"216\" r=\"4\" fill=\"#2A2A35\"/><circle cx=\"312\" cy=\"216\" r=\"4\" fill=\"#2A2A35\"/><path d=\"M288 236 Q300 246 312 236\" stroke=\"#2A2A35\" stroke-width=\"4\" fill=\"none\"/><text x=\"223\" y=\"170\" font-size=\"14\" fill=\"#FFFFFF\">图5</text></g><g><rect x=\"410\" y=\"150\" width=\"170\" height=\"110\" fill=\"#33404D\"/><rect x=\"430\" y=\"176\" width=\"130\" height=\"8\" fill=\"#7F95AA\"/><rect x=\"430\" y=\"196\" width=\"130\" height=\"8\" fill=\"#5D7287\"/><rect x=\"430\" y=\"216\" width=\"130\" height=\"8\" fill=\"#7F95AA\"/><rect x=\"466\" y=\"188\" width=\"12\" height=\"48\" fill=\"#E0E6EC\"/><rect x=\"460\" y=\"176\" width=\"24\" height=\"14\" fill=\"#E6C84F\"/><text x=\"418\" y=\"170\" font-size=\"14\" fill=\"#FFFFFF\">图6</text></g></svg>",
+          "type": "svg"
+        }
+      ],
+      "design": {
+        "difficulty": "medium",
+        "direction": "电影镜头语言",
+        "goal": "独立写出整场戏的景别、角度与运镜分镜表",
+        "item": "按景别给示例镜头分类",
+        "source": "电影镜头语言",
+        "title": "按景别给示例镜头分类"
+      },
+      "generation": {
+        "attempts": 1,
+        "critic": null,
+        "degraded": false,
+        "fact_critic": null,
+        "fallback": false,
+        "fallback_reason": "",
+        "final_prompt_version": "pi-eval-v1",
+        "pi_eval": {
+          "accepted": true,
+          "auto_redacted": false,
+          "doc_path": "C:\\Users\\YDJ\\AppData\\Local\\Temp\\sparky-domain-matrix-23196-1797928547033\\pending_eval_doc.json",
+          "source": "pi-agent"
+        },
+        "prompt_version": "artboard-v1",
+        "render_check": {
+          "board": null,
+          "components": [
+            "markdown",
+            "svg"
+          ],
+          "interaction": "match",
+          "pathCount": 2,
+          "pathsWithFill": 1,
+          "svgCount": 1,
+          "targets": 6,
+          "textLen": 93
+        },
+        "repairs": 0,
+        "tokens": 0,
+        "validation_errors": [],
+        "variant": ""
+      },
+      "interaction": {
+        "allowReuse": false,
+        "left": [
+          "图1",
+          "图2",
+          "图3",
+          "图4",
+          "图5",
+          "图6"
+        ],
+        "prompt": "",
+        "right": [
+          "远景",
+          "全景",
+          "中景",
+          "特写",
+          "大特写",
+          "俯拍角度"
+        ],
+        "type": "match"
+      },
+      "schema_version": "artboard-1",
+      "task": "按景别把图1-图6六个示例镜头分别连到远景、全景、中景、特写、大特写或俯拍对应的景别卡片",
+      "verifier": "match-v1"
+    },
+    "task": "按景别把图1-图6六个示例镜头分别连到远景、全景、中景、特写、大特写或俯拍对应的景别卡片",
+    "control": {
+      "artboard_doc": {
+        "answer_key": {
+          "pairs": [
+            {
+              "left": "图1",
+              "right": "远景"
+            },
+            {
+              "left": "图2",
+              "right": "全景"
+            },
+            {
+              "left": "图3",
+              "right": "中景"
+            },
+            {
+              "left": "图4",
+              "right": "特写"
+            },
+            {
+              "left": "图5",
+              "right": "大特写"
+            },
+            {
+              "left": "图6",
+              "right": "俯拍角度"
+            }
+          ]
+        },
+        "content": [
+          {
+            "text": "景别按**人物在画面中所占范围**划分：大特写（局部细节）＜特写（头肩）＜中景（腰以上）＜全景（全身含环境）＜远景（人与环境都小、环境为主）。俯拍是机位俯视的**角度**，不按大小归类。",
+            "type": "markdown"
+          },
+          {
+            "caption": "六个示例镜头（1-6）",
+            "svg": "<svg viewBox=\"0 0 600 380\"><rect x=\"0\" y=\"0\" width=\"600\" height=\"380\" fill=\"#10151B\"/><g stroke=\"#2B3642\" stroke-width=\"1\" fill=\"none\"><rect x=\"20\" y=\"20\" width=\"170\" height=\"110\"/><rect x=\"215\" y=\"20\" width=\"170\" height=\"110\"/><rect x=\"410\" y=\"20\" width=\"170\" height=\"110\"/><rect x=\"20\" y=\"150\" width=\"170\" height=\"110\"/><rect x=\"215\" y=\"150\" width=\"170\" height=\"110\"/><rect x=\"410\" y=\"150\" width=\"170\" height=\"110\"/></g><g><rect x=\"20\" y=\"20\" width=\"170\" height=\"110\" fill=\"#1B2A3A\"/><line x1=\"20\" y1=\"130\" x2=\"190\" y2=\"130\" stroke=\"#4A6A8A\" stroke-width=\"2\"/><circle cx=\"110\" cy=\"48\" r=\"4\" fill=\"#8FB4D8\"/><circle cx=\"70\" cy=\"56\" r=\"4\" fill=\"#8FB4D8\"/><circle cx=\"150\" cy=\"60\" r=\"4\" fill=\"#8FB4D8\"/><rect x=\"58\" y=\"88\" width=\"14\" height=\"22\" fill=\"#C9D6E2\"/><rect x=\"84\" y=\"84\" width=\"14\" height=\"24\" fill=\"#E6C84F\"/><rect x=\"100\" y=\"100\" width=\"30\" height=\"14\" fill=\"#E0E6EC\"/><rect x=\"136\" y=\"86\" width=\"14\" height=\"22\" fill=\"#C9D6E2\"/><rect x=\"154\" y=\"92\" width=\"10\" height=\"16\" fill=\"#E6C84F\"/><circle cx=\"65\" cy=\"79\" r=\"7\" fill=\"#E6C84F\"/><circle cx=\"91\" cy=\"74\" r=\"7\" fill=\"#E6C84F\"/><circle cx=\"143\" cy=\"77\" r=\"7\" fill=\"#E6C84F\"/><text x=\"28\" y=\"40\" font-size=\"14\" fill=\"#FFFFFF\">图1</text></g><g><rect x=\"215\" y=\"20\" width=\"170\" height=\"110\" fill=\"#243447\"/><rect x=\"215\" y=\"114\" width=\"170\" height=\"16\" fill=\"#3A4A5A\"/><circle cx=\"300\" cy=\"52\" r=\"12\" fill=\"#E6C84F\"/><rect x=\"284\" y=\"64\" width=\"32\" height=\"50\" fill=\"#E0E6EC\"/><rect x=\"288\" y=\"114\" width=\"10\" height=\"8\" fill=\"#3A4A5A\"/><rect x=\"302\" y=\"114\" width=\"10\" height=\"8\" fill=\"#3A4A5A\"/><text x=\"223\" y=\"40\" font-size=\"14\" fill=\"#FFFFFF\">图2</text></g><g><rect x=\"410\" y=\"20\" width=\"170\" height=\"110\" fill=\"#2A2A35\"/><rect x=\"410\" y=\"26\" width=\"170\" height=\"96\" fill=\"#3B3F5C\"/><circle cx=\"495\" cy=\"66\" r=\"24\" fill=\"#E6C84F\"/><rect x=\"460\" y=\"90\" width=\"70\" height=\"32\" fill=\"#E0E6EC\"/><text x=\"418\" y=\"40\" font-size=\"14\" fill=\"#FFFFFF\">图3</text></g><g><rect x=\"20\" y=\"150\" width=\"170\" height=\"110\" fill=\"#1D2630\"/><path d=\"M20 260 L60 225 L100 240 L140 215 L190 245 L190 260 Z\" fill=\"#3A4A3A\"/><circle cx=\"110\" cy=\"205\" r=\"18\" fill=\"#E6C84F\"/><rect x=\"88\" y=\"223\" width=\"44\" height=\"30\" fill=\"#E0E6EC\"/><text x=\"28\" y=\"170\" font-size=\"14\" fill=\"#FFFFFF\">图4</text></g><g><rect x=\"215\" y=\"150\" width=\"170\" height=\"110\" fill=\"#2A2A35\"/><rect x=\"215\" y=\"158\" width=\"170\" height=\"96\" fill=\"#4A4552\"/><circle cx=\"300\" cy=\"222\" r=\"34\" fill=\"#E6C84F\"/><circle cx=\"288\" cy=\"216\" r=\"4\" fill=\"#2A2A35\"/><circle cx=\"312\" cy=\"216\" r=\"4\" fill=\"#2A2A35\"/><path d=\"M288 236 Q300 246 312 236\" stroke=\"#2A2A35\" stroke-width=\"4\" fill=\"none\"/><text x=\"223\" y=\"170\" font-size=\"14\" fill=\"#FFFFFF\">图5</text></g><g><rect x=\"410\" y=\"150\" width=\"170\" height=\"110\" fill=\"#33404D\"/><rect x=\"430\" y=\"176\" width=\"130\" height=\"8\" fill=\"#7F95AA\"/><rect x=\"430\" y=\"196\" width=\"130\" height=\"8\" fill=\"#5D7287\"/><rect x=\"430\" y=\"216\" width=\"130\" height=\"8\" fill=\"#7F95AA\"/><rect x=\"466\" y=\"188\" width=\"12\" height=\"48\" fill=\"#E0E6EC\"/><rect x=\"460\" y=\"176\" width=\"24\" height=\"14\" fill=\"#E6C84F\"/><text x=\"418\" y=\"170\" font-size=\"14\" fill=\"#FFFFFF\">图6</text></g></svg>",
+            "type": "svg"
+          }
+        ],
+        "design": {
+          "difficulty": "medium",
+          "direction": "电影镜头语言",
+          "goal": "独立写出整场戏的景别、角度与运镜分镜表",
+          "item": "按景别给示例镜头分类",
+          "source": "电影镜头语言",
+          "title": "按景别给示例镜头分类"
+        },
+        "generation": {
+          "attempts": 1,
+          "critic": null,
+          "degraded": false,
+          "fact_critic": null,
+          "fallback": false,
+          "fallback_reason": "",
+          "final_prompt_version": "pi-eval-v1",
+          "pi_eval": {
+            "accepted": true,
+            "auto_redacted": false,
+            "doc_path": "C:\\Users\\YDJ\\AppData\\Local\\Temp\\sparky-domain-matrix-23196-1797928547033\\pending_eval_doc.json",
+            "source": "pi-agent"
+          },
+          "prompt_version": "artboard-v1",
+          "render_check": {
+            "board": null,
+            "components": [
+              "markdown",
+              "svg"
+            ],
+            "interaction": "match",
+            "pathCount": 2,
+            "pathsWithFill": 1,
+            "svgCount": 1,
+            "targets": 6,
+            "textLen": 93
+          },
+          "repairs": 0,
+          "tokens": 0,
+          "validation_errors": [],
+          "variant": ""
+        },
+        "interaction": {
+          "allowReuse": false,
+          "left": [
+            "图1",
+            "图2",
+            "图3",
+            "图4",
+            "图5",
+            "图6"
+          ],
+          "prompt": "",
+          "right": [
+            "远景",
+            "全景",
+            "中景",
+            "特写",
+            "大特写",
+            "俯拍角度"
+          ],
+          "type": "match"
+        },
+        "schema_version": "artboard-1",
+        "task": "按景别把图1-图6六个示例镜头分别连到远景、全景、中景、特写、大特写或俯拍对应的景别卡片",
+        "verifier": "match-v1"
+      },
+      "interaction": {
+        "allowReuse": false,
+        "left": [
+          "图1",
+          "图2",
+          "图3",
+          "图4",
+          "图5",
+          "图6"
+        ],
+        "prompt": "",
+        "right": [
+          "远景",
+          "全景",
+          "中景",
+          "特写",
+          "大特写",
+          "俯拍角度"
+        ],
+        "type": "match"
+      },
+      "type": "text"
+    },
+    "items": [
+      {
+        "text": "按景别给示例镜头分类",
+        "state": " "
+      },
+      {
+        "text": "圈出分镜图中越轴的镜头",
+        "state": " "
+      },
+      {
+        "text": "排列镜头间的正反打次序",
+        "state": " "
+      },
+      {
+        "text": "用术语写出镜头画面的构图要素",
+        "state": " "
+      },
+      {
+        "text": "写出反打镜头的标准机位",
+        "state": " "
+      },
+      {
+        "text": "导出分镜表中的景别跳变处",
+        "state": " "
+      },
+      {
+        "text": "写出运镜方向与人物关系的对应",
+        "state": " "
+      },
+      {
+        "text": "为整场戏写出单场分镜表",
+        "state": " "
+      }
+    ],
+    "done": 0,
+    "total": 8,
+    "recent": [],
+    "no_more": false,
+    "look_degraded": false,
+    "task_degraded": false,
+    "degraded": false,
+    "error": "",
+    "hint_max": 2,
+    "hint_used": 0,
+    "hint_remaining": 2,
+    "hint_submitted": false,
+    "hints": [],
+    "policy_version": "scaffold-v1",
+    "item_state": " ",
+    "feedback_tier": "standard",
+    "misconception_feed": "",
+    "round_kind": "",
+    "variant": "",
+    "variant_note": "",
+    "variant_prompt": "",
+    "item_index": 0,
+    "resumed_feedback": null,
+    "resumed_did": "",
+    "resumed_review": null
+  },
+  "pi_duration_ms": 12587,
+  "llm_calls": [],
+  "trace": [
+    {
+      "ts": "2026-12-22T08:36:32.307741800+00:00",
+      "stage": "round.validate",
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": "deepseek-flash",
+      "prompt_version": "pi-eval-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true,
+      "note": "issues=0"
+    },
+    {
+      "ts": "2026-12-22T08:36:32.308443800+00:00",
+      "stage": "round.render_check",
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": "deepseek-flash",
+      "prompt_version": "pi-eval-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true,
+      "note": "{\"board\":null,\"components\":[\"markdown\",\"svg\"],\"interaction\":\"match\",\"pathCount\":2,\"pathsWithFill\":1,\"svgCount\":1,\"targets\":6,\"textLen\":93}"
+    }
+  ],
+  "dom": {
+    "viewport": {
+      "w": 758,
+      "h": 625
+    },
+    "surface": {
+      "x": 0,
+      "y": 0,
+      "w": 720,
+      "h": 587,
+      "scrollWidth": 720,
+      "clientWidth": 720,
+      "scrollHeight": 587,
+      "clientHeight": 587
+    },
+    "bodyScrollWidth": 758,
+    "look": {
+      "text": "景别按人物在画面中所占范围划分：大特写（局部细节）＜特写（头肩）＜中景（腰以上）＜全景（全身含环境）＜远景（人与环境都小、环境为主）。俯拍是机位俯视的角度，不按大小归类。\n\n图1\n图2\n图3\n图4\n图5\n图6\n六个示例镜头（1-6）",
+      "textLen": 116,
+      "htmlLen": 3669,
+      "rect": {
+        "w": 303,
+        "h": 382
+      },
+      "svgCount": 1,
+      "imgCount": 0,
+      "svgHasViewBox": true,
+      "shapes": [
+        {
+          "tag": "rect",
+          "fill": "rgb(16, 21, 27)",
+          "stroke": "none",
+          "fillAttr": "#10151B",
+          "strokeAttr": null,
+          "w": 303,
+          "h": 192
+        },
+        {
+          "tag": "rect",
+          "fill": "none",
+          "stroke": "rgb(43, 54, 66)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 86,
+          "h": 56
+        },
+        {
+          "tag": "rect",
+          "fill": "none",
+          "stroke": "rgb(43, 54, 66)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 86,
+          "h": 56
+        },
+        {
+          "tag": "rect",
+          "fill": "none",
+          "stroke": "rgb(43, 54, 66)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 86,
+          "h": 56
+        },
+        {
+          "tag": "rect",
+          "fill": "none",
+          "stroke": "rgb(43, 54, 66)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 86,
+          "h": 56
+        },
+        {
+          "tag": "rect",
+          "fill": "none",
+          "stroke": "rgb(43, 54, 66)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 86,
+          "h": 56
+        },
+        {
+          "tag": "rect",
+          "fill": "none",
+          "stroke": "rgb(43, 54, 66)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 86,
+          "h": 56
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(27, 42, 58)",
+          "stroke": "none",
+          "fillAttr": "#1B2A3A",
+          "strokeAttr": null,
+          "w": 86,
+          "h": 56
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(74, 106, 138)",
+          "fillAttr": null,
+          "strokeAttr": "#4A6A8A",
+          "w": 86,
+          "h": 0
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(143, 180, 216)",
+          "stroke": "none",
+          "fillAttr": "#8FB4D8",
+          "strokeAttr": null,
+          "w": 4,
+          "h": 4
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(143, 180, 216)",
+          "stroke": "none",
+          "fillAttr": "#8FB4D8",
+          "strokeAttr": null,
+          "w": 4,
+          "h": 4
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(143, 180, 216)",
+          "stroke": "none",
+          "fillAttr": "#8FB4D8",
+          "strokeAttr": null,
+          "w": 4,
+          "h": 4
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(201, 214, 226)",
+          "stroke": "none",
+          "fillAttr": "#C9D6E2",
+          "strokeAttr": null,
+          "w": 7,
+          "h": 11
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(230, 200, 79)",
+          "stroke": "none",
+          "fillAttr": "#E6C84F",
+          "strokeAttr": null,
+          "w": 7,
+          "h": 12
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(224, 230, 236)",
+          "stroke": "none",
+          "fillAttr": "#E0E6EC",
+          "strokeAttr": null,
+          "w": 15,
+          "h": 7
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(201, 214, 226)",
+          "stroke": "none",
+          "fillAttr": "#C9D6E2",
+          "strokeAttr": null,
+          "w": 7,
+          "h": 11
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(230, 200, 79)",
+          "stroke": "none",
+          "fillAttr": "#E6C84F",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 8
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(230, 200, 79)",
+          "stroke": "none",
+          "fillAttr": "#E6C84F",
+          "strokeAttr": null,
+          "w": 7,
+          "h": 7
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(230, 200, 79)",
+          "stroke": "none",
+          "fillAttr": "#E6C84F",
+          "strokeAttr": null,
+          "w": 7,
+          "h": 7
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(230, 200, 79)",
+          "stroke": "none",
+          "fillAttr": "#E6C84F",
+          "strokeAttr": null,
+          "w": 7,
+          "h": 7
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(36, 52, 71)",
+          "stroke": "none",
+          "fillAttr": "#243447",
+          "strokeAttr": null,
+          "w": 86,
+          "h": 56
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(58, 74, 90)",
+          "stroke": "none",
+          "fillAttr": "#3A4A5A",
+          "strokeAttr": null,
+          "w": 86,
+          "h": 8
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(230, 200, 79)",
+          "stroke": "none",
+          "fillAttr": "#E6C84F",
+          "strokeAttr": null,
+          "w": 12,
+          "h": 12
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(224, 230, 236)",
+          "stroke": "none",
+          "fillAttr": "#E0E6EC",
+          "strokeAttr": null,
+          "w": 16,
+          "h": 25
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(58, 74, 90)",
+          "stroke": "none",
+          "fillAttr": "#3A4A5A",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 4
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(58, 74, 90)",
+          "stroke": "none",
+          "fillAttr": "#3A4A5A",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 4
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(42, 42, 53)",
+          "stroke": "none",
+          "fillAttr": "#2A2A35",
+          "strokeAttr": null,
+          "w": 86,
+          "h": 56
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(59, 63, 92)",
+          "stroke": "none",
+          "fillAttr": "#3B3F5C",
+          "strokeAttr": null,
+          "w": 86,
+          "h": 48
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(230, 200, 79)",
+          "stroke": "none",
+          "fillAttr": "#E6C84F",
+          "strokeAttr": null,
+          "w": 24,
+          "h": 24
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(224, 230, 236)",
+          "stroke": "none",
+          "fillAttr": "#E0E6EC",
+          "strokeAttr": null,
+          "w": 35,
+          "h": 16
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(29, 38, 48)",
+          "stroke": "none",
+          "fillAttr": "#1D2630",
+          "strokeAttr": null,
+          "w": 86,
+          "h": 56
+        },
+        {
+          "tag": "path",
+          "fill": "rgb(58, 74, 58)",
+          "stroke": "none",
+          "fillAttr": "#3A4A3A",
+          "strokeAttr": null,
+          "w": 86,
+          "h": 23
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(230, 200, 79)",
+          "stroke": "none",
+          "fillAttr": "#E6C84F",
+          "strokeAttr": null,
+          "w": 18,
+          "h": 18
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(224, 230, 236)",
+          "stroke": "none",
+          "fillAttr": "#E0E6EC",
+          "strokeAttr": null,
+          "w": 22,
+          "h": 15
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(42, 42, 53)",
+          "stroke": "none",
+          "fillAttr": "#2A2A35",
+          "strokeAttr": null,
+          "w": 86,
+          "h": 56
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(74, 69, 82)",
+          "stroke": "none",
+          "fillAttr": "#4A4552",
+          "strokeAttr": null,
+          "w": 86,
+          "h": 48
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(230, 200, 79)",
+          "stroke": "none",
+          "fillAttr": "#E6C84F",
+          "strokeAttr": null,
+          "w": 34,
+          "h": 34
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(42, 42, 53)",
+          "stroke": "none",
+          "fillAttr": "#2A2A35",
+          "strokeAttr": null,
+          "w": 4,
+          "h": 4
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(42, 42, 53)",
+          "stroke": "none",
+          "fillAttr": "#2A2A35",
+          "strokeAttr": null,
+          "w": 4,
+          "h": 4
+        },
+        {
+          "tag": "path",
+          "fill": "none",
+          "stroke": "rgb(42, 42, 53)",
+          "fillAttr": "none",
+          "strokeAttr": "#2A2A35",
+          "w": 12,
+          "h": 3
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(51, 64, 77)",
+          "stroke": "none",
+          "fillAttr": "#33404D",
+          "strokeAttr": null,
+          "w": 86,
+          "h": 56
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(127, 149, 170)",
+          "stroke": "none",
+          "fillAttr": "#7F95AA",
+          "strokeAttr": null,
+          "w": 66,
+          "h": 4
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(93, 114, 135)",
+          "stroke": "none",
+          "fillAttr": "#5D7287",
+          "strokeAttr": null,
+          "w": 66,
+          "h": 4
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(127, 149, 170)",
+          "stroke": "none",
+          "fillAttr": "#7F95AA",
+          "strokeAttr": null,
+          "w": 66,
+          "h": 4
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(224, 230, 236)",
+          "stroke": "none",
+          "fillAttr": "#E0E6EC",
+          "strokeAttr": null,
+          "w": 6,
+          "h": 24
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(230, 200, 79)",
+          "stroke": "none",
+          "fillAttr": "#E6C84F",
+          "strokeAttr": null,
+          "w": 12,
+          "h": 7
+        }
+      ],
+      "filledPaths": 0,
+      "rawFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "renderedFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "overflowKids": [],
+      "docComponentTypes": [
+        "markdown",
+        "svg"
+      ],
+      "docSvgComponents": 1,
+      "docBoardComponents": 0
+    },
+    "taskPresent": true,
+    "taskText": "按景别把图1-图6六个示例镜头分别连到远景、全景、中景、特写、大特写或俯拍对应的景别卡片",
+    "control": {
+      "rawType": "match",
+      "interactionMode": "",
+      "interactionSides": [],
+      "canPickSides": false,
+      "boardW": null,
+      "boardH": null,
+      "boardDom": false,
+      "boardSvg": false,
+      "boardCells": 0,
+      "boardCircles": 0,
+      "circleStats": {},
+      "pieceStats": {},
+      "pieceCount": 0,
+      "pieceTypes": [],
+      "pieceCountDoc": 0,
+      "sideButtons": 0,
+      "picksRendered": 0,
+      "regionTargets": 0,
+      "regionCountDoc": 0,
+      "canvasDom": false,
+      "canvasTools": 0,
+      "goCap": "",
+      "opts": 0,
+      "choiceOn": 0,
+      "tbox": false,
+      "codebox": false,
+      "submitDisabled": true
+    },
+    "renderCheck": {
+      "ok": true,
+      "issues": [],
+      "metrics": {
+        "svgCount": 1,
+        "pathCount": 2,
+        "defaultBlackPaths": 0,
+        "imgCount": 0,
+        "interaction": "match",
+        "matchSelects": 6,
+        "overflow": []
+      }
+    },
+    "hintsBtn": true,
+    "clickableActs": {
+      "dir": 5,
+      "log": 1,
+      "cancel": 1,
+      "hint": 1,
+      "submit": 1
+    },
+    "feedbackPresent": false,
+    "degradedBadge": "",
+    "contentTextPreview": "接上下文上次卡点：还没有记录（先完成第一轮） · 当前进度：进度 0/8 · 当前：按景别给示例镜头分类\n\n景别按人物在画面中所占范围划分：大特写（局部细节）＜特写（头肩）＜中景（腰以上）＜全景（全身含环境）＜远景（人与环境都小、环境为主）。俯拍是机位俯视的角度，不按大小归类。\n\n图1\n图2\n图3\n图4\n图5\n图6\n六个示例镜头（1-6）\n按景别把图1-图6六个示例镜头分别连到远景、全景、中景、特写、大特写或俯拍对应的景别卡片\n图1\n请选择\n远景\n全景\n中景\n特写\n大特写\n俯拍角度\n图2\n请选择\n远景\n全景\n中景\n特写\n大特写\n俯拍角度\n图3\n请选择\n远景\n全景\n中景\n特写\n大特写\n俯拍角度\n图4\n请选择\n远景\n全景\n中景\n特写\n大特写\n俯拍角度\n图5\n请选择\n远景\n全景\n中景\n特写\n大特写\n俯拍角度\n图6\n请选择\n远景\n全景\n中景\n特写\n大特写\n俯拍角度\n提示 · 剩余 2/2\n提交"
+  },
+  "screenshot": "screenshots/film-language.png",
+  "interaction": {
+    "kind": "match",
+    "typed": false,
+    "before": {
+      "tbox": false
+    },
+    "after": {
+      "value": "",
+      "submitDisabled": true
+    },
+    "ok": false
+  },
+  "checks": {
+    "doc_present": true,
+    "doc_content_types": [
+      "markdown",
+      "svg"
+    ],
+    "doc_generation": {
+      "attempts": 1,
+      "critic": null,
+      "degraded": false,
+      "fact_critic": null,
+      "fallback": false,
+      "fallback_reason": "",
+      "final_prompt_version": "pi-eval-v1",
+      "pi_eval": {
+        "accepted": true,
+        "auto_redacted": false,
+        "doc_path": "C:\\Users\\YDJ\\AppData\\Local\\Temp\\sparky-domain-matrix-23196-1797928547033\\pending_eval_doc.json",
+        "source": "pi-agent"
+      },
+      "prompt_version": "artboard-v1",
+      "render_check": {
+        "board": null,
+        "components": [
+          "markdown",
+          "svg"
+        ],
+        "interaction": "match",
+        "pathCount": 2,
+        "pathsWithFill": 1,
+        "svgCount": 1,
+        "targets": 6,
+        "textLen": 93
+      },
+      "repairs": 0,
+      "tokens": 0,
+      "validation_errors": [],
+      "variant": ""
+    },
+    "doc_critic_scores": null,
+    "doc_repairs": 0,
+    "doc_attempts": 1,
+    "doc_fallback": false,
+    "doc_verifier": "match-v1",
+    "clarify_ok": true,
+    "round_ok": false,
+    "control_type": "match",
+    "control_matches_dom": false,
+    "board_cells": 0,
+    "board_size": null,
+    "board_w": null,
+    "board_h": null,
+    "board_shape": "",
+    "board_theme": "",
+    "board_placement": "",
+    "board_pieces_total": 0,
+    "board_stones_total": 0,
+    "board_stone_types": [],
+    "board_piece_types": [],
+    "board_piece_type_count": 0,
+    "board_distinct_piece_colors": 0,
+    "board_sides": [],
+    "board_can_pick_sides": false,
+    "board_side_buttons": 0,
+    "board_interaction_mode": "",
+    "board_stones_with_color_field": 0,
+    "board_stones_colorless": 0,
+    "board_rendered_black": 0,
+    "board_rendered_white": 0,
+    "board_rendered_pieces": 0,
+    "board_piece_render_matches": true,
+    "board_click_targets": 0,
+    "board_picks_rendered": 0,
+    "task_mentions_white_or_black": false,
+    "task_mentions_stone_color_but_colorless": false,
+    "task_requires_place_side": "",
+    "board_side_choice_available": true,
+    "board_renders_white_and_black": false,
+    "look_filled_paths_default_black": 0,
+    "look_svg_count": 1,
+    "look_img_count": 0,
+    "look_text_len": 116,
+    "look_shape_count": 46,
+    "look_has_diagram": true,
+    "sanitizer_removed_something": false,
+    "look_raw_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "look_rendered_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "render_check_ok": true,
+    "render_check_issues": [],
+    "render_check_metrics": {
+      "svgCount": 1,
+      "pathCount": 2,
+      "defaultBlackPaths": 0,
+      "imgCount": 0,
+      "interaction": "match",
+      "matchSelects": 6,
+      "overflow": []
+    },
+    "layout_overflow": false,
+    "look_contains_answer_or_options": false,
+    "look_mentions_answer_like_phrase": false,
+    "task_heuristic_needs_visual": true,
+    "control_is_text": false,
+    "visual_expected_but_text_control": false,
+    "interaction_ok": false,
+    "look_task_item_present": {
+      "goal": "独立写出整场戏的景别、角度与运镜分镜表",
+      "item_index": 0,
+      "item_text": "按景别给示例镜头分类",
+      "task": "按景别把图1-图6六个示例镜头分别连到远景、全景、中景、特写、大特写或俯拍对应的景别卡片"
+    },
+    "task_mentions_color": false,
+    "all_ok_basic": false
+  },
+  "item_text": "按景别给示例镜头分类",
+  "app_duration_ms": 13465,
+  "duration_ms": 26052
+}

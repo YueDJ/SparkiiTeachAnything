@@ -1,0 +1,14 @@
+{
+  "role": "Generator",
+  "stage": "generate-revision-attempt-3",
+  "domain": "circuits",
+  "model": "deepseek-flash",
+  "tokens": {
+    "input": 13990,
+    "output": 6915,
+    "total": 20905,
+    "cache_hit": 5120
+  },
+  "wall_ms": 14873,
+  "finish_reason": "stop"
+}

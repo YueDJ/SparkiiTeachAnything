@@ -1,0 +1,380 @@
+{
+  "id": "rust",
+  "category": "stem",
+  "name": "Rust",
+  "ask": "我想学Rust",
+  "started_at": "2026-12-21T13:58:30.841Z",
+  "clarify": {
+    "goal": "独立写出一个命令行工具并让它通过全部测试",
+    "reply": "学完能独立写出一个带测试的命令行工具，分内存、错误、并发、工具链、测试几块；你看这样算不算。",
+    "sections": [
+      "所有权与借用",
+      "错误传播与类型",
+      "并发与共享状态",
+      "工具链与构建",
+      "测试与重构"
+    ],
+    "map": [
+      "写出一段借用报错的最小复现并标出冲突点",
+      "画出 String 移动后的内存归属图并对照找出失效点",
+      "写出一个带类型和错误传播的命令行工具并跑通",
+      "对照找出 unsafe 之外的失败路径并改写为可测分支",
+      "写出两个线程共享状态的练习并标出死锁位置",
+      "写出一组测试覆盖一个模块并让它全部通过",
+      "复盘一次重构前后 diff 并说出让哪个测试变绿"
+    ],
+    "suggested_name": "Rust 命令行工具",
+    "degraded": false,
+    "error": "",
+    "map_note": ""
+  },
+  "direction": {
+    "name": "Rust",
+    "goal": "独立写出一个命令行工具并让它通过全部测试"
+  },
+  "round": {
+    "active": "Rust",
+    "goal": "独立写出一个命令行工具并让它通过全部测试",
+    "look_html": "<p>借用检查在编译期完成：借用方要先于被借用的值结束；值被移动后不能再借用。</p><svg viewBox=\"0 0 190 44\" width=\"190\" height=\"44\"><rect x=\"6\" y=\"10\" width=\"52\" height=\"24\" fill=\"none\" stroke=\"#B9C2C9\"/><text x=\"10\" y=\"27\" fill=\"#1B2026\" font-size=\"12\">拥有者</text><rect x=\"70\" y=\"10\" width=\"52\" height=\"24\" fill=\"none\" stroke=\"#E8A15D\"/><text x=\"74\" y=\"27\" fill=\"#1B2026\" font-size=\"12\">借用方</text><text x=\"126\" y=\"27\" fill=\"#1B2026\" font-size=\"12\">借用晚于拥有者→冲突</text></svg><p>最小复现＝把冲突的两三行单独抽出来；报错里箭头所指的那一行即冲突点。</p>",
+    "task": "写一段借用报错的最小复现，并标出冲突点。",
+    "control": {
+      "answer": [],
+      "multi": true,
+      "size": 19,
+      "stones": [],
+      "type": "board"
+    },
+    "items": [
+      {
+        "text": "写出一段借用报错的最小复现并标出冲突点",
+        "state": " "
+      },
+      {
+        "text": "画出 String 移动后的内存归属图并对照找出失效点",
+        "state": " "
+      },
+      {
+        "text": "写出一个带类型和错误传播的命令行工具并跑通",
+        "state": " "
+      },
+      {
+        "text": "对照找出 unsafe 之外的失败路径并改写为可测分支",
+        "state": " "
+      },
+      {
+        "text": "写出两个线程共享状态的练习并标出死锁位置",
+        "state": " "
+      },
+      {
+        "text": "写出一组测试覆盖一个模块并让它全部通过",
+        "state": " "
+      },
+      {
+        "text": "复盘一次重构前后 diff 并说出让哪个测试变绿",
+        "state": " "
+      }
+    ],
+    "done": 0,
+    "total": 7,
+    "recent": [],
+    "no_more": false,
+    "look_degraded": false,
+    "task_degraded": false,
+    "degraded": false,
+    "error": "",
+    "hint_max": 2,
+    "hint_used": 0,
+    "hint_remaining": 2,
+    "hint_submitted": false,
+    "hints": [],
+    "policy_version": "scaffold-v1",
+    "item_state": " ",
+    "feedback_tier": "standard",
+    "misconception_feed": "",
+    "round_kind": "",
+    "variant": "",
+    "variant_note": "",
+    "variant_prompt": "",
+    "item_index": 0,
+    "resumed_feedback": null,
+    "resumed_did": "",
+    "resumed_review": null
+  },
+  "llm_calls": [
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 1449,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "有人只给了一句模糊的方向：「我想学Rust」。\n请把它翻译成一句可验收的结果：学完能做成什么、拿什么算做成了。禁止用「入门/进阶/精通/了解/掌握」这类等级词，也不要写成知识点或章节名。\n顺带亮出这个方向常见的 3-5 个大分项（名词短语，不是任务）。\n再给 6-8 件动词开头、今天就能动手做的具体任务，由易到难，覆盖这些分项，作为草稿地图；不要编号、不要解释、不要给答案。\n地图项必须是可练习、可验收的能力动作（如说出/写出/标出/画出一张/复盘/对照找出），不能是账号或消费步骤：禁止把「注册账号、下载/安装软件、购买器材、加微信/进群、关注公众号、扫码、充值/付费/订阅」当成地图项。若学某软件确实需要准备环境，要写成可练习的能力动作（例如「安装环境并跑通第一个示例，写出报错原因」），不能只写安装或下载。\n长度硬约束：goal ≤30 字，reply ≤40 字，sections 每条 ≤8 字，map 每条 ≤24 字。只写结果，不写推理过程。\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"suggested_name\":\"2-6 字的方向名\",\"goal\":\"一句可验收结果\",\"reply\":\"一句自然的人话，把可验收结果和大分项说给他，让他点头或改；不追问、不讲课、不给等级\",\"sections\":[\"...\"],\"map\":[\"...\"]}",
+      "response_content": "{\"suggested_name\":\"Rust 命令行工具\",\"goal\":\"独立写出一个命令行工具并让它通过全部测试\",\"reply\":\"学完能独立写出一个带测试的命令行工具，分内存、错误、并发、工具链、测试几块；你看这样算不算。\",\"sections\":[\"所有权与借用\",\"错误传播与类型\",\"并发与共享状态\",\"工具链与构建\",\"测试与重构\"],\"map\":[\"写出一段借用报错的最小复现并标出冲突点\",\"画出 String 移动后的内存归属图并对照找出失效点\",\"写出一个带类型和错误传播的命令行工具并跑通\",\"对照找出 unsafe 之外的失败路径并改写为可测分支\",\"写出两个线程共享状态的练习并标出死锁位置\",\"写出一组测试覆盖一个模块并让它全部通过\",\"复盘一次重构前后 diff 并说出让哪个测试变绿\"]}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 447,
+        "completion_tokens": 187,
+        "total_tokens": 634
+      },
+      "finish_reason": "stop",
+      "seq": 148,
+      "ts": "2026-12-21T13:58:32.300Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 339,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "他想练「独立写出一个命令行工具并让它通过全部测试」，今天轮到地图上的这一项：写出一段借用报错的最小复现并标出冲突点\n最近的记录：\n\n\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n合格题干样例（一句话、不讲解、不列清单）：\n落一子，把这一块连成两口气。\n只负责「今天这一件事 + 作答控件」这一段，不要产出板书。\n1. task：今天就能动手做的一件具体小事，一句话（≤50 字），比上次稍难一点；不讲解、不给答案、不列清单。\n2. control：只能从三种里挑最贴合该领域的：{\"type\":\"text\"}、{\"type\":\"board\",\"size\":5|9|13|19,\"stones\":[[r,c]],\"answer\":[[r,c],...],\"multi\":true|false}（棋盘类领域用，r/c 是 0 到 size-1 的行列下标，stones 是预置子，answer 是一个或多个点，multi 为 true 时可在棋盘上标多个点）、{\"type\":\"choice\",\"options\":[\"...\",\"...\",\"...\"],\"answer\":\"正确选项文本\"}（有明确答案时把正确选项写进 answer，供本地确定性判分；没有把握可省略）。围棋/棋类方向优先用 board。凡题目要求「标出/圈出/摆出」多个位置的，必须用 board 且 multi:true，并把这些点写进 answer；板书段不画可交互棋盘，交互一律由 control 承担。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"task\":\"...\",\"control\":{...}}",
+      "response_content": "{\"task\":\"写一段借用报错的最小复现，并标出冲突点。\",\"control\":{\"type\":\"text\"}}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 441,
+        "completion_tokens": 26,
+        "total_tokens": 467
+      },
+      "finish_reason": "stop",
+      "seq": 149,
+      "ts": "2026-12-21T13:58:32.673Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 1231,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "他想练「独立写出一个命令行工具并让它通过全部测试」，今天轮到地图上的这一项：写出一段借用报错的最小复现并标出冲突点\n知识点范围：只覆盖本题需要的最小概念、术语、示意和读图方式，不出这个范围；不讲判定期望、不讲对错结论。\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n合格板书样例（只给最小概念，不求好看，不含解法）：\n<p>气：紧邻棋子的空点。数气只看上下左右四口。</p><svg viewBox=\"0 0 120 40\"><text x=\"8\" y=\"24\">四口</text></svg>\n只负责「题前最小前置板书」这一段：产出 look_html，HTML 片段（可含 <p>/<svg>/<ul>，允许简单内联样式），只讲清本题需要的最小概念、术语、示意。板书是纯呈现，不要画需要用户点击/落子的棋盘，那由作答控件承担。可见文字 ≤200 字，只写结果不写推理。\n示意图形可用语义色（只给图形用，不改文字颜色）：木色 #D8B98C、墨 #1B2026、白 #F5F7F8、冷青 #9CC6D2、暖橙 #E8A15D；背景保持透明，别把画面画成一片灰。\n绝对不能包含本题的解法、正确落子点或选项内容，不要写「应该怎么做」「正确答案是」。丑没关系，讲对就行。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"look_html\":\"...\"}",
+      "response_content": "{\"look_html\":\"<p>借用检查在编译期完成：借用方要先于被借用的值结束；值被移动后不能再借用。</p><svg viewBox=\\\"0 0 190 44\\\" width=\\\"190\\\" height=\\\"44\\\"><rect x=\\\"6\\\" y=\\\"10\\\" width=\\\"52\\\" height=\\\"24\\\" fill=\\\"none\\\" stroke=\\\"#B9C2C9\\\"/><text x=\\\"10\\\" y=\\\"27\\\" fill=\\\"#1B2026\\\" font-size=\\\"12\\\">拥有者</text><rect x=\\\"70\\\" y=\\\"10\\\" width=\\\"52\\\" height=\\\"24\\\" fill=\\\"none\\\" stroke=\\\"#E8A15D\\\"/><text x=\\\"74\\\" y=\\\"27\\\" fill=\\\"#1B2026\\\" font-size=\\\"12\\\">借用方</text><text x=\\\"126\\\" y=\\\"27\\\" fill=\\\"#1B2026\\\" font-size=\\\"12\\\">借用晚于拥有者→冲突</text></svg><p>最小复现＝把冲突的两三行单独抽出来；报错里箭头所指的那一行即冲突点。</p>\"}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 432,
+        "completion_tokens": 239,
+        "total_tokens": 671
+      },
+      "finish_reason": "stop",
+      "seq": 150,
+      "ts": "2026-12-21T13:58:33.565Z"
+    }
+  ],
+  "trace": [
+    {
+      "ts": "2026-12-21T13:58:32.302660600+00:00",
+      "stage": "clarify",
+      "duration_ms": 1451,
+      "tokens": 634,
+      "model": "deepseek-flash",
+      "prompt_version": "clarify-v2",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    },
+    {
+      "ts": "2026-12-21T13:58:33.568282600+00:00",
+      "stage": "round.look",
+      "duration_ms": 1234,
+      "tokens": 671,
+      "model": "deepseek-flash",
+      "prompt_version": "look-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    },
+    {
+      "ts": "2026-12-21T13:58:33.569725700+00:00",
+      "stage": "round.task",
+      "duration_ms": 341,
+      "tokens": 467,
+      "model": "deepseek-flash",
+      "prompt_version": "task-v5",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    }
+  ],
+  "dom": {
+    "viewport": {
+      "w": 818,
+      "h": 679
+    },
+    "surface": {
+      "x": 0,
+      "y": 0,
+      "w": 782,
+      "h": 641,
+      "scrollWidth": 782,
+      "clientWidth": 782,
+      "scrollHeight": 641,
+      "clientHeight": 641
+    },
+    "bodyScrollWidth": 818,
+    "look": {
+      "text": "借用检查在编译期完成：借用方要先于被借用的值结束；值被移动后不能再借用。\n\n拥有者\n借用方\n借用晚于拥有者→冲突\n\n最小复现＝把冲突的两三行单独抽出来；报错里箭头所指的那一行即冲突点。",
+      "textLen": 92,
+      "htmlLen": 485,
+      "rect": {
+        "w": 303,
+        "h": 220
+      },
+      "svgCount": 1,
+      "imgCount": 0,
+      "svgHasViewBox": true,
+      "shapes": [
+        {
+          "tag": "rect",
+          "fill": "none",
+          "stroke": "rgb(185, 194, 201)",
+          "fillAttr": "none",
+          "strokeAttr": "#B9C2C9",
+          "w": 52,
+          "h": 24
+        },
+        {
+          "tag": "rect",
+          "fill": "none",
+          "stroke": "rgb(232, 161, 93)",
+          "fillAttr": "none",
+          "strokeAttr": "#E8A15D",
+          "w": 52,
+          "h": 24
+        }
+      ],
+      "filledPaths": 0,
+      "rawFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "renderedFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "overflowKids": []
+    },
+    "taskPresent": true,
+    "taskText": "写一段借用报错的最小复现，并标出冲突点。",
+    "control": {
+      "rawType": "board",
+      "boardDom": true,
+      "boardSvg": true,
+      "boardCells": 361,
+      "boardCircles": 361,
+      "circleStats": {
+        "fill=transparent|stroke=|r=7.6|act=cell": 361
+      },
+      "goCap": "·",
+      "opts": 0,
+      "choiceOn": 0,
+      "tbox": false,
+      "submitDisabled": true
+    },
+    "hintsBtn": true,
+    "clickableActs": {
+      "dir": 30,
+      "log": 1,
+      "cell": 361,
+      "cancel": 1,
+      "hint": 1,
+      "submit": 1
+    },
+    "feedbackPresent": false,
+    "degradedBadge": "",
+    "contentTextPreview": "接上下文上次卡点：还没有记录（先完成第一轮） · 当前进度：进度 0/7 · 当前：写出一段借用报错的最小复现并标出冲突点\n\n借用检查在编译期完成：借用方要先于被借用的值结束；值被移动后不能再借用。\n\n拥有者\n借用方\n借用晚于拥有者→冲突\n\n最小复现＝把冲突的两三行单独抽出来；报错里箭头所指的那一行即冲突点。\n\n写一段借用报错的最小复现，并标出冲突点。\nA\n1\nB\n2\nC\n3\nD\n4\nE\n5\nF\n6\nG\n7\nH\n8\nI\n9\nJ\n10\nK\n11\nL\n12\nM\n13\nN\n14\nO\n15\nP\n16\nQ\n17\nR\n18\nS\n19\n·\n提示 · 剩余 2/2\n提交"
+  },
+  "screenshot": "screenshots/rust.png",
+  "interaction": {
+    "kind": "board",
+    "clicked": {
+      "key": "9,9"
+    },
+    "before": {
+      "cap": "·",
+      "picks": 0
+    },
+    "after": {
+      "cap": "J10",
+      "picks": 2,
+      "submitDisabled": false
+    },
+    "ok": true
+  },
+  "screenshot_clicked": "screenshots/rust--clicked.png",
+  "checks": {
+    "clarify_ok": true,
+    "round_ok": true,
+    "control_type": "board",
+    "control_matches_dom": true,
+    "board_cells": 361,
+    "board_size": 19,
+    "board_stones_total": 0,
+    "board_stones_with_color_field": 0,
+    "board_stones_colorless": 0,
+    "board_rendered_black": 0,
+    "board_rendered_white": 0,
+    "board_click_targets": 361,
+    "task_mentions_white_or_black": false,
+    "task_mentions_stone_color_but_colorless": false,
+    "look_filled_paths_default_black": 0,
+    "look_svg_count": 1,
+    "look_img_count": 0,
+    "look_text_len": 92,
+    "sanitizer_removed_something": false,
+    "look_raw_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "look_rendered_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "layout_overflow": false,
+    "look_contains_answer_or_options": false,
+    "look_mentions_answer_like_phrase": false,
+    "task_heuristic_needs_visual": true,
+    "control_is_text": false,
+    "visual_expected_but_text_control": false,
+    "interaction_ok": true,
+    "look_task_item_present": {
+      "goal": "独立写出一个命令行工具并让它通过全部测试",
+      "item_index": 0,
+      "item_text": "写出一段借用报错的最小复现并标出冲突点",
+      "task": "写一段借用报错的最小复现，并标出冲突点。"
+    },
+    "task_mentions_color": false,
+    "all_ok_basic": true
+  },
+  "item_text": "写出一段借用报错的最小复现并标出冲突点",
+  "duration_ms": 3772
+}

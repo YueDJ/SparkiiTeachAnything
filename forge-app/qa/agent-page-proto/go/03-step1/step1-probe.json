@@ -1,0 +1,682 @@
+{
+  "caseRel": "go/03-step1",
+  "prefix": "step1",
+  "screenshots": [
+    "step1-1280x800-initial.png",
+    "step1-900x700-initial.png",
+    "step1-1280x800-hint.png",
+    "step1-1280x800-wrong.png",
+    "step1-1280x800-correct.png",
+    "step1-900x700-correct.png"
+  ],
+  "startedAt": "2026-12-22T09:11:04.322Z",
+  "hostGeometry": {
+    "1280x800": {
+      "vw": 1280,
+      "vh": 800,
+      "docScrollWidth": 1280,
+      "docClientWidth": 1280,
+      "docScrollHeight": 800,
+      "shell": {
+        "left": 80,
+        "top": 24,
+        "right": 80,
+        "bottom": 57,
+        "w": 1120,
+        "h": 719
+      },
+      "frame": {
+        "left": 101,
+        "top": 164,
+        "right": 101,
+        "bottom": 118,
+        "w": 1078,
+        "h": 518
+      },
+      "appPadding": "24px 32px"
+    },
+    "900x700": {
+      "vw": 900,
+      "vh": 700,
+      "docScrollWidth": 900,
+      "docClientWidth": 900,
+      "docScrollHeight": 700,
+      "shell": {
+        "left": 24,
+        "top": 24,
+        "right": 24,
+        "bottom": 57,
+        "w": 852,
+        "h": 619
+      },
+      "frame": {
+        "left": 45,
+        "top": 164,
+        "right": 45,
+        "bottom": 118,
+        "w": 810,
+        "h": 418
+      },
+      "appPadding": "24px"
+    },
+    "1280x800-after": {
+      "vw": 1280,
+      "vh": 800,
+      "docScrollWidth": 1280,
+      "docClientWidth": 1280,
+      "docScrollHeight": 800,
+      "shell": {
+        "left": 80,
+        "top": 24,
+        "right": 80,
+        "bottom": 57,
+        "w": 1120,
+        "h": 719
+      },
+      "frame": {
+        "left": 101,
+        "top": 164,
+        "right": 101,
+        "bottom": 118,
+        "w": 1078,
+        "h": 518
+      },
+      "appPadding": "24px 32px"
+    },
+    "900x700-correct": {
+      "vw": 900,
+      "vh": 700,
+      "docScrollWidth": 900,
+      "docClientWidth": 900,
+      "docScrollHeight": 700,
+      "shell": {
+        "left": 24,
+        "top": 24,
+        "right": 24,
+        "bottom": 64,
+        "w": 852,
+        "h": 612
+      },
+      "frame": {
+        "left": 45,
+        "top": 215,
+        "right": 45,
+        "bottom": 125,
+        "w": 810,
+        "h": 360
+      },
+      "appPadding": "24px"
+    }
+  },
+  "pageFrameAttrs": {
+    "sandbox": "allow-scripts",
+    "referrerpolicy": "no-referrer",
+    "hostDocAccess": "null"
+  },
+  "hint": {
+    "clicked": true,
+    "visible": true,
+    "text": "提示× 先找出角落那颗黑棋组成的“一块棋”，再看它上下左右紧挨着的空点还剩几个。 已显示 1 / 3下一条",
+    "bridgeReceivedHint": true
+  },
+  "interaction": {
+    "wrongTested": true,
+    "correctTested": true,
+    "errors": []
+  },
+  "attempts": [
+    {
+      "ts": "2026-12-22T09:11:07.517Z",
+      "step_id": "u1-s1",
+      "unit_id": "u1",
+      "verifier": "board",
+      "payload": {
+        "type": "board",
+        "value": {
+          "points": [
+            {
+              "x": 4,
+              "y": 5,
+              "side": "white"
+            }
+          ]
+        }
+      },
+      "correct": false,
+      "error_attribution": "wrong_point",
+      "detail": {
+        "expected_count": 1,
+        "got_count": 1,
+        "missing": [
+          {
+            "x": 1,
+            "y": 1
+          }
+        ],
+        "extra": [
+          {
+            "x": 4,
+            "y": 5
+          }
+        ],
+        "wrong_side": []
+      },
+      "message": "位置还不完全正确，再对照棋盘检查一次。",
+      "source": "local",
+      "hints_used": 1,
+      "attempt_index": 1
+    },
+    {
+      "ts": "2026-12-22T09:11:08.288Z",
+      "step_id": "u1-s1",
+      "unit_id": "u1",
+      "verifier": "board",
+      "payload": {
+        "type": "board",
+        "value": {
+          "points": [
+            {
+              "x": 1,
+              "y": 1,
+              "side": "white"
+            }
+          ]
+        }
+      },
+      "correct": true,
+      "error_attribution": "none",
+      "detail": {
+        "expected_count": 1,
+        "got_count": 1,
+        "missing": [],
+        "extra": [],
+        "wrong_side": []
+      },
+      "message": "位置与棋子颜色都正确。",
+      "source": "local",
+      "hints_used": 1,
+      "attempt_index": 2
+    }
+  ],
+  "theme": {
+    "toggledToLight": true,
+    "frameThemeAttr": "light",
+    "frameReceivedTheme": true
+  },
+  "reset": {
+    "frameReceivedReset": true,
+    "feedbackHidden": true
+  },
+  "sandbox": {
+    "parentDom": "blocked:SecurityError",
+    "topLocation": "blocked:SecurityError",
+    "localStorage": "blocked:SecurityError",
+    "cookie": "blocked:SecurityError",
+    "tauri": "undefined/undefined",
+    "fetch": "blocked:Failed to fetch",
+    "bridgeMessages": [
+      "init",
+      "probe",
+      "hint",
+      "feedback",
+      "feedback",
+      "theme",
+      "probe",
+      "theme",
+      "probe",
+      "reset",
+      "probe"
+    ],
+    "sparkyVersion": "1",
+    "bridgeReady": true,
+    "submittedCount": 2
+  },
+  "sandboxConsole": [
+    {
+      "type": "error",
+      "text": "Connecting to 'https://example.com/sparky-sandbox-probe' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked."
+    },
+    {
+      "type": "error",
+      "text": "Fetch API cannot load https://example.com/sparky-sandbox-probe. Refused to connect because it violates the document's Content Security Policy."
+    }
+  ],
+  "state": {
+    "case": "go/03-step1",
+    "ready": true,
+    "fallback": null,
+    "manifest": {
+      "domain": "go",
+      "unit_id": "u1",
+      "step_id": "u1-s1",
+      "title": "气与提子 · 实战第一手",
+      "task": "局面中黑棋在角落只剩最后一口气。在 9 路棋盘上点选空交叉点落子，把黑棋这块棋提掉——请点在这块黑棋最后一口气的位置上，再点击“落子 · 提交”。",
+      "size_mode": "standard",
+      "verifier": {
+        "type": "board",
+        "spec": {
+          "points": [
+            {
+              "x": 1,
+              "y": 1,
+              "side": "white"
+            }
+          ],
+          "default_side": "white"
+        }
+      },
+      "answer_key": {
+        "points": [
+          {
+            "x": 1,
+            "y": 1,
+            "side": "white"
+          }
+        ]
+      },
+      "hints": [
+        "先找出角落那颗黑棋组成的“一块棋”，再看它上下左右紧挨着的空点还剩几个。",
+        "把白棋已经占据的相邻点排除掉，唯一没被堵住的空交叉点就是它的最后一口气。",
+        "紫色小点标出了黑棋的气——只有一个，把它落在那个点上就能提掉整块黑棋。"
+      ],
+      "sources": [
+        {
+          "title": "Sensei's Library — Liberty（气）",
+          "url": "https://senseis.xmp.net/?Liberty"
+        },
+        {
+          "title": "Wikipedia — Go (game)",
+          "url": "https://en.wikipedia.org/wiki/Go_(game)"
+        }
+      ],
+      "teaching_approach": "跳过分区的棋盘讲解，直接从 9 路实战角落局面入手：把“气＝上下左右紧邻空点、共享气只算一次”压缩成一条速览规则条，随即让学生用“数气→落子提子”的完整动作完成真实提子，获得能下棋的手感。",
+      "qa_driver": {
+        "wrong": [
+          {
+            "action": "click",
+            "selector": "#pt-4-5"
+          }
+        ],
+        "submit": [
+          {
+            "action": "click",
+            "selector": "#submit-btn"
+          }
+        ],
+        "correct": [
+          {
+            "action": "click",
+            "selector": "#pt-1-1"
+          }
+        ]
+      }
+    },
+    "validation": {
+      "ok": true,
+      "issues": [],
+      "warnings": [],
+      "manifest": {
+        "ok": true,
+        "issues": [],
+        "warnings": []
+      },
+      "page": {
+        "ok": true,
+        "issues": [],
+        "warnings": [],
+        "stats": {
+          "bytes": 17185,
+          "tokenUses": 46,
+          "styleBytes": 5229
+        }
+      }
+    },
+    "renderChecks": {
+      "at": 1797930670375,
+      "viewport": {
+        "w": 1076,
+        "h": 458
+      },
+      "doc": {
+        "scrollWidth": 1076,
+        "clientWidth": 1076,
+        "overflowX": 0,
+        "scrollHeight": 530,
+        "clientHeight": 458
+      },
+      "body": {
+        "scrollWidth": 1076,
+        "clientWidth": 1076,
+        "paddingLeft": "18px",
+        "fontSize": "15px"
+      },
+      "text": {
+        "length": 332,
+        "textEls": 38,
+        "minFont": 12,
+        "tinyFonts": [
+          {
+            "tag": "span",
+            "px": 12,
+            "text": "气的规则"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "A"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "B"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "C"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "D"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "E"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "F"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "G"
+          }
+        ],
+        "tinyFontCount": 19
+      },
+      "contrast": {
+        "lowCount": 0,
+        "low": []
+      },
+      "edges": {
+        "minLeft": 31,
+        "maxRight": 1041,
+        "edgeHuggingCount": 0,
+        "edgeHugging": []
+      },
+      "interactive": {
+        "count": 2,
+        "smallTargetCount": 0,
+        "smallTargets": []
+      },
+      "innerScrollX": [],
+      "external": [],
+      "styling": {
+        "svgCount": 1,
+        "tokenUses": 49,
+        "blackFilledLargeShapes": 0,
+        "styleTags": 2
+      },
+      "ready": true,
+      "hostMessagesReceived": 9,
+      "title": "气与提子 · 实战第一手"
+    },
+    "probeVerdict": {
+      "ok": true,
+      "hard": [],
+      "warnings": [
+        "small_font_count:19"
+      ],
+      "probe": {
+        "at": 1797930670375,
+        "viewport": {
+          "w": 1076,
+          "h": 458
+        },
+        "doc": {
+          "scrollWidth": 1076,
+          "clientWidth": 1076,
+          "overflowX": 0,
+          "scrollHeight": 530,
+          "clientHeight": 458
+        },
+        "body": {
+          "scrollWidth": 1076,
+          "clientWidth": 1076,
+          "paddingLeft": "18px",
+          "fontSize": "15px"
+        },
+        "text": {
+          "length": 332,
+          "textEls": 38,
+          "minFont": 12,
+          "tinyFonts": [
+            {
+              "tag": "span",
+              "px": 12,
+              "text": "气的规则"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "A"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "B"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "C"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "D"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "E"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "F"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "G"
+            }
+          ],
+          "tinyFontCount": 19
+        },
+        "contrast": {
+          "lowCount": 0,
+          "low": []
+        },
+        "edges": {
+          "minLeft": 31,
+          "maxRight": 1041,
+          "edgeHuggingCount": 0,
+          "edgeHugging": []
+        },
+        "interactive": {
+          "count": 2,
+          "smallTargetCount": 0,
+          "smallTargets": []
+        },
+        "innerScrollX": [],
+        "external": [],
+        "styling": {
+          "svgCount": 1,
+          "tokenUses": 49,
+          "blackFilledLargeShapes": 0,
+          "styleTags": 2
+        },
+        "ready": true,
+        "hostMessagesReceived": 9,
+        "title": "气与提子 · 实战第一手"
+      }
+    },
+    "attempts": [
+      {
+        "ts": "2026-12-22T09:11:07.517Z",
+        "step_id": "u1-s1",
+        "unit_id": "u1",
+        "verifier": "board",
+        "payload": {
+          "type": "board",
+          "value": {
+            "points": [
+              {
+                "x": 4,
+                "y": 5,
+                "side": "white"
+              }
+            ]
+          }
+        },
+        "correct": false,
+        "error_attribution": "wrong_point",
+        "detail": {
+          "expected_count": 1,
+          "got_count": 1,
+          "missing": [
+            {
+              "x": 1,
+              "y": 1
+            }
+          ],
+          "extra": [
+            {
+              "x": 4,
+              "y": 5
+            }
+          ],
+          "wrong_side": []
+        },
+        "message": "位置还不完全正确，再对照棋盘检查一次。",
+        "source": "local",
+        "hints_used": 1,
+        "attempt_index": 1
+      },
+      {
+        "ts": "2026-12-22T09:11:08.288Z",
+        "step_id": "u1-s1",
+        "unit_id": "u1",
+        "verifier": "board",
+        "payload": {
+          "type": "board",
+          "value": {
+            "points": [
+              {
+                "x": 1,
+                "y": 1,
+                "side": "white"
+              }
+            ]
+          }
+        },
+        "correct": true,
+        "error_attribution": "none",
+        "detail": {
+          "expected_count": 1,
+          "got_count": 1,
+          "missing": [],
+          "extra": [],
+          "wrong_side": []
+        },
+        "message": "位置与棋子颜色都正确。",
+        "source": "local",
+        "hints_used": 1,
+        "attempt_index": 2
+      }
+    ],
+    "feedback": null,
+    "hintsShown": 1,
+    "hintsRevealed": 0,
+    "hostMessagesSent": [
+      {
+        "type": "init",
+        "at": 1797930664676
+      },
+      {
+        "type": "probe",
+        "at": 1797930664676
+      },
+      {
+        "type": "hint",
+        "at": 1797930666677
+      },
+      {
+        "type": "feedback",
+        "at": 1797930667518
+      },
+      {
+        "type": "feedback",
+        "at": 1797930668288
+      },
+      {
+        "type": "theme",
+        "at": 1797930669920
+      },
+      {
+        "type": "probe",
+        "at": 1797930670017
+      },
+      {
+        "type": "theme",
+        "at": 1797930670221
+      },
+      {
+        "type": "probe",
+        "at": 1797930670318
+      },
+      {
+        "type": "reset",
+        "at": 1797930670472
+      },
+      {
+        "type": "probe",
+        "at": 1797930670472
+      }
+    ],
+    "pageEvents": [],
+    "pageResize": null,
+    "theme": "dark",
+    "gradeRequests": 0,
+    "startedAt": 1797930664531
+  },
+  "pageErrors": [],
+  "consoleErrors": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "type": "error",
+      "text": "Connecting to 'https://example.com/sparky-sandbox-probe' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked."
+    },
+    {
+      "type": "error",
+      "text": "Fetch API cannot load https://example.com/sparky-sandbox-probe. Refused to connect because it violates the document's Content Security Policy."
+    }
+  ],
+  "checks": {
+    "pass": true,
+    "failures": [],
+    "warnings": [
+      "small_font:12px",
+      "tiny_font_count:19"
+    ]
+  },
+  "wallMs": 6418
+}

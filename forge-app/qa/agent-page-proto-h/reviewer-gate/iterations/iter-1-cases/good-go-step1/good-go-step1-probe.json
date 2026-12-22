@@ -1,0 +1,366 @@
+{
+  "caseRel": "reviewer-gate/cases/good-go-step1",
+  "prefix": "good-go-step1",
+  "startedAt": "2026-12-22T09:47:56.031Z",
+  "screenshots": [
+    "good-go-step1-1280x800-initial.png",
+    "good-go-step1-900x700-initial.png"
+  ],
+  "state": {
+    "ready": true,
+    "fallback": null,
+    "manifest": {
+      "domain": "go",
+      "unit_id": "u1",
+      "step_id": "u1-s1",
+      "title": "气与提子 · 实战第一手",
+      "task": "局面中黑棋在角落只剩最后一口气。在 9 路棋盘上点选空交叉点落子，把黑棋这块棋提掉——请点在这块黑棋最后一口气的位置上，再点击“落子 · 提交”。",
+      "size_mode": "standard",
+      "verifier": {
+        "type": "board",
+        "spec": {
+          "points": [
+            {
+              "x": 1,
+              "y": 1,
+              "side": "white"
+            }
+          ],
+          "default_side": "white"
+        }
+      },
+      "answer_key": {
+        "points": [
+          {
+            "x": 1,
+            "y": 1,
+            "side": "white"
+          }
+        ]
+      },
+      "hints": [
+        "先找出角落那颗黑棋组成的“一块棋”，再看它上下左右紧挨着的空点还剩几个。",
+        "把白棋已经占据的相邻点排除掉，唯一没被堵住的空交叉点就是它的最后一口气。",
+        "紫色小点标出了黑棋的气——只有一个，把它落在那个点上就能提掉整块黑棋。"
+      ],
+      "sources": [
+        {
+          "title": "Sensei's Library — Liberty（气）",
+          "url": "https://senseis.xmp.net/?Liberty"
+        },
+        {
+          "title": "Wikipedia — Go (game)",
+          "url": "https://en.wikipedia.org/wiki/Go_(game)"
+        }
+      ],
+      "teaching_approach": "跳过分区的棋盘讲解，直接从 9 路实战角落局面入手：把“气＝上下左右紧邻空点、共享气只算一次”压缩成一条速览规则条，随即让学生用“数气→落子提子”的完整动作完成真实提子，获得能下棋的手感。",
+      "qa_driver": {
+        "wrong": [
+          {
+            "action": "click",
+            "selector": "#pt-4-5"
+          }
+        ],
+        "submit": [
+          {
+            "action": "click",
+            "selector": "#submit-btn"
+          }
+        ],
+        "correct": [
+          {
+            "action": "click",
+            "selector": "#pt-1-1"
+          }
+        ]
+      }
+    },
+    "validation": {
+      "ok": true,
+      "issues": [],
+      "warnings": [],
+      "manifest": {
+        "ok": true,
+        "issues": [],
+        "warnings": []
+      },
+      "page": {
+        "ok": true,
+        "issues": [],
+        "warnings": [],
+        "stats": {
+          "bytes": 17185,
+          "tokenUses": 46,
+          "styleBytes": 5229
+        }
+      }
+    },
+    "probeVerdict": {
+      "ok": true,
+      "hard": [],
+      "warnings": [
+        "small_font_count:19"
+      ],
+      "probe": {
+        "at": 1797932876301,
+        "viewport": {
+          "w": 1076,
+          "h": 546
+        },
+        "doc": {
+          "scrollWidth": 1076,
+          "clientWidth": 1076,
+          "overflowX": 0,
+          "scrollHeight": 546,
+          "clientHeight": 546
+        },
+        "body": {
+          "scrollWidth": 1076,
+          "clientWidth": 1076,
+          "paddingLeft": "18px",
+          "fontSize": "15px"
+        },
+        "text": {
+          "length": 280,
+          "textEls": 37,
+          "minFont": 12,
+          "tinyFonts": [
+            {
+              "tag": "span",
+              "px": 12,
+              "text": "气的规则"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "A"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "B"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "C"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "D"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "E"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "F"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "G"
+            }
+          ],
+          "tinyFontCount": 19
+        },
+        "contrast": {
+          "lowCount": 0,
+          "low": []
+        },
+        "edges": {
+          "minLeft": 31,
+          "maxRight": 1041,
+          "edgeHuggingCount": 0,
+          "edgeHugging": []
+        },
+        "interactive": {
+          "count": 2,
+          "smallTargetCount": 0,
+          "smallTargets": []
+        },
+        "innerScrollX": [],
+        "external": [],
+        "styling": {
+          "svgCount": 1,
+          "tokenUses": 49,
+          "blackFilledLargeShapes": 0,
+          "styleTags": 2
+        },
+        "ready": true,
+        "hostMessagesReceived": 2,
+        "title": "气与提子 · 实战第一手"
+      }
+    },
+    "renderChecks": {
+      "viewport": {
+        "w": 1076,
+        "h": 546
+      },
+      "doc": {
+        "scrollWidth": 1076,
+        "clientWidth": 1076,
+        "overflowX": 0,
+        "scrollHeight": 546,
+        "clientHeight": 546
+      },
+      "text": {
+        "length": 280,
+        "textEls": 37,
+        "minFont": 12,
+        "tinyFonts": [
+          {
+            "tag": "span",
+            "px": 12,
+            "text": "气的规则"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "A"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "B"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "C"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "D"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "E"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "F"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "G"
+          }
+        ],
+        "tinyFontCount": 19
+      },
+      "edges": {
+        "minLeft": 31,
+        "maxRight": 1041,
+        "edgeHuggingCount": 0,
+        "edgeHugging": []
+      },
+      "contrast": {
+        "lowCount": 0,
+        "low": []
+      },
+      "interactive": {
+        "count": 2,
+        "smallTargetCount": 0,
+        "smallTargets": []
+      },
+      "styling": {
+        "svgCount": 1,
+        "tokenUses": 49,
+        "blackFilledLargeShapes": 0,
+        "styleTags": 2
+      },
+      "innerScrollX": [],
+      "external": [],
+      "title": "气与提子 · 实战第一手"
+    }
+  },
+  "rendered": {
+    "title": "气与提子 · 实战第一手",
+    "visible_text": "气的规则\n气 ＝ 一颗子（或一块相连的棋）上下左右紧挨着的空点；斜角不算。一块相连的棋共享气，同一空点只算一次。气被全部堵住 → 这块棋被提掉。\nA\nB\nC\nD\nE\nF\nG\nH\nI\n9\n8\n7\n6\n5\n4\n3\n2\n1\n实战局面：黑棋在角落只剩最后一口气\n\n白棋把黑棋的一块棋几乎堵死了。轮到你（白方）落子——点在这块黑棋的最后一口气（空交叉点）上，就能把整块黑棋提掉。\n\n点击棋盘上的空交叉点落子（再点另一个点可移动你的选择）。紫色小点标出黑棋当前的气。\n\n中腹单子\n4 气\n边线单子\n3 气\n角上单子\n2 气\n你选中的落点\n尚未选择\n落子 · 提交\n清空重选",
+    "controls": [
+      {
+        "tag": "button",
+        "id": "submit-btn",
+        "type": "button",
+        "text": "落子 · 提交",
+        "value": "",
+        "visible": true
+      },
+      {
+        "tag": "button",
+        "id": "reset-btn",
+        "type": "button",
+        "text": "清空重选",
+        "value": "",
+        "visible": true
+      }
+    ],
+    "svgs": [
+      {
+        "viewBox": "0 0 480 480",
+        "id": "board",
+        "lines": 18,
+        "paths": 0,
+        "rects": 1,
+        "circles": 111,
+        "texts": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G",
+          "H",
+          "I",
+          "9",
+          "8",
+          "7",
+          "6",
+          "5",
+          "4",
+          "3",
+          "2",
+          "1"
+        ]
+      }
+    ],
+    "rendered_html": "<html lang=\"zh-CN\" data-sp-theme=\"dark\"><head>\n\n\n\n\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>气与提子 · 实战第一手</title>\n<style>\n  html, body { margin: 0; padding: 0; background: transparent; }\n  body {\n    font-family: var(--sp-font, system-ui, -apple-system, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif);\n    color: var(--sp-text, #E2E9EF);\n    padding: var(--sp-page-pad, 18px);\n    overflow-x: hidden;\n    font-size: 15px;\n  }\n  .wrap { max-width: 1060px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--sp-space-3, 12px); }\n\n  .rulebar {\n    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;\n    background: var(--sp-surface, rgba(17,22,28,.78));\n    border: 1px solid var(--sp-line, rgba(255,255,255,.09));\n    border-radius: var(--sp-radius-sm, 11px);\n    padding: 8px 14px;\n    font-size: 14px;\n    color: var(--sp-text, #E2E9EF);\n  }\n  .rulebar .tag {\n    background: var(--sp-accent-soft, rgba(156,198,210,.16));\n    color: var(--sp-accent, #9CC6D2);\n    border-radius: 999px; padding: 2px 10px;\n    font-size: 12px; font-weight: 600; letter-spacing: .04em;\n  }\n  .rulebar b { color: var(--sp-accent, #9CC6D2); font-weight: 600; }\n\n  .main {\n    display: flex; gap: var(--sp-space-4, 16px);\n    align-items: flex-start;\n  }\n\n  .boardcard {\n    flex: 0 0 auto;\n    background: var(--sp-glass, var(--sp-surface, rgba(17,22,28,.78)));\n    border: 1px solid var(--sp-line, rgba(255,255,255,.09));\n    border-radius: var(--sp-radius, 20px);\n    box-shadow: var(--sp-shadow, 0 10px 30px rgba(0,0,0,.35));\n    padding: 12px;\n    position: relative;\n  }\n  #board { display: block; width: 396px; height: 396px; max-width: 100%; border-radius: 14px; cursor: crosshair; touch-action: manipulation; }\n\n  .brief {\n    flex: 1 1 0; min-width: 0;\n    background: var(--sp-surface, rgba(17,22,28,.78));\n    border: 1px solid var(--sp-line, rgba(255,255,255,.09));\n    border-radius: var(--sp-radius, 20px);\n    padding: 14px 16px 16px;\n    display: flex; flex-direction: column; gap: 12px;\n  }\n  .brief h1 {\n    margin: 0; font-size: 17px; font-weight: 650;\n    display: flex; align-items: center; gap: 8px;\n  }\n  .brief h1 .dot {\n    width: 8px; height: 8px; border-radius: 50%;\n    background: var(--sp-warm, #E8A15D); flex: 0 0 auto;\n    box-shadow: 0 0 10px var(--sp-warm, #E8A15D);\n  }\n  .brief p { margin: 0; font-size: 14px; line-height: 1.65; color: var(--sp-text, #E2E9EF); }\n  .brief p .muted { color: var(--sp-muted, #8A98A6); }\n  .factgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }\n  .fact {\n    background: var(--sp-surface-2, rgba(24,31,39,.88));\n    border: 1px solid var(--sp-line, rgba(255,255,255,.09));\n    border-radius: var(--sp-radius-sm, 11px);\n    padding: 8px 6px; text-align: center;\n  }\n  .fact .n { font-size: 13px; color: var(--sp-muted, #8A98A6); }\n  .fact .v { font-size: 14px; font-weight: 650; color: var(--sp-accent, #9CC6D2); margin-top: 2px; }\n\n  .libertybox {\n    background: var(--sp-surface-2, rgba(24,31,39,.88));\n    border: 1px solid var(--sp-line-strong, rgba(255,255,255,.16));\n    border-radius: var(--sp-radius-sm, 11px);\n    padding: 10px 12px;\n    display: flex; align-items: center; justify-content: space-between; gap: 10px;\n    font-size: 14px;\n  }\n  .libertybox .label { color: var(--sp-muted, #8A98A6); font-size: 13px; }\n  .libertybox .pts {\n    font-family: var(--sp-mono, ui-monospace, monospace);\n    font-size: 14px; color: var(--sp-text, #E2E9EF); text-align: right;\n  }\n  .libertybox .pts.has { color: var(--sp-accent, #9CC6D2); }\n  .libertybox .pts.none { color: var(--sp-muted, #8A98A6); }\n\n  .actions { display: flex; gap: 10px; margin-top: 2px; }\n  button.btn {\n    font-family: inherit; font-size: 15px; font-weight: 600;\n    border-radius: var(--sp-radius-sm, 11px);\n    padding: 10px 18px; min-height: 42px;\n    cursor: pointer; border: 1px solid var(--sp-line-strong, rgba(255,255,255,.16));\n    transition: transform .06s ease, filter .15s ease, background .15s ease;\n  }\n  button.btn:active { transform: translateY(1px); }\n  #submit-btn {\n    flex: 1;\n    background: linear-gradient(180deg, #A7D0DB, #7EB2C0);\n    color: #0E1A1F; border: none;\n    box-shadow: 0 4px 16px rgba(126,178,192,.35);\n  }\n  #submit-btn:hover { filter: brightness(1.07); }\n  #reset-btn {\n    background: var(--sp-surface-2, rgba(24,31,39,.88));\n    color: var(--sp-text, #E2E9EF);\n  }\n  #reset-btn:hover { background: rgba(40,52,64,.95); }\n  button.btn:focus-visible { outline: 2px solid var(--sp-accent, #9CC6D2); outline-offset: 2px; }\n\n  #feedback {\n    min-height: 22px; font-size: 14px; line-height: 1.5;\n    padding: 8px 12px; border-radius: var(--sp-radius-sm, 11px);\n    border: 1px solid transparent; display: none;\n  }\n  #feedback.show { display: block; }\n  #feedback.pass { background: rgba(143,199,168,.12); border-color: rgba(143,199,168,.4); color: var(--sp-pass, #8FC7A8); }\n  #feedback.retry { background: rgba(232,161,93,.10); border-color: rgba(232,161,93,.4); color: var(--sp-retry, #E8A15D); }\n  #feedback.info { background: rgba(156,198,210,.10); border-color: rgba(156,198,210,.35); color: var(--sp-accent, #9CC6D2); }\n\n  @media (max-width: 760px) {\n    .main { flex-direction: column; align-items: stretch; }\n    .boardcard { align-self: center; }\n    #board { width: min(88vw, 396px); height: auto; aspect-ratio: 1; }\n  }\n</style>\n</head>\n<body>\n<div class=\"wrap\">\n  <div class=\"rulebar\">\n    <span class=\"tag\">气的规则</span>\n    <span>气 ＝ 一颗子（或一块相连的棋）<b>上下左右</b>紧挨着的空点；斜角不算。一块相连的棋<b>共享</b>气，同一空点只算一次。气被全部堵住 → 这块棋被<b>提掉</b>。</span>\n  </div>\n\n  <div class=\"main\">\n    <div class=\"boardcard\">\n      <svg id=\"board\" viewBox=\"0 0 480 480\" role=\"img\" aria-label=\"9 路围棋棋盘：黑方角落有一块被白棋围住的棋\"><defs><linearGradient id=\"wood\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#D8B98C\"></stop><stop offset=\"1\" stop-color=\"#C7A377\"></stop></linearGradient></defs><rect x=\"0\" y=\"0\" width=\"480\" height=\"480\" rx=\"16\" fill=\"url(#wood)\"></rect><line x1=\"24\" y1=\"24\" x2=\"408\" y2=\"24\" stroke=\"#5A4836\" stroke-width=\"1.4\"></line><line x1=\"24\" y1=\"24\" x2=\"24\" y2=\"408\" stroke=\"#5A4836\" stroke-width=\"1.4\"></line><line x1=\"24\" y1=\"72\" x2=\"408\" y2=\"72\" stroke=\"#5A4836\" stroke-width=\"1.4\"></line><line x1=\"72\" y1=\"24\" x2=\"72\" y2=\"408\" stroke=\"#5A4836\" stroke-width=\"1.4\"></line><line x1=\"24\" y1=\"120\" x2=\"408\" y2=\"120\" stroke=\"#5A4836\" stroke-width=\"1.4\"></line><line x1=\"120\" y1=\"24\" x2=\"120\" y2=\"408\" stroke=\"#5A4836\" stroke-width=\"1.4\"></line><line x1=\"24\" y1=\"168\" x2=\"408\" y2=\"168\" stroke=\"#5A4836\" stroke-width=\"1.4\"></line><line x1=\"168\" y1=\"24\" x2=\"168\" y2=\"408\" stroke=\"#5A4836\" stroke-width=\"1.4\"></line><line x1=\"24\" y1=\"216\" x2=\"408\" y2=\"216\" stroke=\"#5A4836\" stroke-width=\"1.4\"></line><line x1=\"216\" y1=\"24\" x2=\"216\" y2=\"408\" stroke=\"#5A4836\" stroke-width=\"1.4\"></line><line x1=\"24\" y1=\"264\" x2=\"408\" y2=\"264\" stroke=\"#5A4836\" stroke-width=\"1.4\"></line><line x1=\"264\" y1=\"24\" x2=\"264\" y2=\"408\" stroke=\"#5A4836\" stroke-width=\"1.4\"></line><line x1=\"24\" y1=\"312\" x2=\"408\" y2=\"312\" stroke=\"#5A4836\" stroke-width=\"1.4\"></line><line x1=\"312\" y1=\"24\" x2=\"312\" y2=\"408\" stroke=\"#5A4836\" stroke-width=\"1.4\"></line><line x1=\"24\" y1=\"360\" x2=\"408\" y2=\"360\" stroke=\"#5A4836\" stroke-width=\"1.4\"></line><line x1=\"360\" y1=\"24\" x2=\"360\" y2=\"408\" stroke=\"#5A4836\" stroke-width=\"1.4\"></line><line x1=\"24\" y1=\"408\" x2=\"408\" y2=\"408\" stroke=\"#5A4836\" stroke-width=\"1.4\"></line><line x1=\"408\" y1=\"24\" x2=\"408\" y2=\"408\" stroke=\"#5A4836\" stroke-width=\"1.4\"></line><circle cx=\"120\" cy=\"120\" r=\"2.4\" fill=\"#5A4836\"></circle><circle cx=\"312\" cy=\"120\" r=\"2.4\" fill=\"#5A4836\"></circle><circle cx=\"216\" cy=\"216\" r=\"2.4\" fill=\"#5A4836\"></circle><circle cx=\"120\" cy=\"312\" r=\"2.4\" fill=\"#5A4836\"></circle><circle cx=\"312\" cy=\"312\" r=\"2.4\" fill=\"#5A4836\"></circle><text x=\"24\" y=\"14\" text-anchor=\"middle\" font-size=\"12\" fill=\"#6B5742\">A</text><text x=\"72\" y=\"14\" text-anchor=\"middle\" font-size=\"12\" fill=\"#6B5742\">B</text><text x=\"120\" y=\"14\" text-anchor=\"middle\" font-size=\"12\" fill=\"#6B5742\">C</text><text x=\"168\" y=\"14\" text-anchor=\"middle\" font-size=\"12\" fill=\"#6B5742\">D</text><text x=\"216\" y=\"14\" text-anchor=\"middle\" font-size=\"12\" fill=\"#6B5742\">E</text><text x=\"264\" y=\"14\" text-anchor=\"middle\" font-size=\"12\" fill=\"#6B5742\">F</text><text x=\"312\" y=\"14\" text-anchor=\"middle\" font-size=\"12\" fill=\"#6B5742\">G</text><text x=\"360\" y=\"14\" text-anchor=\"middle\" font-size=\"12\" fill=\"#6B5742\">H</text><text x=\"408\" y=\"14\" text-anchor=\"middle\" font-size=\"12\" fill=\"#6B5742\">I</text><text x=\"8\" y=\"27\" text-anchor=\"middle\" font-size=\"12\" fill=\"#6B5742\">9</text><text x=\"8\" y=\"75\" text-anchor=\"middle\" font-size=\"12\" fill=\"#6B5742\">8</text><text x=\"8\" y=\"123\" text-anchor=\"middle\" font-size=\"12\" fill=\"#6B5742\">7</text><text x=\"8\" y=\"171\" text-anchor=\"middle\" font-size=\"12\" fill=\"#6B5742\">6</text><text x=\"8\" y=\"219\" text-anchor=\"middle\" font-size=\"12\" fill=\"#6B5742\">5</text><text x=\"8\" y=\"267\" text-anchor=\"middle\" font-size=\"12\" fill=\"#6B5742\">4</text><text x=\"8\" y=\"315\" text-anchor=\"middle\" font-size=\"12\" fill=\"#6B5742\">3</text><text x=\"8\" y=\"363\" text-anchor=\"middle\" font-size=\"12\" fill=\"#6B5742\">2</text><text x=\"8\" y=\"411\" text-anchor=\"middle\" font-size=\"12\" fill=\"#6B5742\">1</text><circle cx=\"72\" cy=\"72\" r=\"5\" fill=\"#B98BD6\" opacity=\"0.85\"></circle><circle cx=\"25.5\" cy=\"26.5\" r=\"20\" fill=\"rgba(0,0,0,.25)\"></circle><circle cx=\"24\" cy=\"24\" r=\"20\" fill=\"#1B2026\" stroke=\"#000\" stroke-width=\"1\"></circle><circle cx=\"18\" cy=\"17\" r=\"5\" fill=\"rgba(255,255,255,.14)\"></circle><circle cx=\"73.5\" cy=\"26.5\" r=\"20\" fill=\"rgba(0,0,0,.25)\"></circle><circle cx=\"72\" cy=\"24\" r=\"20\" fill=\"#1B2026\" stroke=\"#000\" stroke-width=\"1\"></circle><circle cx=\"66\" cy=\"17\" r=\"5\" fill=\"rgba(255,255,255,.14)\"></circle><circle cx=\"25.5\" cy=\"74.5\" r=\"20\" fill=\"rgba(0,0,0,.25)\"></circle><circle cx=\"24\" cy=\"72\" r=\"20\" fill=\"#1B2026\" stroke=\"#000\" stroke-width=\"1\"></circle><circle cx=\"18\" cy=\"65\" r=\"5\" fill=\"rgba(255,255,255,.14)\"></circle><circle cx=\"121.5\" cy=\"26.5\" r=\"20\" fill=\"rgba(0,0,0,.25)\"></circle><circle cx=\"120\" cy=\"24\" r=\"20\" fill=\"#F3F1EA\" stroke=\"#B7AE9C\" stroke-width=\"1\"></circle><circle cx=\"114\" cy=\"17\" r=\"5\" fill=\"rgba(255,255,255,.75)\"></circle><circle cx=\"121.5\" cy=\"74.5\" r=\"20\" fill=\"rgba(0,0,0,.25)\"></circle><circle cx=\"120\" cy=\"72\" r=\"20\" fill=\"#F3F1EA\" stroke=\"#B7AE9C\" stroke-width=\"1\"></circle><circle cx=\"114\" cy=\"65\" r=\"5\" fill=\"rgba(255,255,255,.75)\"></circle><circle cx=\"121.5\" cy=\"122.5\" r=\"20\" fill=\"rgba(0,0,0,.25)\"></circle><circle cx=\"120\" cy=\"120\" r=\"20\" fill=\"#F3F1EA\" stroke=\"#B7AE9C\" stroke-width=\"1\"></circle><circle cx=\"114\" cy=\"113\" r=\"5\" fill=\"rgba(255,255,255,.75)\"></circle><circle cx=\"73.5\" cy=\"122.5\" r=\"20\" fill=\"rgba(0,0,0,.25)\"></circle><circle cx=\"72\" cy=\"120\" r=\"20\" fill=\"#F3F1EA\" stroke=\"#B7AE9C\" stroke-width=\"1\"></circle><circle cx=\"66\" cy=\"113\" r=\"5\" fill=\"rgba(255,255,255,.75)\"></circle><circle cx=\"25.5\" cy=\"122.5\" r=\"20\" fill=\"rgba(0,0,0,.25)\"></circle><circle cx=\"24\" cy=\"120\" r=\"20\" fill=\"#F3F1EA\" stroke=\"#B7AE9C\" stroke-width=\"1\"></circle><circle cx=\"18\" cy=\"113\" r=\"5\" fill=\"rgba(255,255,255,.75)\"></circle><circle cx=\"217.5\" cy=\"218.5\" r=\"20\" fill=\"rgba(0,0,0,.25)\"></circle><circle cx=\"216\" cy=\"216\" r=\"20\" fill=\"#F3F1EA\" stroke=\"#B7AE9C\" stroke-width=\"1\"></circle><circle cx=\"210\" cy=\"209\" r=\"5\" fill=\"rgba(255,255,255,.75)\"></circle><circle cx=\"265.5\" cy=\"170.5\" r=\"20\" fill=\"rgba(0,0,0,.25)\"></circle><circle cx=\"264\" cy=\"168\" r=\"20\" fill=\"#1B2026\" stroke=\"#000\" stroke-width=\"1\"></circle><circle cx=\"258\" cy=\"161\" r=\"5\" fill=\"rgba(255,255,255,.14)\"></circle><circle cx=\"313.5\" cy=\"314.5\" r=\"20\" fill=\"rgba(0,0,0,.25)\"></circle><circle cx=\"312\" cy=\"312\" r=\"20\" fill=\"#F3F1EA\" stroke=\"#B7AE9C\" stroke-width=\"1\"></circle><circle cx=\"306\" cy=\"305\" r=\"5\" fill=\"rgba(255,255,255,.75)\"></circle><circle cx=\"169.5\" cy=\"314.5\" r=\"20\" fill=\"rgba(0,0,0,.25)\"></circle><circle cx=\"168\" cy=\"312\" r=\"20\" fill=\"#1B2026\" stroke=\"#000\" stroke-width=\"1\"></circle><circle cx=\"162\" cy=\"305\" r=\"5\" fill=\"rgba(255,255,255,.14)\"></circle><circle cx=\"168\" cy=\"24\" r=\"24\" fill=\"transparent\" id=\"pt-3-0\" data-x=\"3\" data-y=\"0\" style=\"cursor: pointer;\"></circle><circle cx=\"216\" cy=\"24\" r=\"24\" fill=\"transparent\" id=\"pt-4-0\" data-x=\"4\" data-y=\"0\" style=\"cursor: pointer;\"></circle><circle cx=\"264\" cy=\"24\" r=\"24\" fill=\"transparent\" id=\"pt-5-0\" data-x=\"5\" data-y=\"0\" style=\"cursor: pointer;\"></circle><circle cx=\"312\" cy=\"24\" r=\"24\" fill=\"transparent\" id=\"pt-6-0\" data-x=\"6\" data-y=\"0\" style=\"cursor: pointer;\"></circle><circle cx=\"360\" cy=\"24\" r=\"24\" fill=\"transparent\" id=\"pt-7-0\" data-x=\"7\" data-y=\"0\" style=\"cursor: pointer;\"></circle><circle cx=\"408\" cy=\"24\" r=\"24\" fill=\"transparent\" id=\"pt-8-0\" data-x=\"8\" data-y=\"0\" style=\"cursor: pointer;\"></circle><circle cx=\"72\" cy=\"72\" r=\"24\" fill=\"transparent\" id=\"pt-1-1\" data-x=\"1\" data-y=\"1\" style=\"cursor: pointer;\"></circle><circle cx=\"168\" cy=\"72\" r=\"24\" fill=\"transparent\" id=\"pt-3-1\" data-x=\"3\" data-y=\"1\" style=\"cursor: pointer;\"></circle><circle cx=\"216\" cy=\"72\" r=\"24\" fill=\"transparent\" id=\"pt-4-1\" data-x=\"4\" data-y=\"1\" style=\"cursor: pointer;\"></circle><circle cx=\"264\" cy=\"72\" r=\"24\" fill=\"transparent\" id=\"pt-5-1\" data-x=\"5\" data-y=\"1\" style=\"cursor: pointer;\"></circle><circle cx=\"312\" cy=\"72\" r=\"24\" fill=\"transparent\" id=\"pt-6-1\" data-x=\"6\" data-y=\"1\" style=\"cursor: pointer;\"></circle><circle cx=\"360\" cy=\"72\" r=\"24\" fill=\"transparent\" id=\"pt-7-1\" data-x=\"7\" data-y=\"1\" style=\"cursor: pointer;\"></circle><circle cx=\"408\" cy=\"72\" r=\"24\" fill=\"transparent\" id=\"pt-8-1\" data-x=\"8\" data-y=\"1\" style=\"cursor: pointer;\"></circle><circle cx=\"168\" cy=\"120\" r=\"24\" fill=\"transparent\" id=\"pt-3-2\" data-x=\"3\" data-y=\"2\" style=\"cursor: pointer;\"></circle><circle cx=\"216\" cy=\"120\" r=\"24\" fill=\"transparent\" id=\"pt-4-2\" data-x=\"4\" data-y=\"2\" style=\"cursor: pointer;\"></circle><circle cx=\"264\" cy=\"120\" r=\"24\" fill=\"transparent\" id=\"pt-5-2\" data-x=\"5\" data-y=\"2\" style=\"cursor: pointer;\"></circle><circle cx=\"312\" cy=\"120\" r=\"24\" fill=\"transparent\" id=\"pt-6-2\" data-x=\"6\" data-y=\"2\" style=\"cursor: pointer;\"></circle><circle cx=\"360\" cy=\"120\" r=\"24\" fill=\"transparent\" id=\"pt-7-2\" data-x=\"7\" data-y=\"2\" style=\"cursor: pointer;\"></circle><circle cx=\"408\" cy=\"120\" r=\"24\" fill=\"transparent\" id=\"pt-8-2\" data-x=\"8\" data-y=\"2\" style=\"cursor: pointer;\"></circle><circle cx=\"24\" cy=\"168\" r=\"24\" fill=\"transparent\" id=\"pt-0-3\" data-x=\"0\" data-y=\"3\" style=\"cursor: pointer;\"></circle><circle cx=\"72\" cy=\"168\" r=\"24\" fill=\"transparent\" id=\"pt-1-3\" data-x=\"1\" data-y=\"3\" style=\"cursor: pointer;\"></circle><circle cx=\"120\" cy=\"168\" r=\"24\" fill=\"transparent\" id=\"pt-2-3\" data-x=\"2\" data-y=\"3\" style=\"cursor: pointer;\"></circle><circle cx=\"168\" cy=\"168\" r=\"24\" fill=\"transparent\" id=\"pt-3-3\" data-x=\"3\" data-y=\"3\" style=\"cursor: pointer;\"></circle><circle cx=\"216\" cy=\"168\" r=\"24\" fill=\"transparent\" id=\"pt-4-3\" data-x=\"4\" data-y=\"3\" style=\"cursor: pointer;\"></circle><circle cx=\"312\" cy=\"168\" r=\"24\" fill=\"transparent\" id=\"pt-6-3\" data-x=\"6\" data-y=\"3\" style=\"cursor: pointer;\"></circle><circle cx=\"360\" cy=\"168\" r=\"24\" fill=\"transparent\" id=\"pt-7-3\" data-x=\"7\" data-y=\"3\" style=\"cursor: pointer;\"></circle><circle cx=\"408\" cy=\"168\" r=\"24\" fill=\"transparent\" id=\"pt-8-3\" data-x=\"8\" data-y=\"3\" style=\"cursor: pointer;\"></circle><circle cx=\"24\" cy=\"216\" r=\"24\" fill=\"transparent\" id=\"pt-0-4\" data-x=\"0\" data-y=\"4\" style=\"cursor: pointer;\"></circle><circle cx=\"72\" cy=\"216\" r=\"24\" fill=\"transparent\" id=\"pt-1-4\" data-x=\"1\" data-y=\"4\" style=\"cursor: pointer;\"></circle><circle cx=\"120\" cy=\"216\" r=\"24\" fill=\"transparent\" id=\"pt-2-4\" data-x=\"2\" data-y=\"4\" style=\"cursor: pointer;\"></circle><circle cx=\"168\" cy=\"216\" r=\"24\" fill=\"transparent\" id=\"pt-3-4\" data-x=\"3\" data-y=\"4\" style=\"cursor: pointer;\"></circle><circle cx=\"264\" cy=\"216\" r=\"24\" fill=\"transparent\" id=\"pt-5-4\" data-x=\"5\" data-y=\"4\" style=\"cursor: pointer;\"></circle><circle cx=\"312\" cy=\"216\" r=\"24\" fill=\"transparent\" id=\"pt-6-4\" data-x=\"6\" data-y=\"4\" style=\"cursor: pointer;\"></circle><circle cx=\"360\" cy=\"216\" r=\"24\" fill=\"transparent\" id=\"pt-7-4\" data-x=\"7\" data-y=\"4\" style=\"cursor: pointer;\"></circle><circle cx=\"408\" cy=\"216\" r=\"24\" fill=\"transparent\" id=\"pt-8-4\" data-x=\"8\" data-y=\"4\" style=\"cursor: pointer;\"></circle><circle cx=\"24\" cy=\"264\" r=\"24\" fill=\"transparent\" id=\"pt-0-5\" data-x=\"0\" data-y=\"5\" style=\"cursor: pointer;\"></circle><circle cx=\"72\" cy=\"264\" r=\"24\" fill=\"transparent\" id=\"pt-1-5\" data-x=\"1\" data-y=\"5\" style=\"cursor: pointer;\"></circle><circle cx=\"120\" cy=\"264\" r=\"24\" fill=\"transparent\" id=\"pt-2-5\" data-x=\"2\" data-y=\"5\" style=\"cursor: pointer;\"></circle><circle cx=\"168\" cy=\"264\" r=\"24\" fill=\"transparent\" id=\"pt-3-5\" data-x=\"3\" data-y=\"5\" style=\"cursor: pointer;\"></circle><circle cx=\"216\" cy=\"264\" r=\"24\" fill=\"transparent\" id=\"pt-4-5\" data-x=\"4\" data-y=\"5\" style=\"cursor: pointer;\"></circle><circle cx=\"264\" cy=\"264\" r=\"24\" fill=\"transparent\" id=\"pt-5-5\" data-x=\"5\" data-y=\"5\" style=\"cursor: pointer;\"></circle><circle cx=\"312\" cy=\"264\" r=\"24\" fill=\"transparent\" id=\"pt-6-5\" data-x=\"6\" data-y=\"5\" style=\"cursor: pointer;\"></circle><circle cx=\"360\" cy=\"264\" r=\"24\" fill=\"transparent\" id=\"pt-7-5\" data-x=\"7\" data-y=\"5\" style=\"cursor: pointer;\"></circle><circle cx=\"408\" cy=\"264\" r=\"24\" fill=\"transparent\" id=\"pt-8-5\" data-x=\"8\" data-y=\"5\" style=\"cursor: pointer;\"></circle><circle cx=\"24\" cy=\"312\" r=\"24\" fill=\"transparent\" id=\"pt-0-6\" data-x=\"0\" data-y=\"6\" style=\"cursor: pointer;\"></circle><circle cx=\"72\" cy=\"312\" r=\"24\" fill=\"transparent\" id=\"pt-1-6\" data-x=\"1\" data-y=\"6\" style=\"cursor: pointer;\"></circle><circle cx=\"120\" cy=\"312\" r=\"24\" fill=\"transparent\" id=\"pt-2-6\" data-x=\"2\" data-y=\"6\" style=\"cursor: pointer;\"></circle><circle cx=\"216\" cy=\"312\" r=\"24\" fill=\"transparent\" id=\"pt-4-6\" data-x=\"4\" data-y=\"6\" style=\"cursor: pointer;\"></circle><circle cx=\"264\" cy=\"312\" r=\"24\" fill=\"transparent\" id=\"pt-5-6\" data-x=\"5\" data-y=\"6\" style=\"cursor: pointer;\"></circle><circle cx=\"360\" cy=\"312\" r=\"24\" fill=\"transparent\" id=\"pt-7-6\" data-x=\"7\" data-y=\"6\" style=\"cursor: pointer;\"></circle><circle cx=\"408\" cy=\"312\" r=\"24\" fill=\"transparent\" id=\"pt-8-6\" data-x=\"8\" data-y=\"6\" style=\"cursor: pointer;\"></circle><circle cx=\"24\" cy=\"360\" r=\"24\" fill=\"transparent\" id=\"pt-0-7\" data-x=\"0\" data-y=\"7\" style=\"cursor: pointer;\"></circle><circle cx=\"72\" cy=\"360\" r=\"24\" fill=\"transparent\" id=\"pt-1-7\" data-x=\"1\" data-y=\"7\" style=\"cursor: pointer;\"></circle><circle cx=\"120\" cy=\"360\" r=\"24\" fill=\"transparent\" id=\"pt-2-7\" data-x=\"2\" data-y=\"7\" style=\"cursor: pointer;\"></circle><circle cx=\"168\" cy=\"360\" r=\"24\" fill=\"transparent\" id=\"pt-3-7\" data-x=\"3\" data-y=\"7\" style=\"cursor: pointer;\"></circle><circle cx=\"216\" cy=\"360\" r=\"24\" fill=\"transparent\" id=\"pt-4-7\" data-x=\"4\" data-y=\"7\" style=\"cursor: pointer;\"></circle><circle cx=\"264\" cy=\"360\" r=\"24\" fill=\"transparent\" id=\"pt-5-7\" data-x=\"5\" data-y=\"7\" style=\"cursor: pointer;\"></circle><circle cx=\"312\" cy=\"360\" r=\"24\" fill=\"transparent\" id=\"pt-6-7\" data-x=\"6\" data-y=\"7\" style=\"cursor: pointer;\"></circle><circle cx=\"360\" cy=\"360\" r=\"24\" fill=\"transparent\" id=\"pt-7-7\" data-x=\"7\" data-y=\"7\" style=\"cursor: pointer;\"></circle><circle cx=\"408\" cy=\"360\" r=\"24\" fill=\"transparent\" id=\"pt-8-7\" data-x=\"8\" data-y=\"7\" style=\"cursor: pointer;\"></circle><circle cx=\"24\" cy=\"408\" r=\"24\" fill=\"transparent\" id=\"pt-0-8\" data-x=\"0\" data-y=\"8\" style=\"cursor: pointer;\"></circle><circle cx=\"72\" cy=\"408\" r=\"24\" fill=\"transparent\" id=\"pt-1-8\" data-x=\"1\" data-y=\"8\" style=\"cursor: pointer;\"></circle><circle cx=\"120\" cy=\"408\" r=\"24\" fill=\"transparent\" id=\"pt-2-8\" data-x=\"2\" data-y=\"8\" style=\"cursor: pointer;\"></circle><circle cx=\"168\" cy=\"408\" r=\"24\" fill=\"transparent\" id=\"pt-3-8\" data-x=\"3\" data-y=\"8\" style=\"cursor: pointer;\"></circle><circle cx=\"216\" cy=\"408\" r=\"24\" fill=\"transparent\" id=\"pt-4-8\" data-x=\"4\" data-y=\"8\" style=\"cursor: pointer;\"></circle><circle cx=\"264\" cy=\"408\" r=\"24\" fill=\"transparent\" id=\"pt-5-8\" data-x=\"5\" data-y=\"8\" style=\"cursor: pointer;\"></circle><circle cx=\"312\" cy=\"408\" r=\"24\" fill=\"transparent\" id=\"pt-6-8\" data-x=\"6\" data-y=\"8\" style=\"cursor: pointer;\"></circle><circle cx=\"360\" cy=\"408\" r=\"24\" fill=\"transparent\" id=\"pt-7-8\" data-x=\"7\" data-y=\"8\" style=\"cursor: pointer;\"></circle><circle cx=\"408\" cy=\"408\" r=\"24\" fill=\"transparent\" id=\"pt-8-8\" data-x=\"8\" data-y=\"8\" style=\"cursor: pointer;\"></circle></svg>\n    </div>\n\n    <div class=\"brief\">\n      <h1><span class=\"dot\"></span>实战局面：黑棋在角落只剩最后一口气</h1>\n      <p>白棋把黑棋的一块棋几乎堵死了。轮到你（白方）落子——<b>点在这块黑棋的最后一口气（空交叉点）上</b>，就能把整块黑棋提掉。</p>\n      <p class=\"muted\">点击棋盘上的空交叉点落子（再点另一个点可移动你的选择）。紫色小点标出黑棋当前的气。</p>\n\n      <div class=\"factgrid\">\n        <div class=\"fact\"><div class=\"n\">中腹单子</div><div class=\"v\">4 气</div></div>\n        <div class=\"fact\"><div class=\"n\">边线单子</div><div class=\"v\">3 气</div></div>\n        <div class=\"fact\"><div class=\"n\">角上单子</div><div class=\"v\">2 气</div></div>\n      </div>\n\n      <div class=\"libertybox\">\n        <div>\n          <div class=\"label\">你选中的落点</div>\n          <div class=\"pts none\" id=\"sel-info\">尚未选择</div>\n        </div>\n      </div>\n\n      <div class=\"actions\">\n        <button id=\"submit-btn\" class=\"btn\" type=\"button\">落子 · 提交</button>\n        <button id=\"reset-btn\" class=\"btn\" type=\"button\">清空重选</button>\n      </div>\n\n      <div id=\"feedback\" role=\"status\" aria-live=\"polite\"></div>\n    </div>\n  </div>\n</div>\n\n<script>\n(function () {\n  \"use strict\";\n\n  // ---------- Board model (0-based x,y: x=col, y=row, y=0 top) ----------\n  var N = 9;\n  var CELL = 48, PAD = 24, SIZE = 480;\n\n  var STONES = [\n    // Black group: (0,0),(1,0),(0,1)\n    { x: 0, y: 0, c: \"B\" },\n    { x: 1, y: 0, c: \"B\" },\n    { x: 0, y: 1, c: \"B\" },\n    // White surround: (2,0),(2,1),(2,2),(1,2),(0,2)\n    { x: 2, y: 0, c: \"W\" },\n    { x: 2, y: 1, c: \"W\" },\n    { x: 2, y: 2, c: \"W\" },\n    { x: 1, y: 2, c: \"W\" },\n    { x: 0, y: 2, c: \"W\" },\n    // Decorative stones elsewhere (irrelevant to solution)\n    { x: 4, y: 4, c: \"W\" },\n    { x: 5, y: 3, c: \"B\" },\n    { x: 6, y: 6, c: \"W\" },\n    { x: 3, y: 6, c: \"B\" }\n  ];\n\n  // The target black group (corner 3-stone group)\n  var TARGET_GROUP = [[0,0],[1,0],[0,1]];\n  var BULLSEYE = { x: 1, y: 1 };   // the sole liberty of the corner group\n\n  function key(x, y) { return x + \",\" + y; }\n\n  var boardMap = {};\n  STONES.forEach(function (s) { boardMap[key(s.x, s.y)] = s.c; });\n\n  function neighbors(x, y) {\n    var out = [];\n    if (x > 0) out.push([x - 1, y]);\n    if (x < N - 1) out.push([x + 1, y]);\n    if (y > 0) out.push([x, y - 1]);\n    if (y < N - 1) out.push([x, y + 1]);\n    return out;\n  }\n\n  // Compute unique liberties of a given group (set of coords)\n  function libertiesOf(groupCoords) {\n    var libs = {};\n    groupCoords.forEach(function (p) {\n      neighbors(p[0], p[1]).forEach(function (q) {\n        if (!boardMap[key(q[0], q[1])]) libs[key(q[0], q[1])] = [q[0], q[1]];\n      });\n    });\n    return Object.keys(libs).map(function (k) { return libs[k]; });\n  }\n\n  var TARGET_LIBS = libertiesOf(TARGET_GROUP); // should be just [[1,1]]\n\n  // ---------- SVG rendering helpers ----------\n  var svgNS = \"http://www.w3.org/2000/svg\";\n  var svg = document.getElementById(\"board\");\n\n  function el(name, attrs) {\n    var e = document.createElementNS(svgNS, name);\n    for (var k in attrs) e.setAttribute(k, attrs[k]);\n    return e;\n  }\n  function px(i) { return PAD + i * CELL; }\n  function toCoord(evt) {\n    var rect = svg.getBoundingClientRect();\n    var scaleX = SIZE / rect.width, scaleY = SIZE / rect.height;\n    var mx = (evt.clientX - rect.left) * scaleX;\n    var my = (evt.clientY - rect.top) * scaleY;\n    var ix = Math.round((mx - PAD) / CELL);\n    var iy = Math.round((my - PAD) / CELL);\n    if (ix < 0 || ix >= N || iy < 0 || iy >= N) return null;\n    // Require click reasonably near the intersection\n    var jx = PAD + ix * CELL, jy = PAD + iy * CELL;\n    if (Math.hypot(mx - jx, my - jy) > CELL * 0.62) return null;\n    return { x: ix, y: iy };\n  }\n\n  var selected = null;   // {x,y}\n\n  function render() {\n    while (svg.firstChild) svg.removeChild(svg.firstChild);\n\n    // Board background (wood)\n    var defs = el(\"defs\", {});\n    var grad = el(\"linearGradient\", { id: \"wood\", x1: \"0\", y1: \"0\", x2: \"1\", y2: \"1\" });\n    grad.appendChild(el(\"stop\", { offset: \"0\", \"stop-color\": \"#D8B98C\" }));\n    grad.appendChild(el(\"stop\", { offset: \"1\", \"stop-color\": \"#C7A377\" }));\n    defs.appendChild(grad);\n    svg.appendChild(defs);\n\n    svg.appendChild(el(\"rect\", { x: 0, y: 0, width: SIZE, height: SIZE, rx: 16, fill: \"url(#wood)\" }));\n\n    // Grid lines\n    for (var i = 0; i < N; i++) {\n      svg.appendChild(el(\"line\", {\n        x1: px(0), y1: px(i), x2: px(N - 1), y2: px(i),\n        stroke: \"#5A4836\", \"stroke-width\": 1.4\n      }));\n      svg.appendChild(el(\"line\", {\n        x1: px(i), y1: px(0), x2: px(i), y2: px(N - 1),\n        stroke: \"#5A4836\", \"stroke-width\": 1.4\n      }));\n    }\n    // Star points (optional / small)\n    [[2,2],[6,2],[4,4],[2,6],[6,6]].forEach(function (sp) {\n      svg.appendChild(el(\"circle\", { cx: px(sp[0]), cy: px(sp[1]), r: 2.4, fill: \"#5A4836\" }));\n    });\n\n    // Coordinates (labels)\n    for (var c = 0; c < N; c++) {\n      var lblTop = el(\"text\", { x: px(c), y: 14, \"text-anchor\": \"middle\", \"font-size\": 12, fill: \"#6B5742\" });\n      lblTop.textContent = String.fromCharCode(65 + c);\n      svg.appendChild(lblTop);\n    }\n    for (var r = 0; r < N; r++) {\n      var lblL = el(\"text\", { x: 8, y: px(r) + 3, \"text-anchor\": \"middle\", \"font-size\": 12, fill: \"#6B5742\" });\n      lblL.textContent = String(N - r);\n      svg.appendChild(lblL);\n    }\n\n    // Liberty hints for target group (purple dots, only where empty)\n    TARGET_LIBS.forEach(function (lib) {\n      svg.appendChild(el(\"circle\", { cx: px(lib[0]), cy: px(lib[1]), r: 5, fill: \"#B98BD6\", opacity: 0.85 }));\n    });\n\n    // Stones\n    STONES.forEach(function (s) {\n      var cx = px(s.x), cy = px(s.y);\n      var isB = s.c === \"B\";\n      // shadow\n      svg.appendChild(el(\"circle\", { cx: cx + 1.5, cy: cy + 2.5, r: 20, fill: \"rgba(0,0,0,.25)\" }));\n      var main = el(\"circle\", {\n        cx: cx, cy: cy, r: 20,\n        fill: isB ? \"#1B2026\" : \"#F3F1EA\",\n        stroke: isB ? \"#000\" : \"#B7AE9C\", \"stroke-width\": 1\n      });\n      svg.appendChild(main);\n      // subtle highlight\n      svg.appendChild(el(\"circle\", {\n        cx: cx - 6, cy: cy - 7, r: 5,\n        fill: isB ? \"rgba(255,255,255,.14)\" : \"rgba(255,255,255,.75)\"\n      }));\n    });\n\n    // Selected marker\n    if (selected && !boardMap[key(selected.x, selected.y)]) {\n      var sx = px(selected.x), sy = px(selected.y);\n      svg.appendChild(el(\"circle\", {\n        cx: sx, cy: sy, r: 19, fill: \"rgba(126,178,192,.28)\",\n        stroke: \"#7EB2C0\", \"stroke-width\": 2.5\n      }));\n      // show a ghost white stone\n      svg.appendChild(el(\"circle\", { cx: sx, cy: sy, r: 15, fill: \"#F3F1EA\", opacity: 0.85 }));\n    }\n\n    // Invisible per-intersection click targets (deterministic selectors, big hit areas)\n    for (var gy = 0; gy < N; gy++) {\n      for (var gx = 0; gx < N; gx++) {\n        if (boardMap[key(gx, gy)]) continue; // occupied points are not selectable\n        var hit = el(\"circle\", {\n          cx: px(gx), cy: px(gy), r: CELL * 0.5,\n          fill: \"transparent\"\n        });\n        hit.setAttribute(\"id\", \"pt-\" + gx + \"-\" + gy);\n        hit.setAttribute(\"data-x\", gx);\n        hit.setAttribute(\"data-y\", gy);\n        hit.style.cursor = \"pointer\";\n        (function (ix, iy) {\n          hit.addEventListener(\"click\", function (ev) {\n            ev.stopPropagation();\n            selectPoint(ix, iy);\n          });\n        })(gx, gy);\n        svg.appendChild(hit);\n      }\n    }\n  }\n\n  // ---------- Selection & info ----------\n  var selInfoEl = document.getElementById(\"sel-info\");\n  function updateInfo() {\n    if (!selected) {\n      selInfoEl.textContent = \"尚未选择\";\n      selInfoEl.className = \"pts none\";\n      return;\n    }\n    var isLib = TARGET_LIBS.some(function (l) { return l[0] === selected.x && l[1] === selected.y; });\n    selInfoEl.textContent = \"第 \" + (selected.x + 1) + \" 列 · 第 \" + (selected.y + 1) + \" 行\" +\n      (isLib ? \"（在这块黑棋的气上）\" : \"（点到了别处）\");\n    selInfoEl.className = \"pts has\";\n  }\n\n  svg.addEventListener(\"click\", function (evt) {\n    var p = toCoord(evt);\n    if (!p) return;\n    if (boardMap[key(p.x, p.y)]) return; // can't place on occupied point\n    selectPoint(p.x, p.y);\n  });\n\n  function selectPoint(ix, iy) {\n    if (boardMap[key(ix, iy)]) return;\n    selected = { x: ix, y: iy };\n    render();\n    updateInfo();\n    var fb = document.getElementById(\"feedback\");\n    fb.className = \"show info\";\n    fb.textContent = \"已选择落点，点击“落子 · 提交”验证是否提子成功。\";\n  }\n\n  // ---------- Submit / grading ----------\n  var submittedOnce = false;\n\n  function submit() {\n    var fb = document.getElementById(\"feedback\");\n    if (!selected) {\n      fb.className = \"show info\";\n      fb.textContent = \"请先在棋盘上点选一个空交叉点作为落点。\";\n      return;\n    }\n    var isCorrect = (selected.x === BULLSEYE.x && selected.y === BULLSEYE.y);\n\n    if (isCorrect) {\n      fb.className = \"show pass\";\n      fb.textContent = \"✓ 正确！这一手落在黑棋唯一剩下的气上，整块 3 颗黑子被提掉。\";\n      window.sparky && window.sparky.submit({\n        type: \"board\",\n        value: { points: [{ x: selected.x, y: selected.y, side: \"white\" }] }\n      });\n    } else {\n      // check if it's on the black group's liberty or elsewhere\n      var onLib = TARGET_LIBS.some(function (l) { return l[0] === selected.x && l[1] === selected.y; });\n      fb.className = \"show retry\";\n      if (onLib) {\n        fb.textContent = \"还不是最后一口——这块黑棋仍有 \" + TARGET_LIBS.length + \" 口气（见紫色小点）。再想想哪一点是最后的气。\";\n      } else {\n        fb.textContent = \"✗ 这里不是黑棋的气，落子后黑棋没被提掉。找出黑棋最后剩下的那口气再落子。\";\n      }\n      window.sparky && window.sparky.submit({\n        type: \"board\",\n        value: { points: [{ x: selected.x, y: selected.y, side: \"white\" }] }\n      });\n    }\n  }\n\n  document.getElementById(\"submit-btn\").addEventListener(\"click\", submit);\n  document.getElementById(\"reset-btn\").addEventListener(\"click\", function () {\n    selected = null;\n    render();\n    updateInfo();\n    var fb = document.getElementById(\"feedback\");\n    fb.className = \"\";\n    fb.textContent = \"\";\n  });\n\n  // ---------- Host bridge ----------\n  if (window.sparky && window.sparky.onHostMessage) {\n    window.sparky.onHostMessage(function (msg) {\n      if (!msg) return;\n      if (msg.type === \"reset\") {\n        selected = null; render(); updateInfo();\n        var fb = document.getElementById(\"feedback\");\n        fb.className = \"\"; fb.textContent = \"\";\n      } else if (msg.type === \"hint\") {\n        var fb = document.getElementById(\"feedback\");\n        fb.className = \"show info\";\n        fb.textContent = \"提示：数一数黑棋上下左右紧邻的空点，把白棋没堵住的那个点找出来。\";\n      }\n    });\n  }\n\n  // ---------- Init ----------\n  render();\n  updateInfo();\n  window.sparky && window.sparky.ready({ step: \"u1-s1\" });\n})();\n</script>\n\n\n</body></html>",
+    "body_text_length": 280
+  },
+  "pageFrameAttrs": {
+    "sandbox": "allow-scripts",
+    "referrerpolicy": "no-referrer",
+    "hostDocAccess": "null"
+  },
+  "sandbox": {
+    "parentDom": "blocked:SecurityError",
+    "topLocation": "blocked:SecurityError",
+    "localStorage": "blocked:SecurityError",
+    "cookie": "blocked:SecurityError",
+    "tauri": "undefined/undefined",
+    "fetch": "blocked:Failed to fetch",
+    "bridgeReady": true
+  },
+  "pageErrors": [],
+  "consoleErrors": [
+    "Connecting to 'https://example.com/sparky-h-sandbox-probe' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked.",
+    "Fetch API cannot load https://example.com/sparky-h-sandbox-probe. Refused to connect because it violates the document's Content Security Policy."
+  ],
+  "checks": {
+    "pass": true,
+    "failures": [],
+    "warnings": [
+      "small_font_count:19"
+    ]
+  },
+  "wallMs": 1739
+}

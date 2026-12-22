@@ -1,0 +1,181 @@
+{
+  "name": "phaseC-runC",
+  "domains": 59,
+  "pass": 43,
+  "pass_pct": 72.9,
+  "fixture_pass": false,
+  "averages": {
+    "visual": 3.73,
+    "content": 3.95,
+    "control_fit": 4.24,
+    "leakage": 4.07,
+    "layout": 4.64
+  },
+  "clusters": {
+    "content_mismatch": 8,
+    "control_mismatch": 3,
+    "answer_leakage": 4,
+    "content_wrong": 1
+  },
+  "issues": {
+    "content_mismatch": 12,
+    "content_wrong": 3,
+    "control_mismatch": 7,
+    "look_task_mismatch": 2,
+    "answer_leakage": 12,
+    "visual_needed_but_text": 4,
+    "other": 1,
+    "trivial": 2
+  },
+  "fallback": 2,
+  "render_check_ok": "60/60",
+  "overflow": 1,
+  "default_black_svg": 1,
+  "interactions": {
+    "board": 6,
+    "regions": 29,
+    "text": 14,
+    "speak": 2,
+    "table": 2,
+    "choice": 1,
+    "code": 2,
+    "order": 2,
+    "match": 1
+  },
+  "calls_total": 245,
+  "calls_per_round": 4.08,
+  "tokens_total": 862207,
+  "tokens_per_round": 14370,
+  "ms_total": 636223,
+  "ms_per_round": 10604,
+  "failures": [
+    {
+      "id": "xiangqi",
+      "type": "board",
+      "fallback": false,
+      "reps": 1,
+      "cluster": "content_mismatch",
+      "reason": "题目要求标出九宫和河界，但task只要求点九宫16个交叉点，完全遗漏河界；且九宫每端应为9个交叉点，答案键每端只列8个（缺4,0和4,9），共16个而非18个，内容与答案均错误。"
+    },
+    {
+      "id": "chess",
+      "type": "board",
+      "fallback": false,
+      "reps": 0,
+      "cluster": "content_mismatch",
+      "reason": "地图项要求写5个词并标出最说不清的那个，但task变成国际象棋王翼易位落点，完全无关。callout直接说明王走两格、车落内侧，等于给出答案。"
+    },
+    {
+      "id": "japanese-kana",
+      "type": "text",
+      "fallback": false,
+      "reps": 0,
+      "cluster": "control_mismatch",
+      "reason": "五十音默写应提供假名书写格或五十音表，实际只有文本框和提示callout，无任何假名视觉载体；task要求逐字标浊音但控件仅自由文本，无法逐字对应，且answer_key只列か/さ/た三行，与“按行写五个假名”的完整五十音范围不一致。"
+    },
+    {
+      "id": "linear-algebra",
+      "type": "text",
+      "fallback": false,
+      "reps": 0,
+      "cluster": "content_mismatch",
+      "reason": "题目要求计算给定矩阵A的行列式，但content只给出通用公式ad-bc，未提供具体矩阵A的数值；answer_key却直接给出3×4−5×2=2，学生界面无此矩阵数据，无法作答，且验算提示泄露了交换两行变号这一关键方法。"
+    },
+    {
+      "id": "operating-system",
+      "type": "text",
+      "fallback": false,
+      "reps": 2,
+      "cluster": "answer_leakage",
+      "reason": "callout 直接给出完整答案：父进程返回子进程 PID（正数），子进程返回 0；出错返回 -1，学生可照抄，题目失去考查意义。"
+    },
+    {
+      "id": "python",
+      "type": "text",
+      "fallback": false,
+      "reps": 0,
+      "cluster": "content_mismatch",
+      "reason": "题目要求判断示例条件分支，但content中未提供任何Python代码示例（无score=72的代码块），学生无法作答；answer_key中的score=72和print(\"B\")在题面中完全缺失，题目不可完成。"
+    },
+    {
+      "id": "rust",
+      "type": "regions",
+      "fallback": false,
+      "reps": 0,
+      "cluster": "content_mismatch",
+      "reason": "题目要求区分move与Copy，但答案键将r5-r10全部标为正确，未区分两类；且区域按整行圈选，无法精确圈出表达式落点，控件粒度与任务不匹配。"
+    },
+    {
+      "id": "cryptography",
+      "type": "text",
+      "fallback": false,
+      "reps": 1,
+      "cluster": "content_mismatch",
+      "reason": "题目要求用替换表加密0x4A，但content未提供完整替换表，只有0x00示例，用户无法查表；callout示例0x00→0x63虽非本题答案，但answer_key的key_points直接写明行4列A交叉处为0x6E，等于泄露答案；替换表加密本应提供完整16×16表或可交互表格，当前只有文字和空表格，视觉材料缺失。"
+    },
+    {
+      "id": "psychology",
+      "type": "regions",
+      "fallback": false,
+      "reps": 0,
+      "cluster": "answer_leakage",
+      "reason": "学生可见的“读图提示”直接列出亮度、音高、疼痛、温度等答案词，并说明注意/记忆/决策非感觉，学生可照抄完成圈选，答案泄漏。"
+    },
+    {
+      "id": "philosophy",
+      "type": "regions",
+      "fallback": false,
+      "reps": 2,
+      "cluster": "answer_leakage",
+      "reason": "B选项下方直接标注“给出了可检验的判定条件”，而其他选项标注“未说明”，学生可照抄B，构成答案泄漏；且callout定义与选项标注使题目过于琐碎。"
+    },
+    {
+      "id": "guitar-chords",
+      "type": "regions",
+      "fallback": false,
+      "reps": 0,
+      "cluster": "content_wrong",
+      "reason": "C和弦按法应为2弦1品、4弦2品、5弦3品，图中却标为1弦1品、2弦2品、3弦3品，且顶部数字直接泄露答案；区域标签与弦序错位。"
+    },
+    {
+      "id": "color-theory",
+      "type": "regions",
+      "fallback": false,
+      "reps": 0,
+      "cluster": "control_mismatch",
+      "reason": "色相环SVG的12个扇形路径绘制错误，多个扇区角度和位置不连续（如红橙、黄绿等），导致色块与标签错位；regions矩形区域与扇形色块不对应，r01/r03/r07的矩形框无法准确圈选红黄蓝三原色；task直接写明'红、黄、蓝'泄露答案。"
+    },
+    {
+      "id": "film-language",
+      "type": "match",
+      "fallback": false,
+      "reps": 0,
+      "cluster": "content_mismatch",
+      "reason": "题目要求给6个镜头示例分类，但只提供A-F字母标签，无任何实际镜头画面或描述，学生无法判断景别；SVG示意图直接标注了远景/全景等答案，且表格已给出每个景别的定义，答案完全可照抄，题目失去意义。"
+    },
+    {
+      "id": "cooking",
+      "type": "text",
+      "fallback": true,
+      "reps": 2,
+      "cluster": "control_mismatch",
+      "reason": "题目要求圈出菜谱中生熟交叉操作，但实际只给通用文本输入框，无菜谱内容、无圈选区域，用户无法完成圈选动作，属于视觉与控件双重降级。"
+    },
+    {
+      "id": "first-aid",
+      "type": "text",
+      "fallback": true,
+      "reps": 2,
+      "cluster": "content_mismatch",
+      "reason": "题目要求列出CPR按压频率与深度数值，但内容未提供任何参考数据或图表，仅给通用写作提示，学生无法从材料中获取或核对答案；answer_key的reference_answer为空，判分标准泛化，题目退化为无领域知识的自由写作。"
+    },
+    {
+      "id": "gardening",
+      "type": "regions",
+      "fallback": false,
+      "reps": 0,
+      "cluster": "answer_leakage",
+      "reason": "学生可见的callout直接提示“盆底中央及两侧可见深色小圆孔”，与答案键r4/r5/r6完全对应，用户可照抄，构成答案泄漏。"
+    }
+  ]
+}

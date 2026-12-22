@@ -1,0 +1,1 @@
+Manually removed the purple target-liberty marker + answer-revealing copy from a copy of Phase G go/03-step1; original was rejected by Reviewer iteration 1 for genuine answer leakage.

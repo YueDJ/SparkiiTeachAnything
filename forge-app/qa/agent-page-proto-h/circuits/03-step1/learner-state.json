@@ -1,0 +1,99 @@
+{
+  "domain": "circuits",
+  "profile": "有初中物理基础，想会看懂电路图并分析串并联电路",
+  "current_step": {
+    "unit_id": "u1",
+    "unit_title": "电路图速读：符号、回路与串并联一眼判断",
+    "step_id": "s1",
+    "goal": "电路图速读：符号、回路与串并联一眼判断：直接认识电源、导线、开关、电阻、灯泡等常见符号；用“路径法”和“节点法”快速判断电路图是串联、并联还是混联；判断开关断开/闭合时电路状态。"
+  },
+  "attempts": [
+    {
+      "ts": "2026-12-22T10:28:57.073Z",
+      "attempt_id": "g-1797935337070-d4dz",
+      "step_id": "s1",
+      "unit_id": "u1",
+      "verifier": "choice",
+      "payload": {
+        "type": "choice",
+        "value": {
+          "choice": "A"
+        }
+      },
+      "verdict": "retry",
+      "correct": false,
+      "score": 0,
+      "error_attribution": "wrong_choice",
+      "feedback": "你选了 A（串联），但按路径法从电源正极出发，电流经开关 S 后分成两条支路分别流过 L1 和 L2，再汇合回负极，所以是并联，应选 B。",
+      "next_step": "用路径法重数：从正极出发有几条不同路径回到负极？两条即并联。",
+      "detail": {},
+      "source": "grader",
+      "hints_used": 1,
+      "attempt_index": 1,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    },
+    {
+      "ts": "2026-12-22T10:28:58.979Z",
+      "attempt_id": "g-1797935338975-cola",
+      "step_id": "s1",
+      "unit_id": "u1",
+      "verifier": "choice",
+      "payload": {
+        "type": "choice",
+        "value": {
+          "choice": "B"
+        }
+      },
+      "verdict": "pass",
+      "correct": true,
+      "score": 1,
+      "error_attribution": "none",
+      "feedback": "选 B 正确：开关 S 闭合后，L1 与 L2 两端分别接在同一对节点上，有两条独立电流路径，属于并联。",
+      "next_step": "再用节点法口述一遍：标出两个节点，确认 L1、L2 各接在哪两个节点之间。",
+      "detail": {},
+      "source": "grader",
+      "hints_used": 1,
+      "attempt_index": 2,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    }
+  ],
+  "error_signals": [
+    {
+      "error_attribution": "wrong_choice",
+      "payload": {
+        "type": "choice",
+        "value": {
+          "choice": "A"
+        }
+      },
+      "grader_feedback": "你选了 A（串联），但按路径法从电源正极出发，电流经开关 S 后分成两条支路分别流过 L1 和 L2，再汇合回负极，所以是并联，应选 B。",
+      "next_step": "用路径法重数：从正极出发有几条不同路径回到负极？两条即并联。"
+    }
+  ],
+  "hints_used": 1,
+  "learner_feedback": {
+    "text": "太简单，想直接算一道串并联",
+    "source": "in-page unified input (#learner-feedback-input)",
+    "host_event": {
+      "sent": true,
+      "event": {
+        "at": 1797935340911,
+        "text": "太简单，想直接算一道串并联"
+      },
+      "hostStatus": "已收到你的反馈，正在调整本页…",
+      "inPageConfirmation": "电路图速读 · 第1步\n\n先认符号，再用“路径法 / 节点法”一眼判断串并联。\n\n① 常见符号（快速认）\n电源（电池）\n导线\n开关（断开）\n电阻\n灯泡\n② 两种读图法\n\n路径法：从电源正极出发，沿导线走回负极，数有几条不同的电流路径。\n\n只有 1 条 → 串联；有 2 条及以上分支 → 并联。\n\n节点法：导线直接相连的点是同一个节点。\n\n两个元件两端分别接在同一对节点上 → 并联；首尾相接只有一条路 → 串联。\n\n③ 练习：判断这张电路图\n电源\nS\nL1\nL2\n\n开关 S 闭合后，L1 与 L2 的连接方式是：\n\nA\n串联\nB\n并联\nC\n混联\n提交答案\n重选\n提示：先用路径法：从电源正极出发，沿导线走一圈回到负极，数一数有几条不同的电流路径。\n✅ 答对了\n选 B 正确：开关 S 闭合后，L1 与 L2 两端分别接在同一对节点上，有两条独立电流路径，属于并联。\n归因：none\n下一步：再用节点法口述一遍：标出两个节点，确认 L1、L2 各接在哪两个节点之间。\n发送\n已发送，老师会据此调整本页"
+    }
+  },
+  "preferences": [
+    "别铺理论，直接看懂电路图、会算串并联",
+    "太简单，想直接算一道串并联"
+  ],
+  "revision": null,
+  "review": {
+    "step1_summary": "电路图拓扑正确（S 在干路、L1 与 L2 两端分别接同一对节点，为并联），答案键 B 与图示一致，交互可操作且无答案泄露，仅存在少量符号画法与文案严谨性的小瑕疵。",
+    "review_rounds": 1,
+    "passed": true
+  }
+}

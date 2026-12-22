@@ -1,0 +1,18 @@
+[
+  {
+    "title": "Wikipedia · Go (game)",
+    "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Go_(game)",
+    "ok": true,
+    "fetched_at": "2026-12-22T10:13:51.138Z",
+    "extract": "Go, weiqi, or baduk is an abstract strategy board game for two players in which the aim is to fence off more territory than the opponent. The game was invented in China more than 2,500 years ago and is believed to be the oldest board game continuously played to the present. A 2016 survey by the International Go Federation's 75 member nations found that over 46 million people worldwide know how to play Go, with over 20 million current players, the majority of whom live in East Asia.",
+    "description": "Abstract strategy board game"
+  },
+  {
+    "title": "Wikipedia · Rules of Go",
+    "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Rules_of_Go",
+    "ok": true,
+    "fetched_at": "2026-12-22T10:13:51.199Z",
+    "extract": "The rules of Go govern the play of the game of Go, a two-player board game. The rules have seen some variation over time and from place to place. This article discusses those sets of rules broadly similar to the ones currently in use in East Asia. Even among these, there is a degree of variation.",
+    "description": "Details of the rules for the abstract strategy board game for two players"
+  }
+]

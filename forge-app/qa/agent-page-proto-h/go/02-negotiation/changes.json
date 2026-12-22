@@ -1,0 +1,87 @@
+{
+  "kept_unit_ids": [
+    "u2",
+    "u3",
+    "u4",
+    "u5",
+    "u6"
+  ],
+  "modified_units": [
+    {
+      "id": "u2",
+      "reason": "提为第一单元，移除对已删除 u1 的前置依赖，直接以气与提子开场。"
+    },
+    {
+      "id": "u5",
+      "reason": "前置依赖移除已删除的 u1，保留围地与计分内容不变。"
+    },
+    {
+      "id": "u6",
+      "reason": "前置依赖移除已删除的 u1，保留独立对局与复盘内容不变。"
+    }
+  ],
+  "removed_unit_ids": [
+    "u1"
+  ],
+  "added_units": [],
+  "reordered": true,
+  "summary": "删除棋盘与落子基础单元 u1，将气与提子提为第一单元，其余单元内容保持不变并清理对 u1 的依赖，使学习路径直接进入气/提子/死活并更快开始下棋。",
+  "computed_diff": {
+    "kept_unit_ids": [
+      "u3",
+      "u4"
+    ],
+    "modified_units": [
+      {
+        "id": "u2",
+        "fields_changed": [
+          "prerequisites"
+        ]
+      },
+      {
+        "id": "u5",
+        "fields_changed": [
+          "prerequisites"
+        ]
+      },
+      {
+        "id": "u6",
+        "fields_changed": [
+          "prerequisites"
+        ]
+      }
+    ],
+    "removed_unit_ids": [
+      "u1"
+    ],
+    "added_units": [],
+    "reordered": false,
+    "order_before": [
+      "u1",
+      "u2",
+      "u3",
+      "u4",
+      "u5",
+      "u6"
+    ],
+    "order_after": [
+      "u2",
+      "u3",
+      "u4",
+      "u5",
+      "u6"
+    ],
+    "first_unit_before": {
+      "id": "u1",
+      "title": "棋盘、棋子与落子规则"
+    },
+    "first_unit_after": {
+      "id": "u2",
+      "title": "气与提子"
+    },
+    "unit_counts": {
+      "before": 6,
+      "after": 5
+    }
+  }
+}

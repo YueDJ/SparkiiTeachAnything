@@ -1,0 +1,412 @@
+{
+  "id": "film-language",
+  "category": "arts",
+  "name": "电影镜头语言",
+  "ask": "我想学电影镜头语言",
+  "started_at": "2026-12-21T13:59:59.297Z",
+  "clarify": {
+    "goal": "用镜头术语讲清、标出一部片的镜头安排",
+    "reply": "学完能讲清、标出一部片的镜头安排并复盘；分镜构图、景别选择、运动节奏、剪辑衔接、声音画面。",
+    "sections": [
+      "分镜构图",
+      "景别选择",
+      "运动节奏",
+      "剪辑衔接",
+      "声音画面"
+    ],
+    "map": [
+      "看一段片，标出每个镜头的景别",
+      "用一句话写出一个镜头的构图意图",
+      "对照两段剪辑，找出断开处并说理由",
+      "画出三格分镜，标出机位与运动方向",
+      "复盘一段戏，指出声画不同步处",
+      "对照实拍与分镜，写出三处偏差",
+      "接一段素材，剪出连贯的五镜头片段",
+      "讲清整段镜头安排，并标出两处失误"
+    ],
+    "suggested_name": "镜头语言",
+    "degraded": false,
+    "error": "",
+    "map_note": ""
+  },
+  "direction": {
+    "name": "电影镜头语言",
+    "goal": "用镜头术语讲清、标出一部片的镜头安排"
+  },
+  "round": {
+    "active": "电影镜头语言",
+    "goal": "用镜头术语讲清、标出一部片的镜头安排",
+    "look_html": "<p>景别：镜头取景范围的大小。标景别只取决于画面边缘框到人（或物）的哪里。</p><ul><li>远景：人在画面中很小，环境占主要部分</li><li>全景：人从头到脚完整入画</li><li>中景：腰部以上入画</li><li>近景：胸部以上入画</li><li>特写：只取头或局部</li></ul><svg viewBox=\"0 0 260 70\"><rect x=\"4\" y=\"6\" width=\"52\" height=\"56\" fill=\"none\" stroke=\"#1B2026\"/><rect x=\"56\" y=\"6\" width=\"52\" height=\"56\" fill=\"none\" stroke=\"#1B2026\"/><rect x=\"108\" y=\"6\" width=\"52\" height=\"56\" fill=\"none\" stroke=\"#1B2026\"/><rect x=\"160\" y=\"6\" width=\"52\" height=\"56\" fill=\"none\" stroke=\"#1B2026\"/><rect x=\"212\" y=\"6\" width=\"44\" height=\"56\" fill=\"none\" stroke=\"#1B2026\"/><text x=\"10\" y=\"68\" font-size=\"9\">远</text><text x=\"62\" y=\"68\" font-size=\"9\">全</text><text x=\"114\" y=\"68\" font-size=\"9\">中</text><text x=\"166\" y=\"68\" font-size=\"9\">近</text><text x=\"218\" y=\"68\" font-size=\"9\">特</text></svg>",
+    "task": "挑片中一镜，用四字景别把它标在时间点上，再单列该镜起止秒数。",
+    "control": {
+      "answer": [],
+      "multi": true,
+      "size": 19,
+      "stones": [],
+      "type": "board"
+    },
+    "items": [
+      {
+        "text": "看一段片，标出每个镜头的景别",
+        "state": " "
+      },
+      {
+        "text": "用一句话写出一个镜头的构图意图",
+        "state": " "
+      },
+      {
+        "text": "对照两段剪辑，找出断开处并说理由",
+        "state": " "
+      },
+      {
+        "text": "画出三格分镜，标出机位与运动方向",
+        "state": " "
+      },
+      {
+        "text": "复盘一段戏，指出声画不同步处",
+        "state": " "
+      },
+      {
+        "text": "对照实拍与分镜，写出三处偏差",
+        "state": " "
+      },
+      {
+        "text": "接一段素材，剪出连贯的五镜头片段",
+        "state": " "
+      },
+      {
+        "text": "讲清整段镜头安排，并标出两处失误",
+        "state": " "
+      }
+    ],
+    "done": 0,
+    "total": 8,
+    "recent": [],
+    "no_more": false,
+    "look_degraded": false,
+    "task_degraded": false,
+    "degraded": false,
+    "error": "",
+    "hint_max": 2,
+    "hint_used": 0,
+    "hint_remaining": 2,
+    "hint_submitted": false,
+    "hints": [],
+    "policy_version": "scaffold-v1",
+    "item_state": " ",
+    "feedback_tier": "standard",
+    "misconception_feed": "",
+    "round_kind": "",
+    "variant": "",
+    "variant_note": "",
+    "variant_prompt": "",
+    "item_index": 0,
+    "resumed_feedback": null,
+    "resumed_did": "",
+    "resumed_review": null
+  },
+  "llm_calls": [
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 2077,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "有人只给了一句模糊的方向：「我想学电影镜头语言」。\n请把它翻译成一句可验收的结果：学完能做成什么、拿什么算做成了。禁止用「入门/进阶/精通/了解/掌握」这类等级词，也不要写成知识点或章节名。\n顺带亮出这个方向常见的 3-5 个大分项（名词短语，不是任务）。\n再给 6-8 件动词开头、今天就能动手做的具体任务，由易到难，覆盖这些分项，作为草稿地图；不要编号、不要解释、不要给答案。\n地图项必须是可练习、可验收的能力动作（如说出/写出/标出/画出一张/复盘/对照找出），不能是账号或消费步骤：禁止把「注册账号、下载/安装软件、购买器材、加微信/进群、关注公众号、扫码、充值/付费/订阅」当成地图项。若学某软件确实需要准备环境，要写成可练习的能力动作（例如「安装环境并跑通第一个示例，写出报错原因」），不能只写安装或下载。\n长度硬约束：goal ≤30 字，reply ≤40 字，sections 每条 ≤8 字，map 每条 ≤24 字。只写结果，不写推理过程。\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"suggested_name\":\"2-6 字的方向名\",\"goal\":\"一句可验收结果\",\"reply\":\"一句自然的人话，把可验收结果和大分项说给他，让他点头或改；不追问、不讲课、不给等级\",\"sections\":[\"...\"],\"map\":[\"...\"]}",
+      "response_content": "{\"suggested_name\":\"镜头语言\",\"goal\":\"用镜头术语讲清、标出一部片的镜头安排\",\"reply\":\"学完能讲清、标出一部片的镜头安排并复盘；分镜构图、景别选择、运动节奏、剪辑衔接、声音画面。\",\"sections\":[\"分镜构图\",\"景别选择\",\"运动节奏\",\"剪辑衔接\",\"声音画面\"],\"map\":[\"看一段片，标出每个镜头的景别\",\"用一句话写出一个镜头的构图意图\",\"对照两段剪辑，找出断开处并说理由\",\"画出三格分镜，标出机位与运动方向\",\"复盘一段戏，指出声画不同步处\",\"对照实拍与分镜，写出三处偏差\",\"接一段素材，剪出连贯的五镜头片段\",\"讲清整段镜头安排，并标出两处失误\"]}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 448,
+        "completion_tokens": 180,
+        "total_tokens": 628
+      },
+      "finish_reason": "stop",
+      "seq": 268,
+      "ts": "2026-12-21T14:00:01.380Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 650,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "他想练「用镜头术语讲清、标出一部片的镜头安排」，今天轮到地图上的这一项：看一段片，标出每个镜头的景别\n最近的记录：\n\n\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n合格题干样例（一句话、不讲解、不列清单）：\n落一子，把这一块连成两口气。\n只负责「今天这一件事 + 作答控件」这一段，不要产出板书。\n1. task：今天就能动手做的一件具体小事，一句话（≤50 字），比上次稍难一点；不讲解、不给答案、不列清单。\n2. control：只能从三种里挑最贴合该领域的：{\"type\":\"text\"}、{\"type\":\"board\",\"size\":5|9|13|19,\"stones\":[[r,c]],\"answer\":[[r,c],...],\"multi\":true|false}（棋盘类领域用，r/c 是 0 到 size-1 的行列下标，stones 是预置子，answer 是一个或多个点，multi 为 true 时可在棋盘上标多个点）、{\"type\":\"choice\",\"options\":[\"...\",\"...\",\"...\"],\"answer\":\"正确选项文本\"}（有明确答案时把正确选项写进 answer，供本地确定性判分；没有把握可省略）。围棋/棋类方向优先用 board。凡题目要求「标出/圈出/摆出」多个位置的，必须用 board 且 multi:true，并把这些点写进 answer；板书段不画可交互棋盘，交互一律由 control 承担。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"task\":\"...\",\"control\":{...}}",
+      "response_content": "{\"task\":\"挑片中一镜，用四字景别把它标在时间点上，再单列该镜起止秒数。\",\"control\":{\"type\":\"text\"}}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 440,
+        "completion_tokens": 37,
+        "total_tokens": 477
+      },
+      "finish_reason": "stop",
+      "seq": 269,
+      "ts": "2026-12-21T14:00:02.063Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 2334,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "他想练「用镜头术语讲清、标出一部片的镜头安排」，今天轮到地图上的这一项：看一段片，标出每个镜头的景别\n知识点范围：只覆盖本题需要的最小概念、术语、示意和读图方式，不出这个范围；不讲判定期望、不讲对错结论。\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n合格板书样例（只给最小概念，不求好看，不含解法）：\n<p>气：紧邻棋子的空点。数气只看上下左右四口。</p><svg viewBox=\"0 0 120 40\"><text x=\"8\" y=\"24\">四口</text></svg>\n只负责「题前最小前置板书」这一段：产出 look_html，HTML 片段（可含 <p>/<svg>/<ul>，允许简单内联样式），只讲清本题需要的最小概念、术语、示意。板书是纯呈现，不要画需要用户点击/落子的棋盘，那由作答控件承担。可见文字 ≤200 字，只写结果不写推理。\n示意图形可用语义色（只给图形用，不改文字颜色）：木色 #D8B98C、墨 #1B2026、白 #F5F7F8、冷青 #9CC6D2、暖橙 #E8A15D；背景保持透明，别把画面画成一片灰。\n绝对不能包含本题的解法、正确落子点或选项内容，不要写「应该怎么做」「正确答案是」。丑没关系，讲对就行。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"look_html\":\"...\"}",
+      "response_content": "{\"look_html\":\"<p>景别：镜头取景范围的大小。标景别只取决于画面边缘框到人（或物）的哪里。</p><ul><li>远景：人在画面中很小，环境占主要部分</li><li>全景：人从头到脚完整入画</li><li>中景：腰部以上入画</li><li>近景：胸部以上入画</li><li>特写：只取头或局部</li></ul><svg viewBox=\\\"0 0 260 70\\\"><rect x=\\\"4\\\" y=\\\"6\\\" width=\\\"52\\\" height=\\\"56\\\" fill=\\\"none\\\" stroke=\\\"#1B2026\\\"/><rect x=\\\"56\\\" y=\\\"6\\\" width=\\\"52\\\" height=\\\"56\\\" fill=\\\"none\\\" stroke=\\\"#1B2026\\\"/><rect x=\\\"108\\\" y=\\\"6\\\" width=\\\"52\\\" height=\\\"56\\\" fill=\\\"none\\\" stroke=\\\"#1B2026\\\"/><rect x=\\\"160\\\" y=\\\"6\\\" width=\\\"52\\\" height=\\\"56\\\" fill=\\\"none\\\" stroke=\\\"#1B2026\\\"/><rect x=\\\"212\\\" y=\\\"6\\\" width=\\\"44\\\" height=\\\"56\\\" fill=\\\"none\\\" stroke=\\\"#1B2026\\\"/><text x=\\\"10\\\" y=\\\"68\\\" font-size=\\\"9\\\">远</text><text x=\\\"62\\\" y=\\\"68\\\" font-size=\\\"9\\\">全</text><text x=\\\"114\\\" y=\\\"68\\\" font-size=\\\"9\\\">中</text><text x=\\\"166\\\" y=\\\"68\\\" font-size=\\\"9\\\">近</text><text x=\\\"218\\\" y=\\\"68\\\" font-size=\\\"9\\\">特</text></svg>\"}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 431,
+        "completion_tokens": 372,
+        "total_tokens": 803
+      },
+      "finish_reason": "stop",
+      "seq": 270,
+      "ts": "2026-12-21T14:00:03.747Z"
+    }
+  ],
+  "trace": [
+    {
+      "ts": "2026-12-21T14:00:01.382355100+00:00",
+      "stage": "clarify",
+      "duration_ms": 2079,
+      "tokens": 628,
+      "model": "deepseek-flash",
+      "prompt_version": "clarify-v2",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    },
+    {
+      "ts": "2026-12-21T14:00:03.748791700+00:00",
+      "stage": "round.look",
+      "duration_ms": 2336,
+      "tokens": 803,
+      "model": "deepseek-flash",
+      "prompt_version": "look-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    },
+    {
+      "ts": "2026-12-21T14:00:03.749610500+00:00",
+      "stage": "round.task",
+      "duration_ms": 652,
+      "tokens": 477,
+      "model": "deepseek-flash",
+      "prompt_version": "task-v5",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    }
+  ],
+  "dom": {
+    "viewport": {
+      "w": 818,
+      "h": 679
+    },
+    "surface": {
+      "x": 0,
+      "y": 0,
+      "w": 782,
+      "h": 641,
+      "scrollWidth": 782,
+      "clientWidth": 782,
+      "scrollHeight": 641,
+      "clientHeight": 641
+    },
+    "bodyScrollWidth": 818,
+    "look": {
+      "text": "景别：镜头取景范围的大小。标景别只取决于画面边缘框到人（或物）的哪里。\n\n远景：人在画面中很小，环境占主要部分\n全景：人从头到脚完整入画\n中景：腰部以上入画\n近景：胸部以上入画\n特写：只取头或局部\n远\n全\n中\n近\n特",
+      "textLen": 108,
+      "htmlLen": 790,
+      "rect": {
+        "w": 303,
+        "h": 287
+      },
+      "svgCount": 1,
+      "imgCount": 0,
+      "svgHasViewBox": true,
+      "shapes": [
+        {
+          "tag": "rect",
+          "fill": "none",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": "none",
+          "strokeAttr": "#1B2026",
+          "w": 61,
+          "h": 65
+        },
+        {
+          "tag": "rect",
+          "fill": "none",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": "none",
+          "strokeAttr": "#1B2026",
+          "w": 61,
+          "h": 65
+        },
+        {
+          "tag": "rect",
+          "fill": "none",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": "none",
+          "strokeAttr": "#1B2026",
+          "w": 61,
+          "h": 65
+        },
+        {
+          "tag": "rect",
+          "fill": "none",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": "none",
+          "strokeAttr": "#1B2026",
+          "w": 61,
+          "h": 65
+        },
+        {
+          "tag": "rect",
+          "fill": "none",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": "none",
+          "strokeAttr": "#1B2026",
+          "w": 51,
+          "h": 65
+        }
+      ],
+      "filledPaths": 0,
+      "rawFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "renderedFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "overflowKids": []
+    },
+    "taskPresent": true,
+    "taskText": "挑片中一镜，用四字景别把它标在时间点上，再单列该镜起止秒数。",
+    "control": {
+      "rawType": "board",
+      "boardDom": true,
+      "boardSvg": true,
+      "boardCells": 361,
+      "boardCircles": 361,
+      "circleStats": {
+        "fill=transparent|stroke=|r=7.6|act=cell": 361
+      },
+      "goCap": "·",
+      "opts": 0,
+      "choiceOn": 0,
+      "tbox": false,
+      "submitDisabled": true
+    },
+    "hintsBtn": true,
+    "clickableActs": {
+      "dir": 54,
+      "log": 1,
+      "cell": 361,
+      "cancel": 1,
+      "hint": 1,
+      "submit": 1
+    },
+    "feedbackPresent": false,
+    "degradedBadge": "",
+    "contentTextPreview": "接上下文上次卡点：还没有记录（先完成第一轮） · 当前进度：进度 0/8 · 当前：看一段片，标出每个镜头的景别\n\n景别：镜头取景范围的大小。标景别只取决于画面边缘框到人（或物）的哪里。\n\n远景：人在画面中很小，环境占主要部分\n全景：人从头到脚完整入画\n中景：腰部以上入画\n近景：胸部以上入画\n特写：只取头或局部\n远\n全\n中\n近\n特\n挑片中一镜，用四字景别把它标在时间点上，再单列该镜起止秒数。\nA\n1\nB\n2\nC\n3\nD\n4\nE\n5\nF\n6\nG\n7\nH\n8\nI\n9\nJ\n10\nK\n11\nL\n12\nM\n13\nN\n14\nO\n15\nP\n16\nQ\n17\nR\n18\nS\n19\n·\n提示 · 剩余 2/2\n提交"
+  },
+  "screenshot": "screenshots/film-language.png",
+  "interaction": {
+    "kind": "board",
+    "clicked": {
+      "key": "9,9"
+    },
+    "before": {
+      "cap": "·",
+      "picks": 0
+    },
+    "after": {
+      "cap": "J10",
+      "picks": 2,
+      "submitDisabled": false
+    },
+    "ok": true
+  },
+  "screenshot_clicked": "screenshots/film-language--clicked.png",
+  "checks": {
+    "clarify_ok": true,
+    "round_ok": true,
+    "control_type": "board",
+    "control_matches_dom": true,
+    "board_cells": 361,
+    "board_size": 19,
+    "board_stones_total": 0,
+    "board_stones_with_color_field": 0,
+    "board_stones_colorless": 0,
+    "board_rendered_black": 0,
+    "board_rendered_white": 0,
+    "board_click_targets": 361,
+    "task_mentions_white_or_black": false,
+    "task_mentions_stone_color_but_colorless": false,
+    "look_filled_paths_default_black": 0,
+    "look_svg_count": 1,
+    "look_img_count": 0,
+    "look_text_len": 108,
+    "sanitizer_removed_something": false,
+    "look_raw_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "look_rendered_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "layout_overflow": false,
+    "look_contains_answer_or_options": false,
+    "look_mentions_answer_like_phrase": false,
+    "task_heuristic_needs_visual": false,
+    "control_is_text": false,
+    "visual_expected_but_text_control": false,
+    "interaction_ok": true,
+    "look_task_item_present": {
+      "goal": "用镜头术语讲清、标出一部片的镜头安排",
+      "item_index": 0,
+      "item_text": "看一段片，标出每个镜头的景别",
+      "task": "挑片中一镜，用四字景别把它标在时间点上，再单列该镜起止秒数。"
+    },
+    "task_mentions_color": false,
+    "all_ok_basic": true
+  },
+  "item_text": "看一段片，标出每个镜头的景别",
+  "duration_ms": 5508
+}

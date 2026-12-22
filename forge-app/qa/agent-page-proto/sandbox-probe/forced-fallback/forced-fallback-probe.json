@@ -1,0 +1,132 @@
+{
+  "caseRel": "go/03-step1",
+  "prefix": "forced-fallback",
+  "screenshots": [
+    "forced-fallback-1280x800-fallback.png",
+    "forced-fallback-900x700-fallback.png"
+  ],
+  "startedAt": "2026-12-22T09:20:47.009Z",
+  "state": {
+    "case": "go/03-step1",
+    "ready": false,
+    "fallback": {
+      "enabled": true,
+      "reason": "forced_by_qa",
+      "detail": [
+        "QA 强制触发降级路径以验证安全回退"
+      ],
+      "at": "2026-12-22T09:20:47.214Z"
+    },
+    "manifest": {
+      "domain": "go",
+      "unit_id": "u1",
+      "step_id": "u1-s1",
+      "title": "气与提子 · 实战第一手",
+      "task": "局面中黑棋在角落只剩最后一口气。在 9 路棋盘上点选空交叉点落子，把黑棋这块棋提掉——请点在这块黑棋最后一口气的位置上，再点击“落子 · 提交”。",
+      "size_mode": "standard",
+      "verifier": {
+        "type": "board",
+        "spec": {
+          "points": [
+            {
+              "x": 1,
+              "y": 1,
+              "side": "white"
+            }
+          ],
+          "default_side": "white"
+        }
+      },
+      "answer_key": {
+        "points": [
+          {
+            "x": 1,
+            "y": 1,
+            "side": "white"
+          }
+        ]
+      },
+      "hints": [
+        "先找出角落那颗黑棋组成的“一块棋”，再看它上下左右紧挨着的空点还剩几个。",
+        "把白棋已经占据的相邻点排除掉，唯一没被堵住的空交叉点就是它的最后一口气。",
+        "紫色小点标出了黑棋的气——只有一个，把它落在那个点上就能提掉整块黑棋。"
+      ],
+      "sources": [
+        {
+          "title": "Sensei's Library — Liberty（气）",
+          "url": "https://senseis.xmp.net/?Liberty"
+        },
+        {
+          "title": "Wikipedia — Go (game)",
+          "url": "https://en.wikipedia.org/wiki/Go_(game)"
+        }
+      ],
+      "teaching_approach": "跳过分区的棋盘讲解，直接从 9 路实战角落局面入手：把“气＝上下左右紧邻空点、共享气只算一次”压缩成一条速览规则条，随即让学生用“数气→落子提子”的完整动作完成真实提子，获得能下棋的手感。",
+      "qa_driver": {
+        "wrong": [
+          {
+            "action": "click",
+            "selector": "#pt-4-5"
+          }
+        ],
+        "submit": [
+          {
+            "action": "click",
+            "selector": "#submit-btn"
+          }
+        ],
+        "correct": [
+          {
+            "action": "click",
+            "selector": "#pt-1-1"
+          }
+        ]
+      }
+    },
+    "validation": {
+      "ok": true,
+      "issues": [],
+      "warnings": [],
+      "manifest": {
+        "ok": true,
+        "issues": [],
+        "warnings": []
+      },
+      "page": {
+        "ok": true,
+        "issues": [],
+        "warnings": [],
+        "stats": {
+          "bytes": 17185,
+          "tokenUses": 46,
+          "styleBytes": 5229
+        }
+      }
+    },
+    "renderChecks": null,
+    "probeVerdict": null,
+    "attempts": [],
+    "feedback": null,
+    "hintsShown": 0,
+    "hintsRevealed": 0,
+    "hostMessagesSent": [],
+    "pageEvents": [],
+    "pageResize": null,
+    "theme": "dark",
+    "gradeRequests": 0,
+    "startedAt": 1797931247155
+  },
+  "dom": {
+    "bodyFallback": "1",
+    "fallbackVisible": true,
+    "fallbackText": "SAFE FALLBACK · ARTBOARDDOC 简单题\n气与提子 · 实战第一手\n\n局面中黑棋在角落只剩最后一口气。在 9 路棋盘上点选空交叉点落子，把黑棋这块棋提掉——请点在这块黑棋最后一口气的位置上，再点击“落子 · 提交”。\n\n题目说明 / 提示\n\n学习提示：跳过分区的棋盘讲解，直接从 9 路实战角落局面入手：把“气＝上下左右紧邻空点、共享气只算一次”压缩成一条速览规则条，随即让学生用“数气→落子提子”的完整动作完成真实提子，获得能下棋的手感。；先找出角落那颗黑棋组成的“一块棋”，再看它上下左右紧挨着的空点还剩几个。；把白棋已经占据的相邻点排除掉，唯一没被堵住的空交叉点就是它的最后一口气。；紫色小点标出了黑棋的气——只有一个，把它落在那个点上就能提掉整块黑棋。\n\n先找出角落那颗黑棋组成的“一块棋”，再看它上下左右紧挨着的空点还剩几个。\n把白棋已经占据的相邻点排除掉，唯一没被堵住的空交叉点就是它的最后一口气。\n紫色小点标出了黑棋的气——只有一个，把它落在那个点上就能提掉整块黑棋。\n降级页面仅展示题目与提示（不加载页面脚本）\n\n原因：forced_by_qa · QA 强制触发降级路径以验证安全回退",
+    "frameHidden": true,
+    "statusText": "页面未通过检查，已降级为 ArtboardDoc 简单题"
+  },
+  "checks": {
+    "pass": true,
+    "failures": [],
+    "warnings": []
+  },
+  "wallMs": 1129
+}

@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>串联中的电流与电压</title>
+<style>
+  :root{ --c1:#9CC6D2; --c2:#E8A15D; }
+  body{ color:var(--sp-text); }
+  .wrap{ display:flex; flex-direction:column; gap:10px; }
+  .top{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .chip{ font-size:13px; color:var(--sp-muted); background:var(--sp-surface); border:1px solid var(--sp-line); border-radius:999px; padding:4px 10px; }
+  .card{ background:var(--sp-surface); border:1px solid var(--sp-line); border-radius:var(--sp-radius); padding:12px 14px; box-shadow:var(--sp-shadow); }
+  .grid{ display:grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap:10px; align-items:stretch; }
+  .card h2{ margin:0 0 6px; font-size:16px; font-weight:650; letter-spacing:.2px; }
+  .card p{ margin:0; font-size:14px; color:var(--sp-muted); line-height:1.5; }
+  svg{ display:block; width:100%; height:auto; max-height:250px; }
+  .judge{ display:flex; flex-direction:column; gap:8px; }
+  .q{ font-size:14px; line-height:1.55; color:var(--sp-text); }
+  .opts{ display:flex; flex-direction:column; gap:7px; }
+  .opt{ display:flex; gap:8px; align-items:flex-start; text-align:left; cursor:pointer; font:inherit; font-size:14px; line-height:1.45; color:var(--sp-text);
+        background:var(--sp-surface-2); border:1px solid var(--sp-line); border-radius:var(--sp-radius-sm); padding:8px 10px; min-height:38px; transition:border-color .15s, background .15s; }
+  .opt .k{ font-family:var(--sp-mono); color:var(--sp-accent); min-width:16px; }
+  .opt:hover{ border-color:var(--sp-line-strong); }
+  .opt:focus-visible{ outline:2px solid var(--sp-accent); outline-offset:1px; }
+  .opt.sel{ border-color:var(--sp-accent); background:var(--sp-accent-soft); }
+  .opt.sel.bad{ border-color:var(--sp-danger); }
+  .opt.sel.good{ border-color:var(--sp-pass); }
+  .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; }
+  .field{ display:flex; flex-direction:column; gap:4px; flex:1 1 120px; }
+  .field label{ font-size:13px; color:var(--sp-muted); }
+  .field input{ width:100%; box-sizing:border-box; font-family:var(--sp-mono); font-size:15px; color:var(--sp-text); background:var(--sp-bg-2);
+                border:1px solid var(--sp-line-strong); border-radius:var(--sp-radius-sm); padding:7px 10px; min-height:36px; }
+  .field input:focus{ outline:2px solid var(--sp-accent); outline-offset:1px; }
+  .field input.f-bad{ border-color:var(--sp-danger); }
+  .field input.f-good{ border-color:var(--sp-pass); }
+  .unit{ font-size:13px; color:var(--sp-muted); }
+  .check{ font-size:13px; color:var(--sp-muted); margin-top:6px; line-height:1.45; }
+  .check b{ color:var(--sp-text); font-weight:600; }
+  .bar{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:space-between; }
+  .btn{ font:inherit; font-size:14px; font-weight:600; cursor:pointer; border-radius:var(--sp-radius-sm); padding:9px 18px; min-height:38px; border:1px solid transparent; }
+  .primary{ background:var(--sp-accent); color:var(--sp-ink); }
+  .primary:hover{ filter:brightness(1.06); }
+  .ghost{ background:var(--sp-surface-2); color:var(--sp-text); border-color:var(--sp-line-strong); }
+  .ghost:hover{ border-color:var(--sp-accent); }
+  .fb{ font-size:14px; line-height:1.5; min-height:22px; flex:1 1 180px; }
+  .fb.ok{ color:var(--sp-pass); }
+  .fb.no{ color:var(--sp-retry); }
+  .hintbox{ font-size:13.5px; color:var(--sp-text); background:var(--sp-surface-2); border-left:3px solid var(--sp-warm); border-radius:8px; padding:8px 10px; line-height:1.55; display:none; }
+  .hintbox.on{ display:block; }
+  .formula{ font-family:var(--sp-mono); color:var(--sp-accent); }
+  @media (max-width:760px){
+    .grid{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <span class="chip">单元 u3 · 串联中的电流与电压</span>
+    <span class="chip">两盏灯一样、首尾相接：一条路</span>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>串联灯泡电路（新例子）</h2>
+      <svg id="circuit" viewBox="0 0 420 240" role="img" aria-label="串联电路：6V 电源、开关、灯泡 L1 和 L2 首尾相接">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--sp-warm)"/>
+          </marker>
+        </defs>
+        <!-- wires -->
+        <g fill="none" stroke="var(--sp-text)" stroke-width="2.4" stroke-linecap="round">
+          <path d="M55 190 V40 H150"/>
+          <path d="M190 40 H230"/>
+          <path d="M270 40 H365 V75"/>
+          <path d="M365 115 V190 H55"/>
+          <!-- wires between bulbs -->
+          <path d="M365 190 H55"/>
+        </g>
+        <!-- single-path arrows -->
+        <g stroke="var(--sp-warm)" stroke-width="2" fill="none" stroke-dasharray="6 5" opacity=".85">
+          <path d="M110 40 H140" marker-end="url(#arr)"/>
+          <path d="M210 40 H222" marker-end="url(#arr)"/>
+          <path d="M300 40 H340" marker-end="url(#arr)"/>
+          <path d="M365 150 V175" marker-end="url(#arr)"/>
+          <path d="M320 190 H280" marker-end="url(#arr)"/>
+          <path d="M230 190 H190" marker-end="url(#arr)"/>
+          <path d="M150 190 H100" marker-end="url(#arr)"/>
+          <path d="M55 140 V110" marker-end="url(#arr)"/>
+        </g>
+        <!-- battery (vertical, left) -->
+        <g stroke="var(--sp-text)" stroke-width="2.4">
+          <line x1="40" y1="125" x2="70" y2="125"/>
+          <line x1="48" y1="115" x2="62" y2="115"/>
+          <line x1="40" y1="105" x2="70" y2="105"/>
+          <line x1="48" y1="95" x2="62" y2="95"/>
+        </g>
+        <line x1="55" y1="125" x2="55" y2="140" stroke="var(--sp-text)" stroke-width="2.4"/>
+        <line x1="55" y1="40" x2="55" y2="95" stroke="var(--sp-text)" stroke-width="2.4"/>
+        <text x="10" y="88" font-size="13" fill="var(--sp-warm)">6 V</text>
+
+        <!-- switch (top-left, closed) -->
+        <line x1="150" y1="40" x2="190" y2="40" stroke="var(--sp-text)" stroke-width="2.4"/>
+        <line x1="150" y1="40" x2="187" y2="33" stroke="var(--sp-text)" stroke-width="2.4"/>
+        <circle cx="150" cy="40" r="3.2" fill="var(--sp-text)"/>
+        <circle cx="190" cy="40" r="3.2" fill="var(--sp-text)"/>
+
+        <!-- bulb L1 (top-middle) -->
+        <circle cx="230" cy="40" r="20" fill="var(--sp-surface-2)" stroke="var(--sp-text)" stroke-width="2.4"/>
+        <path d="M216 32 H244 L233 40 L244 48 H216 L227 40 Z" fill="none" stroke="var(--sp-accent)" stroke-width="2"/>
+        <text x="215" y="16" font-size="13" fill="var(--sp-accent)">L1</text>
+
+        <!-- bulb L2 (top-right) -->
+        <circle cx="365" cy="95" r="20" fill="var(--sp-surface-2)" stroke="var(--sp-text)" stroke-width="2.4"/>
+        <path d="M351 87 H379 L368 95 L379 103 H351 L362 95 Z" fill="none" stroke="var(--sp-accent)" stroke-width="2"/>
+        <text x="388" y="99" font-size="13" fill="var(--sp-accent)">L2</text>
+
+        <!-- labels -->
+        <text x="220" y="222" font-size="13" fill="var(--sp-muted)">一条电流路径：电源 → 开关 → L1 → L2 → 电源</text>
+      </svg>
+    </div>
+
+    <div class="card judge">
+      <h2>第 1 步 · 先破除直觉</h2>
+      <p class="q">电流从正极出发，依次经过 L1、L2 后回到负极。<b>经过 L1 后的电流</b>与<b>经过 L2 后回到负极的电流</b>相比，会怎样？</p>
+      <div class="opts" id="sub-q" role="radiogroup" aria-label="串联电流关系选择">
+        <button class="opt" id="sub-A" role="radio" aria-checked="false" data-k="A"><span class="k">A</span><span>经过 L1 后电流变小，经过 L2 后更小（电流被灯“消耗”了）</span></button>
+        <button class="opt" id="sub-B" role="radio" aria-checked="false" data-k="B"><span class="k">B</span><span>两处电流完全相等，串联电路中电流处处相同</span></button>
+        <button class="opt" id="sub-C" role="radio" aria-checked="false" data-k="C"><span class="k">C</span><span>经过 L2 后电流变大，因为接近电源负极</span></button>
+      </div>
+      <p class="check" id="sub-note">提示：串联只有一条路，电荷不能堆积，也不会在半路消失。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>第 2 步 · 用定律算出电流和电压</h2>
+    <p class="q" style="margin-bottom:8px">已知电源电压 <b>U = 6 V</b>，两灯电阻 <b>R1 = 10 Ω</b>、<b>R2 = 20 Ω</b>，串联连接。<br>
+      先求通过电路的电流，再求每盏灯分到的电压，最后检查：U1 + U2 是否等于总电压？</p>
+    <div class="row">
+      <div class="field">
+        <label for="in-I">通过电路的电流 I</label>
+        <input id="in-I" type="text" inputmode="decimal" autocomplete="off" placeholder="例如 0.2" aria-label="电流 I，单位安培">
+        <span class="unit">单位：A</span>
+      </div>
+      <div class="field">
+        <label for="in-U1">L1 两端电压 U1</label>
+        <input id="in-U1" type="text" inputmode="decimal" autocomplete="off" placeholder="例如 2" aria-label="L1 电压 U1，单位伏特">
+        <span class="unit">单位：V</span>
+      </div>
+      <div class="field">
+        <label for="in-U2">L2 两端电压 U2</label>
+        <input id="in-U2" type="text" inputmode="decimal" autocomplete="off" placeholder="例如 4" aria-label="L2 电压 U2，单位伏特">
+        <span class="unit">单位：V</span>
+      </div>
+    </div>
+    <p class="check" id="check-line"></p>
+  </div>
+
+  <div class="card">
+    <div class="bar">
+      <div class="fb" id="fb" role="status" aria-live="polite"></div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn ghost" id="hint-btn" type="button">看一眼公式提示</button>
+        <button class="btn primary" id="submit-btn" type="button">提交答案</button>
+      </div>
+    </div>
+    <div class="hintbox" id="hintbox" aria-live="polite">
+      <span class="formula">串联：I = I1 = I2，U总 = U1 + U2，I = U / R。</span><br>
+      第一步：先求串联总电阻 <span class="formula">R = R1 + R2</span>，再用 <span class="formula">I = U / R</span> 求电流——这个电流两盏灯都一样。<br>
+      第二步：分别用 <span class="formula">U1 = I × R1</span>、<span class="formula">U2 = I × R2</span> 求分得电压。<br>
+      检查：<span class="formula">U1 + U2</span> 应该正好等于 6 V。
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var state = { choice:null, submitted:false, lastWrong:false };
+
+  var opts = Array.prototype.slice.call(document.querySelectorAll('#sub-q .opt'));
+  function pick(k){
+    state.choice = k;
+    opts.forEach(function(b){
+      var on = b.dataset.k === k;
+      b.classList.toggle('sel', on);
+      if(on){ b.classList.remove('bad','good'); }
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    // after wrong submit, keep editable; clear status flags when user changes
+    if(state.lastWrong){ clearMarks(); }
+  }
+  opts.forEach(function(b){
+    b.addEventListener('click', function(){ pick(b.dataset.k); });
+    b.addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pick(b.dataset.k); } });
+  });
+
+  var inputs = [document.getElementById('in-I'), document.getElementById('in-U1'), document.getElementById('in-U2')];
+  var checkLine = document.getElementById('check-line');
+  function parseNum(v){
+    var s = (v||'').replace(/[，,\s]/g,'').replace(/[AaVv欧Ωω]/g,'');
+    if(s==='' ) return null;
+    var n = Number(s);
+    return isFinite(n) ? n : null;
+  }
+  function updateCheck(){
+    var u1 = parseNum(inputs[1].value), u2 = parseNum(inputs[2].value);
+    if(u1!==null && u2!==null){
+      var s = Math.round((u1+u2)*100)/100;
+      checkLine.innerHTML = '检查：U1 + U2 = <b>'+s+' V</b>　（应等于总电压 6 V）';
+    } else {
+      checkLine.innerHTML = '检查：填好 U1 和 U2 后，这里会自动显示 U1 + U2 是否等于总电压 6 V。';
+    }
+  }
+  inputs.forEach(function(el){
+    el.addEventListener('input', function(){
+      el.classList.remove('f-bad','f-good');
+      updateCheck();
+    });
+  });
+
+  function clearMarks(){
+    state.lastWrong = false;
+    opts.forEach(function(b){ b.classList.remove('bad','good'); });
+    inputs.forEach(function(el){ el.classList.remove('f-bad','f-good'); });
+  }
+
+  document.getElementById('hint-btn').addEventListener('click', function(){
+    var hb = document.getElementById('hintbox');
+    hb.classList.toggle('on');
+    this.textContent = hb.classList.contains('on') ? '收起公式提示' : '看一眼公式提示';
+  });
+
+  var fb = document.getElementById('fb');
+  var submitBtn = document.getElementById('submit-btn');
+
+  function near(a,b){ return a!==null && Math.abs(a-b) <= 0.01; }
+
+  submitBtn.addEventListener('click', function(){
+    var I  = parseNum(inputs[0].value);
+    var U1 = parseNum(inputs[1].value);
+    var U2 = parseNum(inputs[2].value);
+    // submit current choice + numeric payload (host verifier is choice-based; we send the chosen option)
+    var payload = { choice: state.choice || '' };
+    if(window.sparky && typeof window.sparky.submit === 'function'){
+      window.sparky.submit({ type:'choice', value: payload });
+    }
+    // local grading
+    var missing = [];
+    if(!state.choice) missing.push('选择第 1 步的判断');
+    if(I===null||U1===null||U2===null) missing.push('填写 I、U1、U2 三个数值');
+    if(missing.length){ fb.className='fb no'; fb.textContent='还没完成：请'+missing.join('，并')+'。'; return; }
+
+    clearMarks();
+    state.submitted = true;
+    var choiceOk = state.choice==='B';
+    var iOk = near(I,0.2), u1Ok = near(U1,2), u2Ok = near(U2,4);
+    var allOk = choiceOk && iOk && u1Ok && u2Ok;
+
+    opts.forEach(function(b){
+      if(b.dataset.k===state.choice){ b.classList.add(choiceOk?'good':'bad'); }
+    });
+    inputs[0].classList.add(iOk?'f-good':'f-bad');
+    inputs[1].classList.add(u1Ok?'f-good':'f-bad');
+    inputs[2].classList.add(u2Ok?'f-good':'f-bad');
+
+    if(allOk){
+      fb.className='fb ok';
+      fb.textContent='全对！I=0.2 A，U1=2 V，U2=4 V；检查 U1+U2=6 V=总电压，电流处处相同。';
+    } else {
+      state.lastWrong = true;
+      var parts = [];
+      if(!choiceOk) parts.push('第 1 步：串联只有一条路，电流处处相等——两处电流相等（选 B）');
+      if(!iOk) parts.push('I：先求 R总 = 10+20 = 30 Ω，再 I = U/R = 6/30 = 0.2 A');
+      if(!u1Ok) parts.push('U1：U1 = I×R1 = 0.2×10 = 2 V');
+      if(!u2Ok) parts.push('U2：U2 = I×R2 = 0.2×20 = 4 V');
+      fb.className='fb no';
+      fb.textContent='还差一点（可修改后再提交）：' + parts.join('；') + '。';
+    }
+  });
+
+  updateCheck();
+  if(window.sparky && typeof window.sparky.ready === 'function'){
+    window.sparky.ready({ step:'u3-s1' });
+  }
+  if(window.sparky && typeof window.sparky.onHostMessage === 'function'){
+    window.sparky.onHostMessage(function(msg){
+      if(!msg) return;
+      if(msg.type==='reset'){ pick(null); state.choice=null; state.submitted=false; clearMarks();
+        opts.forEach(function(b){ b.classList.remove('sel'); b.setAttribute('aria-checked','false'); });
+        inputs.forEach(function(el){ el.value=''; });
+        document.getElementById('hintbox').classList.remove('on');
+        document.getElementById('hint-btn').textContent='看一眼公式提示';
+        fb.textContent=''; fb.className='fb'; updateCheck(); }
+      if(msg.type==='hint'){ document.getElementById('hintbox').classList.add('on'); }
+    });
+  }
+})();
+</script>
+</body>
+</html>

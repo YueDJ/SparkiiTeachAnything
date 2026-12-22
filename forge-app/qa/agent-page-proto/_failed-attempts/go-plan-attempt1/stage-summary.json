@@ -1,0 +1,23 @@
+{
+  "stage": "research+plan",
+  "ok": false,
+  "plan_validation": {
+    "ok": false,
+    "issues": [
+      "not an object"
+    ]
+  },
+  "research_bytes": 0,
+  "units": [],
+  "sources_count": 0,
+  "pi": {
+    "tokens": {
+      "input": 68576,
+      "output": 1963,
+      "total": 70539
+    },
+    "turns": 8,
+    "wall_ms": 22083,
+    "stop_reason": "token_budget"
+  }
+}

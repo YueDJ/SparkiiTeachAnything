@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN" data-sp-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sparky · Agent Page Prototype</title>
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/host.css">
+</head>
+<body>
+<div class="app">
+  <main id="shell" class="shell size-standard" data-size="standard">
+    <header class="head">
+      <div class="brand-row">
+        <div class="brand">
+          <span class="logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          </span>
+          <span class="brand-name">Sparky Learn Anything</span>
+          <span class="brand-sub">Agent Page Prototype</span>
+        </div>
+        <div class="badges">
+          <span id="badge-domain" class="badge">…</span>
+          <span id="badge-step" class="badge">…</span>
+          <span id="badge-size" class="badge">…</span>
+          <span id="badge-status" class="badge status">加载中</span>
+        </div>
+      </div>
+      <h1 id="title">正在加载学习步骤…</h1>
+      <p id="task" class="task"></p>
+    </header>
+    <div id="feedback" class="feedback" hidden data-correct=""></div>
+    <section class="stage">
+      <div class="frame-wrap" id="frame-wrap">
+        <iframe id="page-frame" title="学习互动页面" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+        <div id="loading" class="loading"><span class="spinner" aria-hidden="true"></span><span>正在载入学习页面…</span></div>
+        <div id="fallback" class="fallback" hidden></div>
+        <aside id="hint-panel" class="hint-panel" hidden aria-label="提示">
+          <div class="hint-head"><span class="hint-title">提示</span><button id="hint-close" class="icon-btn" aria-label="关闭提示">×</button></div>
+          <ol id="hint-list"></ol>
+          <div class="hint-foot"><span id="hint-progress"></span><button id="hint-next" class="btn small">下一条</button></div>
+        </aside>
+      </div>
+      <div class="toolbar">
+        <div class="statusline">
+          <span class="dot" id="status-dot"></span>
+          <span id="status-text">等待页面就绪…</span>
+          <span class="sep">·</span><span id="attempt-text">还没有提交</span>
+          <span class="sep">·</span><span id="probe-text">渲染检查 —</span>
+        </div>
+        <div class="actions">
+          <button id="btn-hint" class="btn">提示</button>
+          <button id="btn-theme" class="btn">主题</button>
+          <button id="btn-reset" class="btn">重置</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="/host.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "checks": {
+    "pass": true,
+    "failures": [],
+    "warnings": []
+  },
+  "screenshots": [
+    "good-circuit-step2-1280x800-initial.png",
+    "good-circuit-step2-900x700-initial.png"
+  ],
+  "rendered_text_bytes": 486,
+  "rendered_html_bytes": 14919,
+  "error": ""
+}

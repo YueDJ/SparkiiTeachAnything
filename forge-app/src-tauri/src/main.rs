@@ -1,5 +1,8 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
+mod agent;
+mod agent_flow;
+mod artboard;
 mod cancel;
 mod coach;
 mod commands;
@@ -175,6 +178,18 @@ fn main() {
             commands::request_review,
             commands::regenerate_review,
             commands::generate_report,
+            commands::agent_state,
+            commands::agent_start,
+            commands::agent_plan_feedback,
+            commands::agent_plan_view,
+            commands::agent_plan_confirm,
+            commands::agent_generate_step,
+            commands::agent_review_step,
+            commands::agent_repair_step,
+            commands::agent_revise_page,
+            commands::agent_grade,
+            commands::agent_hint,
+            commands::agent_request_review,
             commands::switch_direction,
             commands::new_direction,
             commands::system,

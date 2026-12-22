@@ -1,0 +1,89 @@
+{
+  "schema_version": "agent-page-1",
+  "domain": "go",
+  "unit_id": "u2",
+  "step_id": "u2-s1",
+  "title": "这一手能下吗？打吃、逃子与禁着点",
+  "task": "按顺序读 5 个 9 路局面，每题紫圈标出一个候选空点：判断轮到的那一方下在这个点「能下」还是「不能下」（第 5 题是劫形，另有「能下，但要等一下」选项）。每题选定后点「提交这一手」。",
+  "size_mode": "standard",
+  "verifier": {
+    "type": "board",
+    "spec": {
+      "points": [
+        {
+          "x": 8,
+          "y": 4,
+          "side": "white"
+        }
+      ],
+      "default_side": "black"
+    }
+  },
+  "answer_key": {
+    "points": [
+      {
+        "x": 8,
+        "y": 4,
+        "side": "white"
+      }
+    ]
+  },
+  "hints": [
+    "先只做一件事：想象这个紫圈里已经落了子，然后数它上下左右还剩几个空点。",
+    "如果落子后自己一块棋的气变成 0，再看有没有提掉对方的棋子——提掉了就合法，没提掉就是自杀。",
+    "角上一块白棋的两条边外面不算气，只剩角落里的空点；把最后一口气填掉就是自杀。另外有一道题双方刚各提掉一颗棋，那个回提点是「劫」。"
+  ],
+  "sources": [
+    {
+      "title": "Wikipedia — Go (game)",
+      "url": "https://en.wikipedia.org/wiki/Go_(game)"
+    },
+    {
+      "title": "Sensei's Library — Liberty（气）",
+      "url": "https://senseis.xmp.net/?Liberty"
+    },
+    {
+      "title": "Sensei's Library — Ko（劫规则）",
+      "url": "https://senseis.xmp.net/?Ko"
+    }
+  ],
+  "teaching_approach": "承接 step1「角/边气数没数准、需要换例子」的薄弱点：每题只有一个紫圈候选点，学生先在棋盘上数出这块棋的气，再在侧栏选「能下 / 不能下 / 能下但要等一下」，提交后由规则引擎模拟落子，并把「落子结果 · 剩几口气」显示在棋盘旁的检查器里，让气数归零与提子优先都变成可见的结果。五题依次覆盖边角自杀、提子优先的合法着、气上落子但自身 0 气的判断、角上白棋的最后一气，以及劫禁着。",
+  "adaptation": {
+    "from_step": "u1-s1",
+    "signals_used": [
+      "step1 首次作答错误：error_attribution = wrong_point，落点 (4,5) 而非 (1,1)（未数准角落棋块的气）",
+      "step1 weak_points: missed_target_points [1,1]（把角落棋块的气点找错）",
+      "step1 hints_used = 1（需要提示才答对）",
+      "step1 learner_feedback = 「我没听懂，换个例子」，并查看过修订后的换例解释"
+    ],
+    "focus_rationale": "针对「角/边气数没数准 + 需要换例子」，本步先放一条 10 秒规则条（气＝上下左右空点、0 气即死、提子优先），把候选点缩成唯一紫圈降低搜索负担，并把状态检查器放在棋盘旁显式显示「落子结果 / 剩几口气」，让学生每做一次都能看到气数归零的过程；随后进入 u2 新情境——自杀禁着与劫禁着——用规则引擎模拟落子给出「合法/自杀/劫禁着」三种反馈，并用一题劫形 + 一题「提子优先」把同一核心（气）推到新的应用上。"
+  },
+  "qa_driver": {
+    "wrong": [
+      {
+        "action": "click",
+        "selector": "#choice-C_OK"
+      }
+    ],
+    "submit": [
+      {
+        "action": "click",
+        "selector": "#submit-btn"
+      }
+    ],
+    "correct": [
+      {
+        "action": "click",
+        "selector": "#clear-btn"
+      },
+      {
+        "action": "click",
+        "selector": "#choice-C_NO"
+      },
+      {
+        "action": "click",
+        "selector": "#submit-btn"
+      }
+    ]
+  }
+}

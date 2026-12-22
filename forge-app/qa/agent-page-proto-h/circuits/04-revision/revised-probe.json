@@ -1,0 +1,505 @@
+{
+  "caseRel": "circuits/04-revision",
+  "prefix": "revised",
+  "startedAt": "2026-12-22T10:30:19.190Z",
+  "screenshots": [
+    "revised-1280x800-initial.png",
+    "revised-900x700-initial.png",
+    "revised-1280x800-wrong-feedback.png",
+    "revised-1280x800-correct-feedback.png",
+    "revised-900x700-correct-feedback.png"
+  ],
+  "attempts": [
+    {
+      "ts": "2026-12-22T10:30:22.646Z",
+      "attempt_id": "g-1797935422644-us44",
+      "step_id": "s1",
+      "unit_id": "u1",
+      "verifier": "choice",
+      "payload": {
+        "type": "choice",
+        "value": {
+          "choice": "A"
+        }
+      },
+      "verdict": "retry",
+      "correct": false,
+      "score": 0,
+      "error_attribution": "wrong_choice",
+      "feedback": "你选了 A（串联），但按路径法从电源正极出发有两条分支分别经过 L1、L2 回到负极，两灯两端接在同一对节点上，应为并联（B）。",
+      "next_step": "用节点法标出两灯两端节点，确认它们接在同一对节点上，再重选并计算 R总=6Ω、I总=1A。",
+      "detail": {},
+      "source": "grader",
+      "hints_used": 1,
+      "attempt_index": 1,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    },
+    {
+      "ts": "2026-12-22T10:30:24.476Z",
+      "attempt_id": "g-1797935424473-ty7g",
+      "step_id": "s1",
+      "unit_id": "u1",
+      "verifier": "choice",
+      "payload": {
+        "type": "choice",
+        "value": {
+          "choice": "B"
+        }
+      },
+      "verdict": "pass",
+      "correct": true,
+      "score": 1,
+      "error_attribution": "none",
+      "feedback": "你正确判断出 L1 与 L2 是并联（选 B），符合“两条分支路径、两端接同一对节点”的读图结论。",
+      "next_step": "继续用并联公式算出 R总=6Ω、I总=1A，并核对单位。",
+      "detail": {},
+      "source": "grader",
+      "hints_used": 1,
+      "attempt_index": 2,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    }
+  ],
+  "feedbackChecks": [
+    {
+      "phase": "wrong",
+      "attempt_id": "g-1797935422644-us44",
+      "render_mode": "page",
+      "pageFeedback": {
+        "exists": true,
+        "visible": true,
+        "text": "❌ 再想想\n你选了 A（串联），但按路径法从电源正极出发有两条分支分别经过 L1、L2 回到负极，两灯两端接在同一对节点上，应为并联（B）。\n归因：wrong_choice\n下一步：用节点法标出两灯两端节点，确认它们接在同一对节点上，再重选并计算 R总=6Ω、I总=1A。",
+        "w": 626,
+        "h": 130
+      },
+      "feedbackInput": {
+        "exists": true,
+        "visible": true,
+        "text": "",
+        "w": 556,
+        "h": 40
+      },
+      "feedbackSend": {
+        "exists": true,
+        "visible": true,
+        "text": "发送",
+        "w": 62,
+        "h": 40
+      }
+    },
+    {
+      "phase": "correct",
+      "attempt_id": "g-1797935424473-ty7g",
+      "render_mode": "page",
+      "pageFeedback": {
+        "exists": true,
+        "visible": true,
+        "text": "✅ 答对了\n你正确判断出 L1 与 L2 是并联（选 B），符合“两条分支路径、两端接同一对节点”的读图结论。\n归因：none\n下一步：继续用并联公式算出 R总=6Ω、I总=1A，并核对单位。",
+        "w": 626,
+        "h": 109
+      },
+      "feedbackInput": {
+        "exists": true,
+        "visible": true,
+        "text": "",
+        "w": 556,
+        "h": 40
+      },
+      "feedbackSend": {
+        "exists": true,
+        "visible": true,
+        "text": "发送",
+        "w": 62,
+        "h": 40
+      }
+    }
+  ],
+  "errors": [],
+  "hint": {
+    "available": true,
+    "checked": true,
+    "visible": true,
+    "text": "提示× 先用路径法：从电源正极出发，沿导线走一圈回到负极，数一数有几条不同的电流路径。 已显示 1 / 3下一条"
+  },
+  "learnerFeedback": {
+    "sent": false
+  },
+  "sandbox": {
+    "parentDom": "blocked:SecurityError",
+    "topLocation": "blocked:SecurityError",
+    "localStorage": "blocked:SecurityError",
+    "cookie": "blocked:SecurityError",
+    "tauri": "undefined/undefined",
+    "fetch": "blocked:Failed to fetch",
+    "bridgeReady": true
+  },
+  "pageFrameAttrs": {
+    "sandbox": "allow-scripts",
+    "hostDocAccess": "null"
+  },
+  "state": {
+    "ready": true,
+    "fallback": null,
+    "manifest": {
+      "domain": "circuits",
+      "unit_id": "u1",
+      "step_id": "s1",
+      "title": "电路图速读：符号、回路与串并联一眼判断",
+      "task": "看下面的电路图（电源 U=6V，L1=10Ω，L2=15Ω，开关 S 已闭合）：先判断 L1 与 L2 的连接方式并选择一项，再算出总电阻 R总 与干路电流 I总，最后提交。",
+      "size_mode": "compact",
+      "verifier": {
+        "type": "choice",
+        "spec": {
+          "expected": [
+            "B"
+          ]
+        }
+      },
+      "answer_key": [
+        "B"
+      ],
+      "hints": [
+        "先用路径法：从电源正极出发，沿导线走一圈回到负极，数一数有几条不同的电流路径。",
+        "再用节点法：把导线直接相连的点看成同一个节点，看两个灯泡的两端是否分别接在同一对节点上。",
+        "并联总电阻 R总 = 1/(1/R1+1/R2)，干路电流 I总 = U/R总；两条支路电流之和应等于干路电流。"
+      ],
+      "sources": [
+        {
+          "title": "Wikipedia · Series and parallel circuits",
+          "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Series_and_parallel_circuits"
+        },
+        {
+          "title": "Wikipedia · Electric current",
+          "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Electric_current"
+        }
+      ],
+      "teaching_approach": "先用符号卡片快速认符号，再用路径法与节点法示范读图；练习升级为“先判断连接方式、再算总电阻与干路电流”的两段式任务，答错时区分连接判断错还是计算错。",
+      "qa_driver": {
+        "wrong": [
+          {
+            "action": "click",
+            "selector": "#opt-A"
+          }
+        ],
+        "submit": [
+          {
+            "action": "click",
+            "selector": "#submit-btn"
+          }
+        ],
+        "correct": [
+          {
+            "action": "click",
+            "selector": "#opt-B"
+          }
+        ]
+      }
+    },
+    "probeVerdict": {
+      "ok": true,
+      "hard": [],
+      "warnings": [
+        "small_font_count:13"
+      ],
+      "probe": {
+        "at": 1797935426042,
+        "viewport": {
+          "w": 676,
+          "h": 546
+        },
+        "doc": {
+          "scrollWidth": 676,
+          "clientWidth": 676,
+          "overflowX": 0,
+          "scrollHeight": 1808,
+          "clientHeight": 546
+        },
+        "body": {
+          "scrollWidth": 676,
+          "clientWidth": 676,
+          "paddingLeft": "10px",
+          "fontSize": "14px"
+        },
+        "text": {
+          "length": 519,
+          "textEls": 38,
+          "minFont": 12,
+          "tinyFonts": [
+            {
+              "tag": "span",
+              "px": 12,
+              "text": "电源（电池）"
+            },
+            {
+              "tag": "span",
+              "px": 12,
+              "text": "导线"
+            },
+            {
+              "tag": "span",
+              "px": 12,
+              "text": "开关（断开）"
+            },
+            {
+              "tag": "span",
+              "px": 12,
+              "text": "电阻"
+            },
+            {
+              "tag": "span",
+              "px": 12,
+              "text": "灯泡"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "电源"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "S"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "L1"
+            }
+          ],
+          "tinyFontCount": 13
+        },
+        "contrast": {
+          "lowCount": 0,
+          "low": []
+        },
+        "edges": {
+          "minLeft": 25,
+          "maxRight": 651,
+          "edgeHuggingCount": 0,
+          "edgeHugging": []
+        },
+        "interactive": {
+          "count": 9,
+          "smallTargetCount": 0,
+          "smallTargets": []
+        },
+        "innerScrollX": [],
+        "external": [],
+        "styling": {
+          "svgCount": 6,
+          "tokenUses": 30,
+          "blackFilledLargeShapes": 0,
+          "styleTags": 2
+        },
+        "ready": true,
+        "hostMessagesReceived": 5,
+        "title": "电路图速读 · 第1步"
+      }
+    },
+    "renderChecks": {
+      "viewport": {
+        "w": 676,
+        "h": 546
+      },
+      "doc": {
+        "scrollWidth": 676,
+        "clientWidth": 676,
+        "overflowX": 0,
+        "scrollHeight": 1808,
+        "clientHeight": 546
+      },
+      "text": {
+        "length": 519,
+        "textEls": 38,
+        "minFont": 12,
+        "tinyFonts": [
+          {
+            "tag": "span",
+            "px": 12,
+            "text": "电源（电池）"
+          },
+          {
+            "tag": "span",
+            "px": 12,
+            "text": "导线"
+          },
+          {
+            "tag": "span",
+            "px": 12,
+            "text": "开关（断开）"
+          },
+          {
+            "tag": "span",
+            "px": 12,
+            "text": "电阻"
+          },
+          {
+            "tag": "span",
+            "px": 12,
+            "text": "灯泡"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "电源"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "S"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "L1"
+          }
+        ],
+        "tinyFontCount": 13
+      },
+      "edges": {
+        "minLeft": 25,
+        "maxRight": 651,
+        "edgeHuggingCount": 0,
+        "edgeHugging": []
+      },
+      "contrast": {
+        "lowCount": 0,
+        "low": []
+      },
+      "interactive": {
+        "count": 9,
+        "smallTargetCount": 0,
+        "smallTargets": []
+      },
+      "styling": {
+        "svgCount": 6,
+        "tokenUses": 30,
+        "blackFilledLargeShapes": 0,
+        "styleTags": 2
+      },
+      "innerScrollX": [],
+      "external": [],
+      "title": "电路图速读 · 第1步"
+    },
+    "attempts": [
+      {
+        "ts": "2026-12-22T10:30:22.646Z",
+        "attempt_id": "g-1797935422644-us44",
+        "step_id": "s1",
+        "unit_id": "u1",
+        "verifier": "choice",
+        "payload": {
+          "type": "choice",
+          "value": {
+            "choice": "A"
+          }
+        },
+        "verdict": "retry",
+        "correct": false,
+        "score": 0,
+        "error_attribution": "wrong_choice",
+        "feedback": "你选了 A（串联），但按路径法从电源正极出发有两条分支分别经过 L1、L2 回到负极，两灯两端接在同一对节点上，应为并联（B）。",
+        "next_step": "用节点法标出两灯两端节点，确认它们接在同一对节点上，再重选并计算 R总=6Ω、I总=1A。",
+        "detail": {},
+        "source": "grader",
+        "hints_used": 1,
+        "attempt_index": 1,
+        "rendered_in_page": true,
+        "feedback_render_mode": "page"
+      },
+      {
+        "ts": "2026-12-22T10:30:24.476Z",
+        "attempt_id": "g-1797935424473-ty7g",
+        "step_id": "s1",
+        "unit_id": "u1",
+        "verifier": "choice",
+        "payload": {
+          "type": "choice",
+          "value": {
+            "choice": "B"
+          }
+        },
+        "verdict": "pass",
+        "correct": true,
+        "score": 1,
+        "error_attribution": "none",
+        "feedback": "你正确判断出 L1 与 L2 是并联（选 B），符合“两条分支路径、两端接同一对节点”的读图结论。",
+        "next_step": "继续用并联公式算出 R总=6Ω、I总=1A，并核对单位。",
+        "detail": {},
+        "source": "grader",
+        "hints_used": 1,
+        "attempt_index": 2,
+        "rendered_in_page": true,
+        "feedback_render_mode": "page"
+      }
+    ],
+    "feedbackAcks": [
+      {
+        "at": 1797935422648,
+        "attempt_id": "g-1797935422644-us44",
+        "rendered": true
+      },
+      {
+        "at": 1797935424477,
+        "attempt_id": "g-1797935424473-ty7g",
+        "rendered": true
+      }
+    ],
+    "learnerFeedback": [],
+    "hintsRevealed": 1,
+    "hostMessagesSent": [
+      {
+        "type": "init",
+        "at": 1797935419290
+      },
+      {
+        "type": "probe",
+        "at": 1797935419290
+      },
+      {
+        "type": "hint",
+        "at": 1797935420707
+      },
+      {
+        "type": "feedback",
+        "at": 1797935422647
+      },
+      {
+        "type": "feedback",
+        "at": 1797935424476
+      }
+    ],
+    "pageEvents": [
+      {
+        "at": 1797935422648,
+        "name": "feedback_rendered",
+        "payload": {
+          "attempt_id": "g-1797935422644-us44",
+          "rendered": true
+        }
+      },
+      {
+        "at": 1797935424477,
+        "name": "feedback_rendered",
+        "payload": {
+          "attempt_id": "g-1797935424473-ty7g",
+          "rendered": true
+        }
+      }
+    ]
+  },
+  "pageErrors": [],
+  "consoleErrors": [
+    "Connecting to 'https://example.com/sparky-h-sandbox-probe' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked.",
+    "Fetch API cannot load https://example.com/sparky-h-sandbox-probe. Refused to connect because it violates the document's Content Security Policy."
+  ],
+  "checks": {
+    "pass": true,
+    "failures": [],
+    "warnings": [
+      "small_font_count:13"
+    ]
+  },
+  "wallMs": 6959
+}

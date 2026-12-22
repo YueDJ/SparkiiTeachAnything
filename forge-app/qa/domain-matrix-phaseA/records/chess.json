@@ -1,0 +1,406 @@
+{
+  "id": "chess",
+  "category": "board",
+  "name": "国际象棋",
+  "ask": "我想学国际象棋",
+  "started_at": "2026-12-21T13:56:59.374Z",
+  "clarify": {
+    "goal": "不看棋盘提示，完整下完一盘并复盘记录关键失误。",
+    "reply": "学完能不看提示下完一盘并复盘记录关键失误，涵盖规则、杀王、开局、残局、对局记录；方向不对请指出。",
+    "sections": [
+      "棋子走法",
+      "胜负判定",
+      "开局布置",
+      "残局收尾",
+      "对局记录"
+    ],
+    "map": [
+      "不看书复述六种棋子的走法",
+      "画出王车易位前后的棋盘并标出条件",
+      "摆出两种一步杀和三步将杀的局面",
+      "走完开局十步并写下原因",
+      "对照棋谱找出自己走错的招",
+      "把一盘棋写进记谱纸",
+      "不看棋子辨认三种残局取胜",
+      "复盘标出自己关键失误"
+    ],
+    "suggested_name": "国际象棋入门",
+    "degraded": false,
+    "error": "",
+    "map_note": ""
+  },
+  "direction": {
+    "name": "国际象棋",
+    "goal": "不看棋盘提示，完整下完一盘并复盘记录关键失误。"
+  },
+  "round": {
+    "active": "国际象棋",
+    "goal": "不看棋盘提示，完整下完一盘并复盘记录关键失误。",
+    "look_html": "<p>兵卒：直走，斜吃。</p><p>马：走日字，蹩马腿时不能走。</p><p>象：走田字，塞象眼时不能走。</p><p>车：横竖任意格。</p><p>炮：横竖任意格，吃子须隔一个棋子。</p><p>将帅：横竖一格。</p>",
+    "task": "闭眼口述六种棋子走法，在9×9棋盘上标出马、象、车各一步合法落点。",
+    "control": {
+      "answer": [
+        [
+          2,
+          3
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          6,
+          2
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          2,
+          4
+        ]
+      ],
+      "multi": true,
+      "size": 9,
+      "stones": [
+        [
+          4,
+          4
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          8,
+          8
+        ]
+      ],
+      "type": "board"
+    },
+    "items": [
+      {
+        "text": "不看书复述六种棋子的走法",
+        "state": " "
+      },
+      {
+        "text": "画出王车易位前后的棋盘并标出条件",
+        "state": " "
+      },
+      {
+        "text": "摆出两种一步杀和三步将杀的局面",
+        "state": " "
+      },
+      {
+        "text": "走完开局十步并写下原因",
+        "state": " "
+      },
+      {
+        "text": "对照棋谱找出自己走错的招",
+        "state": " "
+      },
+      {
+        "text": "把一盘棋写进记谱纸",
+        "state": " "
+      },
+      {
+        "text": "不看棋子辨认三种残局取胜",
+        "state": " "
+      },
+      {
+        "text": "复盘标出自己关键失误",
+        "state": " "
+      }
+    ],
+    "done": 0,
+    "total": 8,
+    "recent": [],
+    "no_more": false,
+    "look_degraded": false,
+    "task_degraded": false,
+    "degraded": false,
+    "error": "",
+    "hint_max": 2,
+    "hint_used": 0,
+    "hint_remaining": 2,
+    "hint_submitted": false,
+    "hints": [],
+    "policy_version": "scaffold-v1",
+    "item_state": " ",
+    "feedback_tier": "standard",
+    "misconception_feed": "",
+    "round_kind": "",
+    "variant": "",
+    "variant_note": "",
+    "variant_prompt": "",
+    "item_index": 0,
+    "resumed_feedback": null,
+    "resumed_did": "",
+    "resumed_review": null
+  },
+  "llm_calls": [
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 1278,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "有人只给了一句模糊的方向：「我想学国际象棋」。\n请把它翻译成一句可验收的结果：学完能做成什么、拿什么算做成了。禁止用「入门/进阶/精通/了解/掌握」这类等级词，也不要写成知识点或章节名。\n顺带亮出这个方向常见的 3-5 个大分项（名词短语，不是任务）。\n再给 6-8 件动词开头、今天就能动手做的具体任务，由易到难，覆盖这些分项，作为草稿地图；不要编号、不要解释、不要给答案。\n地图项必须是可练习、可验收的能力动作（如说出/写出/标出/画出一张/复盘/对照找出），不能是账号或消费步骤：禁止把「注册账号、下载/安装软件、购买器材、加微信/进群、关注公众号、扫码、充值/付费/订阅」当成地图项。若学某软件确实需要准备环境，要写成可练习的能力动作（例如「安装环境并跑通第一个示例，写出报错原因」），不能只写安装或下载。\n长度硬约束：goal ≤30 字，reply ≤40 字，sections 每条 ≤8 字，map 每条 ≤24 字。只写结果，不写推理过程。\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"suggested_name\":\"2-6 字的方向名\",\"goal\":\"一句可验收结果\",\"reply\":\"一句自然的人话，把可验收结果和大分项说给他，让他点头或改；不追问、不讲课、不给等级\",\"sections\":[\"...\"],\"map\":[\"...\"]}",
+      "response_content": "{\"suggested_name\":\"国际象棋入门\",\"goal\":\"不看棋盘提示，完整下完一盘并复盘记录关键失误。\",\"reply\":\"学完能不看提示下完一盘并复盘记录关键失误，涵盖规则、杀王、开局、残局、对局记录；方向不对请指出。\",\"sections\":[\"棋子走法\",\"胜负判定\",\"开局布置\",\"残局收尾\",\"对局记录\"],\"map\":[\"不看书复述六种棋子的走法\",\"画出王车易位前后的棋盘并标出条件\",\"摆出两种一步杀和三步将杀的局面\",\"走完开局十步并写下原因\",\"对照棋谱找出自己走错的招\",\"把一盘棋写进记谱纸\",\"不看棋子辨认三种残局取胜\",\"复盘标出自己关键失误\"]}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 447,
+        "completion_tokens": 168,
+        "total_tokens": 615
+      },
+      "finish_reason": "stop",
+      "seq": 18,
+      "ts": "2026-12-21T13:57:00.658Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 769,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "他想练「不看棋盘提示，完整下完一盘并复盘记录关键失误。」，今天轮到地图上的这一项：不看书复述六种棋子的走法\n最近的记录：\n\n\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n合格题干样例（一句话、不讲解、不列清单）：\n落一子，把这一块连成两口气。\n只负责「今天这一件事 + 作答控件」这一段，不要产出板书。\n1. task：今天就能动手做的一件具体小事，一句话（≤50 字），比上次稍难一点；不讲解、不给答案、不列清单。\n2. control：只能从三种里挑最贴合该领域的：{\"type\":\"text\"}、{\"type\":\"board\",\"size\":5|9|13|19,\"stones\":[[r,c]],\"answer\":[[r,c],...],\"multi\":true|false}（棋盘类领域用，r/c 是 0 到 size-1 的行列下标，stones 是预置子，answer 是一个或多个点，multi 为 true 时可在棋盘上标多个点）、{\"type\":\"choice\",\"options\":[\"...\",\"...\",\"...\"],\"answer\":\"正确选项文本\"}（有明确答案时把正确选项写进 answer，供本地确定性判分；没有把握可省略）。围棋/棋类方向优先用 board。凡题目要求「标出/圈出/摆出」多个位置的，必须用 board 且 multi:true，并把这些点写进 answer；板书段不画可交互棋盘，交互一律由 control 承担。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"task\":\"...\",\"control\":{...}}",
+      "response_content": "{\"task\":\"闭眼口述六种棋子走法，在9×9棋盘上标出马、象、车各一步合法落点。\",\"control\":{\"type\":\"board\",\"size\":9,\"stones\":[[4,4],[0,0],[8,8]],\"answer\":[[2,3],[6,5],[2,6],[6,2],[4,6],[2,4]],\"multi\":true}}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 441,
+        "completion_tokens": 91,
+        "total_tokens": 532
+      },
+      "finish_reason": "stop",
+      "seq": 19,
+      "ts": "2026-12-21T13:57:01.463Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 775,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "他想练「不看棋盘提示，完整下完一盘并复盘记录关键失误。」，今天轮到地图上的这一项：不看书复述六种棋子的走法\n知识点范围：只覆盖本题需要的最小概念、术语、示意和读图方式，不出这个范围；不讲判定期望、不讲对错结论。\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n合格板书样例（只给最小概念，不求好看，不含解法）：\n<p>气：紧邻棋子的空点。数气只看上下左右四口。</p><svg viewBox=\"0 0 120 40\"><text x=\"8\" y=\"24\">四口</text></svg>\n只负责「题前最小前置板书」这一段：产出 look_html，HTML 片段（可含 <p>/<svg>/<ul>，允许简单内联样式），只讲清本题需要的最小概念、术语、示意。板书是纯呈现，不要画需要用户点击/落子的棋盘，那由作答控件承担。可见文字 ≤200 字，只写结果不写推理。\n示意图形可用语义色（只给图形用，不改文字颜色）：木色 #D8B98C、墨 #1B2026、白 #F5F7F8、冷青 #9CC6D2、暖橙 #E8A15D；背景保持透明，别把画面画成一片灰。\n绝对不能包含本题的解法、正确落子点或选项内容，不要写「应该怎么做」「正确答案是」。丑没关系，讲对就行。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"look_html\":\"...\"}",
+      "response_content": "{\"look_html\":\"<p>兵卒：直走，斜吃。</p><p>马：走日字，蹩马腿时不能走。</p><p>象：走田字，塞象眼时不能走。</p><p>车：横竖任意格。</p><p>炮：横竖任意格，吃子须隔一个棋子。</p><p>将帅：横竖一格。</p>\"}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 432,
+        "completion_tokens": 94,
+        "total_tokens": 526
+      },
+      "finish_reason": "stop",
+      "seq": 20,
+      "ts": "2026-12-21T13:57:01.468Z"
+    }
+  ],
+  "trace": [
+    {
+      "ts": "2026-12-21T13:57:00.660966+00:00",
+      "stage": "clarify",
+      "duration_ms": 1280,
+      "tokens": 615,
+      "model": "deepseek-flash",
+      "prompt_version": "clarify-v2",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    },
+    {
+      "ts": "2026-12-21T13:57:01.470702200+00:00",
+      "stage": "round.look",
+      "duration_ms": 778,
+      "tokens": 526,
+      "model": "deepseek-flash",
+      "prompt_version": "look-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    },
+    {
+      "ts": "2026-12-21T13:57:01.471488700+00:00",
+      "stage": "round.task",
+      "duration_ms": 772,
+      "tokens": 532,
+      "model": "deepseek-flash",
+      "prompt_version": "task-v5",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    }
+  ],
+  "dom": {
+    "viewport": {
+      "w": 758,
+      "h": 679
+    },
+    "surface": {
+      "x": 10,
+      "y": 13,
+      "w": 710,
+      "h": 632,
+      "scrollWidth": 720,
+      "clientWidth": 720,
+      "scrollHeight": 641,
+      "clientHeight": 641
+    },
+    "bodyScrollWidth": 758,
+    "look": {
+      "text": "兵卒：直走，斜吃。\n\n马：走日字，蹩马腿时不能走。\n\n象：走田字，塞象眼时不能走。\n\n车：横竖任意格。\n\n炮：横竖任意格，吃子须隔一个棋子。\n\n将帅：横竖一格。",
+      "textLen": 80,
+      "htmlLen": 112,
+      "rect": {
+        "w": 299,
+        "h": 217
+      },
+      "svgCount": 0,
+      "imgCount": 0,
+      "svgHasViewBox": false,
+      "shapes": [],
+      "filledPaths": 0,
+      "rawFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "renderedFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "overflowKids": []
+    },
+    "taskPresent": true,
+    "taskText": "闭眼口述六种棋子走法，在9×9棋盘上标出马、象、车各一步合法落点。",
+    "control": {
+      "rawType": "board",
+      "boardDom": true,
+      "boardSvg": true,
+      "boardCells": 81,
+      "boardCircles": 87,
+      "circleStats": {
+        "fill=#1B2026|stroke=#58616D|r=11.8|act=": 3,
+        "fill=#58616D|stroke=|r=2.6|act=": 3,
+        "fill=transparent|stroke=|r=17.6|act=cell": 81
+      },
+      "goCap": "·",
+      "opts": 0,
+      "choiceOn": 0,
+      "tbox": false,
+      "submitDisabled": true
+    },
+    "hintsBtn": true,
+    "clickableActs": {
+      "dir": 4,
+      "log": 1,
+      "cell": 81,
+      "cancel": 1,
+      "hint": 1,
+      "submit": 1
+    },
+    "feedbackPresent": false,
+    "degradedBadge": "",
+    "contentTextPreview": "接上下文上次卡点：还没有记录（先完成第一轮） · 当前进度：进度 0/8 · 当前：不看书复述六种棋子的走法\n\n兵卒：直走，斜吃。\n\n马：走日字，蹩马腿时不能走。\n\n象：走田字，塞象眼时不能走。\n\n车：横竖任意格。\n\n炮：横竖任意格，吃子须隔一个棋子。\n\n将帅：横竖一格。\n\n闭眼口述六种棋子走法，在9×9棋盘上标出马、象、车各一步合法落点。\nA\n1\nB\n2\nC\n3\nD\n4\nE\n5\nF\n6\nG\n7\nH\n8\nI\n9\n·\n提示 · 剩余 2/2\n提交"
+  },
+  "screenshot": "screenshots/chess.png",
+  "interaction": {
+    "kind": "board",
+    "clicked": {
+      "key": "4,4"
+    },
+    "before": {
+      "cap": "·",
+      "picks": 0
+    },
+    "after": {
+      "cap": "E5",
+      "picks": 2,
+      "submitDisabled": false
+    },
+    "ok": true
+  },
+  "screenshot_clicked": "screenshots/chess--clicked.png",
+  "checks": {
+    "clarify_ok": true,
+    "round_ok": true,
+    "control_type": "board",
+    "control_matches_dom": true,
+    "board_cells": 81,
+    "board_size": 9,
+    "board_stones_total": 3,
+    "board_stones_with_color_field": 0,
+    "board_stones_colorless": 3,
+    "board_rendered_black": 3,
+    "board_rendered_white": 0,
+    "board_click_targets": 81,
+    "task_mentions_white_or_black": false,
+    "task_mentions_stone_color_but_colorless": false,
+    "look_filled_paths_default_black": 0,
+    "look_svg_count": 0,
+    "look_img_count": 0,
+    "look_text_len": 80,
+    "sanitizer_removed_something": false,
+    "look_raw_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "look_rendered_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "layout_overflow": false,
+    "look_contains_answer_or_options": false,
+    "look_mentions_answer_like_phrase": false,
+    "task_heuristic_needs_visual": true,
+    "control_is_text": false,
+    "visual_expected_but_text_control": false,
+    "interaction_ok": true,
+    "look_task_item_present": {
+      "goal": "不看棋盘提示，完整下完一盘并复盘记录关键失误。",
+      "item_index": 0,
+      "item_text": "不看书复述六种棋子的走法",
+      "task": "闭眼口述六种棋子走法，在9×9棋盘上标出马、象、车各一步合法落点。"
+    },
+    "task_mentions_color": false,
+    "all_ok_basic": true
+  },
+  "item_text": "不看书复述六种棋子的走法",
+  "duration_ms": 3135
+}

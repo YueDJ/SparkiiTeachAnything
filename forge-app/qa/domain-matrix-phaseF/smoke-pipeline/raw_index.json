@@ -1,0 +1,26 @@
+{
+  "generated_at": "2026-12-22T08:35:38.943Z",
+  "app": "C:\\Users\\YDJ\\orca\\workspaces\\Forge\\rusalka\\forge-app\\src-tauri\\target\\debug\\forge.exe",
+  "model": "pi-agent deepseek/deepseek-flash + deterministic acceptance (no LLM in app path)",
+  "domains": 1,
+  "with_second_round": false,
+  "records": [
+    {
+      "id": "philosophy",
+      "category": "humanities",
+      "name": "哲学",
+      "error": "",
+      "screenshot": "screenshots/philosophy.png",
+      "pi": {
+        "tokens": {
+          "input": 16414,
+          "output": 861,
+          "total": 17275
+        },
+        "turns": 4,
+        "wall_ms": 6478,
+        "stop_reason": "exit"
+      }
+    }
+  ]
+}

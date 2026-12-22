@@ -1,0 +1,46 @@
+{
+  "stage": "research+plan",
+  "ok": true,
+  "plan_validation": {
+    "ok": true,
+    "issues": []
+  },
+  "research_bytes": 4201,
+  "units": [
+    {
+      "id": "u1",
+      "title": "数气：给一块棋数出它还剩几口气"
+    },
+    {
+      "id": "u2",
+      "title": "提子、打吃与逃子：气到 0 就提掉"
+    },
+    {
+      "id": "u3",
+      "title": "禁着点：自杀与劫（打劫）"
+    },
+    {
+      "id": "u4",
+      "title": "死活：双真眼才是活棋"
+    },
+    {
+      "id": "u5",
+      "title": "连接、切断与 9 路基本布局"
+    },
+    {
+      "id": "u6",
+      "title": "9 路完整对局与终局数地"
+    }
+  ],
+  "sources_count": 3,
+  "pi": {
+    "tokens": {
+      "input": 46463,
+      "output": 5737,
+      "total": 52200
+    },
+    "turns": 6,
+    "wall_ms": 42740,
+    "stop_reason": "exit"
+  }
+}

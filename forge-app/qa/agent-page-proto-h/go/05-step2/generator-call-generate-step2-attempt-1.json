@@ -1,0 +1,14 @@
+{
+  "role": "Generator",
+  "stage": "generate-step2-attempt-1",
+  "domain": "go",
+  "model": "deepseek-flash",
+  "tokens": {
+    "input": 6702,
+    "output": 4698,
+    "total": 11400,
+    "cache_hit": 256
+  },
+  "wall_ms": 15534,
+  "finish_reason": "stop"
+}

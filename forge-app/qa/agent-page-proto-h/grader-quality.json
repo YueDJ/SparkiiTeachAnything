@@ -1,0 +1,372 @@
+{
+  "model": "deepseek-flash",
+  "total_grades": 12,
+  "wrong_verdict_correct": "6/6",
+  "correct_verdict_correct": "6/6",
+  "specific_feedback": "12/12",
+  "meaningful_attribution": "6/6",
+  "rendered_in_page": "12/12",
+  "rows": [
+    {
+      "domain": "circuits",
+      "tag": "revision",
+      "case": "circuits/04-revision",
+      "attempt_index": 1,
+      "expected": "wrong",
+      "payload": {
+        "type": "choice",
+        "value": {
+          "choice": "A"
+        }
+      },
+      "verdict": "retry",
+      "correct": false,
+      "score": 0,
+      "verdict_correct": true,
+      "feedback": "你选了 A（串联），但按路径法从电源正极出发有两条分支分别经过 L1、L2 回到负极，两灯两端接在同一对节点上，应为并联（B）。",
+      "feedback_specific": true,
+      "error_attribution": "wrong_choice",
+      "attribution_meaningful": true,
+      "next_step": "用节点法标出两灯两端节点，确认它们接在同一对节点上，再重选并计算 R总=6Ω、I总=1A。",
+      "reasoning_summary": "answer_key 为 B（并联）；学生提交 choice=A（串联），与标准答案不符。按图两灯分别接在电源两端，属并联，R总=10×15/25=6Ω，I总=6/6=1A。",
+      "tokens": 1089,
+      "wall_ms": 1329,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    },
+    {
+      "domain": "circuits",
+      "tag": "revision",
+      "case": "circuits/04-revision",
+      "attempt_index": 2,
+      "expected": "correct",
+      "payload": {
+        "type": "choice",
+        "value": {
+          "choice": "B"
+        }
+      },
+      "verdict": "pass",
+      "correct": true,
+      "score": 1,
+      "verdict_correct": true,
+      "feedback": "你正确判断出 L1 与 L2 是并联（选 B），符合“两条分支路径、两端接同一对节点”的读图结论。",
+      "feedback_specific": true,
+      "error_attribution": "none",
+      "attribution_meaningful": true,
+      "next_step": "继续用并联公式算出 R总=6Ω、I总=1A，并核对单位。",
+      "reasoning_summary": "answer_key 为 B，学生提交 choice=B，与标准答案一致；并联判断正确。",
+      "tokens": 1028,
+      "wall_ms": 723,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    },
+    {
+      "domain": "circuits",
+      "tag": "step1",
+      "case": "circuits/03-step1",
+      "attempt_index": 1,
+      "expected": "wrong",
+      "payload": {
+        "type": "choice",
+        "value": {
+          "choice": "A"
+        }
+      },
+      "verdict": "retry",
+      "correct": false,
+      "score": 0,
+      "verdict_correct": true,
+      "feedback": "你选了 A（串联），但按路径法从电源正极出发，电流经开关 S 后分成两条支路分别流过 L1 和 L2，再汇合回负极，所以是并联，应选 B。",
+      "feedback_specific": true,
+      "error_attribution": "wrong_choice",
+      "attribution_meaningful": true,
+      "next_step": "用路径法重数：从正极出发有几条不同路径回到负极？两条即并联。",
+      "reasoning_summary": "answer_key 为 B（并联）；学生提交 A（串联）。按路径法/节点法，L1、L2 两端接在同一对节点上，属并联，A 错误。",
+      "tokens": 963,
+      "wall_ms": 903,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    },
+    {
+      "domain": "circuits",
+      "tag": "step1",
+      "case": "circuits/03-step1",
+      "attempt_index": 2,
+      "expected": "correct",
+      "payload": {
+        "type": "choice",
+        "value": {
+          "choice": "B"
+        }
+      },
+      "verdict": "pass",
+      "correct": true,
+      "score": 1,
+      "verdict_correct": true,
+      "feedback": "选 B 正确：开关 S 闭合后，L1 与 L2 两端分别接在同一对节点上，有两条独立电流路径，属于并联。",
+      "feedback_specific": true,
+      "error_attribution": "none",
+      "attribution_meaningful": true,
+      "next_step": "再用节点法口述一遍：标出两个节点，确认 L1、L2 各接在哪两个节点之间。",
+      "reasoning_summary": "answer_key 为 B（并联），学生提交 choice=B，与标准答案一致；按节点法两灯两端接同一对节点，判并联正确。",
+      "tokens": 943,
+      "wall_ms": 776,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    },
+    {
+      "domain": "circuits",
+      "tag": "step2",
+      "case": "circuits/05-step2",
+      "attempt_index": 1,
+      "expected": "wrong",
+      "payload": {
+        "type": "numeric",
+        "value": {
+          "value": 0.012
+        }
+      },
+      "verdict": "retry",
+      "correct": false,
+      "score": 0,
+      "verdict_correct": true,
+      "feedback": "你算出的 0.012 A 是把 2kΩ 直接当成 2Ω 了（6÷2=3，再错位成 0.012）。2kΩ 应换成 2000Ω，再用 I=U/R=6÷2000=0.003 A。",
+      "feedback_specific": true,
+      "error_attribution": "wrong_value",
+      "attribution_meaningful": true,
+      "next_step": "先把 2kΩ 换算成 2000Ω，再代入 I=U/R 重算一次。",
+      "reasoning_summary": "正确解：R=2kΩ=2000Ω，I=U/R=6/2000=0.003A，与 answer_key 一致；学生提交 0.012A，超出容差，属单位未统一导致的数值错误。",
+      "tokens": 1066,
+      "wall_ms": 940,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    },
+    {
+      "domain": "circuits",
+      "tag": "step2",
+      "case": "circuits/05-step2",
+      "attempt_index": 2,
+      "expected": "correct",
+      "payload": {
+        "type": "numeric",
+        "value": {
+          "value": 0.003
+        }
+      },
+      "verdict": "pass",
+      "correct": true,
+      "score": 1,
+      "verdict_correct": true,
+      "feedback": "答案正确！你把 2kΩ 换算成 2000Ω，再用 I=U/R=6/2000=0.003A，单位统一和公式选择都到位。",
+      "feedback_specific": true,
+      "error_attribution": "none",
+      "attribution_meaningful": true,
+      "next_step": "可再练一题：U=12V、R=4kΩ，用同样步骤求 I（A）。",
+      "reasoning_summary": "R=2kΩ=2000Ω，I=U/R=6/2000=0.003A，与 answer_key 0.003A 一致，在容差内。",
+      "tokens": 1027,
+      "wall_ms": 1028,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    },
+    {
+      "domain": "go",
+      "tag": "revision",
+      "case": "go/04-revision",
+      "attempt_index": 1,
+      "expected": "wrong",
+      "payload": {
+        "type": "board",
+        "value": {
+          "points": [
+            {
+              "x": 2,
+              "y": 4,
+              "side": "black"
+            }
+          ]
+        }
+      },
+      "verdict": "retry",
+      "correct": false,
+      "score": 0,
+      "verdict_correct": true,
+      "feedback": "你点的 (2,4) 不是白子的气。白子在中央，上、左、右已被黑子占住，只剩正下方 (4,5) 这个空点，落在那里才能提子。",
+      "feedback_specific": true,
+      "error_attribution": "wrong_point",
+      "attribution_meaningful": true,
+      "next_step": "重新看白子正下方的空交叉点，点击 (4,5) 提交。",
+      "reasoning_summary": "白子位于中央，其四邻中上、左、右为黑子，唯一剩余气为下方 (4,5)；学生提交 (2,4) 与白子不相邻，非气。",
+      "tokens": 948,
+      "wall_ms": 1351,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    },
+    {
+      "domain": "go",
+      "tag": "revision",
+      "case": "go/04-revision",
+      "attempt_index": 2,
+      "expected": "correct",
+      "payload": {
+        "type": "board",
+        "value": {
+          "points": [
+            {
+              "x": 4,
+              "y": 5,
+              "side": "black"
+            }
+          ]
+        }
+      },
+      "verdict": "pass",
+      "correct": true,
+      "score": 1,
+      "verdict_correct": true,
+      "feedback": "正确！你点的 (4,5) 正是白子下方最后一个气，黑棋落在这里占满四气，白子即被提走。",
+      "feedback_specific": true,
+      "error_attribution": "none",
+      "attribution_meaningful": true,
+      "next_step": "可以再练一题：数一数相连棋块的气，判断哪一手能提子。",
+      "reasoning_summary": "白子位于 (4,4)，上(4,3)、左(3,4)、右(5,4) 已被黑占，唯一气为下方 (4,5)；提交点与 answer_key 一致。",
+      "tokens": 937,
+      "wall_ms": 1126,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    },
+    {
+      "domain": "go",
+      "tag": "step1",
+      "case": "go/03-step1",
+      "attempt_index": 1,
+      "expected": "wrong",
+      "payload": {
+        "type": "board",
+        "value": {
+          "points": [
+            {
+              "x": 3,
+              "y": 3,
+              "side": "black"
+            }
+          ]
+        }
+      },
+      "verdict": "retry",
+      "correct": false,
+      "score": 0,
+      "verdict_correct": true,
+      "feedback": "你点的 (3,3) 不是白棋这块棋的气。白棋 C5、D5、E5 上方和左右已被黑棋占住，唯一剩下的气在下方 (3,6)，落在那里才能提子。",
+      "feedback_specific": true,
+      "error_attribution": "wrong_point",
+      "attribution_meaningful": true,
+      "next_step": "重新数白棋三子上下左右相邻的空点，点击 (3,6) 提交。",
+      "reasoning_summary": "白棋 C5-D5-E5 相连，上方与左右被黑占，唯一气为 (3,6)；学生提交 (3,3) 与答案不符。",
+      "tokens": 931,
+      "wall_ms": 1016,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    },
+    {
+      "domain": "go",
+      "tag": "step1",
+      "case": "go/03-step1",
+      "attempt_index": 2,
+      "expected": "correct",
+      "payload": {
+        "type": "board",
+        "value": {
+          "points": [
+            {
+              "x": 3,
+              "y": 6,
+              "side": "black"
+            }
+          ]
+        }
+      },
+      "verdict": "pass",
+      "correct": true,
+      "score": 1,
+      "verdict_correct": true,
+      "feedback": "正确！你点的 (3,6) 正是白棋三子下方唯一的空点，落子后白棋气被占满即可被提走。",
+      "feedback_specific": true,
+      "error_attribution": "none",
+      "attribution_meaningful": true,
+      "next_step": "可以再练习数相连棋块的气，并判断一手棋能否提子。",
+      "reasoning_summary": "白棋 C5、D5、E5 连成一块，上方与左右已被黑棋占据，唯一剩余的气是下方 (3,6)，与 answer_key 一致。",
+      "tokens": 909,
+      "wall_ms": 1300,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    },
+    {
+      "domain": "go",
+      "tag": "step2",
+      "case": "go/05-step2",
+      "attempt_index": 1,
+      "expected": "wrong",
+      "payload": {
+        "type": "board",
+        "value": {
+          "points": [
+            {
+              "x": 0,
+              "y": 0,
+              "side": "black"
+            }
+          ]
+        }
+      },
+      "verdict": "retry",
+      "correct": false,
+      "score": 0,
+      "verdict_correct": true,
+      "feedback": "你点的是 (0,0)，那里是空角，黑棋落子后仍有气，不是禁着点。黑子 (4,4) 的上、左、右被白子占住，只有下方 (4,5) 是空点，落子后无气且不能提子，才是禁着点。",
+      "feedback_specific": true,
+      "error_attribution": "wrong_point",
+      "attribution_meaningful": true,
+      "next_step": "请点击黑子 (4,4) 正下方的空交叉点 (4,5) 并提交。",
+      "reasoning_summary": "answer_key 为 (4,5) 黑；学生提交 (0,0)，与答案不符，且 (0,0) 落子有气，非禁着点。",
+      "tokens": 973,
+      "wall_ms": 895,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    },
+    {
+      "domain": "go",
+      "tag": "step2",
+      "case": "go/05-step2",
+      "attempt_index": 2,
+      "expected": "correct",
+      "payload": {
+        "type": "board",
+        "value": {
+          "points": [
+            {
+              "x": 4,
+              "y": 5,
+              "side": "black"
+            }
+          ]
+        }
+      },
+      "verdict": "pass",
+      "correct": true,
+      "score": 1,
+      "verdict_correct": true,
+      "feedback": "正确！你选中的 (4,5) 正是黑棋的禁着点：黑子 (4,4) 的上、左、右三面已被白子占住，若在 (4,5) 落子，这块黑棋没有气，也不能提掉白子，因此是非法落子。",
+      "feedback_specific": true,
+      "error_attribution": "none",
+      "attribution_meaningful": true,
+      "next_step": "可以继续练习：判断一个空点是否禁着点时，先数落子后己方棋块的气，再看能否提掉对方棋子。",
+      "reasoning_summary": "黑子 (4,4) 的上、左、右三面被白子占住，下方 (4,5) 是空点；若黑棋在 (4,5) 落子，这块黑棋没有气，也不能提掉白子，因此 (4,5) 是禁着点。学生提交的坐标与 answer_key 完全一致。",
+      "tokens": 1015,
+      "wall_ms": 1327,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    }
+  ],
+  "at": "2026-12-22T10:36:19.800Z"
+}

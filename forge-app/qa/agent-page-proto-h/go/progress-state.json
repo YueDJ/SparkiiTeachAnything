@@ -1,0 +1,76 @@
+{
+  "domain": "go",
+  "current": "ready",
+  "stage_title": "专家审校通过",
+  "message": "第2步教案已通过独立专家审校，正在载入学习页面…",
+  "step_label": "第2步",
+  "history": [
+    {
+      "at": "2026-12-22T10:22:17.658Z",
+      "stage": "generate",
+      "message": "正在根据第1步表现规划第2步…"
+    },
+    {
+      "at": "2026-12-22T10:22:18.357Z",
+      "stage": "generate",
+      "message": "正在生成第2步教案…"
+    },
+    {
+      "at": "2026-12-22T10:22:34.502Z",
+      "stage": "revise",
+      "message": "正在根据审校意见修订第2步教案（第 1 轮）…"
+    },
+    {
+      "at": "2026-12-22T10:22:49.801Z",
+      "stage": "revise",
+      "message": "正在根据审校意见修订第2步教案（第 2 轮）…"
+    },
+    {
+      "at": "2026-12-22T10:23:07.155Z",
+      "stage": "review",
+      "message": "专家正在审校第2步教案…"
+    },
+    {
+      "at": "2026-12-22T10:23:17.806Z",
+      "stage": "revise",
+      "message": "专家提出 3 条修改意见，正在修订第2步教案（第 3 轮）…"
+    },
+    {
+      "at": "2026-12-22T10:23:18.412Z",
+      "stage": "revise",
+      "message": "正在根据审校意见修订第2步教案（第 3 轮）…"
+    },
+    {
+      "at": "2026-12-22T10:23:34.398Z",
+      "stage": "review",
+      "message": "专家正在审校第2步教案…"
+    },
+    {
+      "at": "2026-12-22T10:23:42.761Z",
+      "stage": "revise",
+      "message": "专家提出 4 条修改意见，正在修订第2步教案（第 4 轮）…"
+    },
+    {
+      "at": "2026-12-22T10:23:43.329Z",
+      "stage": "revise",
+      "message": "正在根据审校意见修订第2步教案（第 4 轮）…"
+    },
+    {
+      "at": "2026-12-22T10:23:59.686Z",
+      "stage": "review",
+      "message": "专家正在审校第2步教案…"
+    },
+    {
+      "at": "2026-12-22T10:24:04.284Z",
+      "stage": "ready",
+      "message": "Expert Reviewer 通过 · 第2步页面就绪"
+    }
+  ],
+  "updated_at": "2026-12-22T10:24:04.284Z",
+  "goal": "为「围棋」规划并生成第2步",
+  "learner_profile": "完全新手，想能独立下完一盘并懂基本气/提子/死活概念",
+  "progress_note": "Expert Reviewer verdict: PASS",
+  "retry_detail": null,
+  "retry_round": 4,
+  "ready_note": "页面已按第1步的学习者状态适配，并再次通过独立专家审校。"
+}

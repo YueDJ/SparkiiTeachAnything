@@ -1,0 +1,561 @@
+{
+  "generated_at": "2026-12-22T09:22:40.963Z",
+  "model_policy": {
+    "pi": "deepseek/deepseek-flash",
+    "rubric_grade_server": "deepseek-flash (implemented, not exercised: both domains used deterministic verifiers)",
+    "judge": "not called; manual rubric assessment from real screenshots + probes + page/manifest review",
+    "v4_pro_used": false
+  },
+  "budget": {
+    "cap_tokens": 1000000,
+    "pi_total_tokens": 1011113,
+    "over_cap_by": 11113,
+    "note": "includes smoke (5,267) and failed attempts/repairs (466,xxx) burned during harness/schema debugging; final pipeline tokens are lower. Cap is approximate (~1M)."
+  },
+  "totals": {
+    "pi_tokens_total": 1011113,
+    "pipeline_tokens": 894938,
+    "setup_and_failed_attempts_tokens": 116175,
+    "rubric_grade_tokens": 0,
+    "all_model_tokens": 1011113,
+    "pi_runs": 18,
+    "grade_calls": 0
+  },
+  "by_stage": {
+    "circuits-plan": {
+      "domain": "setup",
+      "category": "pipeline",
+      "runs": 1,
+      "tokens": {
+        "input": 20956,
+        "output": 4385,
+        "total": 25341
+      },
+      "turns": 4,
+      "wall_ms": 28013,
+      "stop_reasons": {
+        "turn_cap": 1
+      }
+    },
+    "circuits-negotiate": {
+      "domain": "setup",
+      "category": "pipeline",
+      "runs": 1,
+      "tokens": {
+        "input": 24546,
+        "output": 3975,
+        "total": 28521
+      },
+      "turns": 3,
+      "wall_ms": 17571,
+      "stop_reasons": {
+        "exit": 1
+      }
+    },
+    "circuits-step1": {
+      "domain": "setup",
+      "category": "pipeline",
+      "runs": 1,
+      "tokens": {
+        "input": 22421,
+        "output": 12453,
+        "total": 34874
+      },
+      "turns": 2,
+      "wall_ms": 46317,
+      "stop_reasons": {
+        "token_budget": 1
+      }
+    },
+    "circuits-revise": {
+      "domain": "setup",
+      "category": "pipeline",
+      "runs": 1,
+      "tokens": {
+        "input": 19154,
+        "output": 699,
+        "total": 19853
+      },
+      "turns": 4,
+      "wall_ms": 5979,
+      "stop_reasons": {
+        "turn_cap": 1
+      }
+    },
+    "circuits-step2": {
+      "domain": "setup",
+      "category": "pipeline",
+      "runs": 1,
+      "tokens": {
+        "input": 31471,
+        "output": 7345,
+        "total": 38816
+      },
+      "turns": 3,
+      "wall_ms": 31081,
+      "stop_reasons": {
+        "token_budget": 1
+      }
+    },
+    "go-plan": {
+      "domain": "setup",
+      "category": "pipeline",
+      "runs": 2,
+      "tokens": {
+        "input": 115039,
+        "output": 7700,
+        "total": 122739
+      },
+      "turns": 14,
+      "wall_ms": 64823,
+      "stop_reasons": {
+        "exit": 1,
+        "token_budget": 1
+      }
+    },
+    "go-negotiate": {
+      "domain": "setup",
+      "category": "pipeline",
+      "runs": 1,
+      "tokens": {
+        "input": 41972,
+        "output": 3101,
+        "total": 45073
+      },
+      "turns": 5,
+      "wall_ms": 19317,
+      "stop_reasons": {
+        "exit": 1
+      }
+    },
+    "go-step1": {
+      "domain": "setup",
+      "category": "pipeline",
+      "runs": 1,
+      "tokens": {
+        "input": 135979,
+        "output": 10245,
+        "total": 146224
+      },
+      "turns": 9,
+      "wall_ms": 42681,
+      "stop_reasons": {
+        "token_budget": 1
+      }
+    },
+    "go-step1-repair-1": {
+      "domain": "setup",
+      "category": "pipeline",
+      "runs": 1,
+      "tokens": {
+        "input": 98221,
+        "output": 999,
+        "total": 99220
+      },
+      "turns": 10,
+      "wall_ms": 10114,
+      "stop_reasons": {
+        "token_budget": 1
+      }
+    },
+    "go-step1-repair-2": {
+      "domain": "setup",
+      "category": "pipeline",
+      "runs": 1,
+      "tokens": {
+        "input": 94381,
+        "output": 1377,
+        "total": 95758
+      },
+      "turns": 10,
+      "wall_ms": 10537,
+      "stop_reasons": {
+        "token_budget": 1
+      }
+    },
+    "go-revise": {
+      "domain": "setup",
+      "category": "pipeline",
+      "runs": 1,
+      "tokens": {
+        "input": 88812,
+        "output": 5420,
+        "total": 94232
+      },
+      "turns": 7,
+      "wall_ms": 25161,
+      "stop_reasons": {
+        "token_budget": 1
+      }
+    },
+    "go-revise-repair-1": {
+      "domain": "setup",
+      "category": "pipeline",
+      "runs": 1,
+      "tokens": {
+        "input": 53263,
+        "output": 1182,
+        "total": 54445
+      },
+      "turns": 5,
+      "wall_ms": 7183,
+      "stop_reasons": {
+        "token_budget": 1
+      }
+    },
+    "go-step2": {
+      "domain": "setup",
+      "category": "pipeline",
+      "runs": 1,
+      "tokens": {
+        "input": 48638,
+        "output": 11564,
+        "total": 60202
+      },
+      "turns": 3,
+      "wall_ms": 51531,
+      "stop_reasons": {
+        "exit": 1
+      }
+    },
+    "go-step2-repair-1": {
+      "domain": "setup",
+      "category": "pipeline",
+      "runs": 1,
+      "tokens": {
+        "input": 43724,
+        "output": 1685,
+        "total": 45409
+      },
+      "turns": 4,
+      "wall_ms": 8681,
+      "stop_reasons": {
+        "token_budget": 1
+      }
+    },
+    "go-step2-repair-2": {
+      "domain": "setup",
+      "category": "pipeline",
+      "runs": 1,
+      "tokens": {
+        "input": 44608,
+        "output": 10162,
+        "total": 54770
+      },
+      "turns": 3,
+      "wall_ms": 33878,
+      "stop_reasons": {
+        "token_budget": 1
+      }
+    },
+    "go-plan-repair": {
+      "domain": "setup",
+      "category": "setup/failed",
+      "runs": 1,
+      "tokens": {
+        "input": 38754,
+        "output": 1615,
+        "total": 40369
+      },
+      "turns": 7,
+      "wall_ms": 17404,
+      "stop_reasons": {
+        "token_budget": 1
+      }
+    },
+    "smoke-research": {
+      "domain": "setup",
+      "category": "setup/failed",
+      "runs": 1,
+      "tokens": {
+        "input": 4943,
+        "output": 324,
+        "total": 5267
+      },
+      "turns": 3,
+      "wall_ms": 3194,
+      "stop_reasons": {
+        "exit": 1
+      }
+    }
+  },
+  "pi_runs": [
+    {
+      "file": "circuits/01-research/meta.json",
+      "stage": "circuits-plan",
+      "category": "pipeline",
+      "domain": "setup",
+      "tokens": {
+        "input": 20956,
+        "output": 4385,
+        "total": 25341
+      },
+      "turns": 4,
+      "wall_ms": 28013,
+      "stop_reason": "turn_cap",
+      "model": "deepseek/deepseek-flash"
+    },
+    {
+      "file": "circuits/02-negotiation/meta.json",
+      "stage": "circuits-negotiate",
+      "category": "pipeline",
+      "domain": "setup",
+      "tokens": {
+        "input": 24546,
+        "output": 3975,
+        "total": 28521
+      },
+      "turns": 3,
+      "wall_ms": 17571,
+      "stop_reason": "exit",
+      "model": "deepseek/deepseek-flash"
+    },
+    {
+      "file": "circuits/03-step1/meta.json",
+      "stage": "circuits-step1",
+      "category": "pipeline",
+      "domain": "setup",
+      "tokens": {
+        "input": 22421,
+        "output": 12453,
+        "total": 34874
+      },
+      "turns": 2,
+      "wall_ms": 46317,
+      "stop_reason": "token_budget",
+      "model": "deepseek/deepseek-flash"
+    },
+    {
+      "file": "circuits/04-revision/meta.json",
+      "stage": "circuits-revise",
+      "category": "pipeline",
+      "domain": "setup",
+      "tokens": {
+        "input": 19154,
+        "output": 699,
+        "total": 19853
+      },
+      "turns": 4,
+      "wall_ms": 5979,
+      "stop_reason": "turn_cap",
+      "model": "deepseek/deepseek-flash"
+    },
+    {
+      "file": "circuits/05-step2/meta.json",
+      "stage": "circuits-step2",
+      "category": "pipeline",
+      "domain": "setup",
+      "tokens": {
+        "input": 31471,
+        "output": 7345,
+        "total": 38816
+      },
+      "turns": 3,
+      "wall_ms": 31081,
+      "stop_reason": "token_budget",
+      "model": "deepseek/deepseek-flash"
+    },
+    {
+      "file": "go/01-research/meta.json",
+      "stage": "go-plan",
+      "category": "pipeline",
+      "domain": "setup",
+      "tokens": {
+        "input": 46463,
+        "output": 5737,
+        "total": 52200
+      },
+      "turns": 6,
+      "wall_ms": 42740,
+      "stop_reason": "exit",
+      "model": "deepseek/deepseek-flash"
+    },
+    {
+      "file": "go/02-negotiation/meta.json",
+      "stage": "go-negotiate",
+      "category": "pipeline",
+      "domain": "setup",
+      "tokens": {
+        "input": 41972,
+        "output": 3101,
+        "total": 45073
+      },
+      "turns": 5,
+      "wall_ms": 19317,
+      "stop_reason": "exit",
+      "model": "deepseek/deepseek-flash"
+    },
+    {
+      "file": "go/03-step1/meta.json",
+      "stage": "go-step1",
+      "category": "pipeline",
+      "domain": "setup",
+      "tokens": {
+        "input": 135979,
+        "output": 10245,
+        "total": 146224
+      },
+      "turns": 9,
+      "wall_ms": 42681,
+      "stop_reason": "token_budget",
+      "model": "deepseek/deepseek-flash"
+    },
+    {
+      "file": "go/03-step1/repair-1/meta.json",
+      "stage": "go-step1-repair-1",
+      "category": "pipeline",
+      "domain": "setup",
+      "tokens": {
+        "input": 98221,
+        "output": 999,
+        "total": 99220
+      },
+      "turns": 10,
+      "wall_ms": 10114,
+      "stop_reason": "token_budget",
+      "model": "deepseek/deepseek-flash"
+    },
+    {
+      "file": "go/03-step1/repair-2/meta.json",
+      "stage": "go-step1-repair-2",
+      "category": "pipeline",
+      "domain": "setup",
+      "tokens": {
+        "input": 94381,
+        "output": 1377,
+        "total": 95758
+      },
+      "turns": 10,
+      "wall_ms": 10537,
+      "stop_reason": "token_budget",
+      "model": "deepseek/deepseek-flash"
+    },
+    {
+      "file": "go/04-revision/meta.json",
+      "stage": "go-revise",
+      "category": "pipeline",
+      "domain": "setup",
+      "tokens": {
+        "input": 88812,
+        "output": 5420,
+        "total": 94232
+      },
+      "turns": 7,
+      "wall_ms": 25161,
+      "stop_reason": "token_budget",
+      "model": "deepseek/deepseek-flash"
+    },
+    {
+      "file": "go/04-revision/repair-1/meta.json",
+      "stage": "go-revise-repair-1",
+      "category": "pipeline",
+      "domain": "setup",
+      "tokens": {
+        "input": 53263,
+        "output": 1182,
+        "total": 54445
+      },
+      "turns": 5,
+      "wall_ms": 7183,
+      "stop_reason": "token_budget",
+      "model": "deepseek/deepseek-flash"
+    },
+    {
+      "file": "go/05-step2/meta.json",
+      "stage": "go-step2",
+      "category": "pipeline",
+      "domain": "setup",
+      "tokens": {
+        "input": 48638,
+        "output": 11564,
+        "total": 60202
+      },
+      "turns": 3,
+      "wall_ms": 51531,
+      "stop_reason": "exit",
+      "model": "deepseek/deepseek-flash"
+    },
+    {
+      "file": "go/05-step2/repair-1/meta.json",
+      "stage": "go-step2-repair-1",
+      "category": "pipeline",
+      "domain": "setup",
+      "tokens": {
+        "input": 43724,
+        "output": 1685,
+        "total": 45409
+      },
+      "turns": 4,
+      "wall_ms": 8681,
+      "stop_reason": "token_budget",
+      "model": "deepseek/deepseek-flash"
+    },
+    {
+      "file": "go/05-step2/repair-2/meta.json",
+      "stage": "go-step2-repair-2",
+      "category": "pipeline",
+      "domain": "setup",
+      "tokens": {
+        "input": 44608,
+        "output": 10162,
+        "total": 54770
+      },
+      "turns": 3,
+      "wall_ms": 33878,
+      "stop_reason": "token_budget",
+      "model": "deepseek/deepseek-flash"
+    },
+    {
+      "file": "_failed-attempts/go-plan-attempt1/meta.json",
+      "stage": "go-plan",
+      "category": "setup/failed",
+      "domain": "setup",
+      "tokens": {
+        "input": 68576,
+        "output": 1963,
+        "total": 70539
+      },
+      "turns": 8,
+      "wall_ms": 22083,
+      "stop_reason": "token_budget",
+      "model": "deepseek/deepseek-flash"
+    },
+    {
+      "file": "_failed-attempts/go-plan-attempt1/repair-1/meta.json",
+      "stage": "go-plan-repair",
+      "category": "setup/failed",
+      "domain": "setup",
+      "tokens": {
+        "input": 38754,
+        "output": 1615,
+        "total": 40369
+      },
+      "turns": 7,
+      "wall_ms": 17404,
+      "stop_reason": "token_budget",
+      "model": "deepseek/deepseek-flash"
+    },
+    {
+      "file": "_smoke/meta.json",
+      "stage": "smoke-research",
+      "category": "setup/failed",
+      "domain": "setup",
+      "tokens": {
+        "input": 4943,
+        "output": 324,
+        "total": 5267
+      },
+      "turns": 3,
+      "wall_ms": 3194,
+      "stop_reason": "exit",
+      "model": "deepseek/deepseek-flash"
+    }
+  ],
+  "files": {
+    "plans": "go/0[12]-*/plan.v*.json, circuits/0[12]-*/plan.v*.json",
+    "pages": "<domain>/0[345]-*/page.html + manifest.json",
+    "probes": "<domain>/0[345]-*/*-probe.json",
+    "screenshots": "<domain>/*/*.png",
+    "sandbox": "sandbox-probe/"
+  }
+}

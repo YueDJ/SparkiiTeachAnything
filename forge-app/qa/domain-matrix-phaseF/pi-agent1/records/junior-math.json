@@ -1,0 +1,1105 @@
+{
+  "id": "junior-math",
+  "category": "stem",
+  "name": "初中数学",
+  "ask": "我想学初中数学",
+  "started_at": "2026-12-22T08:36:57.373Z",
+  "fixed_inputs": {
+    "direction": "初中数学",
+    "goal": "能独立解出七年级一元一次方程应用题并写出完整过程",
+    "item": "在数轴上圈出所给整数中的负数",
+    "map": [
+      "在数轴上圈出所给整数中的负数",
+      "计算所给有理数的四则混合式",
+      "合并同类项写出给定多项式的化简结果",
+      "去括号写出给定整式的化简结果",
+      "解出所给的一元一次方程",
+      "判断所给不等式变形是否正确",
+      "在方格图上画出给定角的余角",
+      "在表格中圈出所给数据的中位数"
+    ]
+  },
+  "pi": {
+    "model": "deepseek/deepseek-flash",
+    "tokens": {
+      "input": 30360,
+      "output": 2117,
+      "total": 32477
+    },
+    "wall_ms": 8781,
+    "turns": 5,
+    "stop_reason": "token_budget",
+    "exit_code": 1,
+    "tool_counts": {
+      "write": 1,
+      "bash": 2,
+      "edit": 2
+    },
+    "tool_calls": [
+      {
+        "tool": "write",
+        "arg": "draft.json"
+      },
+      {
+        "tool": "bash",
+        "arg": "cd \"C:/Users/YDJ/AppData/Local/Temp/pi-agent-gen-23196-1797928617374\" && node -e \"\nconst fs=require('fs');let s=fs.readFileSync('draft.json','utf8');\ns=s.replace('\\\"w\\\\\\\\\\\":50,\\\"h\\\":60,\\\"shape\\\":\\\"rect\\\"},\\\"id\\\":\\\"r5\\\"','\\\"w\\\":50,\\\"h\\\":60,\\\"shape\\\":\\\"rect\\\"},\\\"id\\\":\\\"r5\\\"');\nfs.writeFileSync('draft."
+      },
+      {
+        "tool": "edit",
+        "arg": "draft.json"
+      },
+      {
+        "tool": "edit",
+        "arg": "draft.json"
+      },
+      {
+        "tool": "bash",
+        "arg": "cd \"C:/Users/YDJ/AppData/Local/Temp/pi-agent-gen-23196-1797928617374\" && node validate.js draft.json --save draft.json"
+      }
+    ],
+    "artboard_source": "draft_fallback",
+    "validation": {
+      "ok": true,
+      "issue_count": 0,
+      "issues": []
+    },
+    "final_text": "",
+    "events_path": "pi_runs/junior-math/events.jsonl"
+  },
+  "clarify": {
+    "goal": "能独立解出七年级一元一次方程应用题并写出完整过程",
+    "reply": "目标是能独立解七年级一元一次方程应用题并写完整过程，大分项是数与式、方程不等式、几何图形、统计概率；能独立解并写过程算做成，不同就改。",
+    "sections": [
+      "数与式",
+      "方程与不等式",
+      "几何图形",
+      "函数初步",
+      "统计与概率"
+    ],
+    "map": [
+      "在数轴上圈出所给整数中的负数",
+      "计算所给有理数的四则混合式",
+      "合并同类项写出给定多项式的化简结果",
+      "去括号写出给定整式的化简结果",
+      "解出所给的一元一次方程",
+      "判断所给不等式变形是否正确",
+      "在方格图上画出给定角的余角",
+      "在表格中圈出所给数据的中位数"
+    ],
+    "suggested_name": "初中数学",
+    "degraded": false,
+    "error": "",
+    "map_note": ""
+  },
+  "direction": {
+    "name": "初中数学",
+    "goal": "能独立解出七年级一元一次方程应用题并写出完整过程"
+  },
+  "round": {
+    "active": "初中数学",
+    "goal": "能独立解出七年级一元一次方程应用题并写出完整过程",
+    "look_html": "",
+    "doc": {
+      "answer_key": {
+        "regions": [
+          "r1",
+          "r2"
+        ]
+      },
+      "content": [
+        {
+          "caption": "",
+          "scene": {
+            "backgroundSvg": "<svg viewBox=\"0 0 560 200\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"560\" height=\"200\" fill=\"#FFFFFF\"/><line x1=\"20\" y1=\"110\" x2=\"540\" y2=\"110\" stroke=\"#1B2026\" stroke-width=\"3\"/><polygon points=\"546,110 532,104 532,116\" fill=\"#1B2026\"/><line x1=\"20\" y1=\"110\" x2=\"20\" y2=\"110\" stroke=\"#1B2026\"/><text x=\"16\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-5</text><circle cx=\"70\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"52\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-4</text><circle cx=\"120\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"102\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-3</text><circle cx=\"170\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"152\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-2</text><circle cx=\"220\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"202\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-1</text><circle cx=\"270\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"258\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">0</text><circle cx=\"320\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"308\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">1</text><circle cx=\"370\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"358\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">2</text><circle cx=\"420\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"408\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">3</text><circle cx=\"470\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"458\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">4</text><circle cx=\"520\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"508\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">5</text></svg>",
+            "caption": "",
+            "height": 200,
+            "kind": "regions",
+            "regions": [
+              {
+                "h": 60,
+                "id": "r1",
+                "label": "-4",
+                "shape": "rect",
+                "w": 50,
+                "x": 45,
+                "y": 80
+              },
+              {
+                "h": 60,
+                "id": "r2",
+                "label": "-2",
+                "shape": "rect",
+                "w": 50,
+                "x": 145,
+                "y": 80
+              },
+              {
+                "h": 60,
+                "id": "r3",
+                "label": "0",
+                "shape": "rect",
+                "w": 50,
+                "x": 245,
+                "y": 80
+              },
+              {
+                "h": 60,
+                "id": "r4",
+                "label": "1",
+                "shape": "rect",
+                "w": 50,
+                "x": 295,
+                "y": 80
+              },
+              {
+                "h": 60,
+                "id": "r5",
+                "label": "3",
+                "shape": "rect",
+                "w": 50,
+                "x": 395,
+                "y": 80
+              }
+            ],
+            "width": 560
+          },
+          "type": "regions"
+        },
+        {
+          "caption": "数轴",
+          "svg": "<svg viewBox=\"0 0 560 200\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"560\" height=\"200\" fill=\"#FFFFFF\"/><line x1=\"20\" y1=\"110\" x2=\"540\" y2=\"110\" stroke=\"#1B2026\" stroke-width=\"3\"/><polygon points=\"546,110 532,104 532,116\" fill=\"#1B2026\"/><text x=\"16\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-5</text><circle cx=\"70\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"52\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-4</text><circle cx=\"120\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"102\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-3</text><circle cx=\"170\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"152\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-2</text><circle cx=\"220\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"202\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-1</text><circle cx=\"270\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"258\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">0</text><circle cx=\"320\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"308\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">1</text><circle cx=\"370\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"358\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">2</text><circle cx=\"420\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"408\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">3</text><circle cx=\"470\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"458\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">4</text><circle cx=\"520\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"508\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">5</text></svg>",
+          "type": "svg"
+        }
+      ],
+      "design": {
+        "difficulty": "medium",
+        "direction": "初中数学",
+        "goal": "能独立解出七年级一元一次方程应用题并写出完整过程",
+        "item": "在数轴上圈出所给整数中的负数",
+        "source": "七年级数学·有理数",
+        "title": "数轴上的负数"
+      },
+      "generation": {
+        "attempts": 1,
+        "critic": null,
+        "degraded": false,
+        "fact_critic": null,
+        "fallback": false,
+        "fallback_reason": "",
+        "final_prompt_version": "pi-eval-v1",
+        "pi_eval": {
+          "accepted": true,
+          "auto_redacted": false,
+          "doc_path": "C:\\Users\\YDJ\\AppData\\Local\\Temp\\sparky-domain-matrix-23196-1797928547033\\pending_eval_doc.json",
+          "source": "pi-agent"
+        },
+        "prompt_version": "artboard-v1",
+        "render_check": {
+          "board": null,
+          "components": [
+            "regions",
+            "svg"
+          ],
+          "interaction": "regions",
+          "pathCount": 0,
+          "pathsWithFill": 0,
+          "svgCount": 1,
+          "targets": 5,
+          "textLen": 0
+        },
+        "repairs": 0,
+        "tokens": 0,
+        "validation_errors": [],
+        "variant": ""
+      },
+      "interaction": {
+        "mode": "select",
+        "multi": true,
+        "requiredCount": 2,
+        "type": "regions"
+      },
+      "scene": {
+        "backgroundSvg": "<svg viewBox=\"0 0 560 200\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"560\" height=\"200\" fill=\"#FFFFFF\"/><line x1=\"20\" y1=\"110\" x2=\"540\" y2=\"110\" stroke=\"#1B2026\" stroke-width=\"3\"/><polygon points=\"546,110 532,104 532,116\" fill=\"#1B2026\"/><line x1=\"20\" y1=\"110\" x2=\"20\" y2=\"110\" stroke=\"#1B2026\"/><text x=\"16\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-5</text><circle cx=\"70\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"52\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-4</text><circle cx=\"120\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"102\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-3</text><circle cx=\"170\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"152\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-2</text><circle cx=\"220\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"202\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-1</text><circle cx=\"270\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"258\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">0</text><circle cx=\"320\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"308\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">1</text><circle cx=\"370\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"358\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">2</text><circle cx=\"420\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"408\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">3</text><circle cx=\"470\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"458\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">4</text><circle cx=\"520\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"508\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">5</text></svg>",
+        "caption": "",
+        "height": 200,
+        "kind": "regions",
+        "regions": [
+          {
+            "h": 60,
+            "id": "r1",
+            "label": "-4",
+            "shape": "rect",
+            "w": 50,
+            "x": 45,
+            "y": 80
+          },
+          {
+            "h": 60,
+            "id": "r2",
+            "label": "-2",
+            "shape": "rect",
+            "w": 50,
+            "x": 145,
+            "y": 80
+          },
+          {
+            "h": 60,
+            "id": "r3",
+            "label": "0",
+            "shape": "rect",
+            "w": 50,
+            "x": 245,
+            "y": 80
+          },
+          {
+            "h": 60,
+            "id": "r4",
+            "label": "1",
+            "shape": "rect",
+            "w": 50,
+            "x": 295,
+            "y": 80
+          },
+          {
+            "h": 60,
+            "id": "r5",
+            "label": "3",
+            "shape": "rect",
+            "w": 50,
+            "x": 395,
+            "y": 80
+          }
+        ],
+        "width": 560
+      },
+      "schema_version": "artboard-1",
+      "task": "在下图数轴上圈出 −4、−2、0、1、3 中的负数",
+      "verifier": "regions-v1"
+    },
+    "task": "在下图数轴上圈出 −4、−2、0、1、3 中的负数",
+    "control": {
+      "artboard_doc": {
+        "answer_key": {
+          "regions": [
+            "r1",
+            "r2"
+          ]
+        },
+        "content": [
+          {
+            "caption": "",
+            "scene": {
+              "backgroundSvg": "<svg viewBox=\"0 0 560 200\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"560\" height=\"200\" fill=\"#FFFFFF\"/><line x1=\"20\" y1=\"110\" x2=\"540\" y2=\"110\" stroke=\"#1B2026\" stroke-width=\"3\"/><polygon points=\"546,110 532,104 532,116\" fill=\"#1B2026\"/><line x1=\"20\" y1=\"110\" x2=\"20\" y2=\"110\" stroke=\"#1B2026\"/><text x=\"16\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-5</text><circle cx=\"70\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"52\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-4</text><circle cx=\"120\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"102\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-3</text><circle cx=\"170\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"152\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-2</text><circle cx=\"220\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"202\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-1</text><circle cx=\"270\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"258\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">0</text><circle cx=\"320\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"308\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">1</text><circle cx=\"370\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"358\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">2</text><circle cx=\"420\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"408\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">3</text><circle cx=\"470\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"458\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">4</text><circle cx=\"520\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"508\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">5</text></svg>",
+              "caption": "",
+              "height": 200,
+              "kind": "regions",
+              "regions": [
+                {
+                  "h": 60,
+                  "id": "r1",
+                  "label": "-4",
+                  "shape": "rect",
+                  "w": 50,
+                  "x": 45,
+                  "y": 80
+                },
+                {
+                  "h": 60,
+                  "id": "r2",
+                  "label": "-2",
+                  "shape": "rect",
+                  "w": 50,
+                  "x": 145,
+                  "y": 80
+                },
+                {
+                  "h": 60,
+                  "id": "r3",
+                  "label": "0",
+                  "shape": "rect",
+                  "w": 50,
+                  "x": 245,
+                  "y": 80
+                },
+                {
+                  "h": 60,
+                  "id": "r4",
+                  "label": "1",
+                  "shape": "rect",
+                  "w": 50,
+                  "x": 295,
+                  "y": 80
+                },
+                {
+                  "h": 60,
+                  "id": "r5",
+                  "label": "3",
+                  "shape": "rect",
+                  "w": 50,
+                  "x": 395,
+                  "y": 80
+                }
+              ],
+              "width": 560
+            },
+            "type": "regions"
+          },
+          {
+            "caption": "数轴",
+            "svg": "<svg viewBox=\"0 0 560 200\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"560\" height=\"200\" fill=\"#FFFFFF\"/><line x1=\"20\" y1=\"110\" x2=\"540\" y2=\"110\" stroke=\"#1B2026\" stroke-width=\"3\"/><polygon points=\"546,110 532,104 532,116\" fill=\"#1B2026\"/><text x=\"16\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-5</text><circle cx=\"70\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"52\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-4</text><circle cx=\"120\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"102\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-3</text><circle cx=\"170\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"152\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-2</text><circle cx=\"220\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"202\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-1</text><circle cx=\"270\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"258\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">0</text><circle cx=\"320\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"308\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">1</text><circle cx=\"370\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"358\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">2</text><circle cx=\"420\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"408\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">3</text><circle cx=\"470\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"458\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">4</text><circle cx=\"520\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"508\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">5</text></svg>",
+            "type": "svg"
+          }
+        ],
+        "design": {
+          "difficulty": "medium",
+          "direction": "初中数学",
+          "goal": "能独立解出七年级一元一次方程应用题并写出完整过程",
+          "item": "在数轴上圈出所给整数中的负数",
+          "source": "七年级数学·有理数",
+          "title": "数轴上的负数"
+        },
+        "generation": {
+          "attempts": 1,
+          "critic": null,
+          "degraded": false,
+          "fact_critic": null,
+          "fallback": false,
+          "fallback_reason": "",
+          "final_prompt_version": "pi-eval-v1",
+          "pi_eval": {
+            "accepted": true,
+            "auto_redacted": false,
+            "doc_path": "C:\\Users\\YDJ\\AppData\\Local\\Temp\\sparky-domain-matrix-23196-1797928547033\\pending_eval_doc.json",
+            "source": "pi-agent"
+          },
+          "prompt_version": "artboard-v1",
+          "render_check": {
+            "board": null,
+            "components": [
+              "regions",
+              "svg"
+            ],
+            "interaction": "regions",
+            "pathCount": 0,
+            "pathsWithFill": 0,
+            "svgCount": 1,
+            "targets": 5,
+            "textLen": 0
+          },
+          "repairs": 0,
+          "tokens": 0,
+          "validation_errors": [],
+          "variant": ""
+        },
+        "interaction": {
+          "mode": "select",
+          "multi": true,
+          "requiredCount": 2,
+          "type": "regions"
+        },
+        "scene": {
+          "backgroundSvg": "<svg viewBox=\"0 0 560 200\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"560\" height=\"200\" fill=\"#FFFFFF\"/><line x1=\"20\" y1=\"110\" x2=\"540\" y2=\"110\" stroke=\"#1B2026\" stroke-width=\"3\"/><polygon points=\"546,110 532,104 532,116\" fill=\"#1B2026\"/><line x1=\"20\" y1=\"110\" x2=\"20\" y2=\"110\" stroke=\"#1B2026\"/><text x=\"16\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-5</text><circle cx=\"70\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"52\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-4</text><circle cx=\"120\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"102\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-3</text><circle cx=\"170\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"152\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-2</text><circle cx=\"220\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"202\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">-1</text><circle cx=\"270\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"258\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">0</text><circle cx=\"320\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"308\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">1</text><circle cx=\"370\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"358\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">2</text><circle cx=\"420\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"408\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">3</text><circle cx=\"470\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"458\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">4</text><circle cx=\"520\" cy=\"110\" r=\"5\" fill=\"#1B2026\"/><text x=\"508\" y=\"134\" font-size=\"14\" fill=\"#1B2026\">5</text></svg>",
+          "caption": "",
+          "height": 200,
+          "kind": "regions",
+          "regions": [
+            {
+              "h": 60,
+              "id": "r1",
+              "label": "-4",
+              "shape": "rect",
+              "w": 50,
+              "x": 45,
+              "y": 80
+            },
+            {
+              "h": 60,
+              "id": "r2",
+              "label": "-2",
+              "shape": "rect",
+              "w": 50,
+              "x": 145,
+              "y": 80
+            },
+            {
+              "h": 60,
+              "id": "r3",
+              "label": "0",
+              "shape": "rect",
+              "w": 50,
+              "x": 245,
+              "y": 80
+            },
+            {
+              "h": 60,
+              "id": "r4",
+              "label": "1",
+              "shape": "rect",
+              "w": 50,
+              "x": 295,
+              "y": 80
+            },
+            {
+              "h": 60,
+              "id": "r5",
+              "label": "3",
+              "shape": "rect",
+              "w": 50,
+              "x": 395,
+              "y": 80
+            }
+          ],
+          "width": 560
+        },
+        "schema_version": "artboard-1",
+        "task": "在下图数轴上圈出 −4、−2、0、1、3 中的负数",
+        "verifier": "regions-v1"
+      },
+      "interaction": {
+        "mode": "select",
+        "multi": true,
+        "requiredCount": 2,
+        "type": "regions"
+      },
+      "regions": [
+        "r1",
+        "r2"
+      ],
+      "type": "text"
+    },
+    "items": [
+      {
+        "text": "在数轴上圈出所给整数中的负数",
+        "state": " "
+      },
+      {
+        "text": "计算所给有理数的四则混合式",
+        "state": " "
+      },
+      {
+        "text": "合并同类项写出给定多项式的化简结果",
+        "state": " "
+      },
+      {
+        "text": "去括号写出给定整式的化简结果",
+        "state": " "
+      },
+      {
+        "text": "解出所给的一元一次方程",
+        "state": " "
+      },
+      {
+        "text": "判断所给不等式变形是否正确",
+        "state": " "
+      },
+      {
+        "text": "在方格图上画出给定角的余角",
+        "state": " "
+      },
+      {
+        "text": "在表格中圈出所给数据的中位数",
+        "state": " "
+      }
+    ],
+    "done": 0,
+    "total": 8,
+    "recent": [],
+    "no_more": false,
+    "look_degraded": false,
+    "task_degraded": false,
+    "degraded": false,
+    "error": "",
+    "hint_max": 2,
+    "hint_used": 0,
+    "hint_remaining": 2,
+    "hint_submitted": false,
+    "hints": [],
+    "policy_version": "scaffold-v1",
+    "item_state": " ",
+    "feedback_tier": "standard",
+    "misconception_feed": "",
+    "round_kind": "",
+    "variant": "",
+    "variant_note": "",
+    "variant_prompt": "",
+    "item_index": 0,
+    "resumed_feedback": null,
+    "resumed_did": "",
+    "resumed_review": null
+  },
+  "pi_duration_ms": 8821,
+  "llm_calls": [],
+  "trace": [
+    {
+      "ts": "2026-12-22T08:37:06.224151400+00:00",
+      "stage": "round.validate",
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": "deepseek-flash",
+      "prompt_version": "pi-eval-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true,
+      "note": "issues=0"
+    },
+    {
+      "ts": "2026-12-22T08:37:06.224542+00:00",
+      "stage": "round.render_check",
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": "deepseek-flash",
+      "prompt_version": "pi-eval-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true,
+      "note": "{\"board\":null,\"components\":[\"regions\",\"svg\"],\"interaction\":\"regions\",\"pathCount\":0,\"pathsWithFill\":0,\"svgCount\":1,\"targets\":5,\"textLen\":0}"
+    }
+  ],
+  "dom": {
+    "viewport": {
+      "w": 820,
+      "h": 479
+    },
+    "surface": {
+      "x": 0,
+      "y": 0,
+      "w": 784,
+      "h": 441,
+      "scrollWidth": 784,
+      "clientWidth": 784,
+      "scrollHeight": 441,
+      "clientHeight": 441
+    },
+    "bodyScrollWidth": 820,
+    "look": {
+      "text": "-5\n-4\n-3\n-2\n-1\n0\n1\n2\n3\n4\n5\n-4\n-2\n0\n1\n3\n-5\n-4\n-3\n-2\n-1\n0\n1\n2\n3\n4\n5\n数轴",
+      "textLen": 68,
+      "htmlLen": 4611,
+      "rect": {
+        "w": 303,
+        "h": 291
+      },
+      "svgCount": 2,
+      "imgCount": 0,
+      "svgHasViewBox": true,
+      "shapes": [
+        {
+          "tag": "rect",
+          "fill": "rgb(255, 255, 255)",
+          "stroke": "none",
+          "fillAttr": "#FFFFFF",
+          "strokeAttr": null,
+          "w": 303,
+          "h": 108
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 281,
+          "h": 0
+        },
+        {
+          "tag": "polygon",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 8,
+          "h": 6
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 0,
+          "h": 0
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 5
+        },
+        {
+          "tag": "rect",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 27,
+          "h": 32
+        },
+        {
+          "tag": "rect",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 27,
+          "h": 32
+        },
+        {
+          "tag": "rect",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 27,
+          "h": 32
+        },
+        {
+          "tag": "rect",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 27,
+          "h": 32
+        },
+        {
+          "tag": "rect",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 27,
+          "h": 32
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(255, 255, 255)",
+          "stroke": "none",
+          "fillAttr": "#FFFFFF",
+          "strokeAttr": null,
+          "w": 303,
+          "h": 108
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 281,
+          "h": 0
+        },
+        {
+          "tag": "polygon",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 8,
+          "h": 6
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 5,
+          "h": 5
+        }
+      ],
+      "filledPaths": 0,
+      "rawFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "renderedFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "overflowKids": [],
+      "docComponentTypes": [
+        "regions",
+        "svg"
+      ],
+      "docSvgComponents": 1,
+      "docBoardComponents": 0
+    },
+    "taskPresent": true,
+    "taskText": "在下图数轴上圈出 −4、−2、0、1、3 中的负数",
+    "control": {
+      "rawType": "regions",
+      "interactionMode": "select",
+      "interactionSides": [],
+      "canPickSides": false,
+      "boardW": null,
+      "boardH": null,
+      "boardDom": false,
+      "boardSvg": false,
+      "boardCells": 0,
+      "boardCircles": 0,
+      "circleStats": {},
+      "pieceStats": {},
+      "pieceCount": 0,
+      "pieceTypes": [],
+      "pieceCountDoc": 0,
+      "sideButtons": 0,
+      "picksRendered": 0,
+      "regionTargets": 5,
+      "regionCountDoc": 5,
+      "canvasDom": false,
+      "canvasTools": 0,
+      "goCap": "",
+      "opts": 0,
+      "choiceOn": 0,
+      "tbox": false,
+      "codebox": false,
+      "submitDisabled": true
+    },
+    "renderCheck": {
+      "ok": true,
+      "issues": [],
+      "metrics": {
+        "svgCount": 2,
+        "pathCount": 0,
+        "defaultBlackPaths": 0,
+        "imgCount": 0,
+        "interaction": "regions",
+        "regionTargets": 5,
+        "regionExpected": 5,
+        "overflow": []
+      }
+    },
+    "hintsBtn": true,
+    "clickableActs": {
+      "dir": 8,
+      "log": 1,
+      "region": 5,
+      "cancel": 1,
+      "hint": 1,
+      "submit": 1
+    },
+    "feedbackPresent": false,
+    "degradedBadge": "",
+    "contentTextPreview": "接上下文上次卡点：还没有记录（先完成第一轮） · 当前进度：进度 0/8 · 当前：在数轴上圈出所给整数中的负数\n-5\n-4\n-3\n-2\n-1\n0\n1\n2\n3\n4\n5\n-4\n-2\n0\n1\n3\n-5\n-4\n-3\n-2\n-1\n0\n1\n2\n3\n4\n5\n数轴\n在下图数轴上圈出 −4、−2、0、1、3 中的负数\n-5\n-4\n-3\n-2\n-1\n0\n1\n2\n3\n4\n5\n-4\n-2\n0\n1\n3\n·\n提示 · 剩余 2/2\n提交"
+  },
+  "screenshot": "screenshots/junior-math.png",
+  "interaction": {
+    "kind": "regions",
+    "clicked": true,
+    "before": {
+      "targets": 5,
+      "cap": "·"
+    },
+    "after": {
+      "on": 1,
+      "cap": "r1",
+      "submitDisabled": false
+    },
+    "ok": true
+  },
+  "checks": {
+    "doc_present": true,
+    "doc_content_types": [
+      "regions",
+      "svg"
+    ],
+    "doc_generation": {
+      "attempts": 1,
+      "critic": null,
+      "degraded": false,
+      "fact_critic": null,
+      "fallback": false,
+      "fallback_reason": "",
+      "final_prompt_version": "pi-eval-v1",
+      "pi_eval": {
+        "accepted": true,
+        "auto_redacted": false,
+        "doc_path": "C:\\Users\\YDJ\\AppData\\Local\\Temp\\sparky-domain-matrix-23196-1797928547033\\pending_eval_doc.json",
+        "source": "pi-agent"
+      },
+      "prompt_version": "artboard-v1",
+      "render_check": {
+        "board": null,
+        "components": [
+          "regions",
+          "svg"
+        ],
+        "interaction": "regions",
+        "pathCount": 0,
+        "pathsWithFill": 0,
+        "svgCount": 1,
+        "targets": 5,
+        "textLen": 0
+      },
+      "repairs": 0,
+      "tokens": 0,
+      "validation_errors": [],
+      "variant": ""
+    },
+    "doc_critic_scores": null,
+    "doc_repairs": 0,
+    "doc_attempts": 1,
+    "doc_fallback": false,
+    "doc_verifier": "regions-v1",
+    "clarify_ok": true,
+    "round_ok": true,
+    "control_type": "regions",
+    "control_matches_dom": true,
+    "board_cells": 0,
+    "board_size": null,
+    "board_w": null,
+    "board_h": null,
+    "board_shape": "",
+    "board_theme": "",
+    "board_placement": "",
+    "board_pieces_total": 0,
+    "board_stones_total": 0,
+    "board_stone_types": [],
+    "board_piece_types": [],
+    "board_piece_type_count": 0,
+    "board_distinct_piece_colors": 0,
+    "board_sides": [],
+    "board_can_pick_sides": false,
+    "board_side_buttons": 0,
+    "board_interaction_mode": "select",
+    "board_stones_with_color_field": 0,
+    "board_stones_colorless": 0,
+    "board_rendered_black": 0,
+    "board_rendered_white": 0,
+    "board_rendered_pieces": 0,
+    "board_piece_render_matches": true,
+    "board_click_targets": 0,
+    "board_picks_rendered": 0,
+    "task_mentions_white_or_black": false,
+    "task_mentions_stone_color_but_colorless": false,
+    "task_requires_place_side": "",
+    "board_side_choice_available": true,
+    "board_renders_white_and_black": false,
+    "look_filled_paths_default_black": 0,
+    "look_svg_count": 2,
+    "look_img_count": 0,
+    "look_text_len": 68,
+    "look_shape_count": 32,
+    "look_has_diagram": true,
+    "sanitizer_removed_something": false,
+    "look_raw_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "look_rendered_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "render_check_ok": true,
+    "render_check_issues": [],
+    "render_check_metrics": {
+      "svgCount": 2,
+      "pathCount": 0,
+      "defaultBlackPaths": 0,
+      "imgCount": 0,
+      "interaction": "regions",
+      "regionTargets": 5,
+      "regionExpected": 5,
+      "overflow": []
+    },
+    "layout_overflow": false,
+    "look_contains_answer_or_options": false,
+    "look_mentions_answer_like_phrase": false,
+    "task_heuristic_needs_visual": true,
+    "control_is_text": false,
+    "visual_expected_but_text_control": false,
+    "interaction_ok": true,
+    "look_task_item_present": {
+      "goal": "能独立解出七年级一元一次方程应用题并写出完整过程",
+      "item_index": 0,
+      "item_text": "在数轴上圈出所给整数中的负数",
+      "task": "在下图数轴上圈出 −4、−2、0、1、3 中的负数"
+    },
+    "task_mentions_color": false,
+    "all_ok_basic": true
+  },
+  "item_text": "在数轴上圈出所给整数中的负数",
+  "app_duration_ms": 9715,
+  "duration_ms": 18536
+}

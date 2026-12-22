@@ -1,0 +1,1616 @@
+{
+  "id": "go-owner-fixture",
+  "category": "board",
+  "name": "围棋对弈",
+  "ask": "我想学围棋",
+  "started_at": "2026-12-22T08:35:49.129Z",
+  "fixed_inputs": {
+    "direction": "围棋对弈",
+    "goal": "独立完整下完一盘19路棋并复盘记谱",
+    "item": "摆出棋盘气数并数出气",
+    "map": [
+      "摆出棋盘气数并数出气",
+      "标出被吃子与提子处",
+      "画出单眼与双眼活形",
+      "写出常见死活题正解手",
+      "对照棋谱列出对局错误处",
+      "复盘找出一手关键败着",
+      "独立下完一盘19路到终局",
+      "写出本盘复盘要点与记谱"
+    ]
+  },
+  "pi": {
+    "model": "deepseek/deepseek-flash",
+    "tokens": {
+      "input": 22312,
+      "output": 1289,
+      "total": 23601
+    },
+    "wall_ms": 7048,
+    "turns": 5,
+    "stop_reason": "exit",
+    "exit_code": 0,
+    "tool_counts": {
+      "write": 1,
+      "bash": 3
+    },
+    "tool_calls": [
+      {
+        "tool": "write",
+        "arg": "draft.json"
+      },
+      {
+        "tool": "bash",
+        "arg": "node compute.js \"\nconst b=[[4,4],[5,4],[4,5],[5,5]];\nconst occ=new Set(['4,4','5,4','4,5','5,5','3,4','4,3','6,4','4,6']);\nconst libs=new Set();\nfor(const [x,y] of b){for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx>=0&&nx<9&&ny>=0&&ny<9&&!occ.has(nx+','+ny))libs.add(nx+"
+      },
+      {
+        "tool": "bash",
+        "arg": "node validate.js draft.json --save draft.json"
+      },
+      {
+        "tool": "bash",
+        "arg": "cp draft.json artboard.json && node validate.js artboard.json --save artboard.json"
+      }
+    ],
+    "artboard_source": "artboard",
+    "validation": {
+      "ok": true,
+      "issue_count": 0,
+      "issues": []
+    },
+    "final_text": "DONE — `artboard.json` validated `ok:true` (9 路棋盘，中央 2×2 黑棋一块、四周 4 枚白棋，要求标出 4 个气点；气点数已用 compute.js 独立核算)。",
+    "events_path": "pi_runs/go-owner-fixture/events.jsonl"
+  },
+  "clarify": {
+    "goal": "独立完成一盘9路围棋对局并数子判胜负",
+    "reply": "目标是可以独立下完一盘9路围棋并判出胜负，大分项是规则、落子、死活、终局。",
+    "sections": [
+      "规则",
+      "落子",
+      "吃子",
+      "死活",
+      "终局"
+    ],
+    "map": [
+      "在9路棋盘上标出全部星位",
+      "在棋盘上点出禁止落子的禁入点",
+      "在棋盘上标出气被占尽的棋子",
+      "摆出提走单颗无气黑子的局面",
+      "在示意图上圈出双真眼的活棋形",
+      "判断给出的围棋局面是否终局",
+      "在9路终局图上标出双方各自的空",
+      "完成一盘9路围棋对局"
+    ],
+    "suggested_name": "围棋对局",
+    "degraded": false,
+    "error": "",
+    "map_note": "地图项提醒：第 2 项「在棋盘上点出禁止落子的禁入点」：包含多个动作（点出+落子）"
+  },
+  "direction": {
+    "name": "围棋对弈",
+    "goal": "独立完整下完一盘19路棋并复盘记谱"
+  },
+  "round": {
+    "active": "围棋对弈",
+    "goal": "独立完整下完一盘19路棋并复盘记谱",
+    "look_html": "",
+    "doc": {
+      "answer_key": {
+        "points": [
+          {
+            "side": "black",
+            "x": 3,
+            "y": 5
+          },
+          {
+            "side": "black",
+            "x": 6,
+            "y": 5
+          },
+          {
+            "side": "black",
+            "x": 5,
+            "y": 3
+          },
+          {
+            "side": "black",
+            "x": 5,
+            "y": 6
+          }
+        ]
+      },
+      "content": [
+        {
+          "text": "棋子上、下、左、右紧邻的空交叉点，就是这枚棋子的“气”。相连成一块的同色棋子共用气：数一块棋的气时，看这块棋所有棋子外沿紧邻的空点，每点只算一次。",
+          "title": "气的定义",
+          "tone": "info",
+          "type": "callout"
+        },
+        {
+          "caption": "",
+          "scene": {
+            "caption": "",
+            "h": 9,
+            "kind": "board",
+            "marks": [],
+            "pieceTypes": [
+              {
+                "color": "#1B2026",
+                "glyph": "黑",
+                "id": "black",
+                "label": "黑",
+                "shape": "circle",
+                "side": "black",
+                "stroke": "#58616D"
+              },
+              {
+                "color": "#F4F1E6",
+                "glyph": "白",
+                "id": "white",
+                "label": "白",
+                "shape": "circle",
+                "side": "white",
+                "stroke": "#B7C1CA"
+              },
+              {
+                "color": "#2F7FD8",
+                "glyph": "气",
+                "id": "mark",
+                "label": "气",
+                "shape": "square",
+                "side": "black",
+                "stroke": "#58616D"
+              }
+            ],
+            "pieces": [
+              {
+                "side": "black",
+                "type": "black",
+                "x": 4,
+                "y": 4
+              },
+              {
+                "side": "black",
+                "type": "black",
+                "x": 5,
+                "y": 4
+              },
+              {
+                "side": "black",
+                "type": "black",
+                "x": 4,
+                "y": 5
+              },
+              {
+                "side": "black",
+                "type": "black",
+                "x": 5,
+                "y": 5
+              },
+              {
+                "side": "white",
+                "type": "white",
+                "x": 3,
+                "y": 4
+              },
+              {
+                "side": "white",
+                "type": "white",
+                "x": 4,
+                "y": 3
+              },
+              {
+                "side": "white",
+                "type": "white",
+                "x": 6,
+                "y": 4
+              },
+              {
+                "side": "white",
+                "type": "white",
+                "x": 4,
+                "y": 6
+              }
+            ],
+            "placement": "intersection",
+            "shape": "grid",
+            "showCoords": true,
+            "sides": [
+              "black",
+              "white"
+            ],
+            "stars": [],
+            "theme": "wood",
+            "w": 9
+          },
+          "type": "board"
+        },
+        {
+          "text": "棋盘为 9 路，坐标以左上角为 (0,0)，横向为 x、纵向为 y。盘上中央有一块相连的黑棋，四周紧贴着几枚白棋。请数出这块黑棋被白棋围住之外还剩的全部气点。",
+          "type": "markdown"
+        }
+      ],
+      "design": {
+        "difficulty": "medium",
+        "direction": "围棋对弈",
+        "goal": "独立完整下完一盘19路棋并复盘记谱",
+        "item": "摆出棋盘气数并数出气",
+        "source": "围棋入门 · 气与 liberties",
+        "title": "数气：找出黑棋一块棋的气"
+      },
+      "generation": {
+        "attempts": 1,
+        "critic": null,
+        "degraded": false,
+        "fact_critic": null,
+        "fallback": false,
+        "fallback_reason": "",
+        "final_prompt_version": "pi-eval-v1",
+        "pi_eval": {
+          "accepted": true,
+          "auto_redacted": false,
+          "doc_path": "C:\\Users\\YDJ\\AppData\\Local\\Temp\\sparky-domain-matrix-23196-1797928547033\\pending_eval_doc.json",
+          "source": "pi-agent"
+        },
+        "prompt_version": "artboard-v1",
+        "render_check": {
+          "board": {
+            "byColor": {
+              "#1B2026": 4,
+              "#F4F1E6": 4
+            },
+            "byType": {
+              "black": 4,
+              "white": 4
+            },
+            "h": 9,
+            "marks": 0,
+            "pieceTypes": [
+              "black",
+              "white",
+              "mark"
+            ],
+            "pieces": 8,
+            "targets": 81,
+            "w": 9
+          },
+          "components": [
+            "callout",
+            "board",
+            "markdown"
+          ],
+          "interaction": "board",
+          "pathCount": 0,
+          "pathsWithFill": 0,
+          "svgCount": 0,
+          "targets": 81,
+          "textLen": 152
+        },
+        "repairs": 0,
+        "tokens": 0,
+        "validation_errors": [],
+        "variant": ""
+      },
+      "interaction": {
+        "canPickSides": false,
+        "defaultSide": "black",
+        "mode": "mark",
+        "multi": true,
+        "occupiedPolicy": "block",
+        "requiredCount": 4,
+        "sides": [
+          "black"
+        ],
+        "type": "board"
+      },
+      "scene": {
+        "caption": "",
+        "h": 9,
+        "kind": "board",
+        "marks": [],
+        "pieceTypes": [
+          {
+            "color": "#1B2026",
+            "glyph": "黑",
+            "id": "black",
+            "label": "黑",
+            "shape": "circle",
+            "side": "black",
+            "stroke": "#58616D"
+          },
+          {
+            "color": "#F4F1E6",
+            "glyph": "白",
+            "id": "white",
+            "label": "白",
+            "shape": "circle",
+            "side": "white",
+            "stroke": "#B7C1CA"
+          },
+          {
+            "color": "#2F7FD8",
+            "glyph": "气",
+            "id": "mark",
+            "label": "气",
+            "shape": "square",
+            "side": "black",
+            "stroke": "#58616D"
+          }
+        ],
+        "pieces": [
+          {
+            "side": "black",
+            "type": "black",
+            "x": 4,
+            "y": 4
+          },
+          {
+            "side": "black",
+            "type": "black",
+            "x": 5,
+            "y": 4
+          },
+          {
+            "side": "black",
+            "type": "black",
+            "x": 4,
+            "y": 5
+          },
+          {
+            "side": "black",
+            "type": "black",
+            "x": 5,
+            "y": 5
+          },
+          {
+            "side": "white",
+            "type": "white",
+            "x": 3,
+            "y": 4
+          },
+          {
+            "side": "white",
+            "type": "white",
+            "x": 4,
+            "y": 3
+          },
+          {
+            "side": "white",
+            "type": "white",
+            "x": 6,
+            "y": 4
+          },
+          {
+            "side": "white",
+            "type": "white",
+            "x": 4,
+            "y": 6
+          }
+        ],
+        "placement": "intersection",
+        "shape": "grid",
+        "showCoords": true,
+        "sides": [
+          "black",
+          "white"
+        ],
+        "stars": [],
+        "theme": "wood",
+        "w": 9
+      },
+      "schema_version": "artboard-1",
+      "task": "在棋盘上标出黑棋这一块的全部气点（每个气点点击一次）",
+      "verifier": "board-v1"
+    },
+    "task": "在棋盘上标出黑棋这一块的全部气点（每个气点点击一次）",
+    "control": {
+      "answer": [
+        [
+          3,
+          5
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          5,
+          6
+        ]
+      ],
+      "artboard_doc": {
+        "answer_key": {
+          "points": [
+            {
+              "side": "black",
+              "x": 3,
+              "y": 5
+            },
+            {
+              "side": "black",
+              "x": 6,
+              "y": 5
+            },
+            {
+              "side": "black",
+              "x": 5,
+              "y": 3
+            },
+            {
+              "side": "black",
+              "x": 5,
+              "y": 6
+            }
+          ]
+        },
+        "content": [
+          {
+            "text": "棋子上、下、左、右紧邻的空交叉点，就是这枚棋子的“气”。相连成一块的同色棋子共用气：数一块棋的气时，看这块棋所有棋子外沿紧邻的空点，每点只算一次。",
+            "title": "气的定义",
+            "tone": "info",
+            "type": "callout"
+          },
+          {
+            "caption": "",
+            "scene": {
+              "caption": "",
+              "h": 9,
+              "kind": "board",
+              "marks": [],
+              "pieceTypes": [
+                {
+                  "color": "#1B2026",
+                  "glyph": "黑",
+                  "id": "black",
+                  "label": "黑",
+                  "shape": "circle",
+                  "side": "black",
+                  "stroke": "#58616D"
+                },
+                {
+                  "color": "#F4F1E6",
+                  "glyph": "白",
+                  "id": "white",
+                  "label": "白",
+                  "shape": "circle",
+                  "side": "white",
+                  "stroke": "#B7C1CA"
+                },
+                {
+                  "color": "#2F7FD8",
+                  "glyph": "气",
+                  "id": "mark",
+                  "label": "气",
+                  "shape": "square",
+                  "side": "black",
+                  "stroke": "#58616D"
+                }
+              ],
+              "pieces": [
+                {
+                  "side": "black",
+                  "type": "black",
+                  "x": 4,
+                  "y": 4
+                },
+                {
+                  "side": "black",
+                  "type": "black",
+                  "x": 5,
+                  "y": 4
+                },
+                {
+                  "side": "black",
+                  "type": "black",
+                  "x": 4,
+                  "y": 5
+                },
+                {
+                  "side": "black",
+                  "type": "black",
+                  "x": 5,
+                  "y": 5
+                },
+                {
+                  "side": "white",
+                  "type": "white",
+                  "x": 3,
+                  "y": 4
+                },
+                {
+                  "side": "white",
+                  "type": "white",
+                  "x": 4,
+                  "y": 3
+                },
+                {
+                  "side": "white",
+                  "type": "white",
+                  "x": 6,
+                  "y": 4
+                },
+                {
+                  "side": "white",
+                  "type": "white",
+                  "x": 4,
+                  "y": 6
+                }
+              ],
+              "placement": "intersection",
+              "shape": "grid",
+              "showCoords": true,
+              "sides": [
+                "black",
+                "white"
+              ],
+              "stars": [],
+              "theme": "wood",
+              "w": 9
+            },
+            "type": "board"
+          },
+          {
+            "text": "棋盘为 9 路，坐标以左上角为 (0,0)，横向为 x、纵向为 y。盘上中央有一块相连的黑棋，四周紧贴着几枚白棋。请数出这块黑棋被白棋围住之外还剩的全部气点。",
+            "type": "markdown"
+          }
+        ],
+        "design": {
+          "difficulty": "medium",
+          "direction": "围棋对弈",
+          "goal": "独立完整下完一盘19路棋并复盘记谱",
+          "item": "摆出棋盘气数并数出气",
+          "source": "围棋入门 · 气与 liberties",
+          "title": "数气：找出黑棋一块棋的气"
+        },
+        "generation": {
+          "attempts": 1,
+          "critic": null,
+          "degraded": false,
+          "fact_critic": null,
+          "fallback": false,
+          "fallback_reason": "",
+          "final_prompt_version": "pi-eval-v1",
+          "pi_eval": {
+            "accepted": true,
+            "auto_redacted": false,
+            "doc_path": "C:\\Users\\YDJ\\AppData\\Local\\Temp\\sparky-domain-matrix-23196-1797928547033\\pending_eval_doc.json",
+            "source": "pi-agent"
+          },
+          "prompt_version": "artboard-v1",
+          "render_check": {
+            "board": {
+              "byColor": {
+                "#1B2026": 4,
+                "#F4F1E6": 4
+              },
+              "byType": {
+                "black": 4,
+                "white": 4
+              },
+              "h": 9,
+              "marks": 0,
+              "pieceTypes": [
+                "black",
+                "white",
+                "mark"
+              ],
+              "pieces": 8,
+              "targets": 81,
+              "w": 9
+            },
+            "components": [
+              "callout",
+              "board",
+              "markdown"
+            ],
+            "interaction": "board",
+            "pathCount": 0,
+            "pathsWithFill": 0,
+            "svgCount": 0,
+            "targets": 81,
+            "textLen": 152
+          },
+          "repairs": 0,
+          "tokens": 0,
+          "validation_errors": [],
+          "variant": ""
+        },
+        "interaction": {
+          "canPickSides": false,
+          "defaultSide": "black",
+          "mode": "mark",
+          "multi": true,
+          "occupiedPolicy": "block",
+          "requiredCount": 4,
+          "sides": [
+            "black"
+          ],
+          "type": "board"
+        },
+        "scene": {
+          "caption": "",
+          "h": 9,
+          "kind": "board",
+          "marks": [],
+          "pieceTypes": [
+            {
+              "color": "#1B2026",
+              "glyph": "黑",
+              "id": "black",
+              "label": "黑",
+              "shape": "circle",
+              "side": "black",
+              "stroke": "#58616D"
+            },
+            {
+              "color": "#F4F1E6",
+              "glyph": "白",
+              "id": "white",
+              "label": "白",
+              "shape": "circle",
+              "side": "white",
+              "stroke": "#B7C1CA"
+            },
+            {
+              "color": "#2F7FD8",
+              "glyph": "气",
+              "id": "mark",
+              "label": "气",
+              "shape": "square",
+              "side": "black",
+              "stroke": "#58616D"
+            }
+          ],
+          "pieces": [
+            {
+              "side": "black",
+              "type": "black",
+              "x": 4,
+              "y": 4
+            },
+            {
+              "side": "black",
+              "type": "black",
+              "x": 5,
+              "y": 4
+            },
+            {
+              "side": "black",
+              "type": "black",
+              "x": 4,
+              "y": 5
+            },
+            {
+              "side": "black",
+              "type": "black",
+              "x": 5,
+              "y": 5
+            },
+            {
+              "side": "white",
+              "type": "white",
+              "x": 3,
+              "y": 4
+            },
+            {
+              "side": "white",
+              "type": "white",
+              "x": 4,
+              "y": 3
+            },
+            {
+              "side": "white",
+              "type": "white",
+              "x": 6,
+              "y": 4
+            },
+            {
+              "side": "white",
+              "type": "white",
+              "x": 4,
+              "y": 6
+            }
+          ],
+          "placement": "intersection",
+          "shape": "grid",
+          "showCoords": true,
+          "sides": [
+            "black",
+            "white"
+          ],
+          "stars": [],
+          "theme": "wood",
+          "w": 9
+        },
+        "schema_version": "artboard-1",
+        "task": "在棋盘上标出黑棋这一块的全部气点（每个气点点击一次）",
+        "verifier": "board-v1"
+      },
+      "h": 9,
+      "interaction": {
+        "canPickSides": false,
+        "defaultSide": "black",
+        "mode": "mark",
+        "multi": true,
+        "occupiedPolicy": "block",
+        "requiredCount": 4,
+        "sides": [
+          "black"
+        ],
+        "type": "board"
+      },
+      "multi": true,
+      "size": 9,
+      "stones": [
+        [
+          4,
+          4,
+          "b"
+        ],
+        [
+          4,
+          5,
+          "b"
+        ],
+        [
+          5,
+          4,
+          "b"
+        ],
+        [
+          5,
+          5,
+          "b"
+        ],
+        [
+          4,
+          3,
+          "w"
+        ],
+        [
+          3,
+          4,
+          "w"
+        ],
+        [
+          4,
+          6,
+          "w"
+        ],
+        [
+          6,
+          4,
+          "w"
+        ]
+      ],
+      "type": "board",
+      "w": 9
+    },
+    "items": [
+      {
+        "text": "摆出棋盘气数并数出气",
+        "state": " "
+      },
+      {
+        "text": "标出被吃子与提子处",
+        "state": " "
+      },
+      {
+        "text": "画出单眼与双眼活形",
+        "state": " "
+      },
+      {
+        "text": "写出常见死活题正解手",
+        "state": " "
+      },
+      {
+        "text": "对照棋谱列出对局错误处",
+        "state": " "
+      },
+      {
+        "text": "复盘找出一手关键败着",
+        "state": " "
+      },
+      {
+        "text": "独立下完一盘19路到终局",
+        "state": " "
+      },
+      {
+        "text": "写出本盘复盘要点与记谱",
+        "state": " "
+      }
+    ],
+    "done": 0,
+    "total": 8,
+    "recent": [],
+    "no_more": false,
+    "look_degraded": false,
+    "task_degraded": false,
+    "degraded": false,
+    "error": "",
+    "hint_max": 2,
+    "hint_used": 0,
+    "hint_remaining": 2,
+    "hint_submitted": false,
+    "hints": [],
+    "policy_version": "scaffold-v1",
+    "item_state": " ",
+    "feedback_tier": "standard",
+    "misconception_feed": "",
+    "round_kind": "",
+    "variant": "",
+    "variant_note": "",
+    "variant_prompt": "",
+    "item_index": 0,
+    "resumed_feedback": null,
+    "resumed_did": "",
+    "resumed_review": null
+  },
+  "pi_duration_ms": 7081,
+  "llm_calls": [],
+  "trace": [
+    {
+      "ts": "2026-12-22T08:35:56.240622500+00:00",
+      "stage": "round.validate",
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": "deepseek-flash",
+      "prompt_version": "pi-eval-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true,
+      "note": "issues=0"
+    },
+    {
+      "ts": "2026-12-22T08:35:56.241023900+00:00",
+      "stage": "round.render_check",
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": "deepseek-flash",
+      "prompt_version": "pi-eval-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true,
+      "note": "{\"board\":{\"byColor\":{\"#1B2026\":4,\"#F4F1E6\":4},\"byType\":{\"black\":4,\"white\":4},\"h\":9,\"marks\":0,\"pieceTypes\":[\"black\",\"white\",\"mark\"],\"pieces\":8,\"targets\":81,\"w\":9},\"components\":[\"callout\",\"board\",\"markdown\"],\"interaction\":\"board\",\"pathCount\":0,\"pathsWithFill\":0,\"svgCount\":0,\"targets\":81,\"textLen\":152}"
+    }
+  ],
+  "dom": {
+    "viewport": {
+      "w": 758,
+      "h": 766
+    },
+    "surface": {
+      "x": 0,
+      "y": 0,
+      "w": 720,
+      "h": 728,
+      "scrollWidth": 720,
+      "clientWidth": 720,
+      "scrollHeight": 728,
+      "clientHeight": 728
+    },
+    "bodyScrollWidth": 758,
+    "look": {
+      "text": "气的定义\n\n棋子上、下、左、右紧邻的空交叉点，就是这枚棋子的“气”。相连成一块的同色棋子共用气：数一块棋的气时，看这块棋所有棋子外沿紧邻的空点，每点只算一次。\n\nA\nB\nC\nD\nE\nF\nG\nH\nI\n1\n2\n3\n4\n5\n6\n7\n8\n9\n\n棋盘为 9 路，坐标以左上角为 (0,0)，横向为 x、纵向为 y。盘上中央有一块相连的黑棋，四周紧贴着几枚白棋。请数出这块黑棋被白棋围住之外还剩的全部气点。",
+      "textLen": 197,
+      "htmlLen": 6049,
+      "rect": {
+        "w": 303,
+        "h": 590
+      },
+      "svgCount": 1,
+      "imgCount": 0,
+      "svgHasViewBox": true,
+      "shapes": [
+        {
+          "tag": "rect",
+          "fill": "url(\"#abg15775968\")",
+          "stroke": "none",
+          "fillAttr": "url(#abg15775968)",
+          "strokeAttr": null,
+          "w": 303,
+          "h": 303
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(90, 72, 54)",
+          "fillAttr": null,
+          "strokeAttr": "#5A4836",
+          "w": 259,
+          "h": 0
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(90, 72, 54)",
+          "fillAttr": null,
+          "strokeAttr": "#5A4836",
+          "w": 259,
+          "h": 0
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(90, 72, 54)",
+          "fillAttr": null,
+          "strokeAttr": "#5A4836",
+          "w": 259,
+          "h": 0
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(90, 72, 54)",
+          "fillAttr": null,
+          "strokeAttr": "#5A4836",
+          "w": 259,
+          "h": 0
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(90, 72, 54)",
+          "fillAttr": null,
+          "strokeAttr": "#5A4836",
+          "w": 259,
+          "h": 0
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(90, 72, 54)",
+          "fillAttr": null,
+          "strokeAttr": "#5A4836",
+          "w": 259,
+          "h": 0
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(90, 72, 54)",
+          "fillAttr": null,
+          "strokeAttr": "#5A4836",
+          "w": 259,
+          "h": 0
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(90, 72, 54)",
+          "fillAttr": null,
+          "strokeAttr": "#5A4836",
+          "w": 259,
+          "h": 0
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(90, 72, 54)",
+          "fillAttr": null,
+          "strokeAttr": "#5A4836",
+          "w": 259,
+          "h": 0
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(90, 72, 54)",
+          "fillAttr": null,
+          "strokeAttr": "#5A4836",
+          "w": 0,
+          "h": 259
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(90, 72, 54)",
+          "fillAttr": null,
+          "strokeAttr": "#5A4836",
+          "w": 0,
+          "h": 259
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(90, 72, 54)",
+          "fillAttr": null,
+          "strokeAttr": "#5A4836",
+          "w": 0,
+          "h": 259
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(90, 72, 54)",
+          "fillAttr": null,
+          "strokeAttr": "#5A4836",
+          "w": 0,
+          "h": 259
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(90, 72, 54)",
+          "fillAttr": null,
+          "strokeAttr": "#5A4836",
+          "w": 0,
+          "h": 259
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(90, 72, 54)",
+          "fillAttr": null,
+          "strokeAttr": "#5A4836",
+          "w": 0,
+          "h": 259
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(90, 72, 54)",
+          "fillAttr": null,
+          "strokeAttr": "#5A4836",
+          "w": 0,
+          "h": 259
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(90, 72, 54)",
+          "fillAttr": null,
+          "strokeAttr": "#5A4836",
+          "w": 0,
+          "h": 259
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(90, 72, 54)",
+          "fillAttr": null,
+          "strokeAttr": "#5A4836",
+          "w": 0,
+          "h": 259
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "rgb(88, 97, 109)",
+          "fillAttr": "#1B2026",
+          "strokeAttr": "#58616D",
+          "w": 25,
+          "h": 25
+        },
+        {
+          "tag": "ellipse",
+          "fill": "rgb(138, 150, 163)",
+          "stroke": "none",
+          "fillAttr": "#8A96A3",
+          "strokeAttr": null,
+          "w": 8,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "rgb(88, 97, 109)",
+          "fillAttr": "#1B2026",
+          "strokeAttr": "#58616D",
+          "w": 25,
+          "h": 25
+        },
+        {
+          "tag": "ellipse",
+          "fill": "rgb(138, 150, 163)",
+          "stroke": "none",
+          "fillAttr": "#8A96A3",
+          "strokeAttr": null,
+          "w": 8,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "rgb(88, 97, 109)",
+          "fillAttr": "#1B2026",
+          "strokeAttr": "#58616D",
+          "w": 25,
+          "h": 25
+        },
+        {
+          "tag": "ellipse",
+          "fill": "rgb(138, 150, 163)",
+          "stroke": "none",
+          "fillAttr": "#8A96A3",
+          "strokeAttr": null,
+          "w": 8,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "rgb(88, 97, 109)",
+          "fillAttr": "#1B2026",
+          "strokeAttr": "#58616D",
+          "w": 25,
+          "h": 25
+        },
+        {
+          "tag": "ellipse",
+          "fill": "rgb(138, 150, 163)",
+          "stroke": "none",
+          "fillAttr": "#8A96A3",
+          "strokeAttr": null,
+          "w": 8,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(244, 241, 230)",
+          "stroke": "rgb(183, 193, 202)",
+          "fillAttr": "#F4F1E6",
+          "strokeAttr": "#B7C1CA",
+          "w": 25,
+          "h": 25
+        },
+        {
+          "tag": "ellipse",
+          "fill": "rgb(255, 255, 255)",
+          "stroke": "none",
+          "fillAttr": "#FFFFFF",
+          "strokeAttr": null,
+          "w": 8,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(244, 241, 230)",
+          "stroke": "rgb(183, 193, 202)",
+          "fillAttr": "#F4F1E6",
+          "strokeAttr": "#B7C1CA",
+          "w": 25,
+          "h": 25
+        },
+        {
+          "tag": "ellipse",
+          "fill": "rgb(255, 255, 255)",
+          "stroke": "none",
+          "fillAttr": "#FFFFFF",
+          "strokeAttr": null,
+          "w": 8,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(244, 241, 230)",
+          "stroke": "rgb(183, 193, 202)",
+          "fillAttr": "#F4F1E6",
+          "strokeAttr": "#B7C1CA",
+          "w": 25,
+          "h": 25
+        },
+        {
+          "tag": "ellipse",
+          "fill": "rgb(255, 255, 255)",
+          "stroke": "none",
+          "fillAttr": "#FFFFFF",
+          "strokeAttr": null,
+          "w": 8,
+          "h": 5
+        },
+        {
+          "tag": "circle",
+          "fill": "rgb(244, 241, 230)",
+          "stroke": "rgb(183, 193, 202)",
+          "fillAttr": "#F4F1E6",
+          "strokeAttr": "#B7C1CA",
+          "w": 25,
+          "h": 25
+        },
+        {
+          "tag": "ellipse",
+          "fill": "rgb(255, 255, 255)",
+          "stroke": "none",
+          "fillAttr": "#FFFFFF",
+          "strokeAttr": null,
+          "w": 8,
+          "h": 5
+        }
+      ],
+      "filledPaths": 0,
+      "rawFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "renderedFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": true,
+        "url_css": true,
+        "external_http": false
+      },
+      "overflowKids": [],
+      "docComponentTypes": [
+        "callout",
+        "board",
+        "markdown"
+      ],
+      "docSvgComponents": 0,
+      "docBoardComponents": 1
+    },
+    "taskPresent": true,
+    "taskText": "在棋盘上标出黑棋这一块的全部气点（每个气点点击一次）",
+    "control": {
+      "rawType": "board",
+      "interactionMode": "mark",
+      "interactionSides": [
+        "black"
+      ],
+      "canPickSides": false,
+      "boardW": 9,
+      "boardH": 9,
+      "boardDom": true,
+      "boardSvg": true,
+      "boardCells": 81,
+      "boardCircles": 89,
+      "circleStats": {
+        "fill=#1B2026|stroke=#58616D|r=12.2|act=": 4,
+        "fill=#F4F1E6|stroke=#B7C1CA|r=12.2|act=": 4,
+        "fill=transparent|stroke=|r=14.1|act=cell": 81
+      },
+      "pieceStats": {
+        "type=black|side=black|fill=#1B2026": 4,
+        "type=white|side=white|fill=#F4F1E6": 4
+      },
+      "pieceCount": 8,
+      "pieceTypes": [
+        {
+          "color": "#1B2026",
+          "glyph": "黑",
+          "id": "black",
+          "label": "黑",
+          "shape": "circle",
+          "side": "black",
+          "stroke": "#58616D"
+        },
+        {
+          "color": "#F4F1E6",
+          "glyph": "白",
+          "id": "white",
+          "label": "白",
+          "shape": "circle",
+          "side": "white",
+          "stroke": "#B7C1CA"
+        },
+        {
+          "color": "#2F7FD8",
+          "glyph": "气",
+          "id": "mark",
+          "label": "气",
+          "shape": "square",
+          "side": "black",
+          "stroke": "#58616D"
+        }
+      ],
+      "pieceCountDoc": 8,
+      "sideButtons": 0,
+      "picksRendered": 0,
+      "regionTargets": 0,
+      "regionCountDoc": 0,
+      "canvasDom": false,
+      "canvasTools": 0,
+      "goCap": "·",
+      "opts": 0,
+      "choiceOn": 0,
+      "tbox": false,
+      "codebox": false,
+      "submitDisabled": true
+    },
+    "renderCheck": {
+      "ok": true,
+      "issues": [],
+      "metrics": {
+        "svgCount": 1,
+        "pathCount": 0,
+        "defaultBlackPaths": 0,
+        "imgCount": 0,
+        "interaction": "board",
+        "boardSvg": true,
+        "boardCells": 81,
+        "boardTargetsExpected": 81,
+        "renderedPieces": 8,
+        "expectedPieces": 8,
+        "renderedPiecesByType": {
+          "black": 4,
+          "white": 4
+        },
+        "sideButtons": 0,
+        "overflow": []
+      }
+    },
+    "hintsBtn": true,
+    "clickableActs": {
+      "dir": 1,
+      "log": 1,
+      "cell": 81,
+      "cancel": 1,
+      "hint": 1,
+      "submit": 1
+    },
+    "feedbackPresent": false,
+    "degradedBadge": "",
+    "contentTextPreview": "接上下文上次卡点：还没有记录（先完成第一轮） · 当前进度：进度 0/8 · 当前：摆出棋盘气数并数出气\n气的定义\n\n棋子上、下、左、右紧邻的空交叉点，就是这枚棋子的“气”。相连成一块的同色棋子共用气：数一块棋的气时，看这块棋所有棋子外沿紧邻的空点，每点只算一次。\n\nA\nB\nC\nD\nE\nF\nG\nH\nI\n1\n2\n3\n4\n5\n6\n7\n8\n9\n\n棋盘为 9 路，坐标以左上角为 (0,0)，横向为 x、纵向为 y。盘上中央有一块相连的黑棋，四周紧贴着几枚白棋。请数出这块黑棋被白棋围住之外还剩的全部气点。\n\n在棋盘上标出黑棋这一块的全部气点（每个气点点击一次）\n标记 · 多选\nA\nB\nC\nD\nE\nF\nG\nH\nI\n1\n2\n3\n4\n5\n6\n7\n8\n9\n·\n提示 · 剩余 2/2\n提交"
+  },
+  "screenshot": "screenshots/go-owner-fixture.png",
+  "interaction": {
+    "kind": "board",
+    "sideInfo": {
+      "sides": [],
+      "switched": false
+    },
+    "clicked": {
+      "key": "0,0"
+    },
+    "before": {
+      "cap": "·",
+      "picks": 0
+    },
+    "after": {
+      "cap": "A1",
+      "picks": 1,
+      "submitDisabled": false
+    },
+    "ok": true
+  },
+  "screenshot_clicked": "screenshots/go-owner-fixture--clicked.png",
+  "checks": {
+    "doc_present": true,
+    "doc_content_types": [
+      "callout",
+      "board",
+      "markdown"
+    ],
+    "doc_generation": {
+      "attempts": 1,
+      "critic": null,
+      "degraded": false,
+      "fact_critic": null,
+      "fallback": false,
+      "fallback_reason": "",
+      "final_prompt_version": "pi-eval-v1",
+      "pi_eval": {
+        "accepted": true,
+        "auto_redacted": false,
+        "doc_path": "C:\\Users\\YDJ\\AppData\\Local\\Temp\\sparky-domain-matrix-23196-1797928547033\\pending_eval_doc.json",
+        "source": "pi-agent"
+      },
+      "prompt_version": "artboard-v1",
+      "render_check": {
+        "board": {
+          "byColor": {
+            "#1B2026": 4,
+            "#F4F1E6": 4
+          },
+          "byType": {
+            "black": 4,
+            "white": 4
+          },
+          "h": 9,
+          "marks": 0,
+          "pieceTypes": [
+            "black",
+            "white",
+            "mark"
+          ],
+          "pieces": 8,
+          "targets": 81,
+          "w": 9
+        },
+        "components": [
+          "callout",
+          "board",
+          "markdown"
+        ],
+        "interaction": "board",
+        "pathCount": 0,
+        "pathsWithFill": 0,
+        "svgCount": 0,
+        "targets": 81,
+        "textLen": 152
+      },
+      "repairs": 0,
+      "tokens": 0,
+      "validation_errors": [],
+      "variant": ""
+    },
+    "doc_critic_scores": null,
+    "doc_repairs": 0,
+    "doc_attempts": 1,
+    "doc_fallback": false,
+    "doc_verifier": "board-v1",
+    "clarify_ok": true,
+    "round_ok": true,
+    "control_type": "board",
+    "control_matches_dom": true,
+    "board_cells": 81,
+    "board_size": 9,
+    "board_w": 9,
+    "board_h": 9,
+    "board_shape": "grid",
+    "board_theme": "wood",
+    "board_placement": "intersection",
+    "board_pieces_total": 8,
+    "board_stones_total": 8,
+    "board_stone_types": [
+      {
+        "x": 4,
+        "y": 4,
+        "type": "black",
+        "side": "black"
+      },
+      {
+        "x": 5,
+        "y": 4,
+        "type": "black",
+        "side": "black"
+      },
+      {
+        "x": 4,
+        "y": 5,
+        "type": "black",
+        "side": "black"
+      },
+      {
+        "x": 5,
+        "y": 5,
+        "type": "black",
+        "side": "black"
+      },
+      {
+        "x": 3,
+        "y": 4,
+        "type": "white",
+        "side": "white"
+      },
+      {
+        "x": 4,
+        "y": 3,
+        "type": "white",
+        "side": "white"
+      },
+      {
+        "x": 6,
+        "y": 4,
+        "type": "white",
+        "side": "white"
+      },
+      {
+        "x": 4,
+        "y": 6,
+        "type": "white",
+        "side": "white"
+      }
+    ],
+    "board_piece_types": [
+      {
+        "color": "#1B2026",
+        "glyph": "黑",
+        "id": "black",
+        "label": "黑",
+        "shape": "circle",
+        "side": "black",
+        "stroke": "#58616D"
+      },
+      {
+        "color": "#F4F1E6",
+        "glyph": "白",
+        "id": "white",
+        "label": "白",
+        "shape": "circle",
+        "side": "white",
+        "stroke": "#B7C1CA"
+      },
+      {
+        "color": "#2F7FD8",
+        "glyph": "气",
+        "id": "mark",
+        "label": "气",
+        "shape": "square",
+        "side": "black",
+        "stroke": "#58616D"
+      }
+    ],
+    "board_piece_type_count": 3,
+    "board_distinct_piece_colors": 3,
+    "board_sides": [
+      "black"
+    ],
+    "board_can_pick_sides": false,
+    "board_side_buttons": 0,
+    "board_interaction_mode": "mark",
+    "board_stones_with_color_field": 8,
+    "board_stones_colorless": 0,
+    "board_rendered_black": 4,
+    "board_rendered_white": 0,
+    "board_rendered_pieces": 8,
+    "board_piece_render_matches": true,
+    "board_click_targets": 81,
+    "board_picks_rendered": 0,
+    "task_mentions_white_or_black": true,
+    "task_mentions_stone_color_but_colorless": false,
+    "task_requires_place_side": "",
+    "board_side_choice_available": true,
+    "board_renders_white_and_black": false,
+    "look_filled_paths_default_black": 0,
+    "look_svg_count": 1,
+    "look_img_count": 0,
+    "look_text_len": 197,
+    "look_shape_count": 35,
+    "look_has_diagram": true,
+    "sanitizer_removed_something": false,
+    "look_raw_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "look_rendered_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": true,
+      "url_css": true,
+      "external_http": false
+    },
+    "render_check_ok": true,
+    "render_check_issues": [],
+    "render_check_metrics": {
+      "svgCount": 1,
+      "pathCount": 0,
+      "defaultBlackPaths": 0,
+      "imgCount": 0,
+      "interaction": "board",
+      "boardSvg": true,
+      "boardCells": 81,
+      "boardTargetsExpected": 81,
+      "renderedPieces": 8,
+      "expectedPieces": 8,
+      "renderedPiecesByType": {
+        "black": 4,
+        "white": 4
+      },
+      "sideButtons": 0,
+      "overflow": []
+    },
+    "layout_overflow": false,
+    "look_contains_answer_or_options": false,
+    "look_mentions_answer_like_phrase": false,
+    "task_heuristic_needs_visual": true,
+    "control_is_text": false,
+    "visual_expected_but_text_control": false,
+    "interaction_ok": true,
+    "look_task_item_present": {
+      "goal": "独立完整下完一盘19路棋并复盘记谱",
+      "item_index": 0,
+      "item_text": "摆出棋盘气数并数出气",
+      "task": "在棋盘上标出黑棋这一块的全部气点（每个气点点击一次）"
+    },
+    "task_mentions_color": true,
+    "all_ok_basic": true
+  },
+  "item_text": "摆出棋盘气数并数出气",
+  "app_duration_ms": 8353,
+  "duration_ms": 15434
+}

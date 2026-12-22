@@ -1,0 +1,96 @@
+{
+  "schema_version": "learner-state-1",
+  "domain": "go",
+  "domain_label": "围棋",
+  "generated_at": "2026-12-22T09:13:04.691Z",
+  "profile": "完全新手，想能独立下完一盘并懂基本气/提子/死活概念",
+  "step1": {
+    "unit_id": "u1",
+    "step_id": "u1-s1",
+    "title": "气与提子 · 实战第一手",
+    "task": "局面中黑棋在角落只剩最后一口气。在 9 路棋盘上点选空交叉点落子，把黑棋这块棋提掉——请点在这块黑棋最后一口气的位置上，再点击“落子 · 提交”。",
+    "verifier": "board",
+    "teaching_approach": "跳过分区的棋盘讲解，直接从 9 路实战角落局面入手：把“气＝上下左右紧邻空点、共享气只算一次”压缩成一条速览规则条，随即让学生用“数气→落子提子”的完整动作完成真实提子，获得能下棋的手感。",
+    "attempts": [
+      {
+        "attempt_index": 1,
+        "correct": false,
+        "error_attribution": "wrong_point",
+        "payload": {
+          "type": "board",
+          "value": {
+            "points": [
+              {
+                "x": 4,
+                "y": 5,
+                "side": "white"
+              }
+            ]
+          }
+        },
+        "hints_used": 1,
+        "message": "位置还不完全正确，再对照棋盘检查一次。",
+        "detail": {
+          "expected_count": 1,
+          "got_count": 1,
+          "missing": [
+            {
+              "x": 1,
+              "y": 1
+            }
+          ],
+          "extra": [
+            {
+              "x": 4,
+              "y": 5
+            }
+          ],
+          "wrong_side": []
+        }
+      },
+      {
+        "attempt_index": 2,
+        "correct": true,
+        "error_attribution": "none",
+        "payload": {
+          "type": "board",
+          "value": {
+            "points": [
+              {
+                "x": 1,
+                "y": 1,
+                "side": "white"
+              }
+            ]
+          }
+        },
+        "hints_used": 1,
+        "message": "位置与棋子颜色都正确。",
+        "detail": {
+          "expected_count": 1,
+          "got_count": 1,
+          "missing": [],
+          "extra": [],
+          "wrong_side": []
+        }
+      }
+    ],
+    "hints_used": 1,
+    "weak_points": [
+      "first_attempt_wrong:wrong_point",
+      "missed_target_points:[{\"x\":1,\"y\":1}]"
+    ],
+    "learner_feedback": "我没听懂，换个例子。",
+    "revision": {
+      "changed_lines": 757,
+      "similarity": 0.271,
+      "notes": "# revision.md — u1-s1 定向修订（学生反馈：没听懂，换个例子）\n\n## 保留不变\n- 棋盘 svg、初始局面、落点选择逻辑（`#pt-x-y`）、提交/判分（`#submit-btn` → `board` 验证，正确点 (1,1) 白子）、`window.sparky.ready/submit` 调用。\n- `qa_driver`（wrong: `#pt-4-5`，submit: `#submit-btn`，correct: `#pt-1-1`）无需改动，仍有效。\n- 答案未泄露：新例子用的是“棋盘正中央一颗黑子 / 角上一颗黑子”，与本题的实际局面（3 颗黑子在角落）无关。\n\n## 具体改动\n1. **新增“换个小例子”可展开面板**（在 `.wrap` 末尾，#example-box，默认收起）：\n   - 用 3 张 100×100 小 SVG 对比图串成一步链：\n     - 例 1：棋盘正中央一颗黑子，上下左右 4 个紫点 = **4 口气**。\n     - 例 2：角上一颗黑子，棋盘边出界不算，只剩右边、下边 2 个紫点 = **2 口气**。\n   "
+    }
+  },
+  "signals_for_next_step": [
+    "step1 首次作答错误（见 weak_points 与 error_attribution）",
+    "step1 使用了 1 条提示后才答对",
+    "学生反馈“我没听懂，换个例子”并查看过修订后的换例解释",
+    "下一步应体现自适应：针对薄弱点调整脚手架/提示或难度，并在新情境中复现同一核心概念"
+  ]
+}

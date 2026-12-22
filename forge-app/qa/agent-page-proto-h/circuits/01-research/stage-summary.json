@@ -1,0 +1,62 @@
+{
+  "stage": "research+plan",
+  "ok": true,
+  "model": "deepseek-flash",
+  "plan_validation": {
+    "ok": true,
+    "issues": []
+  },
+  "sources": [
+    {
+      "title": "Wikipedia · Series and parallel circuits",
+      "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Series_and_parallel_circuits",
+      "ok": true
+    },
+    {
+      "title": "Wikipedia · Electric current",
+      "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Electric_current",
+      "ok": true
+    },
+    {
+      "title": "Wikipedia · Ohm's law",
+      "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Ohm%27s_law",
+      "ok": true
+    }
+  ],
+  "units": [
+    {
+      "id": "u1",
+      "title": "电路图入门：符号与闭合回路"
+    },
+    {
+      "id": "u2",
+      "title": "电流、电压、电阻与欧姆定律"
+    },
+    {
+      "id": "u3",
+      "title": "串联电路：一条路径"
+    },
+    {
+      "id": "u4",
+      "title": "并联电路：多条路径"
+    },
+    {
+      "id": "u5",
+      "title": "混联电路：先化简再分析"
+    },
+    {
+      "id": "u6",
+      "title": "综合读图与故障判断"
+    }
+  ],
+  "conductor": {
+    "tokens": {
+      "input": 973,
+      "output": 2363,
+      "total": 3336,
+      "cache_hit": 768
+    },
+    "wall_ms": 10232,
+    "turns": 1
+  }
+}

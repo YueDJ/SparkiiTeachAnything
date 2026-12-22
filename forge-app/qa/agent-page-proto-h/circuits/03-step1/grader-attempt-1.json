@@ -1,0 +1,28 @@
+{
+  "verdict": "retry",
+  "correct": false,
+  "score": 0,
+  "feedback": "你选了 A（串联），但按路径法从电源正极出发，电流经开关 S 后分成两条支路分别流过 L1 和 L2，再汇合回负极，所以是并联，应选 B。",
+  "error_attribution": "wrong_choice",
+  "next_step": "用路径法重数：从正极出发有几条不同路径回到负极？两条即并联。",
+  "reasoning_summary": "answer_key 为 B（并联）；学生提交 A（串联）。按路径法/节点法，L1、L2 两端接在同一对节点上，属并联，A 错误。",
+  "source": "grader",
+  "model": "deepseek-flash",
+  "usage": {
+    "input": 815,
+    "output": 148,
+    "total": 963,
+    "cache_hit": 384
+  },
+  "wall_ms": 903,
+  "finish_reason": "stop",
+  "case": "circuits/03-step1",
+  "payload": {
+    "type": "choice",
+    "value": {
+      "choice": "A"
+    }
+  },
+  "attempt_index": 1,
+  "hints_used": 1
+}

@@ -1,0 +1,126 @@
+{
+  "at": "2026-12-22T09:26:16.374Z",
+  "method": "Manual rubric review by the coding agent using real screenshots (45 PNG, 1280x800 & 900x700), probe JSON, DOM/page/manifest inspection. No separate LLM judge call was made (budget guard; all model calls still deepseek-flash only).",
+  "domains": {
+    "go": {
+      "plan_negotiation": {
+        "kept": [
+          "u4",
+          "u5",
+          "u6"
+        ],
+        "modified": [
+          "u1",
+          "u2"
+        ],
+        "removed": [
+          "u3"
+        ],
+        "evidence": "qa/agent-page-proto/go/02-negotiation/negotiation.md + plan.diff.md"
+      },
+      "step1": {
+        "visual": 4,
+        "domain_correctness": 4,
+        "plan_alignment": 4,
+        "interactivity": 4,
+        "layout_typography": 4,
+        "product_trust": 3.5,
+        "verdict": "promising but needs polish",
+        "issues": [
+          "correct submission does not visually remove captured stones though feedback says removed",
+          "12px SVG coord labels flagged as small-font warning; 900x700 needs scroll for lower controls",
+          "scattered extra stones add noise"
+        ]
+      },
+      "revision": {
+        "visual": 4,
+        "domain_correctness": 4,
+        "plan_alignment": 4,
+        "interactivity": 4,
+        "layout_typography": 3.5,
+        "product_trust": 3.5,
+        "verdict": "real targeted Pi revision",
+        "issues": [
+          "new example panel sits below the fold at 1280x800 (requires scroll; hint points to it)",
+          "page grows 17KB->24KB after revision",
+          "does not fix capture visualisation"
+        ]
+      },
+      "step2": {
+        "visual": 4,
+        "domain_correctness": 1,
+        "plan_alignment": 4,
+        "interactivity": 4,
+        "layout_typography": 4,
+        "product_trust": 2,
+        "verdict": "adapts well structurally but contains a critical answer-key error",
+        "issues": [
+          "CRITICAL: Q1 expected answer C_NO (suicide) is wrong by Go rules: white at (8,4) connects to white (8,3)/(7,4) and has many liberties",
+          "manifest board answer_key (8,4,white) conflicts with task asking cannot-play; only Q1 is submitted to host while 5 questions run inside page",
+          "wrong-attempt error attribution is empty/uninformative",
+          "needs independent Go rules checker"
+        ]
+      }
+    },
+    "circuits": {
+      "plan_negotiation": {
+        "kept": [
+          "u3",
+          "u6"
+        ],
+        "modified": [
+          "u2",
+          "u4",
+          "u5"
+        ],
+        "removed": [
+          "u1"
+        ],
+        "evidence": "qa/agent-page-proto/circuits/02-negotiation/negotiation.md + plan.diff.md"
+      },
+      "step1": {
+        "visual": 4,
+        "domain_correctness": 1.5,
+        "plan_alignment": 4,
+        "interactivity": 4,
+        "layout_typography": 3.5,
+        "product_trust": 2,
+        "verdict": "looks polished but Q1 circuit diagram is mis-wired",
+        "issues": [
+          "CRITICAL: Q1 series diagram is not a correct closed loop: L2 top (316,136) and switch top (380,40) float; battery positive wire runs along bottom rail; highlighted path jumps across non-wires",
+          "agent notes falsely claim diagram correctness -> no semantic verification",
+          "12px labels warning",
+          "body padding 2px relies on cards; needs stricter padding"
+        ]
+      },
+      "revision": {
+        "visual": 3.5,
+        "domain_correctness": 4,
+        "plan_alignment": 4,
+        "interactivity": 3,
+        "layout_typography": 3.5,
+        "product_trust": 3,
+        "verdict": "example panel works but was harness-authored after Pi hit turn cap",
+        "issues": [
+          "Pi revision call made no edit before turn cap (4 read-only bash turns, 19,853 tokens)",
+          "example panel appended by harness per same intent; not agent-generated",
+          "panel is below the fold / collapsed by default; example SVG labels small"
+        ]
+      },
+      "step2": {
+        "visual": 4,
+        "domain_correctness": 4.5,
+        "plan_alignment": 4.5,
+        "interactivity": 4,
+        "layout_typography": 4,
+        "product_trust": 3.5,
+        "verdict": "best page of the run: correct circuit, good adaptation, solid calculation",
+        "issues": [
+          "host verifier only grades choice B; numeric inputs I/U1/U2 are not submitted/graded by host (multi-part page vs single manifest verifier)",
+          "step 2 inputs below fold at 1280x800 (scroll needed; interaction screenshot scrolled)",
+          "two-step page wraps two tasks but manifest task/verifier covers one"
+        ]
+      }
+    }
+  }
+}

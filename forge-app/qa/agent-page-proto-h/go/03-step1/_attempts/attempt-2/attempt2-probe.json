@@ -1,0 +1,314 @@
+{
+  "caseRel": "go/03-step1",
+  "prefix": "attempt2",
+  "startedAt": "2026-12-22T10:15:07.562Z",
+  "screenshots": [
+    "attempt2-1280x800-initial.png",
+    "attempt2-900x700-initial.png"
+  ],
+  "state": {
+    "ready": true,
+    "fallback": null,
+    "manifest": {
+      "domain": "go",
+      "unit_id": "u2",
+      "step_id": "s1-u2-step1",
+      "title": "气与提子：找出能提掉白棋的最后一气",
+      "task": "看 9 路棋盘：白棋三子（B5、C5、D5）连成一块，黑棋已占住它上方与左右两侧。请点击白棋这块棋的最后一个气——落在那里就能把白棋提走。",
+      "size_mode": "compact",
+      "verifier": {
+        "type": "board",
+        "spec": {
+          "points": [
+            {
+              "x": 3,
+              "y": 5,
+              "side": "black"
+            }
+          ]
+        }
+      },
+      "answer_key": {
+        "points": [
+          {
+            "x": 3,
+            "y": 5,
+            "side": "black"
+          }
+        ]
+      },
+      "hints": [
+        "气 = 与棋子上下左右相邻的空交叉点；相连的一整块棋共用同一组气。",
+        "先看白棋三子连成的这一块：把每个白子上下左右的相邻点都数一遍，去掉被黑子占住的。",
+        "白棋上方和左右都被黑子堵住了，只剩一个方向还是空的——那就是它的最后一气。"
+      ],
+      "sources": [
+        {
+          "title": "Wikipedia · Rules of Go",
+          "url": "https://en.wikipedia.org/wiki/Rules_of_Go"
+        },
+        {
+          "title": "Sensei's Library · Liberty",
+          "url": "https://senseis.xmp.net/?Liberty"
+        }
+      ],
+      "teaching_approach": "先用一句话讲清气与提子的判定（气为 0 即被提走），再在 9 路棋盘上给出白棋三子被黑棋三面围住的局面，让学习者点击白棋的最后一气，落子后即时演示提子效果。",
+      "qa_driver": {
+        "wrong": [
+          {
+            "action": "click",
+            "selector": "[data-pt=\"3,6\"]"
+          }
+        ],
+        "submit": [
+          {
+            "action": "click",
+            "selector": "#submit-btn"
+          }
+        ],
+        "correct": [
+          {
+            "action": "click",
+            "selector": "[data-pt=\"3,5\"]"
+          }
+        ]
+      }
+    },
+    "validation": {
+      "ok": true,
+      "issues": [],
+      "warnings": [],
+      "manifest": {
+        "ok": true,
+        "issues": [],
+        "warnings": []
+      },
+      "page": {
+        "ok": true,
+        "issues": [],
+        "warnings": [],
+        "stats": {
+          "bytes": 9817,
+          "tokenUses": 17,
+          "styleBytes": 3408
+        }
+      }
+    },
+    "probeVerdict": {
+      "ok": true,
+      "hard": [],
+      "warnings": [
+        "small_font_count:1"
+      ],
+      "probe": {
+        "at": 1797934507892,
+        "viewport": {
+          "w": 676,
+          "h": 546
+        },
+        "doc": {
+          "scrollWidth": 676,
+          "clientWidth": 676,
+          "overflowX": 0,
+          "scrollHeight": 733,
+          "clientHeight": 546
+        },
+        "body": {
+          "scrollWidth": 676,
+          "clientWidth": 676,
+          "paddingLeft": "10px",
+          "fontSize": "14px"
+        },
+        "text": {
+          "length": 153,
+          "textEls": 10,
+          "minFont": 12,
+          "tinyFonts": [
+            {
+              "tag": "div",
+              "px": 12,
+              "text": "● 黑棋　○ 白棋　· 空点（可点击）"
+            }
+          ],
+          "tinyFontCount": 1
+        },
+        "contrast": {
+          "lowCount": 0,
+          "low": []
+        },
+        "edges": {
+          "minLeft": 10,
+          "maxRight": 666,
+          "edgeHuggingCount": 0,
+          "edgeHugging": []
+        },
+        "interactive": {
+          "count": 4,
+          "smallTargetCount": 0,
+          "smallTargets": []
+        },
+        "innerScrollX": [],
+        "external": [],
+        "styling": {
+          "svgCount": 1,
+          "tokenUses": 20,
+          "blackFilledLargeShapes": 0,
+          "styleTags": 2
+        },
+        "ready": true,
+        "hostMessagesReceived": 2,
+        "title": "气与提子 · 找出最后一气"
+      }
+    },
+    "renderChecks": {
+      "viewport": {
+        "w": 676,
+        "h": 546
+      },
+      "doc": {
+        "scrollWidth": 676,
+        "clientWidth": 676,
+        "overflowX": 0,
+        "scrollHeight": 733,
+        "clientHeight": 546
+      },
+      "text": {
+        "length": 153,
+        "textEls": 10,
+        "minFont": 12,
+        "tinyFonts": [
+          {
+            "tag": "div",
+            "px": 12,
+            "text": "● 黑棋　○ 白棋　· 空点（可点击）"
+          }
+        ],
+        "tinyFontCount": 1
+      },
+      "edges": {
+        "minLeft": 10,
+        "maxRight": 666,
+        "edgeHuggingCount": 0,
+        "edgeHugging": []
+      },
+      "contrast": {
+        "lowCount": 0,
+        "low": []
+      },
+      "interactive": {
+        "count": 4,
+        "smallTargetCount": 0,
+        "smallTargets": []
+      },
+      "styling": {
+        "svgCount": 1,
+        "tokenUses": 20,
+        "blackFilledLargeShapes": 0,
+        "styleTags": 2
+      },
+      "innerScrollX": [],
+      "external": [],
+      "title": "气与提子 · 找出最后一气"
+    }
+  },
+  "rendered": {
+    "title": "气与提子 · 找出最后一气",
+    "visible_text": "气与提子 · 找出白棋的最后一气\n\n气 = 与棋子（或相连的一整块棋）上下左右相邻的空交叉点。一块棋的气被全部占满，就被提走。\n\n● 黑棋　○ 白棋　· 空点（可点击）\n局面：白棋三子连成一块，黑棋已占住它上方与左右两侧。\n任务：点击白棋这块棋的最后一个气——落在那里就能把白棋提走。\n提交答案\n重选\n发送",
+    "controls": [
+      {
+        "tag": "button",
+        "id": "submit-btn",
+        "type": "",
+        "text": "提交答案",
+        "value": "",
+        "visible": true
+      },
+      {
+        "tag": "button",
+        "id": "reset-btn",
+        "type": "",
+        "text": "重选",
+        "value": "",
+        "visible": true
+      },
+      {
+        "tag": "input",
+        "id": "learner-feedback-input",
+        "type": "text",
+        "text": "没听懂/换个例子/太简单…",
+        "value": "",
+        "visible": true
+      },
+      {
+        "tag": "button",
+        "id": "learner-feedback-send",
+        "type": "",
+        "text": "发送",
+        "value": "",
+        "visible": true
+      }
+    ],
+    "svgs": [
+      {
+        "viewBox": "0 0 360 360",
+        "id": "board",
+        "lines": 18,
+        "paths": 0,
+        "rects": 0,
+        "circles": 155,
+        "texts": []
+      }
+    ],
+    "rendered_html": "<html lang=\"zh-CN\" data-sp-theme=\"dark\"><head>\n\n\n\n\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>气与提子 · 找出最后一气</title>\n<style>\n  :root{\n    --bg:#0d1117; --panel:rgba(255,255,255,.06); --line:rgba(255,255,255,.14);\n    --txt:#e8eef7; --dim:#a9b6c8; --acc:#7cc4ff; --ok:#5fd39a; --bad:#ff8a8a;\n  }\n  *{box-sizing:border-box}\n  html,body{margin:0;padding:0}\n  body{\n    background:var(--sp-bg,var(--bg));\n    color:var(--sp-text,var(--txt));\n    font-family:system-ui,-apple-system,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;\n    font-size:14px; line-height:1.5; padding:12px; min-height:100vh;\n  }\n  .wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:10px}\n  h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}\n  .sub{font-size:13px;color:var(--sp-text-dim,var(--dim));margin:0}\n  .card{\n    background:var(--sp-surface,var(--panel));\n    border:1px solid var(--sp-line,var(--line));\n    border-radius:var(--sp-radius,12px);\n    padding:10px 12px;\n  }\n  .row{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}\n  .boardbox{flex:0 0 auto}\n  .side{flex:1 1 300px;min-width:260px;display:flex;flex-direction:column;gap:8px}\n  svg{display:block;width:100%;height:auto;max-width:340px}\n  .pt{cursor:pointer}\n  .pt .hit{fill:transparent}\n  .pt:hover .hit{fill:rgba(124,196,255,.18)}\n  .pt.sel .hit{fill:rgba(124,196,255,.30);stroke:#7cc4ff;stroke-width:2}\n  .pt.dis{cursor:default}\n  .pt.dis:hover .hit{fill:transparent}\n  .legend{font-size:12px;color:var(--sp-text-dim,var(--dim))}\n  .rule{font-size:13px;color:var(--sp-text,var(--txt))}\n  .rule b{color:var(--sp-accent,var(--acc))}\n  .btns{display:flex;gap:8px;flex-wrap:wrap}\n  button{\n    font:inherit;font-size:14px;padding:8px 14px;min-height:34px;border-radius:9px;cursor:pointer;\n    border:1px solid var(--sp-line,var(--line));\n    background:rgba(255,255,255,.08);color:var(--sp-text,var(--txt));\n  }\n  button:hover{background:rgba(255,255,255,.14)}\n  button.primary{background:linear-gradient(180deg,#2f6fb5,#245489);border-color:#3d84cf;font-weight:600}\n  button.primary:hover{background:linear-gradient(180deg,#3a80cc,#2a5f9b)}\n  button:disabled{opacity:.5;cursor:default}\n  #page-feedback{\n    border-radius:10px;padding:9px 11px;font-size:13px;\n    border:1px solid var(--sp-line,var(--line));\n    background:rgba(255,255,255,.05);display:none;\n  }\n  #page-feedback.show{display:block}\n  #page-feedback.pass{border-color:rgba(95,211,154,.6);background:rgba(95,211,154,.12)}\n  #page-feedback.retry{border-color:rgba(255,138,138,.6);background:rgba(255,138,138,.12)}\n  #page-feedback.partial{border-color:rgba(255,214,102,.6);background:rgba(255,214,102,.12)}\n  #page-feedback .fb-t{font-weight:700;margin-bottom:2px}\n  #page-feedback .fb-m{color:var(--sp-text,var(--txt))}\n  #page-feedback .fb-x{color:var(--sp-text-dim,var(--dim));font-size:12px;margin-top:3px}\n  .fbrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}\n  input[type=text]{\n    font:inherit;font-size:13px;padding:7px 10px;min-height:34px;border-radius:9px;flex:1 1 160px;min-width:120px;\n    border:1px solid var(--sp-line,var(--line));background:rgba(0,0,0,.25);color:var(--sp-text,var(--txt));\n  }\n  input[type=text]::placeholder{color:#8b98aa}\n  .confirm{font-size:12px;color:var(--sp-ok,var(--ok));display:none}\n  .confirm.show{display:block}\n  .hintnote{font-size:12px;color:#ffd666;display:none}\n  .hintnote.show{display:block}\n  @media (max-width:760px){\n    body{padding:10px}\n    .row{flex-direction:column}\n    svg{max-width:100%}\n  }\n</style>\n</head>\n<body>\n<div class=\"wrap\">\n  <div>\n    <h1>气与提子 · 找出白棋的最后一气</h1>\n    <p class=\"sub\">气 = 与棋子（或相连的一整块棋）上下左右相邻的空交叉点。一块棋的气被全部占满，就被提走。</p>\n  </div>\n\n  <div class=\"row\">\n    <div class=\"card boardbox\">\n      <svg id=\"board\" viewBox=\"0 0 360 360\" role=\"img\" aria-label=\"9路棋盘练习局面\"><line x1=\"22\" y1=\"22\" x2=\"338\" y2=\"22\" stroke=\"#5b6b80\" stroke-width=\"1\"></line><line x1=\"22\" y1=\"22\" x2=\"22\" y2=\"338\" stroke=\"#5b6b80\" stroke-width=\"1\"></line><line x1=\"22\" y1=\"61.5\" x2=\"338\" y2=\"61.5\" stroke=\"#5b6b80\" stroke-width=\"1\"></line><line x1=\"61.5\" y1=\"22\" x2=\"61.5\" y2=\"338\" stroke=\"#5b6b80\" stroke-width=\"1\"></line><line x1=\"22\" y1=\"101\" x2=\"338\" y2=\"101\" stroke=\"#5b6b80\" stroke-width=\"1\"></line><line x1=\"101\" y1=\"22\" x2=\"101\" y2=\"338\" stroke=\"#5b6b80\" stroke-width=\"1\"></line><line x1=\"22\" y1=\"140.5\" x2=\"338\" y2=\"140.5\" stroke=\"#5b6b80\" stroke-width=\"1\"></line><line x1=\"140.5\" y1=\"22\" x2=\"140.5\" y2=\"338\" stroke=\"#5b6b80\" stroke-width=\"1\"></line><line x1=\"22\" y1=\"180\" x2=\"338\" y2=\"180\" stroke=\"#5b6b80\" stroke-width=\"1\"></line><line x1=\"180\" y1=\"22\" x2=\"180\" y2=\"338\" stroke=\"#5b6b80\" stroke-width=\"1\"></line><line x1=\"22\" y1=\"219.5\" x2=\"338\" y2=\"219.5\" stroke=\"#5b6b80\" stroke-width=\"1\"></line><line x1=\"219.5\" y1=\"22\" x2=\"219.5\" y2=\"338\" stroke=\"#5b6b80\" stroke-width=\"1\"></line><line x1=\"22\" y1=\"259\" x2=\"338\" y2=\"259\" stroke=\"#5b6b80\" stroke-width=\"1\"></line><line x1=\"259\" y1=\"22\" x2=\"259\" y2=\"338\" stroke=\"#5b6b80\" stroke-width=\"1\"></line><line x1=\"22\" y1=\"298.5\" x2=\"338\" y2=\"298.5\" stroke=\"#5b6b80\" stroke-width=\"1\"></line><line x1=\"298.5\" y1=\"22\" x2=\"298.5\" y2=\"338\" stroke=\"#5b6b80\" stroke-width=\"1\"></line><line x1=\"22\" y1=\"338\" x2=\"338\" y2=\"338\" stroke=\"#5b6b80\" stroke-width=\"1\"></line><line x1=\"338\" y1=\"22\" x2=\"338\" y2=\"338\" stroke=\"#5b6b80\" stroke-width=\"1\"></line><circle cx=\"101\" cy=\"219.5\" r=\"17.38\" fill=\"#1b1f26\" stroke=\"#6b7a8d\" stroke-width=\"1.5\"></circle><circle cx=\"180\" cy=\"219.5\" r=\"17.38\" fill=\"#1b1f26\" stroke=\"#6b7a8d\" stroke-width=\"1.5\"></circle><circle cx=\"140.5\" cy=\"180\" r=\"17.38\" fill=\"#1b1f26\" stroke=\"#6b7a8d\" stroke-width=\"1.5\"></circle><circle cx=\"101\" cy=\"259\" r=\"17.38\" fill=\"#1b1f26\" stroke=\"#6b7a8d\" stroke-width=\"1.5\"></circle><circle cx=\"140.5\" cy=\"259\" r=\"17.38\" fill=\"#1b1f26\" stroke=\"#6b7a8d\" stroke-width=\"1.5\"></circle><circle cx=\"180\" cy=\"259\" r=\"17.38\" fill=\"#1b1f26\" stroke=\"#6b7a8d\" stroke-width=\"1.5\"></circle><circle cx=\"140.5\" cy=\"219.5\" r=\"17.38\" fill=\"#f2f5fa\" stroke=\"#9aa8ba\" stroke-width=\"1.5\"></circle><g class=\"pt\" data-pt=\"0,0\"><circle class=\"hit\" cx=\"22\" cy=\"22\" r=\"16.59\"></circle><circle cx=\"22\" cy=\"22\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"1,0\"><circle class=\"hit\" cx=\"61.5\" cy=\"22\" r=\"16.59\"></circle><circle cx=\"61.5\" cy=\"22\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"2,0\"><circle class=\"hit\" cx=\"101\" cy=\"22\" r=\"16.59\"></circle><circle cx=\"101\" cy=\"22\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"3,0\"><circle class=\"hit\" cx=\"140.5\" cy=\"22\" r=\"16.59\"></circle><circle cx=\"140.5\" cy=\"22\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"4,0\"><circle class=\"hit\" cx=\"180\" cy=\"22\" r=\"16.59\"></circle><circle cx=\"180\" cy=\"22\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"5,0\"><circle class=\"hit\" cx=\"219.5\" cy=\"22\" r=\"16.59\"></circle><circle cx=\"219.5\" cy=\"22\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"6,0\"><circle class=\"hit\" cx=\"259\" cy=\"22\" r=\"16.59\"></circle><circle cx=\"259\" cy=\"22\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"7,0\"><circle class=\"hit\" cx=\"298.5\" cy=\"22\" r=\"16.59\"></circle><circle cx=\"298.5\" cy=\"22\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"8,0\"><circle class=\"hit\" cx=\"338\" cy=\"22\" r=\"16.59\"></circle><circle cx=\"338\" cy=\"22\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"0,1\"><circle class=\"hit\" cx=\"22\" cy=\"61.5\" r=\"16.59\"></circle><circle cx=\"22\" cy=\"61.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"1,1\"><circle class=\"hit\" cx=\"61.5\" cy=\"61.5\" r=\"16.59\"></circle><circle cx=\"61.5\" cy=\"61.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"2,1\"><circle class=\"hit\" cx=\"101\" cy=\"61.5\" r=\"16.59\"></circle><circle cx=\"101\" cy=\"61.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"3,1\"><circle class=\"hit\" cx=\"140.5\" cy=\"61.5\" r=\"16.59\"></circle><circle cx=\"140.5\" cy=\"61.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"4,1\"><circle class=\"hit\" cx=\"180\" cy=\"61.5\" r=\"16.59\"></circle><circle cx=\"180\" cy=\"61.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"5,1\"><circle class=\"hit\" cx=\"219.5\" cy=\"61.5\" r=\"16.59\"></circle><circle cx=\"219.5\" cy=\"61.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"6,1\"><circle class=\"hit\" cx=\"259\" cy=\"61.5\" r=\"16.59\"></circle><circle cx=\"259\" cy=\"61.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"7,1\"><circle class=\"hit\" cx=\"298.5\" cy=\"61.5\" r=\"16.59\"></circle><circle cx=\"298.5\" cy=\"61.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"8,1\"><circle class=\"hit\" cx=\"338\" cy=\"61.5\" r=\"16.59\"></circle><circle cx=\"338\" cy=\"61.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"0,2\"><circle class=\"hit\" cx=\"22\" cy=\"101\" r=\"16.59\"></circle><circle cx=\"22\" cy=\"101\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"1,2\"><circle class=\"hit\" cx=\"61.5\" cy=\"101\" r=\"16.59\"></circle><circle cx=\"61.5\" cy=\"101\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"2,2\"><circle class=\"hit\" cx=\"101\" cy=\"101\" r=\"16.59\"></circle><circle cx=\"101\" cy=\"101\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"3,2\"><circle class=\"hit\" cx=\"140.5\" cy=\"101\" r=\"16.59\"></circle><circle cx=\"140.5\" cy=\"101\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"4,2\"><circle class=\"hit\" cx=\"180\" cy=\"101\" r=\"16.59\"></circle><circle cx=\"180\" cy=\"101\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"5,2\"><circle class=\"hit\" cx=\"219.5\" cy=\"101\" r=\"16.59\"></circle><circle cx=\"219.5\" cy=\"101\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"6,2\"><circle class=\"hit\" cx=\"259\" cy=\"101\" r=\"16.59\"></circle><circle cx=\"259\" cy=\"101\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"7,2\"><circle class=\"hit\" cx=\"298.5\" cy=\"101\" r=\"16.59\"></circle><circle cx=\"298.5\" cy=\"101\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"8,2\"><circle class=\"hit\" cx=\"338\" cy=\"101\" r=\"16.59\"></circle><circle cx=\"338\" cy=\"101\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"0,3\"><circle class=\"hit\" cx=\"22\" cy=\"140.5\" r=\"16.59\"></circle><circle cx=\"22\" cy=\"140.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"1,3\"><circle class=\"hit\" cx=\"61.5\" cy=\"140.5\" r=\"16.59\"></circle><circle cx=\"61.5\" cy=\"140.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"2,3\"><circle class=\"hit\" cx=\"101\" cy=\"140.5\" r=\"16.59\"></circle><circle cx=\"101\" cy=\"140.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"3,3\"><circle class=\"hit\" cx=\"140.5\" cy=\"140.5\" r=\"16.59\"></circle><circle cx=\"140.5\" cy=\"140.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"4,3\"><circle class=\"hit\" cx=\"180\" cy=\"140.5\" r=\"16.59\"></circle><circle cx=\"180\" cy=\"140.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"5,3\"><circle class=\"hit\" cx=\"219.5\" cy=\"140.5\" r=\"16.59\"></circle><circle cx=\"219.5\" cy=\"140.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"6,3\"><circle class=\"hit\" cx=\"259\" cy=\"140.5\" r=\"16.59\"></circle><circle cx=\"259\" cy=\"140.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"7,3\"><circle class=\"hit\" cx=\"298.5\" cy=\"140.5\" r=\"16.59\"></circle><circle cx=\"298.5\" cy=\"140.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"8,3\"><circle class=\"hit\" cx=\"338\" cy=\"140.5\" r=\"16.59\"></circle><circle cx=\"338\" cy=\"140.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"0,4\"><circle class=\"hit\" cx=\"22\" cy=\"180\" r=\"16.59\"></circle><circle cx=\"22\" cy=\"180\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"1,4\"><circle class=\"hit\" cx=\"61.5\" cy=\"180\" r=\"16.59\"></circle><circle cx=\"61.5\" cy=\"180\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"2,4\"><circle class=\"hit\" cx=\"101\" cy=\"180\" r=\"16.59\"></circle><circle cx=\"101\" cy=\"180\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"4,4\"><circle class=\"hit\" cx=\"180\" cy=\"180\" r=\"16.59\"></circle><circle cx=\"180\" cy=\"180\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"5,4\"><circle class=\"hit\" cx=\"219.5\" cy=\"180\" r=\"16.59\"></circle><circle cx=\"219.5\" cy=\"180\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"6,4\"><circle class=\"hit\" cx=\"259\" cy=\"180\" r=\"16.59\"></circle><circle cx=\"259\" cy=\"180\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"7,4\"><circle class=\"hit\" cx=\"298.5\" cy=\"180\" r=\"16.59\"></circle><circle cx=\"298.5\" cy=\"180\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"8,4\"><circle class=\"hit\" cx=\"338\" cy=\"180\" r=\"16.59\"></circle><circle cx=\"338\" cy=\"180\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"0,5\"><circle class=\"hit\" cx=\"22\" cy=\"219.5\" r=\"16.59\"></circle><circle cx=\"22\" cy=\"219.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"1,5\"><circle class=\"hit\" cx=\"61.5\" cy=\"219.5\" r=\"16.59\"></circle><circle cx=\"61.5\" cy=\"219.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"5,5\"><circle class=\"hit\" cx=\"219.5\" cy=\"219.5\" r=\"16.59\"></circle><circle cx=\"219.5\" cy=\"219.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"6,5\"><circle class=\"hit\" cx=\"259\" cy=\"219.5\" r=\"16.59\"></circle><circle cx=\"259\" cy=\"219.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"7,5\"><circle class=\"hit\" cx=\"298.5\" cy=\"219.5\" r=\"16.59\"></circle><circle cx=\"298.5\" cy=\"219.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"8,5\"><circle class=\"hit\" cx=\"338\" cy=\"219.5\" r=\"16.59\"></circle><circle cx=\"338\" cy=\"219.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"0,6\"><circle class=\"hit\" cx=\"22\" cy=\"259\" r=\"16.59\"></circle><circle cx=\"22\" cy=\"259\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"1,6\"><circle class=\"hit\" cx=\"61.5\" cy=\"259\" r=\"16.59\"></circle><circle cx=\"61.5\" cy=\"259\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"5,6\"><circle class=\"hit\" cx=\"219.5\" cy=\"259\" r=\"16.59\"></circle><circle cx=\"219.5\" cy=\"259\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"6,6\"><circle class=\"hit\" cx=\"259\" cy=\"259\" r=\"16.59\"></circle><circle cx=\"259\" cy=\"259\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"7,6\"><circle class=\"hit\" cx=\"298.5\" cy=\"259\" r=\"16.59\"></circle><circle cx=\"298.5\" cy=\"259\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"8,6\"><circle class=\"hit\" cx=\"338\" cy=\"259\" r=\"16.59\"></circle><circle cx=\"338\" cy=\"259\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"0,7\"><circle class=\"hit\" cx=\"22\" cy=\"298.5\" r=\"16.59\"></circle><circle cx=\"22\" cy=\"298.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"1,7\"><circle class=\"hit\" cx=\"61.5\" cy=\"298.5\" r=\"16.59\"></circle><circle cx=\"61.5\" cy=\"298.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"2,7\"><circle class=\"hit\" cx=\"101\" cy=\"298.5\" r=\"16.59\"></circle><circle cx=\"101\" cy=\"298.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"3,7\"><circle class=\"hit\" cx=\"140.5\" cy=\"298.5\" r=\"16.59\"></circle><circle cx=\"140.5\" cy=\"298.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"4,7\"><circle class=\"hit\" cx=\"180\" cy=\"298.5\" r=\"16.59\"></circle><circle cx=\"180\" cy=\"298.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"5,7\"><circle class=\"hit\" cx=\"219.5\" cy=\"298.5\" r=\"16.59\"></circle><circle cx=\"219.5\" cy=\"298.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"6,7\"><circle class=\"hit\" cx=\"259\" cy=\"298.5\" r=\"16.59\"></circle><circle cx=\"259\" cy=\"298.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"7,7\"><circle class=\"hit\" cx=\"298.5\" cy=\"298.5\" r=\"16.59\"></circle><circle cx=\"298.5\" cy=\"298.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"8,7\"><circle class=\"hit\" cx=\"338\" cy=\"298.5\" r=\"16.59\"></circle><circle cx=\"338\" cy=\"298.5\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"0,8\"><circle class=\"hit\" cx=\"22\" cy=\"338\" r=\"16.59\"></circle><circle cx=\"22\" cy=\"338\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"1,8\"><circle class=\"hit\" cx=\"61.5\" cy=\"338\" r=\"16.59\"></circle><circle cx=\"61.5\" cy=\"338\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"2,8\"><circle class=\"hit\" cx=\"101\" cy=\"338\" r=\"16.59\"></circle><circle cx=\"101\" cy=\"338\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"3,8\"><circle class=\"hit\" cx=\"140.5\" cy=\"338\" r=\"16.59\"></circle><circle cx=\"140.5\" cy=\"338\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"4,8\"><circle class=\"hit\" cx=\"180\" cy=\"338\" r=\"16.59\"></circle><circle cx=\"180\" cy=\"338\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"5,8\"><circle class=\"hit\" cx=\"219.5\" cy=\"338\" r=\"16.59\"></circle><circle cx=\"219.5\" cy=\"338\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"6,8\"><circle class=\"hit\" cx=\"259\" cy=\"338\" r=\"16.59\"></circle><circle cx=\"259\" cy=\"338\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"7,8\"><circle class=\"hit\" cx=\"298.5\" cy=\"338\" r=\"16.59\"></circle><circle cx=\"298.5\" cy=\"338\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g><g class=\"pt\" data-pt=\"8,8\"><circle class=\"hit\" cx=\"338\" cy=\"338\" r=\"16.59\"></circle><circle cx=\"338\" cy=\"338\" r=\"2.2\" fill=\"#8fa0b5\"></circle></g></svg>\n      <div class=\"legend\" style=\"margin-top:6px\">● 黑棋　○ 白棋　· 空点（可点击）</div>\n    </div>\n\n    <div class=\"side\">\n      <div class=\"card rule\">\n        <b>局面：</b>白棋三子连成一块，黑棋已占住它上方与左右两侧。<br>\n        <b>任务：</b>点击白棋这块棋的<b>最后一个气</b>——落在那里就能把白棋提走。\n      </div>\n\n      <div class=\"btns\">\n        <button id=\"submit-btn\" class=\"primary\">提交答案</button>\n        <button id=\"reset-btn\">重选</button>\n      </div>\n\n      <div id=\"page-feedback\" aria-live=\"polite\"></div>\n\n      <div class=\"card\">\n        <div class=\"fbrow\">\n          <input id=\"learner-feedback-input\" type=\"text\" placeholder=\"没听懂/换个例子/太简单…\" style=\"\">\n          <button id=\"learner-feedback-send\">发送</button>\n        </div>\n        <div id=\"lf-confirm\" class=\"confirm\">已发送，老师会据此调整本页</div>\n        <div id=\"hint-note\" class=\"hintnote\"></div>\n      </div>\n    </div>\n  </div>\n</div>\n\n<script>\n(function(){\n  var N = 9, PAD = 22, CELL = (360 - PAD*2) / (N-1);\n  var STONES = [\n    {x:2,y:5,side:'black'},{x:4,y:5,side:'black'},\n    {x:3,y:4,side:'black'},\n    {x:2,y:6,side:'black'},{x:3,y:6,side:'black'},{x:4,y:6,side:'black'},\n    {x:3,y:5,side:'white'}\n  ];\n  var ANSWER = {x:3,y:5};\n  var sel = null;\n\n  function key(p){ return p.x + ',' + p.y; }\n  function occupied(x,y){\n    for(var i=0;i<STONES.length;i++){ if(STONES[i].x===x && STONES[i].y===y) return true; }\n    return false;\n  }\n  function px(x){ return PAD + x*CELL; }\n\n  var svg = document.getElementById('board');\n  var NS = 'http://www.w3.org/2000/svg';\n  function el(tag, attrs){\n    var e = document.createElementNS(NS, tag);\n    for(var k in attrs){ e.setAttribute(k, attrs[k]); }\n    return e;\n  }\n\n  // grid lines\n  for(var i=0;i<N;i++){\n    svg.appendChild(el('line',{x1:px(0),y1:px(i),x2:px(N-1),y2:px(i),stroke:'#5b6b80','stroke-width':1}));\n    svg.appendChild(el('line',{x1:px(i),y1:px(0),x2:px(i),y2:px(N-1),stroke:'#5b6b80','stroke-width':1}));\n  }\n\n  // stones\n  STONES.forEach(function(s){\n    var cx = px(s.x), cy = px(s.y), r = CELL*0.44;\n    svg.appendChild(el('circle',{\n      cx:cx, cy:cy, r:r,\n      fill: s.side==='black' ? '#1b1f26' : '#f2f5fa',\n      stroke: s.side==='black' ? '#6b7a8d' : '#9aa8ba',\n      'stroke-width':1.5\n    }));\n  });\n\n  // clickable empty points\n  for(var y=0;y<N;y++){\n    for(var x=0;x<N;x++){\n      if(occupied(x,y)) continue;\n      var g = el('g',{class:'pt','data-pt':x+','+y});\n      g.appendChild(el('circle',{class:'hit',cx:px(x),cy:px(y),r:CELL*0.42}));\n      g.appendChild(el('circle',{cx:px(x),cy:px(y),r:2.2,fill:'#8fa0b5'}));\n      (function(gx,gy,gg){\n        gg.addEventListener('click', function(){\n          sel = {x:gx,y:gy};\n          document.querySelectorAll('.pt').forEach(function(n){ n.classList.remove('sel'); });\n          gg.classList.add('sel');\n        });\n      })(x,y,g);\n      svg.appendChild(g);\n    }\n  }\n\n  function submit(){\n    if(!sel){ return; }\n    var payload = { points:[{x:sel.x,y:sel.y,side:'black'}] };\n    if(window.sparky && window.sparky.submit){\n      window.sparky.submit({type:'board', value:payload});\n    }\n  }\n\n  document.getElementById('submit-btn').addEventListener('click', submit);\n  document.getElementById('reset-btn').addEventListener('click', function(){\n    sel = null;\n    document.querySelectorAll('.pt').forEach(function(n){ n.classList.remove('sel'); });\n    var fb = document.getElementById('page-feedback');\n    fb.className = ''; fb.innerHTML = '';\n  });\n\n  // learner feedback channel\n  var lfInput = document.getElementById('learner-feedback-input');\n  var lfSend = document.getElementById('learner-feedback-send');\n  var lfConfirm = document.getElementById('lf-confirm');\n  lfSend.addEventListener('click', function(){\n    var t = (lfInput.value || '').trim();\n    if(!t) return;\n    if(window.sparky && window.sparky.event){\n      window.sparky.event('learner_feedback', {text:t});\n    }\n    lfConfirm.classList.add('show');\n    lfInput.value = '';\n  });\n\n  // host messages\n  if(window.sparky && window.sparky.onHostMessage){\n    window.sparky.onHostMessage(function(msg){\n      if(!msg) return;\n      if(msg.type === 'feedback'){\n        var p = msg.payload || {};\n        var fb = document.getElementById('page-feedback');\n        var cls = p.verdict === 'pass' ? 'pass' : (p.verdict === 'partial' ? 'partial' : 'retry');\n        fb.className = 'show ' + cls;\n        var title = p.verdict === 'pass' ? '✅ 正确' : (p.verdict === 'partial' ? '⚠️ 部分正确' : '❌ 再想想');\n        var html = '<div class=\"fb-t\">' + title + '</div>';\n        if(p.feedback) html += '<div class=\"fb-m\">' + p.feedback + '</div>';\n        if(p.error_attribution) html += '<div class=\"fb-x\">归因：' + p.error_attribution + '</div>';\n        if(p.next_step) html += '<div class=\"fb-x\">下一步：' + p.next_step + '</div>';\n        fb.innerHTML = html;\n        if(window.sparky.event){\n          window.sparky.event('feedback_rendered', {attempt_id:p.attempt_id, rendered:true});\n        }\n      } else if(msg.type === 'hint'){\n        var hn = document.getElementById('hint-note');\n        hn.textContent = '提示：' + (msg.payload && msg.payload.text ? msg.payload.text : '');\n        hn.classList.add('show');\n      } else if(msg.type === 'reset'){\n        sel = null;\n        document.querySelectorAll('.pt').forEach(function(n){ n.classList.remove('sel'); });\n        var fb2 = document.getElementById('page-feedback');\n        fb2.className = ''; fb2.innerHTML = '';\n        lfConfirm.classList.remove('show');\n      }\n    });\n  }\n\n  if(window.sparky && window.sparky.ready){\n    window.sparky.ready({step:'s1-u2-step1'});\n  }\n})();\n</script>\n\n</body></html>",
+    "body_text_length": 153
+  },
+  "pageFrameAttrs": {
+    "sandbox": "allow-scripts",
+    "referrerpolicy": "no-referrer",
+    "hostDocAccess": "null"
+  },
+  "sandbox": {
+    "parentDom": "blocked:SecurityError",
+    "topLocation": "blocked:SecurityError",
+    "localStorage": "blocked:SecurityError",
+    "cookie": "blocked:SecurityError",
+    "tauri": "undefined/undefined",
+    "fetch": "blocked:Failed to fetch",
+    "bridgeReady": true
+  },
+  "pageErrors": [],
+  "consoleErrors": [
+    "Connecting to 'https://example.com/sparky-h-sandbox-probe' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked.",
+    "Fetch API cannot load https://example.com/sparky-h-sandbox-probe. Refused to connect because it violates the document's Content Security Policy."
+  ],
+  "qaDriverSelectors": [
+    {
+      "selector": "[data-pt=\"3,6\"]",
+      "exists": false,
+      "visible": false
+    },
+    {
+      "selector": "#submit-btn",
+      "exists": true,
+      "visible": true,
+      "w": 86,
+      "h": 39
+    },
+    {
+      "selector": "[data-pt=\"3,5\"]",
+      "exists": false,
+      "visible": false
+    }
+  ],
+  "checks": {
+    "pass": false,
+    "failures": [
+      "qa_driver_selector_missing:[data-pt=\"3,6\"]",
+      "qa_driver_selector_missing:[data-pt=\"3,5\"]"
+    ],
+    "warnings": [
+      "small_font_count:1"
+    ]
+  },
+  "wallMs": 1574
+}

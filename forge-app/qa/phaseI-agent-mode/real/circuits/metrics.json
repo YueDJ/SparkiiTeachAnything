@@ -1,0 +1,468 @@
+{
+  "domain": "circuits",
+  "label": "电子电路",
+  "generated_at": "2026-12-22T13:31:13.625Z",
+  "agent_calls": 27,
+  "agent_tokens": 227778,
+  "agent_duration_ms": 231429,
+  "models_used": [
+    "deepseek-flash"
+  ],
+  "all_flash_only": true,
+  "by_role": {
+    "Conductor": {
+      "calls": 5,
+      "tokens": 11454,
+      "duration_ms": 25749,
+      "ok": 5,
+      "error": 0,
+      "failed_calls": 0,
+      "avg_ms": 5150
+    },
+    "Generator": {
+      "calls": 9,
+      "tokens": 99819,
+      "duration_ms": 159077,
+      "ok": 9,
+      "error": 0,
+      "failed_calls": 0,
+      "avg_ms": 17675
+    },
+    "Reviewer": {
+      "calls": 9,
+      "tokens": 101783,
+      "duration_ms": 39599,
+      "ok": 9,
+      "error": 0,
+      "failed_calls": 0,
+      "avg_ms": 4400
+    },
+    "Grader": {
+      "calls": 4,
+      "tokens": 14722,
+      "duration_ms": 7004,
+      "ok": 4,
+      "error": 0,
+      "failed_calls": 0,
+      "avg_ms": 1751
+    }
+  },
+  "by_role_stage": {
+    "Conductor/research_plan": {
+      "role": "Conductor",
+      "stage": "research_plan",
+      "calls": 1,
+      "tokens": 2549,
+      "duration_ms": 8139,
+      "prompt_versions": [
+        "agent-conductor-plan-v1"
+      ],
+      "results": [
+        "ok"
+      ],
+      "avg_ms": 8139
+    },
+    "Conductor/negotiate_plan": {
+      "role": "Conductor",
+      "stage": "negotiate_plan",
+      "calls": 1,
+      "tokens": 1973,
+      "duration_ms": 9061,
+      "prompt_versions": [
+        "agent-conductor-negotiate-v1"
+      ],
+      "results": [
+        "ok"
+      ],
+      "avg_ms": 9061
+    },
+    "Conductor/next_step": {
+      "role": "Conductor",
+      "stage": "next_step",
+      "calls": 2,
+      "tokens": 5745,
+      "duration_ms": 5962,
+      "prompt_versions": [
+        "agent-conductor-next-v1"
+      ],
+      "results": [
+        "ok",
+        "ok"
+      ],
+      "avg_ms": 2981
+    },
+    "Generator/generate_step": {
+      "role": "Generator",
+      "stage": "generate_step",
+      "calls": 2,
+      "tokens": 16999,
+      "duration_ms": 26406,
+      "prompt_versions": [
+        "agent-generator-page-v2"
+      ],
+      "results": [
+        "ok",
+        "ok"
+      ],
+      "avg_ms": 13203
+    },
+    "Reviewer/step1_review1": {
+      "role": "Reviewer",
+      "stage": "step1_review1",
+      "calls": 6,
+      "tokens": 67581,
+      "duration_ms": 26762,
+      "prompt_versions": [
+        "agent-reviewer-v2"
+      ],
+      "results": [
+        "ok",
+        "ok",
+        "ok",
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "avg_ms": 4460
+    },
+    "Generator/layout_repair": {
+      "role": "Generator",
+      "stage": "layout_repair",
+      "calls": 6,
+      "tokens": 70701,
+      "duration_ms": 104111,
+      "prompt_versions": [
+        "agent-generator-repair-v2"
+      ],
+      "results": [
+        "ok",
+        "ok",
+        "ok",
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "avg_ms": 17352
+    },
+    "Grader/step1_v2-u1-s1": {
+      "role": "Grader",
+      "stage": "step1_v2-u1-s1",
+      "calls": 2,
+      "tokens": 6955,
+      "duration_ms": 3378,
+      "prompt_versions": [
+        "agent-grader-v2"
+      ],
+      "results": [
+        "ok",
+        "ok"
+      ],
+      "avg_ms": 1689
+    },
+    "Conductor/page_feedback": {
+      "role": "Conductor",
+      "stage": "page_feedback",
+      "calls": 1,
+      "tokens": 1187,
+      "duration_ms": 2587,
+      "prompt_versions": [
+        "agent-conductor-feedback-v1"
+      ],
+      "results": [
+        "ok"
+      ],
+      "avg_ms": 2587
+    },
+    "Generator/local_revision": {
+      "role": "Generator",
+      "stage": "local_revision",
+      "calls": 1,
+      "tokens": 12119,
+      "duration_ms": 28560,
+      "prompt_versions": [
+        "agent-generator-revise-v2"
+      ],
+      "results": [
+        "ok"
+      ],
+      "avg_ms": 28560
+    },
+    "Reviewer/step2_review1": {
+      "role": "Reviewer",
+      "stage": "step2_review1",
+      "calls": 3,
+      "tokens": 34202,
+      "duration_ms": 12837,
+      "prompt_versions": [
+        "agent-reviewer-v2"
+      ],
+      "results": [
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "avg_ms": 4279
+    },
+    "Grader/step2_v2-u2-s2": {
+      "role": "Grader",
+      "stage": "step2_v2-u2-s2",
+      "calls": 2,
+      "tokens": 7767,
+      "duration_ms": 3626,
+      "prompt_versions": [
+        "agent-grader-v2"
+      ],
+      "results": [
+        "ok",
+        "ok"
+      ],
+      "avg_ms": 1813
+    }
+  },
+  "session_role_usage": [
+    {
+      "role": "Conductor",
+      "stage": "research_plan",
+      "prompt_version": "agent-conductor-plan-v1",
+      "tokens": 2549,
+      "duration_ms": 8139,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Conductor",
+      "stage": "negotiate_plan",
+      "prompt_version": "agent-conductor-negotiate-v1",
+      "tokens": 1973,
+      "duration_ms": 9061,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Conductor",
+      "stage": "next_step",
+      "prompt_version": "agent-conductor-next-v1",
+      "tokens": 1984,
+      "duration_ms": 2171,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Generator",
+      "stage": "generate_step",
+      "prompt_version": "agent-generator-page-v2",
+      "tokens": 7467,
+      "duration_ms": 12576,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Reviewer",
+      "stage": "step1_review1",
+      "prompt_version": "agent-reviewer-v2",
+      "tokens": 10956,
+      "duration_ms": 5388,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Generator",
+      "stage": "layout_repair",
+      "prompt_version": "agent-generator-repair-v2",
+      "tokens": 10889,
+      "duration_ms": 21450,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Reviewer",
+      "stage": "step1_review1",
+      "prompt_version": "agent-reviewer-v2",
+      "tokens": 10873,
+      "duration_ms": 3394,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Generator",
+      "stage": "layout_repair",
+      "prompt_version": "agent-generator-repair-v2",
+      "tokens": 10788,
+      "duration_ms": 21834,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Reviewer",
+      "stage": "step1_review1",
+      "prompt_version": "agent-reviewer-v2",
+      "tokens": 10778,
+      "duration_ms": 4773,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Grader",
+      "stage": "step1_v2-u1-s1",
+      "prompt_version": "agent-grader-v2",
+      "tokens": 3425,
+      "duration_ms": 1771,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Grader",
+      "stage": "step1_v2-u1-s1",
+      "prompt_version": "agent-grader-v2",
+      "tokens": 3530,
+      "duration_ms": 1607,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Conductor",
+      "stage": "page_feedback",
+      "prompt_version": "agent-conductor-feedback-v1",
+      "tokens": 1187,
+      "duration_ms": 2587,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Generator",
+      "stage": "local_revision",
+      "prompt_version": "agent-generator-revise-v2",
+      "tokens": 12119,
+      "duration_ms": 28560,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Reviewer",
+      "stage": "step1_review1",
+      "prompt_version": "agent-reviewer-v2",
+      "tokens": 11612,
+      "duration_ms": 4710,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Generator",
+      "stage": "layout_repair",
+      "prompt_version": "agent-generator-repair-v2",
+      "tokens": 12526,
+      "duration_ms": 11955,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Reviewer",
+      "stage": "step1_review1",
+      "prompt_version": "agent-reviewer-v2",
+      "tokens": 11585,
+      "duration_ms": 2748,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Generator",
+      "stage": "layout_repair",
+      "prompt_version": "agent-generator-repair-v2",
+      "tokens": 12458,
+      "duration_ms": 11649,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Reviewer",
+      "stage": "step1_review1",
+      "prompt_version": "agent-reviewer-v2",
+      "tokens": 11777,
+      "duration_ms": 5749,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Conductor",
+      "stage": "next_step",
+      "prompt_version": "agent-conductor-next-v1",
+      "tokens": 3761,
+      "duration_ms": 3791,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Generator",
+      "stage": "generate_step",
+      "prompt_version": "agent-generator-page-v2",
+      "tokens": 9532,
+      "duration_ms": 13830,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Reviewer",
+      "stage": "step2_review1",
+      "prompt_version": "agent-reviewer-v2",
+      "tokens": 11489,
+      "duration_ms": 4928,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Generator",
+      "stage": "layout_repair",
+      "prompt_version": "agent-generator-repair-v2",
+      "tokens": 12128,
+      "duration_ms": 12044,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Reviewer",
+      "stage": "step2_review1",
+      "prompt_version": "agent-reviewer-v2",
+      "tokens": 11351,
+      "duration_ms": 2826,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Generator",
+      "stage": "layout_repair",
+      "prompt_version": "agent-generator-repair-v2",
+      "tokens": 11912,
+      "duration_ms": 25179,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Reviewer",
+      "stage": "step2_review1",
+      "prompt_version": "agent-reviewer-v2",
+      "tokens": 11362,
+      "duration_ms": 5083,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Grader",
+      "stage": "step2_v2-u2-s2",
+      "prompt_version": "agent-grader-v2",
+      "tokens": 3819,
+      "duration_ms": 1766,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "role": "Grader",
+      "stage": "step2_v2-u2-s2",
+      "prompt_version": "agent-grader-v2",
+      "tokens": 3948,
+      "duration_ms": 1860,
+      "ok": true,
+      "error": ""
+    }
+  ],
+  "total_trace_entries": 30
+}

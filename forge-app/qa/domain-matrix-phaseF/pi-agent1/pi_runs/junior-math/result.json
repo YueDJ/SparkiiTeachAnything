@@ -1,0 +1,52 @@
+{
+  "ok": true,
+  "model": "deepseek/deepseek-flash",
+  "stop_reason": "token_budget",
+  "exit_code": 1,
+  "wall_ms": 8781,
+  "turns": 5,
+  "tool_counts": {
+    "write": 1,
+    "bash": 2,
+    "edit": 2
+  },
+  "tool_calls": [
+    {
+      "tool": "write",
+      "arg": "draft.json"
+    },
+    {
+      "tool": "bash",
+      "arg": "cd \"C:/Users/YDJ/AppData/Local/Temp/pi-agent-gen-23196-1797928617374\" && node -e \"\nconst fs=require('fs');let s=fs.readFileSync('draft.json','utf8');\ns=s.replace('\\\"w\\\\\\\\\\\":50,\\\"h\\\":60,\\\"shape\\\":\\\"rect\\\"},\\\"id\\\":\\\"r5\\\"','\\\"w\\\":50,\\\"h\\\":60,\\\"shape\\\":\\\"rect\\\"},\\\"id\\\":\\\"r5\\\"');\nfs.writeFileSync('draft."
+    },
+    {
+      "tool": "edit",
+      "arg": "draft.json"
+    },
+    {
+      "tool": "edit",
+      "arg": "draft.json"
+    },
+    {
+      "tool": "bash",
+      "arg": "cd \"C:/Users/YDJ/AppData/Local/Temp/pi-agent-gen-23196-1797928617374\" && node validate.js draft.json --save draft.json"
+    }
+  ],
+  "tokens": {
+    "input": 30360,
+    "output": 2117,
+    "total": 32477
+  },
+  "artboard_source": "draft_fallback",
+  "validation": {
+    "ok": true,
+    "issue_count": 0,
+    "issues": []
+  },
+  "has_artboard": true,
+  "has_draft": true,
+  "artboard_parse_ok": true,
+  "final_text": "",
+  "stderr_tail": "",
+  "events_count": 2006
+}

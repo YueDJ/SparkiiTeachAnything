@@ -1,0 +1,214 @@
+{
+  "generated_at": "2026-12-21T19:21:34.975Z",
+  "records_total": 60,
+  "domains_total": 59,
+  "note": "Phase B: universal ArtboardDoc contract (content + shared scene + interaction + answer_key) with validate -> render_check -> critic -> repair agent loop.",
+  "judge_model": "deepseek-v4-pro",
+  "headline": {
+    "domains_overall_pass_false": 16,
+    "domains_any_failure_flag": 18,
+    "domains_clean_pass": 41,
+    "domains_overall_pass_true": 43,
+    "records_overall_pass_false": 17,
+    "records_any_failure_flag": 19,
+    "fixture_overall_pass": false,
+    "fixture_primary_cluster": "content_mismatch",
+    "fixture_issues": [
+      "content_mismatch",
+      "control_mismatch"
+    ]
+  },
+  "primary_cluster_domains": {
+    "none": 42,
+    "content_mismatch": 8,
+    "control_mismatch": 3,
+    "answer_leakage": 5,
+    "content_wrong": 1
+  },
+  "primary_cluster_all": {
+    "content_mismatch": 9,
+    "none": 42,
+    "control_mismatch": 3,
+    "answer_leakage": 5,
+    "content_wrong": 1
+  },
+  "issue_counts_domains": {
+    "content_mismatch": 12,
+    "content_wrong": 3,
+    "control_mismatch": 7,
+    "look_task_mismatch": 2,
+    "answer_leakage": 12,
+    "visual_needed_but_text": 4,
+    "other": 1,
+    "trivial": 2
+  },
+  "issue_counts_all": {
+    "content_mismatch": 13,
+    "control_mismatch": 8,
+    "content_wrong": 3,
+    "look_task_mismatch": 2,
+    "answer_leakage": 12,
+    "visual_needed_but_text": 4,
+    "other": 1,
+    "trivial": 2
+  },
+  "scores_avg_domains": {
+    "visual": 3.73,
+    "content": 3.95,
+    "control_fit": 4.24,
+    "leakage_triviality": 4.07,
+    "layout": 4.64
+  },
+  "by_category": {
+    "board": {
+      "n": 6,
+      "pass": 4,
+      "fail_overall": 2,
+      "any_flag": 2,
+      "control_types": {
+        "board": 6
+      }
+    },
+    "language": {
+      "n": 8,
+      "pass": 7,
+      "fail_overall": 1,
+      "any_flag": 1,
+      "control_types": {
+        "regions": 3,
+        "text": 3,
+        "speak": 2
+      }
+    },
+    "stem": {
+      "n": 18,
+      "pass": 13,
+      "fail_overall": 5,
+      "any_flag": 6,
+      "control_types": {
+        "table": 1,
+        "text": 7,
+        "regions": 6,
+        "choice": 1,
+        "code": 2,
+        "order": 1
+      }
+    },
+    "business": {
+      "n": 6,
+      "pass": 6,
+      "fail_overall": 0,
+      "any_flag": 0,
+      "control_types": {
+        "table": 1,
+        "text": 2,
+        "regions": 3
+      }
+    },
+    "humanities": {
+      "n": 8,
+      "pass": 6,
+      "fail_overall": 2,
+      "any_flag": 2,
+      "control_types": {
+        "regions": 7,
+        "order": 1
+      }
+    },
+    "arts": {
+      "n": 8,
+      "pass": 5,
+      "fail_overall": 3,
+      "any_flag": 4,
+      "control_types": {
+        "regions": 7,
+        "match": 1
+      }
+    },
+    "life": {
+      "n": 5,
+      "pass": 2,
+      "fail_overall": 3,
+      "any_flag": 3,
+      "control_types": {
+        "text": 2,
+        "regions": 3
+      }
+    }
+  },
+  "deterministic": {
+    "interaction_types": {
+      "board": 6,
+      "regions": 29,
+      "text": 14,
+      "speak": 2,
+      "table": 2,
+      "choice": 1,
+      "code": 2,
+      "order": 2,
+      "match": 1
+    },
+    "interaction_types_all": {
+      "board": 7,
+      "regions": 29,
+      "text": 14,
+      "speak": 2,
+      "table": 2,
+      "choice": 1,
+      "code": 2,
+      "order": 2,
+      "match": 1
+    },
+    "fallback_rounds": [
+      "cooking",
+      "first-aid"
+    ],
+    "fallback_count": 2,
+    "traces_validate_events": 75,
+    "traces_render_check_events": 75,
+    "traces_critic_events": 62,
+    "traces_repair_events": 15,
+    "repaired_rounds": 11,
+    "avg_generation_attempts": 1.25,
+    "avg_repairs": 0.25,
+    "render_check_ok": 60,
+    "render_check_fail": [],
+    "board_controls": 7,
+    "board_pieces_total": 35,
+    "board_piece_types_total": 19,
+    "board_rendered_white_total": 20,
+    "board_rendered_black_total": 14,
+    "board_with_side_buttons": 0,
+    "board_place_side_choice_available": 0,
+    "regions_controls": 29,
+    "canvas_controls": 0,
+    "speak_controls": 2,
+    "order_controls": 2,
+    "table_controls": 2,
+    "choice_controls": 1,
+    "text_code_controls": 16,
+    "look_svg_present": 44,
+    "look_diagram_present": 44,
+    "look_filled_paths_default_black_total": 1,
+    "sanitizer_removed_something": [],
+    "layout_overflow": [
+      "cryptography"
+    ],
+    "interaction_failures": [
+      "film-language"
+    ],
+    "look_contains_answer_or_options": [],
+    "forced_text_to_board_by_keyword_count": 0,
+    "degraded_rounds": [
+      "cooking",
+      "first-aid"
+    ]
+  },
+  "cost": {
+    "avg_llm_calls_per_record": 4.08,
+    "avg_tokens_per_record": 12028.43,
+    "total_tokens": 721706,
+    "avg_llm_ms_per_record": 10603.72,
+    "avg_round_ms": 11545.58
+  }
+}

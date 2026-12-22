@@ -1,0 +1,83 @@
+{
+  "stage": "negotiation",
+  "ok": true,
+  "plan_validation": {
+    "ok": true,
+    "issues": []
+  },
+  "feedback": "太基础了，跳过棋盘介绍，直接从实战死活题/气与提子入手，我想快点能下棋",
+  "diff": {
+    "kept_unit_ids": [
+      "u4",
+      "u5",
+      "u6"
+    ],
+    "modified_units": [
+      {
+        "id": "u1",
+        "fields_changed": [
+          "title",
+          "what",
+          "why",
+          "acceptance_criteria",
+          "teaching_approach",
+          "materials",
+          "estimated_minutes"
+        ]
+      },
+      {
+        "id": "u2",
+        "fields_changed": [
+          "title",
+          "what",
+          "why",
+          "acceptance_criteria",
+          "teaching_approach",
+          "materials"
+        ]
+      }
+    ],
+    "removed_unit_ids": [
+      "u3"
+    ],
+    "added_units": [],
+    "reordered": false,
+    "order_before": [
+      "u1",
+      "u2",
+      "u3",
+      "u4",
+      "u5",
+      "u6"
+    ],
+    "order_after": [
+      "u1",
+      "u2",
+      "u4",
+      "u5",
+      "u6"
+    ],
+    "first_unit_before": {
+      "id": "u1",
+      "title": "数气：给一块棋数出它还剩几口气"
+    },
+    "first_unit_after": {
+      "id": "u1",
+      "title": "气与提子入门：在实战局面里数气、落子提子"
+    },
+    "unit_counts": {
+      "before": 6,
+      "after": 5
+    }
+  },
+  "pi": {
+    "tokens": {
+      "input": 41972,
+      "output": 3101,
+      "total": 45073
+    },
+    "turns": 5,
+    "wall_ms": 19317,
+    "stop_reason": "exit"
+  }
+}

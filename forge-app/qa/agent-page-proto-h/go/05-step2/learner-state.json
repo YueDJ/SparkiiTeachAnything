@@ -1,0 +1,134 @@
+{
+  "domain": "go",
+  "profile": "完全新手，想能独立下完一盘并懂基本气/提子/死活概念",
+  "current_step": {
+    "unit_id": "u2",
+    "unit_title": "气与提子",
+    "step_id": "s1-u2-step1",
+    "goal": "气与提子：理解“气”是与棋子（或相连棋块）相邻的空交叉点；一块棋气被全部占满即被提走；学会数单子与相连棋块的气，并判断一手棋是否会提子。"
+  },
+  "attempts": [
+    {
+      "ts": "2026-12-22T10:15:52.702Z",
+      "attempt_id": "g-1797934552699-3z0d",
+      "step_id": "s1-u2-step1",
+      "unit_id": "u2",
+      "verifier": "board",
+      "payload": {
+        "type": "board",
+        "value": {
+          "points": [
+            {
+              "x": 3,
+              "y": 3,
+              "side": "black"
+            }
+          ]
+        }
+      },
+      "verdict": "retry",
+      "correct": false,
+      "score": 0,
+      "error_attribution": "wrong_point",
+      "feedback": "你点的 (3,3) 不是白棋这块棋的气。白棋 C5、D5、E5 上方和左右已被黑棋占住，唯一剩下的气在下方 (3,6)，落在那里才能提子。",
+      "next_step": "重新数白棋三子上下左右相邻的空点，点击 (3,6) 提交。",
+      "detail": {},
+      "source": "grader",
+      "hints_used": 1,
+      "attempt_index": 1,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    },
+    {
+      "ts": "2026-12-22T10:15:55.100Z",
+      "attempt_id": "g-1797934555097-l0dc",
+      "step_id": "s1-u2-step1",
+      "unit_id": "u2",
+      "verifier": "board",
+      "payload": {
+        "type": "board",
+        "value": {
+          "points": [
+            {
+              "x": 3,
+              "y": 6,
+              "side": "black"
+            }
+          ]
+        }
+      },
+      "verdict": "pass",
+      "correct": true,
+      "score": 1,
+      "error_attribution": "none",
+      "feedback": "正确！你点的 (3,6) 正是白棋三子下方唯一的空点，落子后白棋气被占满即可被提走。",
+      "next_step": "可以再练习数相连棋块的气，并判断一手棋能否提子。",
+      "detail": {},
+      "source": "grader",
+      "hints_used": 1,
+      "attempt_index": 2,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    }
+  ],
+  "error_signals": [
+    {
+      "error_attribution": "wrong_point",
+      "payload": {
+        "type": "board",
+        "value": {
+          "points": [
+            {
+              "x": 3,
+              "y": 3,
+              "side": "black"
+            }
+          ]
+        }
+      },
+      "grader_feedback": "你点的 (3,3) 不是白棋这块棋的气。白棋 C5、D5、E5 上方和左右已被黑棋占住，唯一剩下的气在下方 (3,6)，落在那里才能提子。",
+      "next_step": "重新数白棋三子上下左右相邻的空点，点击 (3,6) 提交。"
+    }
+  ],
+  "hints_used": 1,
+  "learner_feedback": {
+    "text": "没听懂，换个例子",
+    "source": "in-page unified input (#learner-feedback-input)",
+    "host_event": {
+      "sent": true,
+      "event": {
+        "at": 1797934557016,
+        "text": "没听懂，换个例子"
+      },
+      "hostStatus": "已收到你的反馈，正在调整本页…",
+      "inPageConfirmation": "气与提子 · 找出白棋的最后一气\n\n气 = 与棋子（或相连的一整块棋）上下左右相邻的空交叉点。一块棋的气被全部占满，就被提走。\n\n● 黑棋　○ 白棋　· 空点（可点击）\n局面：白棋三子连成一块，黑棋已占住它上方与左右两侧。\n任务：点击白棋这块棋的最后一个气——落在那里就能把白棋提走。\n提交答案\n重选\n✅ 正确\n正确！你点的 (3,6) 正是白棋三子下方唯一的空点，落子后白棋气被占满即可被提走。\n归因：none\n下一步：可以再练习数相连棋块的气，并判断一手棋能否提子。\n发送\n已发送，老师会据此调整本页\n提示：气 = 与棋子上下左右相邻的空交叉点；相连的一整块棋共用同一组气。"
+    }
+  },
+  "preferences": [
+    "跳过基础棋盘介绍，直接气/提子/死活，想快点下棋",
+    "没听懂，换个例子"
+  ],
+  "revision": {
+    "feedback": "没听懂，换个例子",
+    "conductor_intent": "clarify_example",
+    "conductor_guidance": "保持同一 unit/step 与“数气、判断提子”的核心目标，只做本页局部修订：1）把当前白棋三子横排被三面围住的例子，换成一个更直观的“单子被围”例子：在 9 路棋盘中央放一颗白子，黑棋占住它上、左、右三个相邻点，只留下方一个空点，让学习者点击这个最后的气；2）在棋盘上方用一句话+图示说明“气=紧挨着棋子的空交叉点，数一数还剩几个空点”，并明确“气被占满=被提走”；3）保留原有点击棋盘、即时判分与提子动画交互，判分点改为新例子的最后气坐标，错误反馈要指出“你点的不是与白子相邻的空点/不是最后的气”；4）通过后再补一个短小的“相连棋块数气”提示，说明多颗相连的棋子共享气，但不新增整页内容。",
+    "summary": "页面局面与答案键一致：白子(4,4)被黑子(4,3)(3,4)(5,4)三面围住，唯一气为(4,5)，点击该点落黑即可提子，无答案泄露，交互与反馈通道完整可用。",
+    "diff": {
+      "before_bytes": 10147,
+      "after_bytes": 11277,
+      "before_lines": 246,
+      "after_lines": 265,
+      "removed_lines": 196,
+      "added_lines": 215,
+      "similarity": 0.196,
+      "changed": true
+    },
+    "applied": true,
+    "page_file": "04-revision/page.html"
+  },
+  "review": {
+    "step1_summary": "棋盘局面与答案键一致：白棋三子（C5/D5/E5）唯一气为 D6(3,6)，黑棋落此即提子，交互可点选、可重试，无答案泄露。",
+    "review_rounds": 1,
+    "passed": true
+  }
+}

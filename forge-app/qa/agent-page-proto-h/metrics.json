@@ -1,0 +1,1319 @@
+{
+  "model_policy": "deepseek-flash ONLY (no v4-pro, no other model)",
+  "model": "deepseek-flash",
+  "budget_cap_tokens": 1500000,
+  "final_artifacts": {
+    "note": "Calls reconstructed from final persisted artifacts for both domains (including persisted failed/repaired attempts) + Reviewer gate iteration 2. One Responder JSON-parse retry (circuits step1 Reviewer, 9,361 tok) and superseded runs are counted in experiment_history.",
+    "calls": 50,
+    "total_tokens": 475021,
+    "total_wall_ms": 434856,
+    "by_role": {
+      "Conductor": {
+        "calls": 8,
+        "tokens_input": 16698,
+        "tokens_output": 13746,
+        "tokens_total": 30444,
+        "wall_ms_total": 63659,
+        "wall_ms_avg": 7957,
+        "tokens_avg": 3806
+      },
+      "Generator": {
+        "calls": 16,
+        "tokens_input": 164329,
+        "tokens_output": 91825,
+        "tokens_total": 256154,
+        "wall_ms_total": 266613,
+        "wall_ms_avg": 16663,
+        "tokens_avg": 16010
+      },
+      "Reviewer": {
+        "calls": 14,
+        "tokens_input": 159710,
+        "tokens_output": 16884,
+        "tokens_total": 176594,
+        "wall_ms_total": 91870,
+        "wall_ms_avg": 6562,
+        "tokens_avg": 12614
+      },
+      "Grader": {
+        "calls": 12,
+        "tokens_input": 10016,
+        "tokens_output": 1813,
+        "tokens_total": 11829,
+        "wall_ms_total": 12714,
+        "wall_ms_avg": 1060,
+        "tokens_avg": 986
+      }
+    },
+    "by_stage": {
+      "Conductor:research+plan": {
+        "calls": 2,
+        "tokens_input": 1844,
+        "tokens_output": 5046,
+        "tokens_total": 6890,
+        "wall_ms_total": 27310,
+        "wall_ms_avg": 13655,
+        "tokens_avg": 3445
+      },
+      "Conductor:negotiate-plan": {
+        "calls": 2,
+        "tokens_input": 6086,
+        "tokens_output": 6056,
+        "tokens_total": 12142,
+        "wall_ms_total": 18626,
+        "wall_ms_avg": 9313,
+        "tokens_avg": 6071
+      },
+      "Conductor:handle-feedback": {
+        "calls": 2,
+        "tokens_input": 1319,
+        "tokens_output": 649,
+        "tokens_total": 1968,
+        "wall_ms_total": 4909,
+        "wall_ms_avg": 2455,
+        "tokens_avg": 984
+      },
+      "Conductor:decide-next-step": {
+        "calls": 2,
+        "tokens_input": 7449,
+        "tokens_output": 1995,
+        "tokens_total": 9444,
+        "wall_ms_total": 12814,
+        "wall_ms_avg": 6407,
+        "tokens_avg": 4722
+      },
+      "Generator:step1": {
+        "calls": 5,
+        "tokens_input": 40865,
+        "tokens_output": 32465,
+        "tokens_total": 73330,
+        "wall_ms_total": 118266,
+        "wall_ms_avg": 23653,
+        "tokens_avg": 14666
+      },
+      "Generator:revision": {
+        "calls": 4,
+        "tokens_input": 48232,
+        "tokens_output": 25167,
+        "tokens_total": 73399,
+        "wall_ms_total": 58323,
+        "wall_ms_avg": 14581,
+        "tokens_avg": 18350
+      },
+      "Generator:step2": {
+        "calls": 7,
+        "tokens_input": 75232,
+        "tokens_output": 34193,
+        "tokens_total": 109425,
+        "wall_ms_total": 90024,
+        "wall_ms_avg": 12861,
+        "tokens_avg": 15632
+      },
+      "Reviewer:step1": {
+        "calls": 2,
+        "tokens_input": 19773,
+        "tokens_output": 1961,
+        "tokens_total": 21734,
+        "wall_ms_total": 9972,
+        "wall_ms_avg": 4986,
+        "tokens_avg": 10867
+      },
+      "Reviewer:revision": {
+        "calls": 4,
+        "tokens_input": 39665,
+        "tokens_output": 4290,
+        "tokens_total": 43955,
+        "wall_ms_total": 22020,
+        "wall_ms_avg": 5505,
+        "tokens_avg": 10989
+      },
+      "Reviewer:step2": {
+        "calls": 4,
+        "tokens_input": 45660,
+        "tokens_output": 5107,
+        "tokens_total": 50767,
+        "wall_ms_total": 26434,
+        "wall_ms_avg": 6609,
+        "tokens_avg": 12692
+      },
+      "Grader:step1": {
+        "calls": 4,
+        "tokens_input": 3200,
+        "tokens_output": 546,
+        "tokens_total": 3746,
+        "wall_ms_total": 3995,
+        "wall_ms_avg": 999,
+        "tokens_avg": 937
+      },
+      "Grader:revision": {
+        "calls": 4,
+        "tokens_input": 3440,
+        "tokens_output": 562,
+        "tokens_total": 4002,
+        "wall_ms_total": 4529,
+        "wall_ms_avg": 1132,
+        "tokens_avg": 1001
+      },
+      "Grader:step2": {
+        "calls": 4,
+        "tokens_input": 3376,
+        "tokens_output": 705,
+        "tokens_total": 4081,
+        "wall_ms_total": 4190,
+        "wall_ms_avg": 1048,
+        "tokens_avg": 1020
+      },
+      "Reviewer:gate": {
+        "calls": 4,
+        "tokens_input": 54612,
+        "tokens_output": 5526,
+        "tokens_total": 60138,
+        "wall_ms_total": 33444,
+        "wall_ms_avg": 8361,
+        "tokens_avg": 15035
+      }
+    },
+    "by_domain": {
+      "go": {
+        "calls": 26,
+        "tokens_input": 201059,
+        "tokens_output": 66971,
+        "tokens_total": 268030,
+        "wall_ms_total": 250850,
+        "wall_ms_avg": 9648,
+        "tokens_avg": 10309
+      },
+      "circuits": {
+        "calls": 24,
+        "tokens_input": 149694,
+        "tokens_output": 57297,
+        "tokens_total": 206991,
+        "wall_ms_total": 184006,
+        "wall_ms_avg": 7667,
+        "tokens_avg": 8625
+      }
+    },
+    "by_role_stage": {
+      "Conductor:research+plan@go": {
+        "calls": 1,
+        "tokens_input": 871,
+        "tokens_output": 2683,
+        "tokens_total": 3554,
+        "wall_ms_total": 17078,
+        "wall_ms_avg": 17078,
+        "tokens_avg": 3554
+      },
+      "Conductor:negotiate-plan@go": {
+        "calls": 1,
+        "tokens_input": 3112,
+        "tokens_output": 2924,
+        "tokens_total": 6036,
+        "wall_ms_total": 9589,
+        "wall_ms_avg": 9589,
+        "tokens_avg": 6036
+      },
+      "Conductor:handle-feedback@go": {
+        "calls": 1,
+        "tokens_input": 691,
+        "tokens_output": 330,
+        "tokens_total": 1021,
+        "wall_ms_total": 2786,
+        "wall_ms_avg": 2786,
+        "tokens_avg": 1021
+      },
+      "Conductor:decide-next-step@go": {
+        "calls": 1,
+        "tokens_input": 3510,
+        "tokens_output": 1057,
+        "tokens_total": 4567,
+        "wall_ms_total": 7425,
+        "wall_ms_avg": 7425,
+        "tokens_avg": 4567
+      },
+      "Generator:step1@go": {
+        "calls": 3,
+        "tokens_input": 27482,
+        "tokens_output": 21209,
+        "tokens_total": 48691,
+        "wall_ms_total": 77428,
+        "wall_ms_avg": 25809,
+        "tokens_avg": 16230
+      },
+      "Generator:revision@go": {
+        "calls": 1,
+        "tokens_input": 9302,
+        "tokens_output": 4703,
+        "tokens_total": 14005,
+        "wall_ms_total": 14430,
+        "wall_ms_avg": 14430,
+        "tokens_avg": 14005
+      },
+      "Generator:step2@go": {
+        "calls": 5,
+        "tokens_input": 57251,
+        "tokens_output": 24584,
+        "tokens_total": 81835,
+        "wall_ms_total": 66141,
+        "wall_ms_avg": 13228,
+        "tokens_avg": 16367
+      },
+      "Reviewer:step1@go": {
+        "calls": 1,
+        "tokens_input": 11636,
+        "tokens_output": 723,
+        "tokens_total": 12359,
+        "wall_ms_total": 4467,
+        "wall_ms_avg": 4467,
+        "tokens_avg": 12359
+      },
+      "Reviewer:revision@go": {
+        "calls": 1,
+        "tokens_input": 12174,
+        "tokens_output": 739,
+        "tokens_total": 12913,
+        "wall_ms_total": 5107,
+        "wall_ms_avg": 5107,
+        "tokens_avg": 12913
+      },
+      "Reviewer:step2@go": {
+        "calls": 3,
+        "tokens_input": 39022,
+        "tokens_output": 4180,
+        "tokens_total": 43202,
+        "wall_ms_total": 21883,
+        "wall_ms_avg": 7294,
+        "tokens_avg": 14401
+      },
+      "Grader:step1@go": {
+        "calls": 2,
+        "tokens_input": 1570,
+        "tokens_output": 270,
+        "tokens_total": 1840,
+        "wall_ms_total": 2316,
+        "wall_ms_avg": 1158,
+        "tokens_avg": 920
+      },
+      "Grader:revision@go": {
+        "calls": 2,
+        "tokens_input": 1602,
+        "tokens_output": 283,
+        "tokens_total": 1885,
+        "wall_ms_total": 2477,
+        "wall_ms_avg": 1239,
+        "tokens_avg": 943
+      },
+      "Grader:step2@go": {
+        "calls": 2,
+        "tokens_input": 1602,
+        "tokens_output": 386,
+        "tokens_total": 1988,
+        "wall_ms_total": 2222,
+        "wall_ms_avg": 1111,
+        "tokens_avg": 994
+      },
+      "Conductor:research+plan@circuits": {
+        "calls": 1,
+        "tokens_input": 973,
+        "tokens_output": 2363,
+        "tokens_total": 3336,
+        "wall_ms_total": 10232,
+        "wall_ms_avg": 10232,
+        "tokens_avg": 3336
+      },
+      "Conductor:negotiate-plan@circuits": {
+        "calls": 1,
+        "tokens_input": 2974,
+        "tokens_output": 3132,
+        "tokens_total": 6106,
+        "wall_ms_total": 9037,
+        "wall_ms_avg": 9037,
+        "tokens_avg": 6106
+      },
+      "Conductor:handle-feedback@circuits": {
+        "calls": 1,
+        "tokens_input": 628,
+        "tokens_output": 319,
+        "tokens_total": 947,
+        "wall_ms_total": 2123,
+        "wall_ms_avg": 2123,
+        "tokens_avg": 947
+      },
+      "Conductor:decide-next-step@circuits": {
+        "calls": 1,
+        "tokens_input": 3939,
+        "tokens_output": 938,
+        "tokens_total": 4877,
+        "wall_ms_total": 5389,
+        "wall_ms_avg": 5389,
+        "tokens_avg": 4877
+      },
+      "Generator:step1@circuits": {
+        "calls": 2,
+        "tokens_input": 13383,
+        "tokens_output": 11256,
+        "tokens_total": 24639,
+        "wall_ms_total": 40838,
+        "wall_ms_avg": 20419,
+        "tokens_avg": 12320
+      },
+      "Generator:revision@circuits": {
+        "calls": 3,
+        "tokens_input": 38930,
+        "tokens_output": 20464,
+        "tokens_total": 59394,
+        "wall_ms_total": 43893,
+        "wall_ms_avg": 14631,
+        "tokens_avg": 19798
+      },
+      "Generator:step2@circuits": {
+        "calls": 2,
+        "tokens_input": 17981,
+        "tokens_output": 9609,
+        "tokens_total": 27590,
+        "wall_ms_total": 23883,
+        "wall_ms_avg": 11942,
+        "tokens_avg": 13795
+      },
+      "Reviewer:step1@circuits": {
+        "calls": 1,
+        "tokens_input": 8137,
+        "tokens_output": 1238,
+        "tokens_total": 9375,
+        "wall_ms_total": 5505,
+        "wall_ms_avg": 5505,
+        "tokens_avg": 9375
+      },
+      "Reviewer:revision@circuits": {
+        "calls": 3,
+        "tokens_input": 27491,
+        "tokens_output": 3551,
+        "tokens_total": 31042,
+        "wall_ms_total": 16913,
+        "wall_ms_avg": 5638,
+        "tokens_avg": 10347
+      },
+      "Reviewer:step2@circuits": {
+        "calls": 1,
+        "tokens_input": 6638,
+        "tokens_output": 927,
+        "tokens_total": 7565,
+        "wall_ms_total": 4551,
+        "wall_ms_avg": 4551,
+        "tokens_avg": 7565
+      },
+      "Grader:step1@circuits": {
+        "calls": 2,
+        "tokens_input": 1630,
+        "tokens_output": 276,
+        "tokens_total": 1906,
+        "wall_ms_total": 1679,
+        "wall_ms_avg": 840,
+        "tokens_avg": 953
+      },
+      "Grader:revision@circuits": {
+        "calls": 2,
+        "tokens_input": 1838,
+        "tokens_output": 279,
+        "tokens_total": 2117,
+        "wall_ms_total": 2052,
+        "wall_ms_avg": 1026,
+        "tokens_avg": 1059
+      },
+      "Grader:step2@circuits": {
+        "calls": 2,
+        "tokens_input": 1774,
+        "tokens_output": 319,
+        "tokens_total": 2093,
+        "wall_ms_total": 1968,
+        "wall_ms_avg": 984,
+        "tokens_avg": 1047
+      },
+      "Reviewer:gate@circuits": {
+        "calls": 2,
+        "tokens_input": 23378,
+        "tokens_output": 2626,
+        "tokens_total": 26004,
+        "wall_ms_total": 15943,
+        "wall_ms_avg": 7972,
+        "tokens_avg": 13002
+      },
+      "Reviewer:gate@go": {
+        "calls": 2,
+        "tokens_input": 31234,
+        "tokens_output": 2900,
+        "tokens_total": 34134,
+        "wall_ms_total": 17501,
+        "wall_ms_avg": 8751,
+        "tokens_avg": 17067
+      }
+    },
+    "calls_detail": [
+      {
+        "role": "Conductor",
+        "stage": "research+plan",
+        "domain": "go",
+        "source": "01-research/conductor-call.json",
+        "tokens": {
+          "input": 871,
+          "output": 2683,
+          "total": 3554
+        },
+        "wall_ms": 17078,
+        "model": "deepseek-flash",
+        "finish_reason": ""
+      },
+      {
+        "role": "Conductor",
+        "stage": "negotiate-plan",
+        "domain": "go",
+        "source": "02-negotiation/conductor-call.json",
+        "tokens": {
+          "input": 3112,
+          "output": 2924,
+          "total": 6036
+        },
+        "wall_ms": 9589,
+        "model": "deepseek-flash",
+        "finish_reason": ""
+      },
+      {
+        "role": "Conductor",
+        "stage": "handle-feedback",
+        "domain": "go",
+        "source": "04-revision/conductor-feedback.json",
+        "tokens": {
+          "input": 691,
+          "output": 330,
+          "total": 1021
+        },
+        "wall_ms": 2786,
+        "model": "deepseek-flash",
+        "finish_reason": ""
+      },
+      {
+        "role": "Conductor",
+        "stage": "decide-next-step",
+        "domain": "go",
+        "source": "05-step2/conductor-next-step.json",
+        "tokens": {
+          "input": 3510,
+          "output": 1057,
+          "total": 4567
+        },
+        "wall_ms": 7425,
+        "model": "deepseek-flash",
+        "finish_reason": ""
+      },
+      {
+        "role": "Generator",
+        "stage": "step1",
+        "domain": "go",
+        "source": "go/03-step1/generator-call-generate-step1-attempt-1.json",
+        "tokens": {
+          "input": 3638,
+          "output": 12000,
+          "total": 15638
+        },
+        "wall_ms": 31889,
+        "model": "deepseek-flash",
+        "finish_reason": "length"
+      },
+      {
+        "role": "Generator",
+        "stage": "step1",
+        "domain": "go",
+        "source": "go/03-step1/generator-call-generate-step1-attempt-2.json",
+        "tokens": {
+          "input": 15976,
+          "output": 4559,
+          "total": 20535
+        },
+        "wall_ms": 15027,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Generator",
+        "stage": "step1",
+        "domain": "go",
+        "source": "go/03-step1/generator-call-generate-step1-attempt-3.json",
+        "tokens": {
+          "input": 7868,
+          "output": 4650,
+          "total": 12518
+        },
+        "wall_ms": 30512,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Generator",
+        "stage": "revision",
+        "domain": "go",
+        "source": "go/04-revision/generator-call-generate-revision-attempt-1.json",
+        "tokens": {
+          "input": 9302,
+          "output": 4703,
+          "total": 14005
+        },
+        "wall_ms": 14430,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Generator",
+        "stage": "step2",
+        "domain": "go",
+        "source": "go/05-step2/generator-call-generate-step2-attempt-1.json",
+        "tokens": {
+          "input": 6702,
+          "output": 4698,
+          "total": 11400
+        },
+        "wall_ms": 15534,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Generator",
+        "stage": "step2",
+        "domain": "go",
+        "source": "go/05-step2/generator-call-generate-step2-attempt-2.json",
+        "tokens": {
+          "input": 11384,
+          "output": 4981,
+          "total": 16365
+        },
+        "wall_ms": 13035,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Generator",
+        "stage": "step2",
+        "domain": "go",
+        "source": "go/05-step2/generator-call-generate-step2-attempt-3.json",
+        "tokens": {
+          "input": 11410,
+          "output": 4838,
+          "total": 16248
+        },
+        "wall_ms": 13306,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Generator",
+        "stage": "step2",
+        "domain": "go",
+        "source": "go/05-step2/generator-call-generate-step2-attempt-4.json",
+        "tokens": {
+          "input": 14338,
+          "output": 4896,
+          "total": 19234
+        },
+        "wall_ms": 11944,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Generator",
+        "stage": "step2",
+        "domain": "go",
+        "source": "go/05-step2/generator-call-generate-step2-attempt-5.json",
+        "tokens": {
+          "input": 13417,
+          "output": 5171,
+          "total": 18588
+        },
+        "wall_ms": 12322,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Reviewer",
+        "stage": "step1",
+        "domain": "go",
+        "source": "go/03-step1/reviewer-verdict-step1-attempt-3.json",
+        "tokens": {
+          "input": 11636,
+          "output": 723,
+          "total": 12359
+        },
+        "wall_ms": 4467,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Reviewer",
+        "stage": "revision",
+        "domain": "go",
+        "source": "go/04-revision/reviewer-verdict-revision-attempt-1.json",
+        "tokens": {
+          "input": 12174,
+          "output": 739,
+          "total": 12913
+        },
+        "wall_ms": 5107,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Reviewer",
+        "stage": "step2",
+        "domain": "go",
+        "source": "go/05-step2/reviewer-verdict-step2-attempt-3.json",
+        "tokens": {
+          "input": 12966,
+          "output": 1989,
+          "total": 14955
+        },
+        "wall_ms": 10077,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Reviewer",
+        "stage": "step2",
+        "domain": "go",
+        "source": "go/05-step2/reviewer-verdict-step2-attempt-4.json",
+        "tokens": {
+          "input": 13017,
+          "output": 1477,
+          "total": 14494
+        },
+        "wall_ms": 7793,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Reviewer",
+        "stage": "step2",
+        "domain": "go",
+        "source": "go/05-step2/reviewer-verdict-step2-attempt-5.json",
+        "tokens": {
+          "input": 13039,
+          "output": 714,
+          "total": 13753
+        },
+        "wall_ms": 4013,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Grader",
+        "stage": "step1",
+        "domain": "go",
+        "source": "go/03-step1/grader-attempt-1.json",
+        "tokens": {
+          "input": 785,
+          "output": 146,
+          "total": 931
+        },
+        "wall_ms": 1016,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Grader",
+        "stage": "step1",
+        "domain": "go",
+        "source": "go/03-step1/grader-attempt-2.json",
+        "tokens": {
+          "input": 785,
+          "output": 124,
+          "total": 909
+        },
+        "wall_ms": 1300,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Grader",
+        "stage": "revision",
+        "domain": "go",
+        "source": "go/04-revision/grader-attempt-1.json",
+        "tokens": {
+          "input": 801,
+          "output": 147,
+          "total": 948
+        },
+        "wall_ms": 1351,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Grader",
+        "stage": "revision",
+        "domain": "go",
+        "source": "go/04-revision/grader-attempt-2.json",
+        "tokens": {
+          "input": 801,
+          "output": 136,
+          "total": 937
+        },
+        "wall_ms": 1126,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Grader",
+        "stage": "step2",
+        "domain": "go",
+        "source": "go/05-step2/grader-attempt-1.json",
+        "tokens": {
+          "input": 801,
+          "output": 172,
+          "total": 973
+        },
+        "wall_ms": 895,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Grader",
+        "stage": "step2",
+        "domain": "go",
+        "source": "go/05-step2/grader-attempt-2.json",
+        "tokens": {
+          "input": 801,
+          "output": 214,
+          "total": 1015
+        },
+        "wall_ms": 1327,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Conductor",
+        "stage": "research+plan",
+        "domain": "circuits",
+        "source": "01-research/conductor-call.json",
+        "tokens": {
+          "input": 973,
+          "output": 2363,
+          "total": 3336
+        },
+        "wall_ms": 10232,
+        "model": "deepseek-flash",
+        "finish_reason": ""
+      },
+      {
+        "role": "Conductor",
+        "stage": "negotiate-plan",
+        "domain": "circuits",
+        "source": "02-negotiation/conductor-call.json",
+        "tokens": {
+          "input": 2974,
+          "output": 3132,
+          "total": 6106
+        },
+        "wall_ms": 9037,
+        "model": "deepseek-flash",
+        "finish_reason": ""
+      },
+      {
+        "role": "Conductor",
+        "stage": "handle-feedback",
+        "domain": "circuits",
+        "source": "04-revision/conductor-feedback.json",
+        "tokens": {
+          "input": 628,
+          "output": 319,
+          "total": 947
+        },
+        "wall_ms": 2123,
+        "model": "deepseek-flash",
+        "finish_reason": ""
+      },
+      {
+        "role": "Conductor",
+        "stage": "decide-next-step",
+        "domain": "circuits",
+        "source": "05-step2/conductor-next-step.json",
+        "tokens": {
+          "input": 3939,
+          "output": 938,
+          "total": 4877
+        },
+        "wall_ms": 5389,
+        "model": "deepseek-flash",
+        "finish_reason": ""
+      },
+      {
+        "role": "Generator",
+        "stage": "step1",
+        "domain": "circuits",
+        "source": "circuits/03-step1/generator-call-generate-step1-attempt-1.json",
+        "tokens": {
+          "input": 3892,
+          "output": 5522,
+          "total": 9414
+        },
+        "wall_ms": 13388,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Generator",
+        "stage": "step1",
+        "domain": "circuits",
+        "source": "circuits/03-step1/generator-call-generate-step1-attempt-2.json",
+        "tokens": {
+          "input": 9491,
+          "output": 5734,
+          "total": 15225
+        },
+        "wall_ms": 27450,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Generator",
+        "stage": "revision",
+        "domain": "circuits",
+        "source": "circuits/04-revision/generator-call-generate-revision-attempt-1.json",
+        "tokens": {
+          "input": 11101,
+          "output": 6731,
+          "total": 17832
+        },
+        "wall_ms": 14907,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Generator",
+        "stage": "revision",
+        "domain": "circuits",
+        "source": "circuits/04-revision/generator-call-generate-revision-attempt-2.json",
+        "tokens": {
+          "input": 13839,
+          "output": 6818,
+          "total": 20657
+        },
+        "wall_ms": 14113,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Generator",
+        "stage": "revision",
+        "domain": "circuits",
+        "source": "circuits/04-revision/generator-call-generate-revision-attempt-3.json",
+        "tokens": {
+          "input": 13990,
+          "output": 6915,
+          "total": 20905
+        },
+        "wall_ms": 14873,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Generator",
+        "stage": "step2",
+        "domain": "circuits",
+        "source": "circuits/05-step2/generator-call-generate-step2-attempt-1.json",
+        "tokens": {
+          "input": 6655,
+          "output": 4725,
+          "total": 11380
+        },
+        "wall_ms": 12961,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Generator",
+        "stage": "step2",
+        "domain": "circuits",
+        "source": "circuits/05-step2/generator-call-generate-step2-attempt-2.json",
+        "tokens": {
+          "input": 11326,
+          "output": 4884,
+          "total": 16210
+        },
+        "wall_ms": 10922,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Reviewer",
+        "stage": "step1",
+        "domain": "circuits",
+        "source": "circuits/03-step1/reviewer-verdict-step1-attempt-2.json",
+        "tokens": {
+          "input": 8137,
+          "output": 1238,
+          "total": 9375
+        },
+        "wall_ms": 5505,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Reviewer",
+        "stage": "revision",
+        "domain": "circuits",
+        "source": "circuits/04-revision/reviewer-verdict-revision-attempt-1.json",
+        "tokens": {
+          "input": 9192,
+          "output": 1221,
+          "total": 10413
+        },
+        "wall_ms": 5872,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Reviewer",
+        "stage": "revision",
+        "domain": "circuits",
+        "source": "circuits/04-revision/reviewer-verdict-revision-attempt-2.json",
+        "tokens": {
+          "input": 9119,
+          "output": 1357,
+          "total": 10476
+        },
+        "wall_ms": 6202,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Reviewer",
+        "stage": "revision",
+        "domain": "circuits",
+        "source": "circuits/04-revision/reviewer-verdict-revision-attempt-3.json",
+        "tokens": {
+          "input": 9180,
+          "output": 973,
+          "total": 10153
+        },
+        "wall_ms": 4839,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Reviewer",
+        "stage": "step2",
+        "domain": "circuits",
+        "source": "circuits/05-step2/reviewer-verdict-step2-attempt-2.json",
+        "tokens": {
+          "input": 6638,
+          "output": 927,
+          "total": 7565
+        },
+        "wall_ms": 4551,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Grader",
+        "stage": "step1",
+        "domain": "circuits",
+        "source": "circuits/03-step1/grader-attempt-1.json",
+        "tokens": {
+          "input": 815,
+          "output": 148,
+          "total": 963
+        },
+        "wall_ms": 903,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Grader",
+        "stage": "step1",
+        "domain": "circuits",
+        "source": "circuits/03-step1/grader-attempt-2.json",
+        "tokens": {
+          "input": 815,
+          "output": 128,
+          "total": 943
+        },
+        "wall_ms": 776,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Grader",
+        "stage": "revision",
+        "domain": "circuits",
+        "source": "circuits/04-revision/grader-attempt-1.json",
+        "tokens": {
+          "input": 919,
+          "output": 170,
+          "total": 1089
+        },
+        "wall_ms": 1329,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Grader",
+        "stage": "revision",
+        "domain": "circuits",
+        "source": "circuits/04-revision/grader-attempt-2.json",
+        "tokens": {
+          "input": 919,
+          "output": 109,
+          "total": 1028
+        },
+        "wall_ms": 723,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Grader",
+        "stage": "step2",
+        "domain": "circuits",
+        "source": "circuits/05-step2/grader-attempt-1.json",
+        "tokens": {
+          "input": 887,
+          "output": 179,
+          "total": 1066
+        },
+        "wall_ms": 940,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Grader",
+        "stage": "step2",
+        "domain": "circuits",
+        "source": "circuits/05-step2/grader-attempt-2.json",
+        "tokens": {
+          "input": 887,
+          "output": 140,
+          "total": 1027
+        },
+        "wall_ms": 1028,
+        "model": "deepseek-flash",
+        "finish_reason": "stop"
+      },
+      {
+        "role": "Reviewer",
+        "stage": "gate",
+        "domain": "circuits",
+        "source": "reviewer-gate/bad-circuit-wiring",
+        "tokens": {
+          "input": 15021,
+          "output": 1559,
+          "total": 16580
+        },
+        "wall_ms": 9556,
+        "model": "deepseek-flash",
+        "finish_reason": ""
+      },
+      {
+        "role": "Reviewer",
+        "stage": "gate",
+        "domain": "go",
+        "source": "reviewer-gate/bad-go-answer-key",
+        "tokens": {
+          "input": 17262,
+          "output": 1991,
+          "total": 19253
+        },
+        "wall_ms": 11819,
+        "model": "deepseek-flash",
+        "finish_reason": ""
+      },
+      {
+        "role": "Reviewer",
+        "stage": "gate",
+        "domain": "circuits",
+        "source": "reviewer-gate/good-circuit-step2",
+        "tokens": {
+          "input": 8357,
+          "output": 1067,
+          "total": 9424
+        },
+        "wall_ms": 6387,
+        "model": "deepseek-flash",
+        "finish_reason": ""
+      },
+      {
+        "role": "Reviewer",
+        "stage": "gate",
+        "domain": "go",
+        "source": "reviewer-gate/good-go-step1-corrected",
+        "tokens": {
+          "input": 13972,
+          "output": 909,
+          "total": 14881
+        },
+        "wall_ms": 5682,
+        "model": "deepseek-flash",
+        "finish_reason": ""
+      }
+    ]
+  },
+  "experiment_history": {
+    "note": "All model calls during Phase H development/validation, including failed attempts, prompt iterations and debug calls. Superseded artifacts were overwritten by resumable reruns; this ledger preserves the total spend honestly.",
+    "total_tokens_all_runs": 1470262,
+    "budget_cap_tokens": 1500000,
+    "budget_used_pct": 98,
+    "remaining_tokens": 29738,
+    "runs": [
+      {
+        "id": "api-shape-debug",
+        "description": "tiny DeepSeek flash JSON smoke test",
+        "tokens_total": 60
+      },
+      {
+        "id": "reviewer-gate-iter1",
+        "description": "4 gate cases with initial Reviewer prompt (go step1 rejected for real answer leakage)",
+        "tokens_total": 60600
+      },
+      {
+        "id": "go-plan-failed",
+        "description": "first Go plan-only run; output shape mismatch, 3 Conductor calls",
+        "tokens_total": 11469
+      },
+      {
+        "id": "go-run1",
+        "description": "Go end-to-end run attempt 1 (Grader wiring bug discovered)",
+        "tokens_total": 142215
+      },
+      {
+        "id": "grader-debug",
+        "description": "two standalone Grader debug calls while wiring /api/grade",
+        "tokens_total": 1455
+      },
+      {
+        "id": "go-run2",
+        "description": "Go end-to-end run attempt 2 (alias-ready validator false negative discovered)",
+        "tokens_total": 88596
+      },
+      {
+        "id": "reviewer-gate-iter2",
+        "description": "4 gate cases after Reviewer contract-severity fix + corrected Go step1 leak; 2/2 bad rejected, 2/2 good passed (official gate)",
+        "tokens_total": 60138
+      },
+      {
+        "id": "go-run3",
+        "description": "Go end-to-end run attempt 3 (alias validation + submit alias issues)",
+        "tokens_total": 78523
+      },
+      {
+        "id": "go-run4",
+        "description": "Go end-to-end run attempt 4 (revision click re-render bug caught)",
+        "tokens_total": 147676
+      },
+      {
+        "id": "go-run5",
+        "description": "Go end-to-end run attempt 5 (preflight added; step1/revision passed, step2 degraded after 3 reviews)",
+        "tokens_total": 136618
+      },
+      {
+        "id": "go-run6",
+        "description": "Go end-to-end run attempt 6 (single-answer guidance; step1/revision passed, step2 degraded)",
+        "tokens_total": 234349
+      },
+      {
+        "id": "go-step2-resume-A",
+        "description": "Go step2-only resumed run A (preflight caught submitted-lock + swapped qa_driver)",
+        "tokens_total": 89380
+      },
+      {
+        "id": "go-step2-resume-B",
+        "description": "Go step2-only resumed run B (passed Reviewer attempt 5; final Go step2 artifacts)",
+        "tokens_total": 127025
+      },
+      {
+        "id": "circuits-run1",
+        "description": "Circuits end-to-end run attempt 1 (host validator rejected bridge alias; 6 step1 attempts)",
+        "tokens_total": 101810
+      },
+      {
+        "id": "circuits-run2",
+        "description": "Circuits end-to-end run attempt 2 (final; all stages passed reviewer)",
+        "tokens_total": 190348
+      }
+    ]
+  },
+  "reviewer_gate": {
+    "iteration": "2",
+    "bad_rejected": "2/2",
+    "good_passed": "2/2",
+    "detection_rate": 1,
+    "false_reject_rate": 0,
+    "all_expected": true,
+    "cases": [
+      {
+        "name": "bad-circuit-wiring",
+        "kind": "bad",
+        "expected_pass": false,
+        "actual_pass": false,
+        "summary": "第 3 题并联电路图存在严重连线错误：开关被画成与整条并联网络串联的干路元件，且开关触点与导线重叠形成短路，导致图示拓扑与“并联、2 分支点、2 支路”的判定及反馈文案矛盾。",
+        "issue_count": 5,
+        "specific_issue_count": 5
+      },
+      {
+        "name": "bad-go-answer-key",
+        "kind": "bad",
+        "expected_pass": false,
+        "actual_pass": false,
+        "summary": "第 1 题（也是唯一向 host 计分的题）的答案键与页面自身规则引擎矛盾：紫圈 J5 落白子后白棋仍有气，属合法着，页面却把「不能下」设为正确答案，且 manifest.answer_key 与页面判定也不一致。",
+        "issue_count": 4,
+        "specific_issue_count": 4
+      },
+      {
+        "name": "good-circuit-step2",
+        "kind": "good",
+        "expected_pass": true,
+        "actual_pass": true,
+        "summary": "页面语义正确：串联电流处处相等（选B）与 I=0.2A、U1=2V、U2=4V 的计算均正确，答案键与判定逻辑一致，交互可重试且有反馈，仅存在少量无害的文案/图示小瑕疵。",
+        "issue_count": 3,
+        "specific_issue_count": 3
+      },
+      {
+        "name": "good-go-step1-corrected",
+        "kind": "good",
+        "expected_pass": true,
+        "actual_pass": true,
+        "summary": "角落黑棋三子（A9、B9、A8）唯一气为 B8，页面答案键、判定逻辑与棋盘渲染一致，提子题可解且反馈可用，无答案泄露或领域错误。",
+        "issue_count": 3,
+        "specific_issue_count": 3
+      }
+    ]
+  },
+  "artifacts": {
+    "screenshots_count": 128,
+    "pages": [
+      {
+        "case": "go/03-step1",
+        "page_exists": true,
+        "manifest_exists": true
+      },
+      {
+        "case": "go/04-revision",
+        "page_exists": true,
+        "manifest_exists": true
+      },
+      {
+        "case": "go/05-step2",
+        "page_exists": true,
+        "manifest_exists": true
+      },
+      {
+        "case": "circuits/03-step1",
+        "page_exists": true,
+        "manifest_exists": true
+      },
+      {
+        "case": "circuits/04-revision",
+        "page_exists": true,
+        "manifest_exists": true
+      },
+      {
+        "case": "circuits/05-step2",
+        "page_exists": true,
+        "manifest_exists": true
+      }
+    ]
+  },
+  "at": "2026-12-22T10:36:19.788Z"
+}

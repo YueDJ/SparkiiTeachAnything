@@ -1,0 +1,26 @@
+[
+  {
+    "title": "Wikipedia · Series and parallel circuits",
+    "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Series_and_parallel_circuits",
+    "ok": true,
+    "fetched_at": "2026-12-22T10:27:34.912Z",
+    "extract": "Two-terminal components and electrical networks can be connected in series or parallel. The resulting electrical network will have two terminals, and itself can participate in a series or parallel topology. Whether a two-terminal \"object\" is an electrical component or an electrical network is a matter of perspective. This article will use \"component\" to refer to a two-terminal \"object\" that participates in the series/parallel networks.",
+    "description": "Types of electrical circuits"
+  },
+  {
+    "title": "Wikipedia · Electric current",
+    "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Electric_current",
+    "ok": true,
+    "fetched_at": "2026-12-22T10:27:34.971Z",
+    "extract": "An electric current is a flow of charged particles, such as electrons or ions, through an electrical conductor or space. It is defined as the net rate at which electric charge flows through a surface. The moving particles are called charge carriers, which may be of several types, depending on the conductor. In electric circuits, the charge carriers are often electrons moving through a wire. In semiconductors, the charge carriers can be electrons or holes. In an electrolyte, the charge carriers are ions, while in plasma- an ionized gas- they are also ions and electrons.",
+    "description": "Flow of electric charge"
+  },
+  {
+    "title": "Wikipedia · Ohm's law",
+    "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Ohm%27s_law",
+    "ok": true,
+    "fetched_at": "2026-12-22T10:27:35.026Z",
+    "extract": "Ohm's law states that the electric current flowing in a conductor is directly proportional to the voltage between the ends of the conductor. Introducing the constant of proportionality, the resistance R, this relationship can be described using the following equation:",
+    "description": "Law of electrical current and voltage"
+  }
+]

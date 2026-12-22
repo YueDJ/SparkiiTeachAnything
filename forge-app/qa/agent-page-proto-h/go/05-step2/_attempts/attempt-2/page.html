@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>禁着点：落子后自己没气就是非法</title>
+<style>
+:root{--bg:#0b1020;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.16);--txt:#e8ecf8;--muted:#a9b3cc;--acc:#7c9cff;--ok:#4ade80;--bad:#ff7b7b}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--sp-bg,var(--bg));color:var(--sp-text,var(--txt));font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
+body{padding:12px;min-height:100vh}
+.wrap{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.card{background:var(--sp-surface,var(--card));border:1px solid var(--sp-line,var(--line));border-radius:var(--sp-radius,14px);padding:12px}
+h1{font-size:16px;margin:0 0 6px;line-height:1.35}
+p{margin:0 0 8px;font-size:14px;line-height:1.55;color:var(--sp-text,var(--txt))}
+.muted{color:var(--sp-muted,var(--muted));font-size:13px}
+.rule{background:rgba(124,156,255,.12);border:1px solid rgba(124,156,255,.35);border-radius:var(--sp-radius,10px);padding:8px 10px;font-size:14px;line-height:1.5;margin-bottom:8px}
+.rule b{color:#c9d6ff}
+.boardbox{display:flex;justify-content:center}
+svg{width:100%;max-width:420px;height:auto;display:block}
+.pt{cursor:pointer}
+.pt circle.hit{fill:transparent}
+.pt:hover circle.hit{fill:rgba(124,156,255,.22)}
+.pt.sel circle.hit{fill:rgba(124,156,255,.45);stroke:#c9d6ff;stroke-width:2}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--sp-muted,var(--muted));margin-top:6px;justify-content:center}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:4px}
+.dot.b{background:#111;border:1px solid #666}
+.dot.w{background:#f2f2f2;border:1px solid #999}
+.dot.e{background:transparent;border:1px dashed #7c9cff}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{font:inherit;font-size:14px;padding:8px 14px;min-height:34px;border-radius:var(--sp-radius,10px);border:1px solid var(--sp-line,var(--line));background:rgba(255,255,255,.08);color:var(--sp-text,var(--txt));cursor:pointer}
+button.primary{background:linear-gradient(180deg,#5b7cff,#3f5fe0);border-color:#6f8cff;font-weight:600}
+#page-feedback{margin-top:10px;border-radius:var(--sp-radius,12px);padding:10px 12px;font-size:14px;line-height:1.5;border:1px solid var(--sp-line,var(--line));background:rgba(255,255,255,.05);display:none}
+#page-feedback.show{display:block}
+#page-feedback.pass{border-color:rgba(74,222,128,.6);background:rgba(74,222,128,.12)}
+#page-feedback.retry{border-color:rgba(255,123,123,.6);background:rgba(255,123,123,.12)}
+#page-feedback.partial{border-color:rgba(255,200,80,.6);background:rgba(255,200,80,.12)}
+#page-feedback .fb-title{font-weight:700;margin-bottom:4px}
+#page-feedback .fb-meta{font-size:13px;color:var(--sp-muted,var(--muted));margin-top:4px}
+.fbrow{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+input#learner-feedback-input{flex:1;min-width:160px;font:inherit;font-size:14px;padding:8px 10px;min-height:34px;border-radius:var(--sp-radius,10px);border:1px solid var(--sp-line,var(--line));background:rgba(0,0,0,.25);color:var(--sp-text,var(--txt))}
+#learner-feedback-send{white-space:nowrap}
+#lf-confirm{font-size:13px;color:var(--sp-ok,var(--ok));margin-top:6px;display:none}
+#lf-confirm.show{display:block}
+#hint-note{display:none;margin-top:8px;font-size:13px;color:#c9d6ff;background:rgba(124,156,255,.12);border:1px solid rgba(124,156,255,.3);border-radius:var(--sp-radius,10px);padding:8px 10px}
+#hint-note.show{display:block}
+@media (max-width:760px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="card">
+    <h1>禁着点：落子后自己没气，就是非法</h1>
+    <div class="rule"><b>气</b> = 紧挨着棋子的上下左右空交叉点。<br>落子后，如果<b>自己这块棋没有气</b>，而且<b>没有提掉对方棋子</b>，这一手就是<b>禁着点</b>，不能下。</div>
+    <p class="muted">局面：白子被黑子占住上、左、右三面，只留下方一个空点。点击你认为黑棋可以合法落子的空交叉点。</p>
+    <div class="boardbox">
+      <svg id="board" viewBox="0 0 360 360" role="img" aria-label="9路棋盘">
+        <rect x="0" y="0" width="360" height="360" rx="10" fill="#d9b382"/>
+        <g id="grid" stroke="#6b4a22" stroke-width="1.2"></g>
+        <g id="stones"></g>
+        <g id="points"></g>
+      </svg>
+    </div>
+    <div class="legend">
+      <span><i class="dot b"></i>黑棋</span>
+      <span><i class="dot w"></i>白棋</span>
+      <span><i class="dot e"></i>空点（可点击）</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <p class="muted" id="sel-info">尚未选择落点。</p>
+    <div class="controls">
+      <button id="submit-btn" class="primary">提交答案</button>
+      <button id="reset-btn">重选</button>
+    </div>
+    <div id="page-feedback" role="status" aria-live="polite"></div>
+    <div id="hint-note"></div>
+    <div class="fbrow">
+      <input id="learner-feedback-input" type="text" placeholder="没听懂/换个例子/太简单…" aria-label="给老师的反馈">
+      <button id="learner-feedback-send">发送</button>
+    </div>
+    <div id="lf-confirm">已发送，老师会据此调整本页</div>
+  </section>
+</div>
+
+<script>
+(function(){
+  var N=9, PAD=30, CELL=37.5;
+  var stones=[{x:4,y:4,side:'white'},{x:4,y:3,side:'black'},{x:3,y:4,side:'black'},{x:5,y:4,side:'black'}];
+  var occupied={}; stones.forEach(function(s){occupied[s.x+','+s.y]=s.side;});
+  var selected=null;
+  var grid=document.getElementById('grid');
+  var stonesG=document.getElementById('stones');
+  var pointsG=document.getElementById('points');
+  var selInfo=document.getElementById('sel-info');
+  var fb=document.getElementById('page-feedback');
+  var hintNote=document.getElementById('hint-note');
+  var lfInput=document.getElementById('learner-feedback-input');
+  var lfSend=document.getElementById('learner-feedback-send');
+  var lfConfirm=document.getElementById('lf-confirm');
+
+  function px(i){return PAD+i*CELL;}
+  function ns(tag,attrs){var e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(var k in attrs)e.setAttribute(k,attrs[k]);return e;}
+
+  for(var i=0;i<N;i++){
+    grid.appendChild(ns('line',{x1:px(0),y1:px(i),x2:px(8),y2:px(i)}));
+    grid.appendChild(ns('line',{x1:px(i),y1:px(0),x2:px(i),y2:px(8)}));
+  }
+  [[2,2],[6,2],[2,6],[6,6],[4,4]].forEach(function(p){
+    grid.appendChild(ns('circle',{cx:px(p[0]),cy:px(p[1]),r:2.2,fill:'#6b4a22'}));
+  });
+
+  stones.forEach(function(s){
+    var c=ns('circle',{cx:px(s.x),cy:px(s.y),r:15.5,fill:s.side==='black'?'#111':'#f4f4f4',stroke:s.side==='black'?'#555':'#999','stroke-width':1.2});
+    stonesG.appendChild(c);
+  });
+
+  for(var y=0;y<N;y++){
+    for(var x=0;x<N;x++){
+      if(occupied[x+','+y]) continue;
+      var g=ns('g',{class:'pt','data-x':x,'data-y':y,id:'pt-'+x+'-'+y});
+      g.appendChild(ns('circle',{class:'hit',cx:px(x),cy:px(y),r:16}));
+      g.appendChild(ns('circle',{cx:px(x),cy:px(y),r:3,fill:'rgba(107,74,34,.55)'}));
+      g.addEventListener('click',function(){
+        select(+this.getAttribute('data-x'),+this.getAttribute('data-y'));
+      });
+      pointsG.appendChild(g);
+    }
+  }
+
+  function select(x,y){
+    selected={x:x,y:y};
+    var all=pointsG.querySelectorAll('.pt');
+    for(var i=0;i<all.length;i++) all[i].classList.remove('sel');
+    var el=document.getElementById('pt-'+x+'-'+y);
+    if(el) el.classList.add('sel');
+    selInfo.textContent='已选择：('+x+','+y+')，点击“提交答案”判定。';
+  }
+
+  function clearSel(){
+    selected=null;
+    var all=pointsG.querySelectorAll('.pt');
+    for(var i=0;i<all.length;i++) all[i].classList.remove('sel');
+    selInfo.textContent='尚未选择落点。';
+  }
+
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+  function renderFeedback(p){
+    fb.className='show '+(p.verdict||'retry');
+    var title = p.verdict==='pass' ? '✅ 正确' : (p.verdict==='partial' ? '⚠️ 部分正确' : '❌ 再想想');
+    var html='<div class="fb-title">'+title+'</div>';
+    if(p.feedback) html+='<div>'+escapeHtml(p.feedback)+'</div>';
+    if(p.error_attribution && p.error_attribution!=='none') html+='<div class="fb-meta">归因：'+escapeHtml(p.error_attribution)+'</div>';
+    if(p.next_step) html+='<div class="fb-meta">下一步：'+escapeHtml(p.next_step)+'</div>';
+    fb.innerHTML=html;
+    if(window.sparky && window.sparky.event){
+      window.sparky.event('feedback_rendered',{attempt_id:p.attempt_id,rendered:true});
+    }
+  }
+
+  document.getElementById('submit-btn').addEventListener('click',function(){
+    if(!selected){selInfo.textContent='请先在棋盘上点击一个空交叉点。';return;}
+    var payload={type:'board',value:{points:[{x:selected.x,y:selected.y,side:'black'}]}};
+    if(window.sparky && window.sparky.submit) window.sparky.submit(payload);
+  });
+
+  document.getElementById('reset-btn').addEventListener('click',function(){
+    clearSel();
+    fb.className=''; fb.innerHTML='';
+  });
+
+  lfSend.addEventListener('click',function(){
+    var t=lfInput.value.trim();
+    if(!t) return;
+    if(window.sparky && window.sparky.event) window.sparky.event('learner_feedback',{text:t});
+    lfConfirm.classList.add('show');
+    lfInput.value='';
+  });
+
+  if(window.sparky && window.sparky.onHostMessage){
+    window.sparky.onHostMessage(function(msg){
+      if(!msg||!msg.type) return;
+      if(msg.type==='feedback' && msg.payload){ renderFeedback(msg.payload); }
+      else if(msg.type==='hint'){
+        hintNote.textContent='提示：'+(msg.payload&&msg.payload.text?msg.payload.text:'先数白子上下左右还剩几个空点。');
+        hintNote.classList.add('show');
+      }
+      else if(msg.type==='reset'){
+        clearSel(); fb.className=''; fb.innerHTML=''; hintNote.classList.remove('show'); lfConfirm.classList.remove('show');
+      }
+    });
+  }
+
+  if(window.sparky && window.sparky.ready) window.sparky.ready({step:'s1-u3-step1'});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,260 @@
+{
+  "schema_version": "learn-plan-1",
+  "domain": "circuits",
+  "domain_label": "电子电路",
+  "learner_profile": "有初中物理基础，能理解电压、电流、电阻的初步概念；目标是能看懂电路图并分析串并联电路。",
+  "goal": "能识别常见电路符号与串并联结构，运用电流、电压、电阻关系与欧姆定律分析简单串并联电路，并完成可判分的电路分析练习。",
+  "research": {
+    "network_used": true,
+    "fallback_to_model_knowledge": false,
+    "summary": "已抓取三条真实来源：Wikipedia 的 Series and parallel circuits、Electric current、Ohm's law。来源覆盖串并联网络定义、电流是电荷流动速率、欧姆定律 I 与 U 成正比且 U=IR。电路符号、节点法、分压分流公式等属于通用电路常识，来源摘要未逐条覆盖，计划中按初中物理与基础电路常识使用，并在单元材料中标注来源。",
+    "sources_used": [
+      {
+        "title": "Wikipedia · Series and parallel circuits",
+        "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Series_and_parallel_circuits"
+      },
+      {
+        "title": "Wikipedia · Electric current",
+        "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Electric_current"
+      },
+      {
+        "title": "Wikipedia · Ohm's law",
+        "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Ohm%27s_law"
+      }
+    ]
+  },
+  "stages": [
+    {
+      "id": "s1",
+      "title": "直接读图与串并联计算",
+      "goal": "以电路图阅读和串并联计算为主线，跳过理论铺陈，能识别符号与连接方式并完成可判分的计算。",
+      "units": [
+        {
+          "id": "u1",
+          "title": "电路图速读：符号、回路与串并联一眼判断",
+          "what": "直接认识电源、导线、开关、电阻、灯泡等常见符号；用“路径法”和“节点法”快速判断电路图是串联、并联还是混联；判断开关断开/闭合时电路状态。",
+          "why": "用户要求别铺理论、直接看懂电路图，因此把符号识别与串并联结构判断合并为第一单元，先建立读图能力。",
+          "prerequisites": [
+            "知道电压、电流、电阻的初步含义"
+          ],
+          "acceptance_criteria": [
+            "能正确识别至少5种常见电路符号",
+            "能判断给定电路图是否闭合、灯泡是否发光",
+            "能用路径法或节点法判断给定电路图是串联、并联还是混联"
+          ],
+          "teaching_approach": "符号卡片配对 + 电路图判断练习，先示范路径法和节点法，再让学生独立判断串并联。",
+          "materials": [
+            "常见电路符号表",
+            "闭合回路示意图",
+            "串并联判断练习（路径法/节点法）"
+          ],
+          "estimated_minutes": 12,
+          "sources": [
+            {
+              "title": "Wikipedia · Electric current",
+              "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Electric_current"
+            },
+            {
+              "title": "Wikipedia · Series and parallel circuits",
+              "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Series_and_parallel_circuits"
+            }
+          ]
+        },
+        {
+          "id": "u2",
+          "title": "欧姆定律速用：U=IR 直接算",
+          "what": "跳过概念铺陈，直接掌握 U=IR 及 I=U/R、R=U/I 的变形，能进行简单数值计算；只保留单位统一和“电压不变时电阻增大电流减小”的判断。",
+          "why": "用户要求会算串并联，欧姆定律是计算工具，因此压缩为速用单元，不做理论展开。",
+          "prerequisites": [
+            "u1 电路图与串并联判断"
+          ],
+          "acceptance_criteria": [
+            "能正确使用 U=IR 计算未知量",
+            "能进行单位统一后的简单数值计算",
+            "能判断电压不变时电阻增大电流如何变化"
+          ],
+          "teaching_approach": "公式卡 + 数值计算练习，强调单位统一和直接套用，不展开物理史或理论推导。",
+          "materials": [
+            "欧姆定律公式卡",
+            "单位换算表",
+            "基础计算练习"
+          ],
+          "estimated_minutes": 10,
+          "sources": [
+            {
+              "title": "Wikipedia · Electric current",
+              "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Electric_current"
+            },
+            {
+              "title": "Wikipedia · Ohm's law",
+              "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Ohm%27s_law"
+            }
+          ]
+        },
+        {
+          "id": "u3",
+          "title": "串联电路：一条路径，直接算",
+          "what": "识别串联连接：元件首尾相接、只有一条电流路径；理解串联电流处处相等、总电压等于各元件电压之和、总电阻等于各电阻之和；能分析串联分压。",
+          "why": "串联是串并联分析的基础结构，分压规律常用于电路图判断。",
+          "prerequisites": [
+            "u2 欧姆定律"
+          ],
+          "acceptance_criteria": [
+            "能从电路图判断是否为串联",
+            "能计算串联电路总电阻与总电流",
+            "能判断串联中电阻越大分得电压越大"
+          ],
+          "teaching_approach": "先画路径法判断串联，再用表格法计算电流、电压、电阻，最后做分压判断。",
+          "materials": [
+            "串联电路图",
+            "串联规律表",
+            "分压计算练习"
+          ],
+          "estimated_minutes": 12,
+          "sources": [
+            {
+              "title": "Wikipedia · Series and parallel circuits",
+              "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Series_and_parallel_circuits"
+            },
+            {
+              "title": "Wikipedia · Ohm's law",
+              "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Ohm%27s_law"
+            }
+          ]
+        },
+        {
+          "id": "u4",
+          "title": "并联电路：多条路径，直接算",
+          "what": "识别并联连接：元件两端分别接在相同两点之间、有多条电流路径；理解并联各支路电压相等、总电流等于各支路电流之和、总电阻小于任一支路电阻；能分析并联分流。",
+          "why": "并联是家庭电路和多数实际电路的基本结构，必须掌握。",
+          "prerequisites": [
+            "u3 串联电路"
+          ],
+          "acceptance_criteria": [
+            "能从电路图判断是否为并联",
+            "能计算并联电路总电流与总电阻",
+            "能判断并联支路电阻越小分流越大"
+          ],
+          "teaching_approach": "用节点法标出相同电势点，再对比串联规律，做并联计算与判断练习。",
+          "materials": [
+            "并联电路图",
+            "节点标注示例",
+            "并联规律表"
+          ],
+          "estimated_minutes": 12,
+          "sources": [
+            {
+              "title": "Wikipedia · Series and parallel circuits",
+              "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Series_and_parallel_circuits"
+            },
+            {
+              "title": "Wikipedia · Ohm's law",
+              "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Ohm%27s_law"
+            }
+          ]
+        },
+        {
+          "id": "u5",
+          "title": "混联电路：先化简再分析",
+          "what": "识别串并联混合结构；用“先局部后整体”的方法化简：先算并联部分等效电阻，再与串联部分合并；能求总电流、总电压和关键支路电流。",
+          "why": "真实电路图常是混联，化简能力决定能否独立分析电路图。",
+          "prerequisites": [
+            "u3 串联电路",
+            "u4 并联电路"
+          ],
+          "acceptance_criteria": [
+            "能标出混联电路中的串并联层次",
+            "能先求等效电阻再求总电流",
+            "能计算指定支路的电流或电压"
+          ],
+          "teaching_approach": "用分步化简模板：圈出并联块→求等效电阻→合并串联→回代求支路量。",
+          "materials": [
+            "混联电路图",
+            "等效电阻化简模板",
+            "分步计算练习"
+          ],
+          "estimated_minutes": 14,
+          "sources": [
+            {
+              "title": "Wikipedia · Series and parallel circuits",
+              "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Series_and_parallel_circuits"
+            },
+            {
+              "title": "Wikipedia · Ohm's law",
+              "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Ohm%27s_law"
+            }
+          ]
+        },
+        {
+          "id": "u6",
+          "title": "综合读图与故障判断",
+          "what": "综合运用串并联规律和欧姆定律，判断电路图中灯泡亮灭、短路、断路等常见现象；能根据电流表/电压表示数变化推断电路状态。",
+          "why": "把知识迁移到真实电路图阅读和故障分析，是最终目标。",
+          "prerequisites": [
+            "u5 混联电路"
+          ],
+          "acceptance_criteria": [
+            "能判断短路或断路时哪些元件不工作",
+            "能根据示数变化判断电阻或连接方式变化",
+            "能完成一道综合电路分析题并说明理由"
+          ],
+          "teaching_approach": "用故障情境题和示数变化题，要求学生先判断连接方式再套规律。",
+          "materials": [
+            "故障电路图",
+            "示数变化情境题",
+            "综合练习"
+          ],
+          "estimated_minutes": 14,
+          "sources": [
+            {
+              "title": "Wikipedia · Series and parallel circuits",
+              "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Series_and_parallel_circuits"
+            },
+            {
+              "title": "Wikipedia · Electric current",
+              "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Electric_current"
+            },
+            {
+              "title": "Wikipedia · Ohm's law",
+              "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Ohm%27s_law"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Wikipedia · Series and parallel circuits",
+      "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Series_and_parallel_circuits",
+      "used_for": "串并联网络定义、元件首尾相接或两端并接的结构判断"
+    },
+    {
+      "title": "Wikipedia · Electric current",
+      "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Electric_current",
+      "used_for": "电流是电荷流动速率、闭合回路与电流方向约定"
+    },
+    {
+      "title": "Wikipedia · Ohm's law",
+      "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Ohm%27s_law",
+      "used_for": "欧姆定律 U=IR 及电流与电压成正比的关系"
+    }
+  ],
+  "negotiation_history": [
+    {
+      "round": 1,
+      "feedback": "别铺理论，直接看懂电路图、会算串并联",
+      "confirmed": true,
+      "kept": [
+        "u3",
+        "u4",
+        "u5",
+        "u6"
+      ],
+      "changed": [
+        "u1",
+        "u2"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,529 @@
+{
+  "caseRel": "go/04-revision",
+  "prefix": "revised",
+  "startedAt": "2026-12-22T10:16:24.650Z",
+  "screenshots": [
+    "revised-1280x800-initial.png",
+    "revised-900x700-initial.png",
+    "revised-1280x800-wrong-feedback.png",
+    "revised-1280x800-correct-feedback.png",
+    "revised-900x700-correct-feedback.png"
+  ],
+  "attempts": [
+    {
+      "ts": "2026-12-22T10:16:28.287Z",
+      "attempt_id": "g-1797934588284-g01p",
+      "step_id": "s1-u2-step1",
+      "unit_id": "u2",
+      "verifier": "board",
+      "payload": {
+        "type": "board",
+        "value": {
+          "points": [
+            {
+              "x": 2,
+              "y": 4,
+              "side": "black"
+            }
+          ]
+        }
+      },
+      "verdict": "retry",
+      "correct": false,
+      "score": 0,
+      "error_attribution": "wrong_point",
+      "feedback": "你点的 (2,4) 不是白子的气。白子在中央，上、左、右已被黑子占住，只剩正下方 (4,5) 这个空点，落在那里才能提子。",
+      "next_step": "重新看白子正下方的空交叉点，点击 (4,5) 提交。",
+      "detail": {},
+      "source": "grader",
+      "hints_used": 1,
+      "attempt_index": 1,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    },
+    {
+      "ts": "2026-12-22T10:16:30.492Z",
+      "attempt_id": "g-1797934590490-6wuc",
+      "step_id": "s1-u2-step1",
+      "unit_id": "u2",
+      "verifier": "board",
+      "payload": {
+        "type": "board",
+        "value": {
+          "points": [
+            {
+              "x": 4,
+              "y": 5,
+              "side": "black"
+            }
+          ]
+        }
+      },
+      "verdict": "pass",
+      "correct": true,
+      "score": 1,
+      "error_attribution": "none",
+      "feedback": "正确！你点的 (4,5) 正是白子下方最后一个气，黑棋落在这里占满四气，白子即被提走。",
+      "next_step": "可以再练一题：数一数相连棋块的气，判断哪一手能提子。",
+      "detail": {},
+      "source": "grader",
+      "hints_used": 1,
+      "attempt_index": 2,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    }
+  ],
+  "feedbackChecks": [
+    {
+      "phase": "wrong",
+      "attempt_id": "g-1797934588284-g01p",
+      "render_mode": "page",
+      "pageFeedback": {
+        "exists": true,
+        "visible": true,
+        "text": "❌ 再想想\n你点的 (2,4) 不是白子的气。白子在中央，上、左、右已被黑子占住，只剩正下方 (4,5) 这个空点，落在那里才能提子。\n归因：wrong_point\n下一步：重新看白子正下方的空交叉点，点击 (4,5) 提交。",
+        "w": 656,
+        "h": 123
+      },
+      "feedbackInput": {
+        "exists": true,
+        "visible": true,
+        "text": "",
+        "w": 566,
+        "h": 36
+      },
+      "feedbackSend": {
+        "exists": true,
+        "visible": true,
+        "text": "发送",
+        "w": 58,
+        "h": 39
+      }
+    },
+    {
+      "phase": "correct",
+      "attempt_id": "g-1797934590490-6wuc",
+      "render_mode": "page",
+      "pageFeedback": {
+        "exists": true,
+        "visible": true,
+        "text": "✅ 正确\n正确！你点的 (4,5) 正是白子下方最后一个气，黑棋落在这里占满四气，白子即被提走。\n归因：none\n下一步：可以再练一题：数一数相连棋块的气，判断哪一手能提子。",
+        "w": 545,
+        "h": 103
+      },
+      "feedbackInput": {
+        "exists": true,
+        "visible": true,
+        "text": "",
+        "w": 455,
+        "h": 36
+      },
+      "feedbackSend": {
+        "exists": true,
+        "visible": true,
+        "text": "发送",
+        "w": 58,
+        "h": 39
+      }
+    }
+  ],
+  "errors": [],
+  "hint": {
+    "available": true,
+    "checked": true,
+    "visible": true,
+    "text": "提示× 气 = 紧挨着棋子的空交叉点（上下左右四个方向），数一数还剩几个空点。 已显示 1 / 3下一条"
+  },
+  "learnerFeedback": {
+    "sent": false
+  },
+  "sandbox": {
+    "parentDom": "blocked:SecurityError",
+    "topLocation": "blocked:SecurityError",
+    "localStorage": "blocked:SecurityError",
+    "cookie": "blocked:SecurityError",
+    "tauri": "undefined/undefined",
+    "fetch": "blocked:Failed to fetch",
+    "bridgeReady": true
+  },
+  "pageFrameAttrs": {
+    "sandbox": "allow-scripts",
+    "hostDocAccess": "null"
+  },
+  "state": {
+    "ready": true,
+    "fallback": null,
+    "manifest": {
+      "domain": "go",
+      "unit_id": "u2",
+      "step_id": "s1-u2-step1",
+      "title": "气与提子：找出白子的最后一气（单子被围版）",
+      "task": "看 9 路棋盘：中央有一颗白子，黑棋已占住它上、左、右三个相邻点。请点击这颗白子的最后一个气——落在那里就能把白子提走。",
+      "size_mode": "compact",
+      "verifier": {
+        "type": "board",
+        "spec": {
+          "points": [
+            {
+              "x": 4,
+              "y": 5,
+              "side": "black"
+            }
+          ]
+        }
+      },
+      "answer_key": {
+        "points": [
+          {
+            "x": 4,
+            "y": 5,
+            "side": "black"
+          }
+        ]
+      },
+      "hints": [
+        "气 = 紧挨着棋子的空交叉点（上下左右四个方向），数一数还剩几个空点。",
+        "先看白子正上方、正左方、正右方：这三个点都已被黑子占住，不算气。",
+        "白子只剩一个方向还是空的——那个空点就是它的最后一气，落在那里白子气为 0 就被提走。"
+      ],
+      "sources": [
+        {
+          "title": "Wikipedia · Rules of Go",
+          "url": "https://en.wikipedia.org/wiki/Rules_of_Go"
+        },
+        {
+          "title": "Sensei's Library · Liberty",
+          "url": "https://senseis.xmp.net/?Liberty"
+        }
+      ],
+      "teaching_approach": "先用一句话加小图示讲清“气=紧挨着棋子的空交叉点，气被占满=被提走”，再在 9 路棋盘上给出单颗白子被黑棋三面围住的直观局面，让学习者点击最后一气并即时看到提子动画；通过后补一句相连棋块共享气的提示。",
+      "qa_driver": {
+        "wrong": [
+          {
+            "action": "click",
+            "selector": "[data-pt=\"2,4\"]"
+          }
+        ],
+        "submit": [
+          {
+            "action": "click",
+            "selector": "#submit-btn"
+          }
+        ],
+        "correct": [
+          {
+            "action": "click",
+            "selector": "[data-pt=\"4,5\"]"
+          }
+        ]
+      }
+    },
+    "probeVerdict": {
+      "ok": true,
+      "hard": [],
+      "warnings": [
+        "small_font_count:7"
+      ],
+      "probe": {
+        "at": 1797934592090,
+        "viewport": {
+          "w": 676,
+          "h": 546
+        },
+        "doc": {
+          "scrollWidth": 676,
+          "clientWidth": 676,
+          "overflowX": 0,
+          "scrollHeight": 871,
+          "clientHeight": 546
+        },
+        "body": {
+          "scrollWidth": 676,
+          "clientWidth": 676,
+          "paddingLeft": "10px",
+          "fontSize": "14px"
+        },
+        "text": {
+          "length": 362,
+          "textEls": 18,
+          "minFont": 12,
+          "tinyFonts": [
+            {
+              "tag": "div",
+              "px": 12,
+              "text": "● 黑棋　○ 白棋　· 空点（可点击）"
+            },
+            {
+              "tag": "div",
+              "px": 12,
+              "text": "白子上下左右四个相邻空点，就是它的 4 个“气”"
+            },
+            {
+              "tag": "div",
+              "px": 12,
+              "text": "归因：none"
+            },
+            {
+              "tag": "div",
+              "px": 12,
+              "text": "下一步：可以再练一题：数一数相连棋块的气，判断哪"
+            },
+            {
+              "tag": "div",
+              "px": 12,
+              "text": "延伸：多颗相连的棋子算作一整块，它们共享同一组气"
+            },
+            {
+              "tag": "b",
+              "px": 12,
+              "text": "共享同一组气"
+            },
+            {
+              "tag": "div",
+              "px": 12,
+              "text": "提示：气 = 紧挨着棋子的空交叉点（上下左右四个"
+            }
+          ],
+          "tinyFontCount": 7
+        },
+        "contrast": {
+          "lowCount": 0,
+          "low": []
+        },
+        "edges": {
+          "minLeft": 10,
+          "maxRight": 666,
+          "edgeHuggingCount": 0,
+          "edgeHugging": []
+        },
+        "interactive": {
+          "count": 4,
+          "smallTargetCount": 0,
+          "smallTargets": []
+        },
+        "innerScrollX": [],
+        "external": [],
+        "styling": {
+          "svgCount": 2,
+          "tokenUses": 22,
+          "blackFilledLargeShapes": 0,
+          "styleTags": 2
+        },
+        "ready": true,
+        "hostMessagesReceived": 5,
+        "title": "气与提子 · 找出最后一气"
+      }
+    },
+    "renderChecks": {
+      "viewport": {
+        "w": 676,
+        "h": 546
+      },
+      "doc": {
+        "scrollWidth": 676,
+        "clientWidth": 676,
+        "overflowX": 0,
+        "scrollHeight": 871,
+        "clientHeight": 546
+      },
+      "text": {
+        "length": 362,
+        "textEls": 18,
+        "minFont": 12,
+        "tinyFonts": [
+          {
+            "tag": "div",
+            "px": 12,
+            "text": "● 黑棋　○ 白棋　· 空点（可点击）"
+          },
+          {
+            "tag": "div",
+            "px": 12,
+            "text": "白子上下左右四个相邻空点，就是它的 4 个“气”"
+          },
+          {
+            "tag": "div",
+            "px": 12,
+            "text": "归因：none"
+          },
+          {
+            "tag": "div",
+            "px": 12,
+            "text": "下一步：可以再练一题：数一数相连棋块的气，判断哪"
+          },
+          {
+            "tag": "div",
+            "px": 12,
+            "text": "延伸：多颗相连的棋子算作一整块，它们共享同一组气"
+          },
+          {
+            "tag": "b",
+            "px": 12,
+            "text": "共享同一组气"
+          },
+          {
+            "tag": "div",
+            "px": 12,
+            "text": "提示：气 = 紧挨着棋子的空交叉点（上下左右四个"
+          }
+        ],
+        "tinyFontCount": 7
+      },
+      "edges": {
+        "minLeft": 10,
+        "maxRight": 666,
+        "edgeHuggingCount": 0,
+        "edgeHugging": []
+      },
+      "contrast": {
+        "lowCount": 0,
+        "low": []
+      },
+      "interactive": {
+        "count": 4,
+        "smallTargetCount": 0,
+        "smallTargets": []
+      },
+      "styling": {
+        "svgCount": 2,
+        "tokenUses": 22,
+        "blackFilledLargeShapes": 0,
+        "styleTags": 2
+      },
+      "innerScrollX": [],
+      "external": [],
+      "title": "气与提子 · 找出最后一气"
+    },
+    "attempts": [
+      {
+        "ts": "2026-12-22T10:16:28.287Z",
+        "attempt_id": "g-1797934588284-g01p",
+        "step_id": "s1-u2-step1",
+        "unit_id": "u2",
+        "verifier": "board",
+        "payload": {
+          "type": "board",
+          "value": {
+            "points": [
+              {
+                "x": 2,
+                "y": 4,
+                "side": "black"
+              }
+            ]
+          }
+        },
+        "verdict": "retry",
+        "correct": false,
+        "score": 0,
+        "error_attribution": "wrong_point",
+        "feedback": "你点的 (2,4) 不是白子的气。白子在中央，上、左、右已被黑子占住，只剩正下方 (4,5) 这个空点，落在那里才能提子。",
+        "next_step": "重新看白子正下方的空交叉点，点击 (4,5) 提交。",
+        "detail": {},
+        "source": "grader",
+        "hints_used": 1,
+        "attempt_index": 1,
+        "rendered_in_page": true,
+        "feedback_render_mode": "page"
+      },
+      {
+        "ts": "2026-12-22T10:16:30.492Z",
+        "attempt_id": "g-1797934590490-6wuc",
+        "step_id": "s1-u2-step1",
+        "unit_id": "u2",
+        "verifier": "board",
+        "payload": {
+          "type": "board",
+          "value": {
+            "points": [
+              {
+                "x": 4,
+                "y": 5,
+                "side": "black"
+              }
+            ]
+          }
+        },
+        "verdict": "pass",
+        "correct": true,
+        "score": 1,
+        "error_attribution": "none",
+        "feedback": "正确！你点的 (4,5) 正是白子下方最后一个气，黑棋落在这里占满四气，白子即被提走。",
+        "next_step": "可以再练一题：数一数相连棋块的气，判断哪一手能提子。",
+        "detail": {},
+        "source": "grader",
+        "hints_used": 1,
+        "attempt_index": 2,
+        "rendered_in_page": true,
+        "feedback_render_mode": "page"
+      }
+    ],
+    "feedbackAcks": [
+      {
+        "at": 1797934588303,
+        "attempt_id": "g-1797934588284-g01p",
+        "rendered": true
+      },
+      {
+        "at": 1797934590493,
+        "attempt_id": "g-1797934590490-6wuc",
+        "rendered": true
+      }
+    ],
+    "learnerFeedback": [],
+    "hintsRevealed": 1,
+    "hostMessagesSent": [
+      {
+        "type": "init",
+        "at": 1797934584742
+      },
+      {
+        "type": "probe",
+        "at": 1797934584742
+      },
+      {
+        "type": "hint",
+        "at": 1797934586293
+      },
+      {
+        "type": "feedback",
+        "at": 1797934588287
+      },
+      {
+        "type": "feedback",
+        "at": 1797934590492
+      }
+    ],
+    "pageEvents": [
+      {
+        "at": 1797934588303,
+        "name": "feedback_rendered",
+        "payload": {
+          "attempt_id": "g-1797934588284-g01p",
+          "rendered": true
+        }
+      },
+      {
+        "at": 1797934590493,
+        "name": "feedback_rendered",
+        "payload": {
+          "attempt_id": "g-1797934590490-6wuc",
+          "rendered": true
+        }
+      }
+    ]
+  },
+  "pageErrors": [],
+  "consoleErrors": [
+    "Connecting to 'https://example.com/sparky-h-sandbox-probe' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked.",
+    "Fetch API cannot load https://example.com/sparky-h-sandbox-probe. Refused to connect because it violates the document's Content Security Policy."
+  ],
+  "checks": {
+    "pass": true,
+    "failures": [],
+    "warnings": [
+      "small_font_count:7"
+    ]
+  },
+  "wallMs": 7549
+}

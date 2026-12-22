@@ -1,0 +1,399 @@
+{
+  "id": "mechanics",
+  "category": "stem",
+  "name": "物理力学",
+  "ask": "我想学物理力学",
+  "started_at": "2026-12-21T13:57:52.298Z",
+  "clarify": {
+    "goal": "独立完成典型受力分析并预测物体运动",
+    "reply": "学完能独立完成典型受力分析、预测物体运动，大分项是受力分析、牛顿运动定律、功和能、动量。",
+    "sections": [
+      "受力分析",
+      "牛顿运动定律",
+      "功和能",
+      "动量与冲量"
+    ],
+    "map": [
+      "画出常见物体的受力示意图",
+      "区分支持力与重力的作用点",
+      "写出受力平衡的条件式",
+      "安装物理计算环境并跑通示例",
+      "对照例题找出自己的错误",
+      "预测滑块在斜面上的加速度",
+      "复盘一次实验中的误差来源",
+      "设计实验验证能量守恒"
+    ],
+    "suggested_name": "物理力学",
+    "degraded": false,
+    "error": "",
+    "map_note": ""
+  },
+  "direction": {
+    "name": "物理力学",
+    "goal": "独立完成典型受力分析并预测物体运动"
+  },
+  "round": {
+    "active": "物理力学",
+    "goal": "独立完成典型受力分析并预测物体运动",
+    "look_html": "<p>受力示意：在物体上标出它受到的每一个力。</p><p>一个力用一条从作用点出发的带箭头线段表示：起点标作用点，箭头指向力的方向，旁边写力的名称或符号。</p><p>常见力：重力 G，竖直向下；支持力 N，垂直于接触面；摩擦力 f，沿接触面；拉力 F，沿绳或杆。</p><svg viewBox=\"0 0 140 60\"><rect x=\"50\" y=\"22\" width=\"26\" height=\"20\" fill=\"#D8B98C\" stroke=\"#1B2026\"/><line x1=\"63\" y1=\"42\" x2=\"63\" y2=\"57\" stroke=\"#1B2026\"/><polygon points=\"63,58 59,51 67,51\" fill=\"#1B2026\"/><text x=\"68\" y=\"55\" font-size=\"9\">G</text><line x1=\"63\" y1=\"22\" x2=\"63\" y2=\"7\" stroke=\"#9CC6D2\"/><polygon points=\"63,6 59,13 67,13\" fill=\"#9CC6D2\"/><text x=\"68\" y=\"12\" font-size=\"9\">N</text></svg>",
+    "task": "画斜面上被水平推力顶住的物块的受力示意图，并标出各力的方向。",
+    "control": {
+      "type": "text"
+    },
+    "items": [
+      {
+        "text": "画出常见物体的受力示意图",
+        "state": " "
+      },
+      {
+        "text": "区分支持力与重力的作用点",
+        "state": " "
+      },
+      {
+        "text": "写出受力平衡的条件式",
+        "state": " "
+      },
+      {
+        "text": "安装物理计算环境并跑通示例",
+        "state": " "
+      },
+      {
+        "text": "对照例题找出自己的错误",
+        "state": " "
+      },
+      {
+        "text": "预测滑块在斜面上的加速度",
+        "state": " "
+      },
+      {
+        "text": "复盘一次实验中的误差来源",
+        "state": " "
+      },
+      {
+        "text": "设计实验验证能量守恒",
+        "state": " "
+      }
+    ],
+    "done": 0,
+    "total": 8,
+    "recent": [],
+    "no_more": false,
+    "look_degraded": false,
+    "task_degraded": false,
+    "degraded": false,
+    "error": "",
+    "hint_max": 2,
+    "hint_used": 0,
+    "hint_remaining": 2,
+    "hint_submitted": false,
+    "hints": [],
+    "policy_version": "scaffold-v1",
+    "item_state": " ",
+    "feedback_tier": "standard",
+    "misconception_feed": "",
+    "round_kind": "",
+    "variant": "",
+    "variant_note": "",
+    "variant_prompt": "",
+    "item_index": 0,
+    "resumed_feedback": null,
+    "resumed_did": "",
+    "resumed_review": null
+  },
+  "llm_calls": [
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 1097,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "有人只给了一句模糊的方向：「我想学物理力学」。\n请把它翻译成一句可验收的结果：学完能做成什么、拿什么算做成了。禁止用「入门/进阶/精通/了解/掌握」这类等级词，也不要写成知识点或章节名。\n顺带亮出这个方向常见的 3-5 个大分项（名词短语，不是任务）。\n再给 6-8 件动词开头、今天就能动手做的具体任务，由易到难，覆盖这些分项，作为草稿地图；不要编号、不要解释、不要给答案。\n地图项必须是可练习、可验收的能力动作（如说出/写出/标出/画出一张/复盘/对照找出），不能是账号或消费步骤：禁止把「注册账号、下载/安装软件、购买器材、加微信/进群、关注公众号、扫码、充值/付费/订阅」当成地图项。若学某软件确实需要准备环境，要写成可练习的能力动作（例如「安装环境并跑通第一个示例，写出报错原因」），不能只写安装或下载。\n长度硬约束：goal ≤30 字，reply ≤40 字，sections 每条 ≤8 字，map 每条 ≤24 字。只写结果，不写推理过程。\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"suggested_name\":\"2-6 字的方向名\",\"goal\":\"一句可验收结果\",\"reply\":\"一句自然的人话，把可验收结果和大分项说给他，让他点头或改；不追问、不讲课、不给等级\",\"sections\":[\"...\"],\"map\":[\"...\"]}",
+      "response_content": "{\"suggested_name\":\"物理力学\",\"goal\":\"独立完成典型受力分析并预测物体运动\",\"reply\":\"学完能独立完成典型受力分析、预测物体运动，大分项是受力分析、牛顿运动定律、功和能、动量。\",\"sections\":[\"受力分析\",\"牛顿运动定律\",\"功和能\",\"动量与冲量\"],\"map\":[\"画出常见物体的受力示意图\",\"区分支持力与重力的作用点\",\"写出受力平衡的条件式\",\"安装物理计算环境并跑通示例\",\"对照例题找出自己的错误\",\"预测滑块在斜面上的加速度\",\"复盘一次实验中的误差来源\",\"设计实验验证能量守恒\"]}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 447,
+        "completion_tokens": 135,
+        "total_tokens": 582
+      },
+      "finish_reason": "stop",
+      "seq": 93,
+      "ts": "2026-12-21T13:57:53.403Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 636,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "他想练「独立完成典型受力分析并预测物体运动」，今天轮到地图上的这一项：画出常见物体的受力示意图\n最近的记录：\n\n\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n合格题干样例（一句话、不讲解、不列清单）：\n落一子，把这一块连成两口气。\n只负责「今天这一件事 + 作答控件」这一段，不要产出板书。\n1. task：今天就能动手做的一件具体小事，一句话（≤50 字），比上次稍难一点；不讲解、不给答案、不列清单。\n2. control：只能从三种里挑最贴合该领域的：{\"type\":\"text\"}、{\"type\":\"board\",\"size\":5|9|13|19,\"stones\":[[r,c]],\"answer\":[[r,c],...],\"multi\":true|false}（棋盘类领域用，r/c 是 0 到 size-1 的行列下标，stones 是预置子，answer 是一个或多个点，multi 为 true 时可在棋盘上标多个点）、{\"type\":\"choice\",\"options\":[\"...\",\"...\",\"...\"],\"answer\":\"正确选项文本\"}（有明确答案时把正确选项写进 answer，供本地确定性判分；没有把握可省略）。围棋/棋类方向优先用 board。凡题目要求「标出/圈出/摆出」多个位置的，必须用 board 且 multi:true，并把这些点写进 answer；板书段不画可交互棋盘，交互一律由 control 承担。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"task\":\"...\",\"control\":{...}}",
+      "response_content": "{\"task\":\"画斜面上被水平推力顶住的物块的受力示意图，并标出各力的方向。\",\"control\":{\"type\":\"text\"}}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 431,
+        "completion_tokens": 31,
+        "total_tokens": 462
+      },
+      "finish_reason": "stop",
+      "seq": 94,
+      "ts": "2026-12-21T13:57:54.081Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 1211,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "他想练「独立完成典型受力分析并预测物体运动」，今天轮到地图上的这一项：画出常见物体的受力示意图\n知识点范围：只覆盖本题需要的最小概念、术语、示意和读图方式，不出这个范围；不讲判定期望、不讲对错结论。\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n合格板书样例（只给最小概念，不求好看，不含解法）：\n<p>气：紧邻棋子的空点。数气只看上下左右四口。</p><svg viewBox=\"0 0 120 40\"><text x=\"8\" y=\"24\">四口</text></svg>\n只负责「题前最小前置板书」这一段：产出 look_html，HTML 片段（可含 <p>/<svg>/<ul>，允许简单内联样式），只讲清本题需要的最小概念、术语、示意。板书是纯呈现，不要画需要用户点击/落子的棋盘，那由作答控件承担。可见文字 ≤200 字，只写结果不写推理。\n示意图形可用语义色（只给图形用，不改文字颜色）：木色 #D8B98C、墨 #1B2026、白 #F5F7F8、冷青 #9CC6D2、暖橙 #E8A15D；背景保持透明，别把画面画成一片灰。\n绝对不能包含本题的解法、正确落子点或选项内容，不要写「应该怎么做」「正确答案是」。丑没关系，讲对就行。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"look_html\":\"...\"}",
+      "response_content": "{\"look_html\":\"<p>受力示意：在物体上标出它受到的每一个力。</p><p>一个力用一条从作用点出发的带箭头线段表示：起点标作用点，箭头指向力的方向，旁边写力的名称或符号。</p><p>常见力：重力 G，竖直向下；支持力 N，垂直于接触面；摩擦力 f，沿接触面；拉力 F，沿绳或杆。</p><svg viewBox=\\\"0 0 140 60\\\"><rect x=\\\"50\\\" y=\\\"22\\\" width=\\\"26\\\" height=\\\"20\\\" fill=\\\"#D8B98C\\\" stroke=\\\"#1B2026\\\"/><line x1=\\\"63\\\" y1=\\\"42\\\" x2=\\\"63\\\" y2=\\\"57\\\" stroke=\\\"#1B2026\\\"/><polygon points=\\\"63,58 59,51 67,51\\\" fill=\\\"#1B2026\\\"/><text x=\\\"68\\\" y=\\\"55\\\" font-size=\\\"9\\\">G</text><line x1=\\\"63\\\" y1=\\\"22\\\" x2=\\\"63\\\" y2=\\\"7\\\" stroke=\\\"#9CC6D2\\\"/><polygon points=\\\"63,6 59,13 67,13\\\" fill=\\\"#9CC6D2\\\"/><text x=\\\"68\\\" y=\\\"12\\\" font-size=\\\"9\\\">N</text></svg>\"}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 422,
+        "completion_tokens": 299,
+        "total_tokens": 721
+      },
+      "finish_reason": "stop",
+      "seq": 95,
+      "ts": "2026-12-21T13:57:54.655Z"
+    }
+  ],
+  "trace": [
+    {
+      "ts": "2026-12-21T13:57:53.405186600+00:00",
+      "stage": "clarify",
+      "duration_ms": 1099,
+      "tokens": 582,
+      "model": "deepseek-flash",
+      "prompt_version": "clarify-v2",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    },
+    {
+      "ts": "2026-12-21T13:57:54.659190700+00:00",
+      "stage": "round.look",
+      "duration_ms": 1216,
+      "tokens": 721,
+      "model": "deepseek-flash",
+      "prompt_version": "look-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    },
+    {
+      "ts": "2026-12-21T13:57:54.660481500+00:00",
+      "stage": "round.task",
+      "duration_ms": 638,
+      "tokens": 462,
+      "model": "deepseek-flash",
+      "prompt_version": "task-v5",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    }
+  ],
+  "dom": {
+    "viewport": {
+      "w": 816,
+      "h": 520
+    },
+    "surface": {
+      "x": 0,
+      "y": 0,
+      "w": 780,
+      "h": 482,
+      "scrollWidth": 780,
+      "clientWidth": 780,
+      "scrollHeight": 482,
+      "clientHeight": 482
+    },
+    "bodyScrollWidth": 816,
+    "look": {
+      "text": "受力示意：在物体上标出它受到的每一个力。\n\n一个力用一条从作用点出发的带箭头线段表示：起点标作用点，箭头指向力的方向，旁边写力的名称或符号。\n\n常见力：重力 G，竖直向下；支持力 N，垂直于接触面；摩擦力 f，沿接触面；拉力 F，沿绳或杆。\n\nG\nN",
+      "textLen": 125,
+      "htmlLen": 579,
+      "rect": {
+        "w": 303,
+        "h": 344
+      },
+      "svgCount": 1,
+      "imgCount": 0,
+      "svgHasViewBox": true,
+      "shapes": [
+        {
+          "tag": "rect",
+          "fill": "rgb(216, 185, 140)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": "#D8B98C",
+          "strokeAttr": "#1B2026",
+          "w": 56,
+          "h": 43
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 0,
+          "h": 32
+        },
+        {
+          "tag": "polygon",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 17,
+          "h": 15
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(156, 198, 210)",
+          "fillAttr": null,
+          "strokeAttr": "#9CC6D2",
+          "w": 0,
+          "h": 32
+        },
+        {
+          "tag": "polygon",
+          "fill": "rgb(156, 198, 210)",
+          "stroke": "none",
+          "fillAttr": "#9CC6D2",
+          "strokeAttr": null,
+          "w": 17,
+          "h": 15
+        }
+      ],
+      "filledPaths": 0,
+      "rawFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "renderedFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "overflowKids": []
+    },
+    "taskPresent": true,
+    "taskText": "画斜面上被水平推力顶住的物块的受力示意图，并标出各力的方向。",
+    "control": {
+      "rawType": "text",
+      "boardDom": false,
+      "boardSvg": false,
+      "boardCells": 0,
+      "boardCircles": 0,
+      "circleStats": {},
+      "goCap": "",
+      "opts": 0,
+      "choiceOn": 0,
+      "tbox": true,
+      "submitDisabled": true
+    },
+    "hintsBtn": true,
+    "clickableActs": {
+      "dir": 19,
+      "log": 1,
+      "cancel": 1,
+      "hint": 1,
+      "submit": 1
+    },
+    "feedbackPresent": false,
+    "degradedBadge": "",
+    "contentTextPreview": "接上下文上次卡点：还没有记录（先完成第一轮） · 当前进度：进度 0/8 · 当前：画出常见物体的受力示意图\n\n受力示意：在物体上标出它受到的每一个力。\n\n一个力用一条从作用点出发的带箭头线段表示：起点标作用点，箭头指向力的方向，旁边写力的名称或符号。\n\n常见力：重力 G，竖直向下；支持力 N，垂直于接触面；摩擦力 f，沿接触面；拉力 F，沿绳或杆。\n\nG\nN\n画斜面上被水平推力顶住的物块的受力示意图，并标出各力的方向。\n提示 · 剩余 2/2\n提交"
+  },
+  "screenshot": "screenshots/mechanics.png",
+  "interaction": {
+    "kind": "text",
+    "typed": true,
+    "before": {
+      "tbox": true
+    },
+    "after": {
+      "value": "QA 测试作答",
+      "submitDisabled": false
+    },
+    "ok": true
+  },
+  "checks": {
+    "clarify_ok": true,
+    "round_ok": true,
+    "control_type": "text",
+    "control_matches_dom": true,
+    "board_cells": 0,
+    "board_size": null,
+    "board_stones_total": 0,
+    "board_stones_with_color_field": 0,
+    "board_stones_colorless": 0,
+    "board_rendered_black": 0,
+    "board_rendered_white": 0,
+    "board_click_targets": 0,
+    "task_mentions_white_or_black": false,
+    "task_mentions_stone_color_but_colorless": false,
+    "look_filled_paths_default_black": 0,
+    "look_svg_count": 1,
+    "look_img_count": 0,
+    "look_text_len": 125,
+    "sanitizer_removed_something": false,
+    "look_raw_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "look_rendered_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "layout_overflow": false,
+    "look_contains_answer_or_options": false,
+    "look_mentions_answer_like_phrase": false,
+    "task_heuristic_needs_visual": true,
+    "control_is_text": true,
+    "visual_expected_but_text_control": true,
+    "interaction_ok": true,
+    "look_task_item_present": {
+      "goal": "独立完成典型受力分析并预测物体运动",
+      "item_index": 0,
+      "item_text": "画出常见物体的受力示意图",
+      "task": "画斜面上被水平推力顶住的物块的受力示意图，并标出各力的方向。"
+    },
+    "task_mentions_color": false,
+    "all_ok_basic": true
+  },
+  "item_text": "画出常见物体的受力示意图",
+  "duration_ms": 3158
+}

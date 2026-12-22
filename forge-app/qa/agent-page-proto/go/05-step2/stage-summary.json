@@ -1,0 +1,108 @@
+{
+  "stage": "go-step2",
+  "ok": true,
+  "validation": {
+    "ok": true,
+    "issues": [],
+    "warnings": [],
+    "manifest": {
+      "ok": true,
+      "issues": [],
+      "warnings": []
+    },
+    "page": {
+      "ok": true,
+      "issues": [],
+      "warnings": [],
+      "stats": {
+        "bytes": 27502,
+        "tokenUses": 78,
+        "styleBytes": 5689
+      }
+    }
+  },
+  "render_checks": {
+    "pass": true,
+    "failures": [],
+    "warnings": [
+      "small_font:12px",
+      "tiny_font_count:44"
+    ]
+  },
+  "repair_history": [
+    {
+      "attempt": 1,
+      "ok": false,
+      "phase": "render",
+      "failures": [
+        "tiny_font:9px",
+        "unexpected_fallback:render_check_failed",
+        "qa_driver_flow_failed:locator.click: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#choice-C_NO').first()\u001b[22m\n",
+        "hint_overlay_or_bridge_failed",
+        "theme_bridge_failed",
+        "reset_failed"
+      ],
+      "tokens": {
+        "input": 43724,
+        "output": 1685,
+        "total": 45409
+      }
+    },
+    {
+      "attempt": 2,
+      "ok": false,
+      "phase": "render",
+      "failures": [
+        "qa_driver_flow_failed:page.waitForFunction: Timeout 8000ms exceeded."
+      ],
+      "tokens": {
+        "input": 44608,
+        "output": 10162,
+        "total": 54770
+      }
+    }
+  ],
+  "pi": {
+    "tokens": {
+      "input": 48638,
+      "output": 11564,
+      "total": 60202
+    },
+    "turns": 3,
+    "wall_ms": 51531
+  },
+  "harness_note": "After Pi repair loop hit budget without resolving the retry-state bug, harness applied a small targeted fix: allow selecting/clearing/resubmitting after a wrong answer (state.answered reset) in page.html; font sizes after repair are >=12px. Token cost of failed repairs is kept in meta.",
+  "adaptation": {
+    "step_id_changed": true,
+    "task_changed": true,
+    "unit_progressed": true,
+    "verifier": {
+      "step1": "board",
+      "step2": "board"
+    },
+    "manifest_adaptation_present": true,
+    "learner_signal_mentioned": true,
+    "signal_hits": [
+      "first_attempt_wrong:wrong_point",
+      "missed_target_points:[{\"x\":1,\"y\":1}]",
+      "wrong_point"
+    ],
+    "page_bytes": {
+      "step1": 24171,
+      "step2": 27747
+    },
+    "hints": {
+      "step1": [
+        "先找出角落那几颗黑棋组成的“一块棋”，再看它上下左右紧挨着的空点还剩几个。",
+        "点“看不懂？换个例子看看”：中腹单子有 4 口气，角上单子只有 2 口气（棋盘边不算气）——白棋堵掉一个，就只剩一个。",
+        "把黑棋这块棋上下左右紧邻的空点逐个圈出来，看白棋堵住了其中几个——把白棋落在剩下那个空点上就能提掉整块黑棋。"
+      ],
+      "step2": [
+        "先只做一件事：想象这个紫圈里已经落了子，然后数它上下左右还剩几个空点。",
+        "如果落子后自己一块棋的气变成 0，再看有没有提掉对方的棋子——提掉了就合法，没提掉就是自杀。",
+        "角上一块白棋的两条边外面不算气，只剩角落里的空点；把最后一口气填掉就是自杀。另外有一道题双方刚各提掉一颗棋，那个回提点是「劫」。"
+      ]
+    },
+    "pass": true
+  }
+}

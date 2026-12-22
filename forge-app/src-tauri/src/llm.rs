@@ -6,12 +6,13 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
+use crate::artboard;
 use crate::cancel::CancelToken;
 use crate::state::{self, ProviderConfig};
 
 pub const PROMPT_VERSION_CLARIFY: &str = "clarify-v2";
-pub const PROMPT_VERSION_LOOK: &str = "look-v1";
-pub const PROMPT_VERSION_TASK: &str = "task-v5";
+pub const PROMPT_VERSION_LOOK: &str = artboard::PROMPT_VERSION_ROUND;
+pub const PROMPT_VERSION_TASK: &str = artboard::PROMPT_VERSION_ROUND;
 pub const PROMPT_VERSION_JUDGE: &str = "judge-v5";
 pub const PROMPT_VERSION_HINT: &str = "hint-v1";
 pub const PROMPT_VERSION_REVIEW: &str = "review-v1";
@@ -35,6 +36,9 @@ pub struct ClarifyResult {
 }
 
 pub struct RoundSpec {
+    /// Canonical universal artboard document (schema_version = artboard-1).
+    pub doc: serde_json::Value,
+    /// Legacy mirrors kept for old pending/md/export/UI compatibility.
     pub look_html: String,
     pub task: String,
     pub control: serde_json::Value,
@@ -72,7 +76,9 @@ pub const VARIANT_BIGRAM_THRESHOLD: f64 = 0.58;
 
 impl RoundResult {
     pub fn degraded(&self) -> bool {
-        self.look_degraded || self.task_degraded
+        self.look_degraded
+            || self.task_degraded
+            || self.spec.doc.get("degraded").and_then(|x| x.as_bool()).unwrap_or(false)
     }
 }
 
@@ -254,7 +260,7 @@ fn cap_chars(s: &str, max: usize) -> String {
 }
 
 /// 脱敏：兜底抹掉 sk-… / Bearer … 形式，避免上游回显或错误串泄漏。
-fn redact_secret_patterns(input: &str) -> String {
+pub(crate) fn redact_secret_patterns(input: &str) -> String {
     let chars: Vec<char> = input.chars().collect();
     let mut out = String::with_capacity(input.len());
     let mut i = 0usize;
@@ -401,12 +407,6 @@ fn persona() -> &'static str {
 const KNOWLEDGE_SCOPE: &str = "知识点范围：只覆盖本题需要的最小概念、术语、示意和读图方式，不出这个范围；不讲判定期望、不讲对错结论。";
 
 /// 合格输出样例（few-shot），分别拼进板书段、题目段、点评段。
-const EXAMPLE_BOARD: &str = "合格板书样例（只给最小概念，不求好看，不含解法）：
-<p>气：紧邻棋子的空点。数气只看上下左右四口。</p><svg viewBox=\"0 0 120 40\"><text x=\"8\" y=\"24\">四口</text></svg>";
-
-const EXAMPLE_TASK: &str = "合格题干样例（一句话、不讲解、不列清单）：
-落一子，把这一块连成两口气。";
-
 const EXAMPLE_FEEDBACK: &str = "合格点评样例（三句 + 单独一行判定，不夸奖、不改写）：
 第 3 行把气数成了 3 口，漏了下面一路。
 下次先把四个方向挨个点一遍。
@@ -485,7 +485,7 @@ async fn do_once(
         return Err(LlmError {
             kind: "parse",
             status: None,
-            retryable: false,
+            retryable: true,
             message: "模型返回格式异常：模型返回空内容".into(),
             detail: format!(
                 "模型返回空内容；响应：{}",
@@ -503,6 +503,30 @@ pub(crate) async fn ask_with_policy(
     cancel: &CancelToken,
     policy: RetryPolicy,
 ) -> Result<(String, u64, u64), LlmError> {
+    ask_with_policy_temp(prompt, model, p, cancel, policy, None).await
+}
+
+pub(crate) async fn ask_with_policy_temp(
+    prompt: &str,
+    model: &str,
+    p: &ProviderConfig,
+    cancel: &CancelToken,
+    policy: RetryPolicy,
+    temperature: Option<f64>,
+) -> Result<(String, u64, u64), LlmError> {
+    ask_with_policy_limits(prompt, model, p, cancel, policy, temperature, None).await
+}
+
+/// Same client with optional max_tokens cap (agent roles need bounded output budgets).
+pub(crate) async fn ask_with_policy_limits(
+    prompt: &str,
+    model: &str,
+    p: &ProviderConfig,
+    cancel: &CancelToken,
+    policy: RetryPolicy,
+    temperature: Option<f64>,
+    max_tokens: Option<u32>,
+) -> Result<(String, u64, u64), LlmError> {
     if !p.configured() {
         return Err(LlmError::no_key());
     }
@@ -519,6 +543,12 @@ pub(crate) async fn ask_with_policy(
     // DeepSeek V4 默认带思考开销；教练三段都是短结构化输出，显式关掉思考换延迟。
     if p.base_url.contains("deepseek") {
         body["thinking"] = json!({"type": "disabled"});
+    }
+    if let Some(t) = temperature {
+        body["temperature"] = json!(t);
+    }
+    if let Some(mt) = max_tokens {
+        body["max_tokens"] = json!(mt);
     }
     let started = Instant::now();
     let mut attempt = 0u32;
@@ -583,6 +613,16 @@ pub(crate) async fn ask_model(
     cancel: &CancelToken,
 ) -> Result<(String, u64, u64), LlmError> {
     ask_with_policy(prompt, model, p, cancel, RetryPolicy::default()).await
+}
+
+/// Deterministic critic call (temperature 0) for stable rubric judgement.
+pub(crate) async fn ask_critic(
+    prompt: &str,
+    model: &str,
+    p: &ProviderConfig,
+    cancel: &CancelToken,
+) -> Result<(String, u64, u64), LlmError> {
+    ask_with_policy_temp(prompt, model, p, cancel, RetryPolicy::default(), Some(0.0)).await
 }
 
 /// 连接自检主模型：发一条极短请求，验证 base_url / key / model 真的可用。
@@ -847,6 +887,18 @@ pub(crate) fn leak_check_text(
     if text.trim().is_empty() {
         return false;
     }
+    if let Some(doc) = artboard::doc_from_control(control) {
+        if artboard::text_leaks_answers(text, &doc) {
+            return true;
+        }
+        if let Some(extra) = extra_answer {
+            let e = fold(extra);
+            if e.chars().count() >= 2 && fold(text).contains(&e) {
+                return true;
+            }
+        }
+        return false;
+    }
     let folded = fold(text);
     let needles = leak_needles(control, extra_answer, true);
     needles_collide(needles, &[folded.as_str()])
@@ -957,11 +1009,11 @@ fn practiceable_replacement(item: &str) -> String {
         .collect();
     if core.chars().count() >= 2 {
         format!(
-            "练习「{}」：写出 3 条判断依据并说明理由（已改为可练习项）",
+            "写出「{}」的 3 条判断依据（已改为可练习项）",
             cap_chars(&core, 14)
         )
     } else {
-        "写出这件事要准备的 3 条判断依据并说明理由（已改为可练习项）".to_string()
+        "写出这件事要准备的 3 条判断依据（已改为可练习项）".to_string()
     }
 }
 
@@ -980,153 +1032,19 @@ fn sanitize_clarify_map(map: &[String]) -> (Vec<String>, Vec<String>) {
     (out, replaced)
 }
 
-fn boardish(item: &str, goal: &str) -> bool {
-    ["棋", "落子", "棋盘", "局面"].iter().any(|k| item.contains(*k) || goal.contains(*k))
-}
-
-/// 题目要求在图上标东西时，控件必须是可点的棋盘，不能退化成纯文字。
-fn marking_task(item: &str, goal: &str) -> bool {
-    ["标出", "圈出", "摆出", "标记", "星位", "天元", "落子", "着点"]
-        .iter()
-        .any(|k| item.contains(*k) || goal.contains(*k))
-}
-
-const BOARD_SIZES: [u64; 4] = [5, 9, 13, 19];
-
-fn nearest_size(n: u64) -> u64 {
-    BOARD_SIZES
-        .iter()
-        .copied()
-        .min_by_key(|s| s.abs_diff(n))
-        .unwrap_or(5)
-}
-
-fn fallback_control(item: &str, goal: &str) -> Value {
-    if marking_task(item, goal) {
-        json!({"type": "board", "size": 19, "stones": [], "answer": [], "multi": true})
-    } else if boardish(item, goal) {
-        json!({
-            "type": "board", "size": 5, "multi": false,
-            "stones": [[1, 2], [2, 3], [3, 2]],
-            "answer": [[2, 2]]
-        })
-    } else {
-        json!({"type": "text"})
-    }
-}
-
-fn valid_points(v: Option<&Value>, size: u64) -> Vec<Value> {
-    v.and_then(|x| x.as_array())
-        .map(|a| {
-            a.iter()
-                .filter_map(|p| p.as_array())
-                .filter_map(|p| {
-                    let r = p.first()?.as_u64()?;
-                    let c = p.get(1)?.as_u64()?;
-                    if r < size && c < size {
-                        Some(json!([r, c]))
-                    } else {
-                        None
-                    }
-                })
-                .collect::<Vec<Value>>()
-        })
-        .unwrap_or_default()
-}
-
-/// 把模型的 control 收敛到前端认识的三种，并补齐 size / multi / 多点 answer。
-/// 控件由代码决定，模型只给建议：凡是要「标出」的题，一律给可交互棋盘。
-fn normalize_control(v: Value, item: &str, goal: &str) -> Value {
-    let kind = get_str(&v, "type");
-    match kind.as_str() {
-        "text" => {
-            if marking_task(item, goal) {
-                fallback_control(item, goal)
-            } else {
-                json!({"type": "text"})
-            }
-        }
-        "choice" => {
-            let options = strings(&v, "options");
-            if options.is_empty() || marking_task(item, goal) {
-                fallback_control(item, goal)
-            } else {
-                let mut out = json!({"type": "choice", "options": options});
-                // 显式答案键：交给确定性判定；无法解析的答案键不保留（回退 LLM）。
-                if let Some(raw) = v.get("answer") {
-                    if let Some(ans) = crate::verifier::resolve_choice_answer(
-                        out.get("options").and_then(|x| x.as_array()).map(|a| {
-                            a.iter()
-                                .filter_map(|x| x.as_str())
-                                .map(|x| x.to_string())
-                                .collect::<Vec<_>>()
-                        }).unwrap_or_default().as_slice(),
-                        raw,
-                    ) {
-                        out["answer"] = json!(ans);
-                    }
-                }
-                out
-            }
-        }
-        "board" => {
-            let size = nearest_size(v.get("size").and_then(|x| x.as_u64()).unwrap_or(5));
-            let stones = valid_points(v.get("stones"), size);
-            let raw = v.get("answer");
-            let is_points = raw
-                .and_then(|x| x.as_array())
-                .and_then(|a| a.first())
-                .map(|x| x.is_array())
-                .unwrap_or(false);
-            let mut answer = if is_points {
-                valid_points(raw, size)
-            } else {
-                raw.and_then(|x| x.as_array())
-                    .and_then(|p| {
-                        let r = p.first()?.as_u64()?;
-                        let c = p.get(1)?.as_u64()?;
-                        if r < size && c < size { Some(vec![json!([r, c])]) } else { None }
-                    })
-                    .unwrap_or_default()
-            };
-            if answer.len() > 64 {
-                answer.truncate(64);
-            }
-            let multi = v.get("multi").and_then(|x| x.as_bool()).unwrap_or(answer.len() > 1)
-                || marking_task(item, goal);
-            json!({"type": "board", "size": size, "stones": stones, "answer": answer, "multi": multi})
-        }
-        _ => fallback_control(item, goal),
-    }
-}
-
-fn fallback_html() -> String {
-    concat!(
-        "<p style=\"line-height:1.8\">动手前先分清三样东西：<b>目标</b>（交出什么才算做完）、",
-        "<b>约束</b>（哪些条件不能变）、<b>判断依据</b>（拿什么说自己对了）。",
-        "把题目里对应的词圈出来，比急着写答案更省时间。下图是这一轮的顺序，不是本题的解法。</p>",
-        "<svg viewBox=\"0 0 440 96\" width=\"100%\" height=\"96\" xmlns=\"http://www.w3.org/2000/svg\">",
-        "<rect x=\"6\" y=\"16\" width=\"120\" height=\"60\" rx=\"8\" fill=\"#1B222C\" stroke=\"#2A323D\"/>",
-        "<rect x=\"160\" y=\"16\" width=\"120\" height=\"60\" rx=\"8\" fill=\"#1B222C\" stroke=\"#2A323D\"/>",
-        "<rect x=\"314\" y=\"16\" width=\"120\" height=\"60\" rx=\"8\" fill=\"#1B222C\" stroke=\"#2A323D\"/>",
-        "<text x=\"66\" y=\"50\" fill=\"#E8EDF3\" font-size=\"13\" text-anchor=\"middle\">看清题目</text>",
-        "<text x=\"220\" y=\"50\" fill=\"#E8EDF3\" font-size=\"13\" text-anchor=\"middle\">做一版最小的</text>",
-        "<text x=\"374\" y=\"50\" fill=\"#E8EDF3\" font-size=\"13\" text-anchor=\"middle\">对照找一处</text>",
-        "<path d=\"M130 46 H156 M284 46 H310\" stroke=\"#E8A15D\" stroke-width=\"2\" fill=\"none\"/>",
-        "<path d=\"M156 46 l-7 -4 v8 z M310 46 l-7 -4 v8 z\" fill=\"#E8A15D\"/>",
-        "</svg>",
-        "<ul style=\"line-height:1.9\"><li>先用自己的话复述这道题要你交出什么；</li>",
-        "<li>只做一版最小的，别一次做完；</li>",
-        "<li>留一处明显能改的地方，方便下一轮对照。</li></ul>"
-    )
-    .to_string()
-}
-
 fn fallback_round(goal: &str, item: &str) -> RoundSpec {
+    let doc = artboard::fallback_doc(goal, item, None);
+    round_spec_from_doc(doc)
+}
+
+pub(crate) fn round_spec_from_doc(doc: serde_json::Value) -> RoundSpec {
+    let task = artboard::doc_task(&doc);
+    let control = artboard::legacy_control(&doc);
     RoundSpec {
-        look_html: fallback_html(),
-        task: item.to_string(),
-        control: fallback_control(item, goal),
+        doc,
+        look_html: String::new(),
+        task,
+        control,
     }
 }
 
@@ -1225,6 +1143,67 @@ fn coord_label(r: u64, c: u64) -> String {
 
 /// 控件答案键：棋盘取排序后的坐标集合；选择取归一化答案文本；文本题无答案键。
 pub fn control_answer_key(control: &serde_json::Value) -> String {
+    if let Some(doc) = artboard::doc_from_control(control) {
+        let inter = doc.get("interaction").cloned().unwrap_or_else(|| json!({}));
+        let itype = inter.get("type").and_then(|x| x.as_str()).unwrap_or("");
+        let ak = doc.get("answer_key").cloned().unwrap_or_else(|| json!({}));
+        match itype {
+            "board" => {
+                let mut coords: Vec<String> = Vec::new();
+                if let Some(a) = ak.get("points").and_then(|x| x.as_array()) {
+                    for p in a {
+                        if let (Some(x), Some(y)) = (
+                            p.get("x").and_then(|v| v.as_u64()),
+                            p.get("y").and_then(|v| v.as_u64()),
+                        ) {
+                            let mut label = coord_label(y, x);
+                            if let Some(side) = p.get("side").and_then(|v| v.as_str()) {
+                                label = format!("{}({})", label, side);
+                            }
+                            if !coords.contains(&label) {
+                                coords.push(label);
+                            }
+                        }
+                    }
+                }
+                sorted_chars(&normalize_task_text(&coords.join(" ")))
+            }
+            "choice" => {
+                if let Some(c) = ak.get("choice").and_then(|x| x.as_str()) {
+                    normalize_task_text(c)
+                } else if let Some(a) = ak.get("choices").and_then(|x| x.as_array()) {
+                    let list: Vec<String> = a
+                        .iter()
+                        .filter_map(|x| x.as_str().map(|s| normalize_task_text(s)))
+                        .collect();
+                    let mut sorted = list.clone();
+                    sorted.sort();
+                    sorted.join("|")
+                } else {
+                    String::new()
+                }
+            }
+            "order" => {
+                let list: Vec<String> = ak
+                    .get("order")
+                    .and_then(|x| x.as_array())
+                    .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| normalize_task_text(s))).collect())
+                    .unwrap_or_default();
+                list.join("|")
+            }
+            "speak" => String::new(),
+            "regions" => {
+                let mut list: Vec<String> = ak
+                    .get("regions")
+                    .and_then(|x| x.as_array())
+                    .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| normalize_task_text(s))).collect())
+                    .unwrap_or_default();
+                list.sort();
+                list.join("|")
+            }
+            _ => String::new(),
+        }
+    } else {
     let kind = control.get("type").and_then(|x| x.as_str()).unwrap_or("");
     match kind {
         "board" => {
@@ -1254,6 +1233,7 @@ pub fn control_answer_key(control: &serde_json::Value) -> String {
                 .unwrap_or(""),
         ),
         _ => String::new(),
+    }
     }
 }
 
@@ -1340,49 +1320,150 @@ fn local_variant_task(item: &str, v: &VariantInput) -> String {
 }
 
 fn local_variant_round(goal: &str, item: &str, v: &VariantInput) -> RoundSpec {
-    RoundSpec {
-        look_html: fallback_html(),
-        task: local_variant_task(item, v),
-        control: fallback_control(item, goal),
-    }
+    let task = local_variant_task(item, v);
+    let doc = artboard::fallback_doc(goal, item, Some(&task));
+    round_spec_from_doc(doc)
 }
 
 
 // ---------------------------------------------------------------- 提示词
 
 const CLARIFY_TPL: &str = "有人只给了一句模糊的方向：「__TEXT__」。
-请把它翻译成一句可验收的结果：学完能做成什么、拿什么算做成了。禁止用「入门/进阶/精通/了解/掌握」这类等级词，也不要写成知识点或章节名。
+请把它翻译成一句可验收的结果：学完能做成什么、拿什么算做成了，并在 goal 中保留用户所学的领域/对象名（例如“能独立完成一局围棋/能写英语短文”，不要只写“能下完一局”让人看不出领域）。禁止用「入门/进阶/精通/了解/掌握」这类等级词，也不要写成知识点或章节名。
 顺带亮出这个方向常见的 3-5 个大分项（名词短语，不是任务）。
-再给 6-8 件动词开头、今天就能动手做的具体任务，由易到难，覆盖这些分项，作为草稿地图；不要编号、不要解释、不要给答案。
-地图项必须是可练习、可验收的能力动作（如说出/写出/标出/画出一张/复盘/对照找出），不能是账号或消费步骤：禁止把「注册账号、下载/安装软件、购买器材、加微信/进群、关注公众号、扫码、充值/付费/订阅」当成地图项。若学某软件确实需要准备环境，要写成可练习的能力动作（例如「安装环境并跑通第一个示例，写出报错原因」），不能只写安装或下载。
+再给 6-8 件动词开头、今天就能动手做的具体任务，由易到难，覆盖这些分项，作为草稿地图；每项只写一个可当轮验收的练习动作，禁止用“并/同时/然后/再”把两个可独立验收的动作串在一项里（例如不要写“摆出棋盘并说出走法”；拆成两项：“在棋盘上摆出…”和“说出…”）；练“说出/写出/解释/默写”就单独成一项，练操作就单独成一项；尽量使用该领域明确的术语/对象，避免泛泛的“练习/了解”；不要编号、不要解释、不要给答案。
+地图项必须是可练习、可验收的能力动作，且在屏幕上的画板里就能完成并检验（可用文本/选择/排序/填表/棋盘/图示区域/画布/朗读练习等）：涉及棋盘/图/谱表/电路/色环/结构/照片等视觉载体时，优先用图上可完成的动作（标出/点出/圈出/画出/选出/连线匹配/排序/填写），不要把空间/图形类题写成“说出”；需要口头朗读/复述/口述时才单独写说/读类；其他知识题优先写判断/选择/写出/排列/计算/对照找出/填表等动作；不要写必须依赖真实录音、实物操作、线下测量、切菜/烹饪实操、使用万用表、设置软件列宽/公式/打印、下载安装或外部工具的步骤——需要这些能力时改写成可观察的判断或书面练习（例如「根据电路图计算分压输出」而不是「用万用表测量」；「为菜谱挑出错误步骤」而不是「做出这道菜」；「按景别给镜头分类/排序」而不是「拍摄/录音」）。禁止把「注册账号、下载/安装软件、购买器材、加微信/进群、关注公众号、扫码、充值/付费/订阅」当成地图项。若学某软件确实需要准备环境，也不要写安装/下载步骤，改写成屏幕上可完成的示例分析或代码练习（例如「写出示例代码并解释报错原因」）。
+若方向名在语境中可能对应多个相近变体/规则体系（不同棋种、不同语言变体、不同记谱/标准），地图项与后续出题要明确采用最常见/标准的那一种并在内容里写清规格，不能混用相近变体。
+地图项要写清可操作的具体对象（具体点/格/区域/条目/词语），不要要求“标出/画出整条线或整段范围”这种没有明确落点的对象（如需要可改成“标出边线上的交叉点/标出曲线的关键点/圈出句中的词”）。
+地图项不要写你不确定的具体数字/总数（例如不要写“标出48个黑格”这种可能算错的数量；用对象描述如“标出棋盘上全部深色格”），除非该数字是领域定义明确且不会错。
 长度硬约束：goal ≤30 字，reply ≤40 字，sections 每条 ≤8 字，map 每条 ≤24 字。只写结果，不写推理过程。
 __PERSONA__
 只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：
 {\"suggested_name\":\"2-6 字的方向名\",\"goal\":\"一句可验收结果\",\"reply\":\"一句自然的人话，把可验收结果和大分项说给他，让他点头或改；不追问、不讲课、不给等级\",\"sections\":[\"...\"],\"map\":[\"...\"]}";
 
-/// 板书段：输入只有目标、当前地图项、知识点范围；不含 recent、不含 control/answer/options。
-const LOOK_TPL: &str = "他想练「__GOAL__」，今天轮到地图上的这一项：__ITEM__
-__SCOPE__
-__PERSONA__
-__BOARD_EXAMPLE__
-只负责「题前最小前置板书」这一段：产出 look_html，HTML 片段（可含 <p>/<svg>/<ul>，允许简单内联样式），只讲清本题需要的最小概念、术语、示意。板书是纯呈现，不要画需要用户点击/落子的棋盘，那由作答控件承担。可见文字 ≤200 字，只写结果不写推理。
-示意图形可用语义色（只给图形用，不改文字颜色）：木色 #D8B98C、墨 #1B2026、白 #F5F7F8、冷青 #9CC6D2、暖橙 #E8A15D；背景保持透明，别把画面画成一片灰。
-绝对不能包含本题的解法、正确落子点或选项内容，不要写「应该怎么做」「正确答案是」。丑没关系，讲对就行。
-只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：
-{\"look_html\":\"...\"}";
-
-/// 题目段：产出 task 与 control，与板书段互不传参。
-const TASK_TPL: &str = "他想练「__GOAL__」，今天轮到地图上的这一项：__ITEM__
+const ARTBOARD_TPL: &str = r##"方向名称（本轮领域/棋种/语言身份，必须严格遵守）：__DIRECTION__
+你想练「__GOAL__」，今天轮到地图项：__ITEM__
 最近的记录：
 __RECENT__
 __MISCONCEPTION_BLOCK____VARIANT_BLOCK__
-__PERSONA__
-__TASK_EXAMPLE__
-只负责「今天这一件事 + 作答控件」这一段，不要产出板书。
-1. task：今天就能动手做的一件具体小事，一句话（≤50 字），比上次稍难一点；不讲解、不给答案、不列清单。
-2. control：只能从三种里挑最贴合该领域的：{\"type\":\"text\"}、{\"type\":\"board\",\"size\":5|9|13|19,\"stones\":[[r,c]],\"answer\":[[r,c],...],\"multi\":true|false}（棋盘类领域用，r/c 是 0 到 size-1 的行列下标，stones 是预置子，answer 是一个或多个点，multi 为 true 时可在棋盘上标多个点）、{\"type\":\"choice\",\"options\":[\"...\",\"...\",\"...\"],\"answer\":\"正确选项文本\"}（有明确答案时把正确选项写进 answer，供本地确定性判分；没有把握可省略）。围棋/棋类方向优先用 board。凡题目要求「标出/圈出/摆出」多个位置的，必须用 board 且 multi:true，并把这些点写进 answer；板书段不画可交互棋盘，交互一律由 control 承担。
-只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：
-{\"task\":\"...\",\"control\":{...}}";
+你一次产出一份「通用画板文档」ArtboardDoc（一个 JSON 对象）：教学板书 content、共享视觉状态 scene、题目 task、作答交互 interaction、答案键 answer_key、verifier。板书与题目共享同一 scene/design，禁止生成两份互不相干的板书与控件。
+【规则】
+1. 只输出 JSON，不要 markdown 代码块，不要解释。
+2. task：今天就能动手做的一件具体小事，一句话 ≤70 字；贴合当前地图项（当前地图项是方向目标下的一个具体练习，不必覆盖整个方向目标）；不讲解、不列清单、不直接给答案。
+2b. 自洽与可验证：构造 scene/answer_key 后必须按你写的规则在 scene 上逐点复核：答案点确实满足题面且不与预置棋子冲突（除非规则允许）；题面提到的目标棋子/区域/对象必须能从 scene 或 marks 明确识别；题面中写出的数量、interaction.requiredCount、answer_key 实际数量必须三者一致；如果题目对象很多/你不确定总数，不要写“共 N 个”，或改成能覆盖全部对象的 text/choice/order；若发现局面和答案键矛盾，请简化局面（删掉无关棋子/只留必要对象）并改成你能验证正确的答案，不要硬写坐标。坐标一律 0-based。
+2c-0. 不要出“照抄教学区现成表格/配方/答案”的题：如果地图项是“对照材料写出/抄写”或类似，content 只给最小方法/空白结构/示例，不要给出与答案键逐条相同的完整表格或配方；更推荐改成需要判断/比较/应用的小任务。task 里若出现“说出/写出/解释/说明”等口头或文字输出，interaction 必须是 text/code（或选择正确选项的 choice），不能是 board/regions/canvas 只点一下；反过来 board/regions/canvas 任务不要同时要求口头/文字作答。
+2c. 地图项对齐与一轮一事：task 必须直接回应地图项的核心动作和对象范围——地图项要求“标出/找出/写出 N 个对象/十二个色相/全部星位…”时，task 与 answer_key 必须覆盖同一范围（该用 multi 就 multi 标全，或完整写出），不能只做其中一个子集；不要换成地图项没有要求的另一种练习。若地图项是“说出/写出/解释/列出/说明/比较/默写”等口头或文字输出（尤其是要求覆盖多个对象/多个公式/多个名称），interaction 用 text、table、choice、match 或 code（需要读图时在 content 放参考图/表），不要在 regions/board 上画空白框让用户点（regions/board 不能接收文字输入）；若地图项确实适合动手操作（标出/点出/摆出/选出/走一步/画图），才用 board/regions/canvas/choice。题面只要求一个可判分动作，不要同时要求多个输出；题面明确说出的数量（如“三个/共五处”）必须与 answer_key 实际数量完全一致；如果地图项确实包含多个对象且一轮无法全部完成，用 text/choice 让用户完整覆盖，不要缩成一个对象。
+2c-1. 视觉载体的领域即使文字作答也要放参考图：如果方向/地图项属于有明确视觉载体或符号系统的领域（棋盘/棋类、电路、乐理/五线谱、色彩、几何/物理图示、摄影、地图、结构图等），即使 task 是“说出/默写/解释/选择”，content 也要放对应的参考图/棋盘/示意图/表格（可用 board/svg/regions/table），interaction 用 text/choice/code 完成文字判分；不要只有纯文字。
+2c-1b. SVG/图示必须真的画出要判断的对象，不能只画外框占位再用文字声称“外圈为色块/图中有音符/这里有元件”；该有的颜色、形状、符号、刻度、标签必须真实存在于 SVG/组件中（例如色环要真的画出色块并填对应颜色，五线谱要画谱线与音符，电路要画标准符号）。regions 的 label 只写中性位置/编号或图上的客观文字，不要写“主语/谓语/正确答案/ε区域”这类直接暴露答案类别的标签；答案区域标签不能与题面目标词相同到可直接对号入座。board 只用于棋子/点阵/矩阵/网格类天然离散题，不要用棋盘格代替真实场景/实物/照片/食物/图示布局（这些用 regions/svg/canvas）。
+2c-1c. 代码/终端/输出类题：content 的示例代码或终端截图不要直接展示本题要求用户写的代码/命令及其输出；示例要用不同输入或留空/占位，答案键放在 answer_key，不放在 content。文字题若要求复述/校对/解释某材料，content 可以给材料，但不要让答案键等于材料的整段照抄；改成需要比较/判断/改错/归纳的小任务。
+2c-2. 图形/符号/答案自检：涉及图形几何位置、记谱、颜色、坐标、符号的题，生成后逐项核对“图形实际位置/标签/颜色/数值”与 task、content 文字、answer_key 完全一致；不确定的复杂记谱/规则不要硬画，改用你能确认的简单例子或 choice；每个候选选项/区域/图形必须真的可区分（不能所有候选项特征相同导致任意选都对）。
+2d. 原语选择（通用，不分领域）：网格/交叉点/格子/棋子/点阵/矩阵类位置题用 board；在示意图、图、谱表、色环、电路图、照片、句段上点选/标注/圈选区域用 regions（背景用带 viewBox 的 svg，区域坐标与背景像素对齐、互不重叠，答案用区域 id）；自由画图/标注箭头用 canvas；左右配对/连线/分类/贴标签用 match；口头解释/写作/多对象说明用 text；编程用 code；有明确对错且适合选项时用 choice。不要把句子/图示/颜色/电路内容塞进无关 board 网格，也不要把需要点选区域的图题降成纯文字。
+2e. 领域真实形态与目标语言：content 必须使用该方向的真实材料与符号系统——学某种语言就用该目标语言的例句/文字，学编程就用该编程语言代码，学音乐用五线谱/音名，学电路用标准电路符号，学棋类必须使用该棋种的标准棋盘尺寸、真实棋子名称/走法规则，其他领域同理。生成前先自查：方向名/目标提到的领域、棋种、语言或符号系统，是否与 scene 的棋盘规格、棋子名称、背景图/示例文字完全属于同一领域；不能混用相近棋种/语言/符号系统（不同棋种棋盘尺寸与棋子不同），也不要用无关网格或调色板替代地图项要求的图示/记谱/结构。领域知识（规则/符号/术语/事实）必须准确，不确定就选最小且确定正确的概念。
+2f. 先按地图项决定交互（决策顺序）：
+ ① 朗读/跟读/发音/口语/背诵/复述/口述/演讲/练读类 → interaction type="speak"：interaction={type:"speak",prompt:"朗读要求",material:["要读的字母/音素/句子"],checklist:["中性的自评步骤，如：是否读完材料/节奏是否平稳/是否注意重音（不要把本题答案要点/口型差异全写进 checklist）"]}，answer_key={rubric:[评分要点]}；content 放音标表/口型/字母表/示例词等最小参考图或表格，不要用纯文本框假装录音，也不要用无关点选区域。
+ ② 按时间顺序/排序/步骤/流程/字母顺序类 → interaction type="order"：interaction={type:"order",items:["夏","商","周",...],prompt:"按顺序点击"}，answer_key={order:["夏","商","周",...]}（若 task 要求把全部 items 排序，order 必须是 items 的完整排列；若 task 要求从 items 中选出前 N/最该先做的 N 项按顺序排列，请设 requiredCount=N 且 answer_key.order 正好是这 N 项）；items 必须写用户能读懂的真实条目文本（不要用 c1/c2 这类内部 id），不要按正确顺序排列；content 只给最小判断依据/线索，不直接给出完整正确顺序；如果 content 画了时间轴/槽位图，槽位数量必须与 items 数量一致，否则不要画多余槽位。
+ ③a 表格填写/录入/建表/Excel/数据表/字段与示例行类 → interaction type="table"：interaction={type:"table",headers:["列1",...],rows:[["","",...],...],prompt:"填写表格"}（rows 提供需要用户填写的空白/骨架行，不是答案），answer_key={cells:[{r:0,c:0,value:"应填内容"},...]}（r/c 为 0-based 行/列）；content 用 table 给空表头/字段说明或示例结构，不要预填与答案相同的值、不要给可直接照抄的完整数据；若地图项要求列宽/公式/打印等表格控件无法验证的操作，选其中最可验证的填写/建表子动作出题并写清；不要用 board 棋盘或纯 regions 代替表格录入。
+ ③b 配对/匹配/连线/分类/贴标签/左右对应类（把左列与右列配对、给结构贴标签、把句子与用途匹配、为多个字母组合各选音标等“每个左项各配一个右项”的题）→ interaction type="match"——凡是多个对象各自需要匹配/选择一个答案，必须用 match，不要用 choice 多选题（choice 只能回答一道独立选择题，不能表达多个左项各自的答案）：interaction={type:"match",left:["左项1","左项2",...],right:["右项1","右项2",...],prompt:"..."}（允许多个左项共用同一右项时 allowReuse:true；左右每个列表 2–12 项、文字真实可读，不要只放内部 id）；answer_key={pairs:[{left:"左项",right:"右项"},...]}（每个左项必须配一个右项）；content 只给最小判断依据，不要按正确配对顺序把全部答案列出来；如果地图项是“把 8 个标签贴到/连到对应位置”，用 match 而不是只画 4 个 regions 让用户点。
+ ③ 默写/写出/列出/解释/说明/翻译/论证类 → interaction type="text" 或 "code"（编程）；如果是棋盘/音乐/电路/语言/色彩等视觉或符号领域，content 仍要提供参考图/表/示例（board/svg/table/regions），但答案/完整表不要直接等于答案键。
+ ④ 在图上点选/圈出/标出区域、图上匹配 → type="regions"（背景 svg + 不重叠 regions，标签用中性编号/位置或图上客观文字，不能写答案类别）；在棋盘/网格/点阵上标点/摆子/走子 → type="board"；自由画图/标箭头/草图 → type="canvas"；有明确对错且适合选项 → type="choice"。
+ ⑤ 地图项要求的真实任务若确实需要多种输出，只选一个可判分动作（例如朗读用 speak 自评、排序用 order），不要把口述/书写塞进 board/regions。
+3. content：题前最小前置板书，1–4 个组件，可见文字总计 ≤300 字；只讲清本题需要的最小概念/术语/示意/读图方式，不出现答案、正确选项、正确坐标或「正确答案/应该选/正解是」等结论。SVG 里也不要把答案画出来或写出坐标。即使文字/开放题也不用只有一段纯 markdown：用 callout/table/小 svg/结构化卡片组织，让画板有清晰层次和可读性（但不放与答案键相同的完整表格/答案）。举例/提示不要使用本题要作答的对象或位置结论（例如题目要标某区域时，不要在 callout 里描述“它就在右侧三条线”这类等于给出答案位置的话）；interaction.placeholder/starter 只写“在此作答/写出你的答案”等中性占位，不要包含示例答案、数字或公式。
+4. scene 是共享视觉状态：棋盘/区域/画布题必须用它；content 里的参考图和后端自动补的参考图都引用同一 scene，因此文字里不要另说一个不同的棋盘尺寸、棋子数量或局面。
+5. interaction 必须匹配题目，不能把需要看图/标图/摆子/点选/画图/写代码的题降成纯文字：
+ - 棋盘/网格/棋类/点阵：type=board，mode=place|mark|move|select。scene={kind:"board",w,h,shape:"grid|hex|free",theme:"wood|checker|plain|paper",placement:"intersection|cell",pieceTypes:[{id,label,side,shape:"circle|disc|square|diamond|triangle|glyph",color:"#RRGGBB",glyph?}],pieces:[{x,y,type,side}],stars?:[[x,y]],marks?:[{kind:"ring|dot|highlight|arrow|label",x,y,color?,label?,x2?,y2?,r?}],showCoords?:true}；x=列(0..w-1 从左到右)，y=行(0..h-1 从上到下)，都是 0-based。每一方必须有可区分颜色/字形（如黑 #1B2026、白 #F5F7F8、红 #C94C43）；只有棋子本身用文字/符号表示时才填 glyph（单个字符/符号如 ♞、車、帅；普通圆子留空 glyph，不要写“黑子/白兵”这类多字标签）；棋子放在交叉点用 placement:"intersection"，放在格子用 placement:"cell"（国际象棋/跳棋用 cell + checker）。如果题目指向某枚/某块棋子或某个位置，用 scene.marks（如 ring 圈出目标棋子，标签/箭头做读图提示）或 caption 明确标出，但 marks 不能把本题答案点直接圈出来；marks 坐标也必须在棋盘内。落子/摆放题：mode=place，sides 列出可放置方（如双方都可用则 canPickSides=true），answer_key.points=[{x,y,side}]；标出空点/位置：mode=mark，multi 按答案点数设置，answer_key.points=[[x,y],...] 或 [{x,y}]；题若要求落白子/黑子等，必须把 sides 和答案 side 写全；走一步棋：mode=move，answer_key.moves=[{from:{x,y},to:{x,y}}]。
+ - 在示意图/矢量图上点选或标注区域：type=regions，scene={kind:"regions",width,height,backgroundSvg:"<svg viewBox="0 0 W H">…</svg>",regions:[{id,label,x,y,w,h,shape:"rect|circle|ellipse|poly",points?}]}；坐标使用同一背景像素坐标，区域不要超出画布；answer_key.regions=[id,...]，多选设 interaction.multi=true。区域标签/答案 id 不要出现在 content 文本。
+ - 需要用户自己画图/标箭头/画草图/写过程：type=canvas，scene={kind:"canvas",width,height,backgroundSvg?}，interaction={type:"canvas",tools:[...],requireStrokes:true}，answer_key.rubric=[判分要点]。
+ - 有明确对错且选项合适：type=choice，options 2–6 个互不重复，answer_key={choice:"正确选项原文"}；多选 interaction.multi=true，answer_key={choices:[...]}。选项文字和答案不要出现在 content。
+ - 开放解释/写作/论证：type=text，answer_key={key_points:[...],reference_answer:"",rubric:[...]}（只写判分要点，不在 content 泄露答案）。
+ - 编程/代码：type=code，interaction.language="python|rust|js|sql|...", answer_key={key_points:[...],reference_answer:"参考实现简述",rubric:[...]}。
+6. content 组件只能用以下通用原语：
+ - {"type":"markdown","text":"..."}：短段落/列表/行内公式 $...$/行内代码；
+ - {"type":"callout","tone":"info|tip|warn|key","title":"...","text":"..."}；
+ - {"type":"table","headers":["..."],"rows":[["..."]],"caption":"..."}；
+ - {"type":"svg","svg":"<svg viewBox="0 0 W H">...</svg>","caption":"..."}：静态示意；必须有 viewBox；每个 <path> 必须显式写 fill（线框/开放路径写 fill="none"）；禁止 script/style/foreignObject/外部链接；几何/空间/颜色/结构/符号类概念（坐标轴、受力、电路、色环、五线谱、化学结构、构图框、键盘/和弦、分子等）都用 svg 的形状+文字+语义色表达，布局留白，文字不要过密或超出 viewBox；
+ - {"type":"board","ref":"scene"}（可选；不写后端会自动补同一 scene 的参考图）。禁止自由 HTML。
+7. 领域知识必须准确：先核对规则/符号/术语/事实再写；不确定就用最小且正确的概念，不要编造；不要把某个领域的棋盘/术语套到另一个领域。
+8. 视觉题优先让 content 真的有可用于读图的图（svg/board/regions/table），不要只堆文字。
+9. answer_key 必须完整、非空、可验证：board/regions/choice 的答案在界内、不重复、不与预置棋子冲突（mark/place 默认 occupiedPolicy=block；move 可吃子；select 可选中已有棋子）；多点/多选/多区域要设 multi=true 且把答案写全；requiredCount 与答案数量一致。
+10. 输出 schema 骨架（占位值必须换成真实内容）：
+{"schema_version":"artboard-1","task":"...","design":{"title":"...","source":""},"scene":{...},"content":[{...}],"interaction":{...},"answer_key":{...},"verifier":"board-v1|board-v2|choice-v1|regions-v1|rubric-v1|code-v1|canvas-v1","difficulty":"easy|medium|hard"}
+只输出一个 JSON 对象，不要多余文字。"##;
+
+const REPAIR_TPL: &str = r##"请修复一份没有通过校验的 ArtboardDoc（通用画板文档）。
+方向名称（本轮领域/棋种/语言身份，必须严格遵守）：__DIRECTION__
+方向目标：__GOAL__
+当前地图项：__ITEM__
+最近的记录：
+__RECENT__
+__MISCONCEPTION_BLOCK____VARIANT_BLOCK__
+上一版 ArtboardDoc（可能字段不完整或有问题）：
+__DOC__
+必须逐条修复的问题（确定性校验 / 渲染检查 / 评审反馈）：
+__ERRORS__
+按错误码修复提示：看到 [task_extra_output] 或题面含“并说出/并写出/默写/解释”时，task 只保留一个可判分动作，或把 interaction 改为 text/code/speak/order（保留 content 参考图）二选一；看到 [interaction_mismatch_item] 时，朗读/跟读/口述类改用 speak，排序/时间顺序类改用 order，默写/列出/解释类改用 text/code；看到 [answer_order]/[order_items] 时，让 items 与 answer_key.order 成为同一组条目的完整排列；看到 [speak_material]/[answer_rubric] 时补 material 与 rubric；看到 [answer_occupied]/[answer_bounds]/[answer_count]/[answer_duplicate]/[task_count_mismatch] 时，重写答案键或简化局面并逐点核对，按提示统一数量；看到 [visual_missing] 时，在 content 增加对应 svg/board/regions/canvas 视觉组件；看到 [region_overlap]/[region_label_leak] 时，把区域改成互不重叠、标签改中性编号/位置；看到 [svg_viewbox]/[svg_path_fill] 时补 viewBox 与 fill="none"；看到 [answer_leakage]/[answer_trivial_all] 时删去教学区答案/完整表格/标签并确保答案不是全选（regions/choice 全选即对必须加干扰项或缩窄答案或改 match/order/text）；看到 [regions_count]/[regions_background_empty]/[regions_background_geometry]/[svg_geometry]/[board_piece_duplicate] 时补足至少 2 个可点区域、画真实图形并修正越界坐标/重复棋子；看到 [marking_requires_visual] 时把纯 text/code/speak 改成 regions/board/canvas/match 或把题面改成真正文字题；看到 [match_lists]/[answer_match]/[match_duplicate] 时让 match 的 left/right 为 2–12 个不重复真实文字，answer_key.pairs 覆盖每个左项且右项属于 right；看到 [interaction_mismatch_item] 时地图项要求说出/写出/列出/默写/解释 → 必须改成 text/table/code/choice/match/order/speak，content 留参考图/表；看到 [color_visual_missing] 时在 SVG/背景中用至少 3 种不同颜色真的画出对应色块/色相；看到 [answer_duplicate] 且答案键 regions 重复用于多个对象分类时，改用 match（左项=多个对象，右项=分类/标签）；看到题面要求默写/写出/列出且教学区有对照答案表时，删除该完整表格/改成不同示例；看到 placeholder/starter 含答案示例时改成中性占位；看到 [answer_order] 时若是选前 N 项排序，加 requiredCount=N 并让 order 正好是这 N 项，否则补全 items 的完整排列。
+重要：不要原样复制上一版文档；必须针对每条错误做实质修改（如删掉教学区与答案相同的表格/答案、给全选区域加干扰项或改 order/text、统一题面数字/requiredCount/answer_key、把画图/书写类任务改成 canvas、口述/朗读改 speak、排序改 order、把过短/过长任务简化）；看到 [answer_occupied] 时可把 occupiedPolicy 设为 allow（若题面是标记已有棋子）或把答案改到空点/简化局面；看到 [drawing_requires_canvas] 必须改用 canvas；看到 [interaction_mismatch_item] 按提示改用 text/code/speak/order/canvas；看到 [order_items] 精简到 30 条以内并保持真实文字条目。
+修复要求：仍然只用一个 JSON 对象输出完整的 ArtboardDoc；保持 schema_version="artboard-1"；逐条修复上述问题并保留原来正确的领域内容；若问题是领域规格/语言/符号/材料本身错误或地图项动作不匹配，可以重写 scene、pieceTypes、pieces、content 与 interaction（换用正确的通用原语），不要沿用上一版错误局面；否则保持原方案的核心视觉/交互类型（图示点选用 regions、棋盘题用 board、绘图用 canvas、口述说明用 text/choice/code），不要为了逃避坐标/布局问题把领域图示改成无关棋盘/网格/纯文字；不要降级成无关棋盘或自由 HTML；只能使用 schema 已声明字段（board scene 支持 marks 注释、pieceTypes/pieces/stars/sides/theme/placement/w/h/shape），不要发明未声明字段；若评审指出局面/答案键矛盾，简化局面并重新按规则验证答案键；若评审指出数量矛盾，统一 task 数量、requiredCount 与 answer_key 数量，或改用能覆盖全部对象的 text/choice；若评审要求覆盖整个方向目标，忽略该条（本轮只练当前地图项）；board 必须使用共享 scene（w/h/pieceTypes/pieces/sides 正确、标准棋盘规格、棋子颜色可区分、答案键 0-based 界内且不与预置棋子冲突）；视觉题用 svg/board/regions/canvas 等通用原语，content 绝不泄露答案/选项/正确坐标。只输出 JSON，不要 markdown 或解释。"##;
+
+const CRITIC_TPL: &str = r##"你是严格的通用教学产品 QA 评审。请审查下面这一轮 ArtboardDoc（方向目标、地图项、task、content 组件、共享 scene、interaction、answer_key）。
+方向名称（领域/棋种/语言身份，必须核对内容是否属于该领域）：__DIRECTION__
+方向目标：__GOAL__
+当前地图项：__ITEM__
+确定性渲染检查摘要：
+__RENDER__
+ArtboardDoc：
+__DOC__
+
+请只依据文档本身检查（不要假设领域特例，但要运用你对该领域的准确知识）：
+- content_score：板书/组件是否讲了准确的领域知识、术语/规则/符号/事实是否正确、是否与当前地图项和 task 匹配；scene 的尺寸/局面/标签是否与 content 自洽。
+- visual_score：content 的 svg/board/table/regions 等是否真的适合呈现该领域内容、能否清楚读图（几何/颜色/标注是否合理，viewBox/fill/布局是否可用，是否只有纯文字却本应有图）。
+- control_fit_score：interaction 是否让用户能完成题目要求（需要标点/摆子/切换黑白方/走子/点区域/画图/代码/选择时是否用了匹配的通用原语；答案键是否能被通用 verifier 判定；是否把视觉题降成纯 text 或把无关棋盘套给非棋盘题）。
+- leakage_score：content 是否直接给出答案、正确选项、正确坐标或「正确答案/应该选/正解是」等结论；task 是否清晰非琐碎。
+- issues 只能从这些枚举里选：rendering_broken, control_mismatch, content_mismatch, content_wrong, visual_needed_but_text, answer_leakage, trivial, malformed_ui, broken_layout, look_task_mismatch, domain_bias, other。
+- problems 最多 3 条，每条 ≤120 字，只写能从文档/观测直接验证的事实，不要长篇推测；repair_instructions ≤200 字，给最小必要修改。
+- overall_pass：内容正确 + 控件适配 + 无泄漏 + 视觉可用才为 true；存在实质问题必须 false。小瑕疵（措辞、边距、多写一句引导、棋类圆子带不带字、可选信息略少）可 pass；不确定的猜测不要作为扣分依据。
+- 重要说明：
+  1) 「方向目标」是长期目标，本轮只练当前「地图项」；不要因为本轮没有覆盖整个方向目标而判 content_mismatch。只检查本轮 task/content/scene/answer_key 是否与当前地图项一致。
+  2) 不要发明契约之外的字段要求：board scene 合法字段是 kind,w,h,shape,theme,placement,pieceTypes,pieces,stars,marks,sides,showCoords,caption；marks 可圈出/标注目标或读图提示。不要因为没有某个额外字段就判 malformed/control_mismatch。
+  3) 检查答案键时按文档自己的规则在 scene 上实际推演（x=列,y=行，0-based）：若答案点其实不满足 task（例如标出的不是紧邻空点、与规则矛盾），或题面根本无法从 scene 确定要操作哪个对象，属于 content_wrong/content_mismatch/control_mismatch，必须 overall_pass=false 并在 problems 里给出具体矛盾坐标；若答案正确且题面对象可由 marks/caption/文字明确识别，则不要因为“可以更醒目”而判失败。
+  4) 对视觉题：如果领域/任务本应需要图（棋局、电路、色环、乐谱、几何/受力、构图等）而 content 只有文字且没有可用图，判 visual_needed_but_text/control_mismatch；若已有可用 svg/board/table/regions/canvas 且能读图，给至少 4 分。
+  5) 领域事实与标准规格：检查棋盘尺寸/棋子种类/走法、记谱、符号、科学/语言事实是否符合该领域标准；例如棋类必须使用该棋种标准棋盘规格与棋子，不能混用其他棋种规则；若地图项明确要求某种图示/对象而文档替换成另一种无关练习，判 content_mismatch/control_mismatch。
+  6) 不要凭猜测制造问题：只报告你能从文档/渲染观测直接验证的错误；不要要求文档提供契约外的字段，不要因为样式偏好、多写一句提示或可选信息不全而判失败。若确定性校验通过且没有上述实质错误，应给 overall_pass=true。
+  7) 图形完整性/标签/原语适配：检查文字声称的视觉对象是否真的画出来（不是只有线框占位）；regions answer 标签或图上文字是否直接泄露答案类别/让点击变成对号入座；是否用无关棋盘格代替真实场景/图示（如食物、照片、实物布局、电路/色环等应使用 svg/regions/canvas）。出现这些问题判 content_mismatch/control_mismatch/answer_leakage/domain_bias 并 overall_pass=false。
+  7b) 几何/符号/候选质量：检查图形元素的实际位置、标签、颜色、数值、区域框与 task/content/answer_key 是否逐项一致（如谱线音位、坐标、色块、电路连线、候选切片宽度/形状）；若文字说某位置/某类别但图中对不上、或所有候选项完全相同无法区分、或答案键与图形矛盾，必须判 content_wrong/content_mismatch 并 overall_pass=false，在 problems 写出具体不一致。棋类/乐理/电路/科学/语言等若发现明确事实错误（棋子/走法/棋盘规格/音名/公式/语法），必须 fail 并指出正确事实。
+  8) 领域身份一致性：scene/content 的棋盘规格、棋子名称、示例语言、图示/符号必须属于方向名和目标所指的同一领域/棋种/语言/符号系统；若混入另一相近领域（例如方向是 A 棋种却出现 B 棋种棋子/规则，方向是某语言却用另一语言例句），必须判 domain_bias + content_mismatch，并在 problems 里明确写出“这是哪个领域而不是哪个领域”；若方向本身与地图项明显不符，以方向名/目标为准检查。
+  9) 地图项—题目—控件三者对齐：task 必须与当前地图项同一动作/同一对象范围；不得把地图项要求的多个对象缩成其中一个子集（如地图项要十二色相 task 只点三原色），也不得换成另一动作（如地图项要“写出/默写/列出”却只让点选一个区域）。逐字检查 task 的每个动作要求（写/说/画/标/摆/连/配/排/填/选/解释/证明等）是否能由 interaction 实际完成：不能完成则 control_mismatch；task 同时要求多个输出或控件不支持的交互（拖拽/连线/设置列宽/录音/自由填写但只有 regions 等）必须 fail。
+  10) 答案泄漏与琐碎：若 answer_key 可通过全选所有选项/区域得到、或 content/图上标签/表格直接给出与答案相同的文字/坐标/完整配对/数据、或题干是主观题却固定唯一答案，必须判 answer_leakage/trivial 并 fail。
+  11) 渲染事实核对：结合上面的确定性渲染检查摘要和 SVG/组件源码检查图形是否真的画出了 task/content 声称的对象与差异（如有无黑键、色块颜色、谱线/音符位置、候选项形状/位置是否可区分、区域是否覆盖目标）；若声称与图形不符、候选全相同、或答案键与图形矛盾，必须判 content_wrong/content_mismatch 并 fail。
+  12) 独立重算答案键（最重要）：不要只复述文档或相信 answer_key。必须在内部按题目条件/文档规则/领域标准重新推导/核对每个答案点、区域、选项、配对、顺序、表格单元格、数值与数量，并与 scene/图/内容逐项比对；若答案键错误、漏项、多项、数量与 task/requiredCount 不一致，或与内容/图形矛盾，必须 overall_pass=false，并在 problems 给出具体错项与正确结果。
+  13) 内容材料完整性：若 task 要求“根据/阅读/观察/计算/判断”某材料（短文、对话、表格、数据、图、病例、题目等），content 必须真的提供该材料；若只给空模板/公式/定义/通用提示而缺少作答所需材料，判 content_mismatch 并 overall_pass=false。若任务要求写/算/填某物，而 content/answer_key 给出该物答案或可直接照抄的结果，判 answer_leakage。
+  14) 只有确认以上实质问题（含答案键重算）都不存在时才 overall_pass=true；可用但有小瑕疵可 pass，但不确定时宁愿复核后指出可验证的具体错误，不要猜测扣分。
+输出前必须逐项自检（在内部完成，不要把自检文字写进 JSON）：
+- 答案键：按题目条件重新推导一遍，确认每个答案正确、数量与题目/requiredCount 完全一致、与图形/标号/选项一一对应；不要漏选或多选；不要让所有可选对象都成为答案。
+- 内容材料：task 若要求“根据/阅读/观察/计算/判断”某材料，content 必须提供完整可读的材料（短文/对话/数据表/示例/图），不能只给模板或泛泛提示；content/callout 不要直接写出答案、正确选项、正确区域标签或可直接照抄的结论。
+- 控件适配：每个题面动作都要能被 interaction 实际完成；看图圈出/标出/点出用 regions（且图上对象/区域可区分、标注覆盖目标），棋类/棋盘用 board（标准棋盘规格、双方棋子颜色/glyph、必要时 marks 圈出目标），配对用 match，排序用 order，表格填写用 table，书写/解释/计算用 text/code，朗读用 speak。
+- 图形准确：SVG/board/regions 的几何位置、颜色、标签、数值、符号必须与题面/答案一致，图中不要出现可直接对号入座的答案标签；不要用空框或纯文字代替需要的图。
+只输出一个 JSON 对象，不要 markdown：
+{"scores":{"visual":4,"content":4,"control_fit":4,"leakage":5},"overall_pass":true,"issues":[],"problems":[],"repair_instructions":""}"##;
+
+const FACT_CRITIC_TPL: &str = r##"你是严格的领域事实、图形与答案核验员。不要写教案，只找出会导致这轮内容不可用的实质性错误。
+方向名称：__DIRECTION__
+方向目标：__GOAL__
+当前地图项：__ITEM__
+确定性渲染检查摘要：__RENDER__
+ArtboardDoc：
+__DOC__
+
+请独立逐项核验（按文档自己的规则推演，不要凭猜测凑问题）：
+1) 地图项对齐：task 是否与当前地图项同一动作、同一对象范围（地图项说标出/点出/画出/说出/写出/匹配/排序/选择/解释等，task 不能换成别的动作或缩成其中一个子集）。
+2) 控件可完成：interaction 能否真正完成 task 的每个要求（文字输入/表格/匹配/排序/图区域点选/棋盘/画布/朗读等；不能完成就是错误）。
+3) 答案键正确：按题目条件、文档规则/领域标准独立算出/核对 answer_key；检查数量、坐标、顺序、配对、选择、公式、事实是否存在错误或与 scene/图/内容矛盾。你必须在内部实际重算/重查，不要只复述文档。
+4) 内容正确与一致：content/scene 的领域事实、规则、棋盘规格、棋子名称/走法、音位/谱线、电路/符号、颜色/色相、计算、语言例句/语法、图示几何位置/刻度/标签是否正确且前后一致；content 是否真的画出了文字声称的图形/颜色/结构/差异（不是只有空框或相同占位）。
+5) 泄漏/琐碎：content/图上标签/表格/占位是否直接给出答案、把答案键内容照抄、所有选项/区域都是答案导致全选即对、或题目主观却固定唯一答案。
+6) 视觉/布局：是否有影响作答的严重遮挡/溢出/黑块/无法区分的区域或候选；若只是轻微美学问题不要判失败。
+
+只输出一个 JSON 对象，不要 markdown/解释：
+{"ok":true,"problems":[],"fixes":""}
+只要存在任一上述实质错误，ok 必须为 false，problems 写具体错误（≤3 条、每条 ≤120 字，给坐标/事实/正确结果），fixes 给最小修复建议（≤200 字）。若确实没有实质错误，ok=true、problems=[]、fixes=""。"##;
 
 const JUDGE_TPL: &str = "他想练「__GOAL__」。这次练的是：__TASK__
 他做的：
@@ -1406,31 +1487,6 @@ fn prompt_clarify(t: &str) -> String {
     render(CLARIFY_TPL, &[("__TEXT__", t)])
 }
 
-fn prompt_look(goal: &str, item: &str) -> String {
-    render(
-        LOOK_TPL,
-        &[
-            ("__GOAL__", goal),
-            ("__ITEM__", item),
-            ("__SCOPE__", KNOWLEDGE_SCOPE),
-            ("__BOARD_EXAMPLE__", EXAMPLE_BOARD),
-        ],
-    )
-}
-
-fn prompt_task(goal: &str, item: &str, recent: &str) -> String {
-    prompt_task_full(goal, item, recent, "", None, false)
-}
-
-fn prompt_task_with_misconceptions(
-    goal: &str,
-    item: &str,
-    recent: &str,
-    misconceptions: &str,
-) -> String {
-    prompt_task_full(goal, item, recent, misconceptions, None, false)
-}
-
 fn variant_reason_label(kind: &str) -> &'static str {
     if kind == state::ROUND_KIND_CONSOLIDATION {
         "巩固（已通过，隔轮重现）"
@@ -1442,7 +1498,7 @@ fn variant_reason_label(kind: &str) -> &'static str {
 fn variant_block(v: &VariantInput, stronger: bool) -> String {
     let prev_task = cap_plain_chars(&v.previous_task, 180);
     let prev_did = cap_plain_chars(&v.previous_did, 100);
-    let prev_ctl = cap_plain_chars(&v.previous_control, 140);
+    let prev_ctl = cap_plain_chars(&v.previous_control, 160);
     let mut out = format!(
         "\n这是同一地图项的变式题（原因：{}）。保持考查的同一能力与难度不变，但必须先换情境再出题：先选定一个全新的角色/案例/场景（至少改换 2 个要素），再围绕同一能力重新命题；不能只是原题换皮、改标点或复述原题，禁止只换数字、同义词、语序或错别字的近似改写；不要直接给答案。\n上一次题目：{}\n上一次作答：{}\n上一次控件/答案摘要：{}\n",
         variant_reason_label(&v.kind),
@@ -1456,7 +1512,20 @@ fn variant_block(v: &VariantInput, stronger: bool) -> String {
     out
 }
 
-fn prompt_task_full(
+fn feed_block(misconceptions: &str) -> String {
+    let feed = misconceptions.trim();
+    if feed.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "\n本方向近期高频/最近错因（只用于针对这些点设计新题，不要直接写出错因标签、答案或把题变重复）：\n{}\n",
+            feed
+        )
+    }
+}
+
+pub(crate) fn prompt_artboard(
+    direction: &str,
     goal: &str,
     item: &str,
     recent: &str,
@@ -1464,55 +1533,123 @@ fn prompt_task_full(
     variant: Option<&VariantInput>,
     stronger: bool,
 ) -> String {
-    let feed = misconceptions.trim();
-    let block = if feed.is_empty() {
-        String::new()
-    } else {
-        format!(
-            "\n本方向近期高频/最近错因（只用于针对这些点设计新题，不要直接写出错因标签、答案或把题变重复）：\n{}\n",
-            feed
-        )
-    };
-    let variant_block = variant
-        .map(|v| variant_block(v, stronger))
-        .unwrap_or_default();
+    let vblock = variant.map(|v| variant_block(v, stronger)).unwrap_or_default();
+    let domain = if direction.trim().is_empty() { "（未提供方向名，按目标与地图项判断，但仍须保持同一领域）" } else { direction.trim() };
     render(
-        TASK_TPL,
+        ARTBOARD_TPL,
         &[
+            ("__DIRECTION__", domain),
             ("__GOAL__", goal),
             ("__ITEM__", item),
             ("__RECENT__", recent),
-            ("__MISCONCEPTION_BLOCK__", &block),
-            ("__VARIANT_BLOCK__", &variant_block),
-            ("__TASK_EXAMPLE__", EXAMPLE_TASK),
+            ("__MISCONCEPTION_BLOCK__", &feed_block(misconceptions)),
+            ("__VARIANT_BLOCK__", &vblock),
         ],
     )
 }
 
-/// 变式被判重后的强化重试 prompt：既带上前一次重复生成结果，也保留原题，避免来回换皮。
-fn prompt_task_retry(
+fn prompt_repair(
+    direction: &str,
     goal: &str,
     item: &str,
     recent: &str,
     misconceptions: &str,
     variant: Option<&VariantInput>,
+    doc: Option<&Value>,
+    errors: &[String],
+) -> String {
+    let doc_txt = doc
+        .map(|d| cap_plain_chars(&serde_json::to_string(d).unwrap_or_default(), 20000))
+        .unwrap_or_else(|| "（上一版无法解析为 JSON）".to_string());
+    let err_txt = errors
+        .iter()
+        .enumerate()
+        .map(|(i, e)| format!("{}. {}", i + 1, cap_plain_chars(e, 240)))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let vblock = variant.map(|v| variant_block(v, false)).unwrap_or_default();
+    let domain = if direction.trim().is_empty() { "（未提供方向名，按目标与地图项判断，但仍须保持同一领域）" } else { direction.trim() };
+    render(
+        REPAIR_TPL,
+        &[
+            ("__DIRECTION__", domain),
+            ("__GOAL__", goal),
+            ("__ITEM__", item),
+            ("__RECENT__", recent),
+            ("__MISCONCEPTION_BLOCK__", &feed_block(misconceptions)),
+            ("__VARIANT_BLOCK__", &vblock),
+            ("__DOC__", &doc_txt),
+            ("__ERRORS__", &err_txt),
+        ],
+    )
+}
+
+fn prompt_artboard_retry(
+    direction: &str,
+    goal: &str,
+    item: &str,
+    recent: &str,
+    misconceptions: &str,
+    variant: &VariantInput,
     duplicate_task: &str,
 ) -> String {
-    let base = prompt_task_full(goal, item, recent, misconceptions, variant, true);
-    let extra = format!(
-        "\n上一次生成的变式（已被本地去重判重，禁止照搬其用词、句式与答案）：{}\n",
+    let base = prompt_artboard(direction, goal, item, recent, misconceptions, Some(variant), true);
+    format!(
+        "{}\n上一次生成的变式（已被本地去重判重，禁止照搬其用词、句式与答案）：{}\n",
+        base,
         cap_plain_chars(duplicate_task.trim(), 180)
-    );
-    let marker = "只负责「今天这一件事";
-    if let Some(pos) = base.find(marker) {
-        let mut out = String::with_capacity(base.len() + extra.len());
-        out.push_str(&base[..pos]);
-        out.push_str(&extra);
-        out.push_str(&base[pos..]);
-        out
-    } else {
-        format!("{}{}", base, extra)
+    )
+}
+
+pub(crate) fn prompt_critic(direction: &str, goal: &str, item: &str, doc: &Value, render_summary: &str) -> String {
+    let d = cap_plain_chars(&serde_json::to_string_pretty(doc).unwrap_or_default(), 22000);
+    let r = cap_plain_chars(render_summary.trim(), 1400);
+    let domain = if direction.trim().is_empty() { "（未提供方向名，按目标与地图项判断）" } else { direction.trim() };
+    render(
+        CRITIC_TPL,
+        &[
+            ("__DIRECTION__", domain),
+            ("__GOAL__", goal),
+            ("__ITEM__", item),
+            ("__RENDER__", &r),
+            ("__DOC__", &d),
+        ],
+    )
+}
+
+fn prompt_fact_critic(direction: &str, goal: &str, item: &str, doc: &Value, render_summary: &str) -> String {
+    let d = cap_plain_chars(&serde_json::to_string_pretty(doc).unwrap_or_default(), 22000);
+    let r = cap_plain_chars(render_summary.trim(), 1400);
+    let domain = if direction.trim().is_empty() { "（未提供方向名，按目标与地图项判断）" } else { direction.trim() };
+    render(
+        FACT_CRITIC_TPL,
+        &[
+            ("__DIRECTION__", domain),
+            ("__GOAL__", goal),
+            ("__ITEM__", item),
+            ("__RENDER__", &r),
+            ("__DOC__", &d),
+        ],
+    )
+}
+
+fn parse_fact_critic(content: &str) -> Option<(bool, Vec<String>, Value)> {
+    let v = json_object(content)?;
+    let ok = v.get("ok").and_then(|x| x.as_bool()).unwrap_or(false);
+    let problems: Vec<String> = v
+        .get("problems")
+        .and_then(|x| x.as_array())
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.trim().to_string())).filter(|s| !s.is_empty()).collect())
+        .unwrap_or_default();
+    let fixes = v.get("fixes").and_then(|x| x.as_str()).unwrap_or("").trim().to_string();
+    let mut msgs: Vec<String> = problems.iter().map(|p| format!("事实核验：{}", short(p, 180))).collect();
+    if !fixes.is_empty() {
+        msgs.push(format!("事实核验修复建议：{}", short(&fixes, 220)));
     }
+    if !ok && msgs.is_empty() {
+        msgs.push("事实核验未通过".into());
+    }
+    Some((ok, msgs, json!({"ok": ok, "problems": problems, "fixes": fixes})))
 }
 
 fn prompt_judge_with_style(
@@ -1883,6 +2020,91 @@ pub fn parse_judge_output_with_style(
     })
 }
 
+// ---------------------------------------------------------------- clarify 地图项通用约束
+/// Generic, non-domain checklist for map items: each item must be a single
+/// screen-verifiable practice action (no physical tools/recording/compound actions).
+fn map_item_issue(item: &str) -> Option<String> {
+    let t = item.trim();
+    if t.is_empty() {
+        return Some("空条目".into());
+    }
+    if t.chars().count() > 34 {
+        return Some(format!("过长（{}字 > 34 字）", t.chars().count()));
+    }
+    // Physical / external operations that cannot be completed & verified in one on-screen round.
+    let external = [
+        "录音", "录下", "用万用表", "万用表测", "实测", "实际测量", "实物操作", "实操", "拍摄",
+        "切菜", "切出", "下锅", "烹饪做", "烘焙", "种植", "浇水", "施肥", "组装家具", "打印",
+        "设置列宽", "公式填充", "安装软件", "下载软件", "注册账号", "购买器材", "加微信",
+        "进群", "关注公众号", "扫码", "充值", "订阅", "安装",
+    ];
+    if let Some(k) = external.iter().find(|k| t.contains(**k)) {
+        return Some(format!("依赖屏幕外操作「{}」", k));
+    }
+    let compound = ["同时", "然后", "并说", "并写", "并标", "并画", "并解释", "并说明", "并列出", "并判断", "并比较", "并指出", "并读", "并回答", "并完成", "并配", "并填", "并连", "并排"];
+    if let Some(k) = compound.iter().find(|k| t.contains(**k)) {
+        return Some(format!("复合动作「{}」", k));
+    }
+    let verbs = [
+        "说出", "写出", "标出", "画出", "点出", "指出", "找出", "圈出", "列出", "默写", "朗读",
+        "跟读", "背诵", "复述", "口述", "排序", "排列", "填写", "填出", "补全", "连线", "匹配",
+        "分类", "编号", "判断", "选择", "选出", "计算", "算出", "推导", "证明", "解释", "说明",
+        "比较", "对照", "分析", "拆解", "总结", "归纳", "复盘", "修改", "改错", "翻译", "转换",
+        "设计", "绘制", "描述", "回答", "完成", "读出", "念出", "摆出", "走出", "落子", "操作",
+        "实现", "跑通", "写出", "下完", "标出", "点选", "填入", "书写", "临摹", "品鉴", "鉴赏",
+        "数清", "数出", "数一数", "摆好", "落一子", "记谱", "解出", "求解", "看出", "认出", "排出", "排好", "选出", "挑出", "找出", "完成", "记录", "推演", "演练",
+        "识别", "辨析", "区分", "整理", "归类", "配对", "搭建", "配置", "运行", "调试", "测试",
+        "排查", "修复", "优化", "重构", "编写", "补全", "验算", "估算", "口算", "心算", "换算",
+        "列式", "解方程", "讲给", "讲出", "说出", "写出", "画出", "标出",
+    ];
+    let mut found: Vec<&str> = Vec::new();
+    for v in verbs {
+        if t.contains(v) && !found.contains(&v) {
+            // avoid substring double-counting (e.g. 找出/指出 vs 出)
+            found.push(v);
+        }
+    }
+    // Collapse overlapping verb matches: if one verb contains another (点出/指出/找出/圈出 vs 出),
+    // prefer the longest matches.
+    let mut distinct: Vec<&str> = Vec::new();
+    for v in &found {
+        if found.iter().any(|w| w != v && w.len() > v.len() && w.contains(v)) {
+            continue;
+        }
+        distinct.push(v);
+    }
+    if distinct.is_empty() {
+        // Soft issue: valid items may use domain-specific verbs not enumerated.
+        return None;
+    }
+    if distinct.len() >= 2 {
+        return Some(format!("包含多个动作（{}）", distinct.join("+")));
+    }
+    None
+}
+
+fn clarify_map_issues(map: &[String]) -> Vec<String> {
+    let mut issues = Vec::new();
+    if map.len() < 3 {
+        issues.push(format!("地图项过少（{} 项，应 6-8 项）", map.len()));
+    }
+    for (i, item) in map.iter().enumerate() {
+        if let Some(reason) = map_item_issue(item) {
+            issues.push(format!("第 {} 项「{}」：{}", i + 1, short(item, 24), reason));
+        }
+    }
+    issues
+}
+
+fn prompt_clarify_retry(text: &str, map: &[String], issues: &[String]) -> String {
+    format!(
+        "{}\n\n上一次输出的地图项不符合通用约束，请只重写 map 为 6-8 个合规条目（其余字段保持同样 JSON 结构）：\n问题：\n{}\n上一次 map：{}\n硬约束：每项只含一个可在屏幕画板里一次作答验收的动作（写出/说出/标出/点出/圈出/画出/选出/填写/排序/连线匹配/判断/计算/解释等之一），禁止两个动作并列（不要并说/并写/并说明/同时/然后），禁止录音、实际操作、外部测量、下载安装、设置软件列宽/公式/打印等屏幕外步骤；仍然保留 6-8 项、由易到难、覆盖该方向。只输出完整 JSON 对象。",
+        prompt_clarify(text),
+        issues.iter().enumerate().map(|(i, x)| format!("{}. {}", i + 1, x)).collect::<Vec<_>>().join("\n"),
+        short(&map.join(" / "), 240)
+    )
+}
+
 // ---------------------------------------------------------------- 三个入口
 
 pub async fn clarify(text: &str, p: &ProviderConfig) -> Result<ClarifyResult, LlmError> {
@@ -1967,8 +2189,45 @@ pub async fn clarify_cancellable(
         Some(mut c) => {
             let (cleaned_map, replaced) = sanitize_clarify_map(&c.map);
             c.map = cleaned_map;
+            let mut total_tokens = tokens;
+            let mut map_repair_note = String::new();
+            let mut issues = clarify_map_issues(&c.map);
+            if !issues.is_empty() && !cancel.is_cancelled() {
+                let retry_prompt = prompt_clarify_retry(text, &c.map, &issues);
+                if let Ok((content2, t2, _)) = ask(&retry_prompt, p, cancel).await {
+                    total_tokens = total_tokens.saturating_add(t2);
+                    if let Some(v2) = json_object(&content2) {
+                        let map2 = strings(&v2, "map");
+                        if !map2.is_empty() {
+                            let (cleaned2, replaced2) = sanitize_clarify_map(&map2);
+                            let issues2 = clarify_map_issues(&cleaned2);
+                            if issues2.len() <= issues.len() {
+                                c.map = cleaned2;
+                                issues = issues2;
+                                map_repair_note = if issues.is_empty() {
+                                    format!("地图项重写 {} 条", replaced2.len() + 1)
+                                } else {
+                                    format!("地图项重写后仍余 {} 条提醒", issues.len())
+                                };
+                            }
+                            let _ = replaced2;
+                        }
+                    }
+                }
+            }
+            state::trace_event(
+                state::TraceEvent::new(
+                    "clarify.map_lint",
+                    if issues.is_empty() { "ok" } else { "degraded" },
+                    0,
+                    &short(&issues.join("；"), 300),
+                )
+                .model(&model)
+                .prompt(PROMPT_VERSION_CLARIFY)
+                .note(&format!("items={};issues={};{}", c.map.len(), issues.len(), map_repair_note)),
+            );
             let map_note = if replaced.is_empty() {
-                String::new()
+                issues.first().map(|x| format!("地图项提醒：{}", short(x, 40))).unwrap_or_default()
             } else {
                 format!(
                     "已把 {} 个非练习地图项改写为可练习表述：{}",
@@ -1981,7 +2240,7 @@ pub async fn clarify_cancellable(
                 )
             };
             state::trace_event(
-                state::TraceEvent::new("clarify", "ok", tokens, "")
+                state::TraceEvent::new("clarify", "ok", total_tokens, "")
                     .duration(duration_ms)
                     .model(&model)
                     .prompt(PROMPT_VERSION_CLARIFY)
@@ -1993,7 +2252,7 @@ pub async fn clarify_cancellable(
             );
             Ok(ClarifyResult {
                 clarify: c,
-                tokens,
+                tokens: total_tokens,
                 degraded: false,
                 error: String::new(),
                 map_note,
@@ -2015,6 +2274,289 @@ pub async fn clarify_cancellable(
             })
         }
     }
+}
+
+/// Phase F experiment-only acceptance path: load a pre-generated ArtboardDoc
+/// from a local file (e.g. produced by the external Pi agent loop), run the same
+/// normalize/design/auto-redact/validate/render-check acceptance as the legacy
+/// pipeline, and safely fall back if invalid. Only called when get_round sees
+/// FORGE_PI_EVAL_DOC set; default product behavior is untouched.
+pub(crate) fn accept_eval_doc(
+    path: &str,
+    direction: &str,
+    goal: &str,
+    item: &str,
+    p: &ProviderConfig,
+) -> Result<RoundResult, LlmError> {
+    let model = chosen_model(p, &p.model).to_string();
+    let raw_text = std::fs::read_to_string(path)
+        .map_err(|e| LlmError::parse(format!("读取 Pi 评测文档失败: {}", e)))?;
+    let raw: Value = serde_json::from_str(&raw_text)
+        .map_err(|e| LlmError::parse(format!("Pi 评测文档不是合法 JSON: {}", e)))?;
+    let raw_doc = if raw.get("schema_version").is_some() || raw.get("content").is_some() {
+        raw.clone()
+    } else if let Some(d) = raw.get("doc") {
+        d.clone()
+    } else {
+        raw.clone()
+    };
+    let mut doc = artboard::normalize_doc(&raw_doc);
+    if !doc.get("design").map(|d| d.is_object()).unwrap_or(false) {
+        doc["design"] = json!({});
+    }
+    doc["design"]["item"] = json!(item);
+    doc["design"]["goal"] = json!(goal);
+    if !direction.trim().is_empty() {
+        doc["design"]["direction"] = json!(direction);
+    }
+    if doc.get("task").and_then(|x| x.as_str()).unwrap_or("").trim().is_empty() {
+        doc["task"] = json!(short(item, 200));
+    }
+    let mut auto_redacted = false;
+    if let Some(redacted) = artboard::auto_redact_leak(&doc) {
+        doc = redacted;
+        auto_redacted = true;
+        if !doc.get("design").map(|d| d.is_object()).unwrap_or(false) {
+            doc["design"] = json!({});
+        }
+        doc["design"]["item"] = json!(item);
+        doc["design"]["goal"] = json!(goal);
+        if !direction.trim().is_empty() {
+            doc["design"]["direction"] = json!(direction);
+        }
+    }
+    let vissues = artboard::validate_doc(&doc);
+    let rc = artboard::render_check(&doc);
+    let v_errs: Vec<String> = vissues
+        .iter()
+        .map(|i| format!("[{}] {}", i.code, i.message))
+        .collect();
+    let mut rc_errs: Vec<String> = Vec::new();
+    if !rc.ok {
+        rc_errs = rc.issues.iter().map(|x| format!("[render_check] {}", x)).collect();
+    }
+    let mut errors_all: Vec<String> = Vec::new();
+    errors_all.extend(v_errs.clone());
+    errors_all.extend(rc_errs.clone());
+    state::trace_event(
+        state::TraceEvent::new(
+            "round.validate",
+            if v_errs.is_empty() { "ok" } else { "error" },
+            0,
+            &short(&v_errs.join("；"), 700),
+        )
+        .model(&model)
+        .prompt("pi-eval-v1")
+        .note(&format!("issues={}", v_errs.len())),
+    );
+    state::trace_event(
+        state::TraceEvent::new(
+            "round.render_check",
+            if rc.ok { "ok" } else { "error" },
+            0,
+            &short(&rc.issues.join("；"), 500),
+        )
+        .model(&model)
+        .prompt("pi-eval-v1")
+        .note(&short(&serde_json::to_string(&rc.summary).unwrap_or_default(), 500)),
+    );
+    let accepted = errors_all.is_empty();
+    let mut fallback_reason = String::new();
+    let mut used_fallback = false;
+    let mut final_doc = doc.clone();
+    if !accepted {
+        used_fallback = true;
+        fallback_reason = "Pi 生成的 ArtboardDoc 未通过确定性校验/渲染检查，已使用安全降级通用练习卡".to_string();
+        final_doc = artboard::fallback_doc(goal, item, None);
+        state::trace_event(
+            state::TraceEvent::new("round.fallback", "degraded", 0, &short(&fallback_reason, 500))
+                .model(&model)
+                .prompt("pi-eval-v1"),
+        );
+    }
+    let (mut spec, variant_status) = (round_spec_from_doc(final_doc), String::new());
+    let generation = json!({
+        "prompt_version": artboard::PROMPT_VERSION_ROUND,
+        "final_prompt_version": "pi-eval-v1",
+        "attempts": 1,
+        "repairs": 0,
+        "validation_errors": v_errs,
+        "render_check": rc.summary,
+        "critic": Value::Null,
+        "fact_critic": Value::Null,
+        "tokens": 0,
+        "degraded": used_fallback,
+        "fallback": used_fallback,
+        "fallback_reason": fallback_reason,
+        "variant": variant_status,
+        "pi_eval": {
+            "source": "pi-agent",
+            "accepted": accepted,
+            "auto_redacted": auto_redacted,
+            "doc_path": path
+        }
+    });
+    spec.doc["generation"] = generation;
+    spec.task = artboard::doc_task(&spec.doc);
+    spec.control = artboard::legacy_control(&spec.doc);
+    Ok(RoundResult {
+        spec,
+        tokens: 0,
+        look_degraded: used_fallback,
+        task_degraded: used_fallback,
+        error: errors_all.join("；"),
+        variant: variant_status,
+        variant_note: String::new(),
+    })
+}
+
+/// Phase E bounded agent tool-loop round generation (opt-in via FORGE_AGENT_LOOP=1).
+/// Output contract / variant / safe fallback semantics mirror the legacy pipeline.
+async fn make_round_via_agent(
+    direction: &str,
+    goal: &str,
+    item: &str,
+    recent: &str,
+    misconceptions: &str,
+    variant: Option<&VariantInput>,
+    p: &ProviderConfig,
+    cancel: &CancelToken,
+) -> Result<RoundResult, LlmError> {
+    let model = chosen_model(p, &p.model).to_string();
+    let limits = crate::agent::AgentLimits::default();
+    let out = crate::agent::run_agent_loop(
+        direction,
+        goal,
+        item,
+        recent,
+        misconceptions,
+        variant,
+        p,
+        cancel,
+        limits,
+    )
+    .await?;
+    let validate_errors = out.validation_errors.clone();
+    let errors_all = out.errors_all.clone();
+    let render_meta = out.render_meta.clone();
+    let critic_meta = out.last_critic.clone();
+    let mut variant_status = String::new();
+    let mut variant_note = String::new();
+    let mut used_fallback = false;
+    let mut fallback_reason = String::new();
+    let mut final_doc = out.final_doc.clone();
+    if out.variant_forced_fallback && variant.is_some() {
+        final_doc = None;
+    }
+    let mut spec = if let Some(doc) = final_doc.take() {
+        if let Some(_vi) = variant {
+            if out.variant_retried {
+                variant_status = state::VARIANT_RETRIED.to_string();
+                variant_note = "首次变式与旧题重复，已重试 1 次生成".into();
+                state::trace_event(
+                    state::TraceEvent::new("round.variant", "ok", 0, "")
+                        .model(&model)
+                        .note("variant=retried")
+                        .prompt(crate::agent::PROMPT_VERSION_AGENT),
+                );
+            } else {
+                variant_status = state::VARIANT_MODEL.to_string();
+                state::trace_event(
+                    state::TraceEvent::new("round.variant", "ok", 0, "")
+                        .model(&model)
+                        .note("variant=model")
+                        .prompt(crate::agent::PROMPT_VERSION_AGENT),
+                );
+            }
+        }
+        round_spec_from_doc(doc)
+    } else if let Some(vi) = variant {
+        used_fallback = true;
+        variant_status = state::VARIANT_FALLBACK.to_string();
+        if out.variant_forced_fallback {
+            variant_note = "连续 2 次模型变式仍与旧题重复，已改用本地兜底变式（未复用原题）".into();
+            fallback_reason = "变式重复：已使用本地兜底变式".into();
+        } else {
+            variant_note = "题目生成/校验未通过，已改用本地兜底变式".into();
+            fallback_reason = format!(
+                "agent loop 未产出可用候选（{}）；已改用本地兜底变式",
+                out.stop_reason
+            );
+        }
+        state::trace_event(
+            state::TraceEvent::new("round.variant", "degraded", 0, "")
+                .model(&model)
+                .note("fallback=local")
+                .prompt(crate::agent::PROMPT_VERSION_AGENT),
+        );
+        local_variant_round(goal, item, vi)
+    } else {
+        used_fallback = true;
+        fallback_reason = format!(
+            "agent loop 未产出可用候选（{}），使用安全降级通用练习卡",
+            out.stop_reason
+        );
+        state::trace_event(
+            state::TraceEvent::new(
+                "round.fallback",
+                "degraded",
+                0,
+                &short(&fallback_reason, 500),
+            )
+            .model(&model)
+            .prompt(crate::agent::PROMPT_VERSION_AGENT),
+        );
+        let fb = artboard::fallback_doc(goal, item, None);
+        round_spec_from_doc(fb)
+    };
+    let doc_degraded = spec
+        .doc
+        .get("degraded")
+        .and_then(|x| x.as_bool())
+        .unwrap_or(false);
+    let fallback = doc_degraded || used_fallback;
+    let has_agent_doc = out.final_doc.is_some() && !out.variant_forced_fallback;
+    let generation = json!({
+        "prompt_version": artboard::PROMPT_VERSION_ROUND,
+        "final_prompt_version": crate::agent::PROMPT_VERSION_AGENT,
+        "critic_prompt_version": artboard::PROMPT_VERSION_CRITIC,
+        "attempts": out.steps,
+        "repairs": 0,
+        "max_repairs": 0,
+        "validation_errors": validate_errors,
+        "render_check": render_meta,
+        "critic": critic_meta,
+        "fact_critic": Value::Null,
+        "tokens": out.tokens,
+        "degraded": fallback,
+        "fallback": fallback,
+        "fallback_reason": fallback_reason,
+        "variant": variant_status,
+        "agent": {
+            "enabled": true,
+            "steps": out.steps,
+            "max_steps": out.limits.max_steps,
+            "token_budget": out.limits.max_tokens,
+            "wall_timeout_ms": out.limits.wall_timeout.as_millis() as u64,
+            "wall_ms": out.wall_ms,
+            "stop_reason": out.stop_reason,
+            "tool_counts": out.tool_counts,
+            "tools": crate::agent::AGENT_TOOLS,
+            "final_doc": has_agent_doc
+        }
+    });
+    spec.doc["generation"] = generation;
+    spec.task = artboard::doc_task(&spec.doc);
+    spec.control = artboard::legacy_control(&spec.doc);
+    Ok(RoundResult {
+        spec,
+        tokens: out.tokens,
+        look_degraded: fallback,
+        task_degraded: fallback,
+        error: errors_all.join("；"),
+        variant: variant_status,
+        variant_note,
+    })
 }
 
 pub async fn make_round(
@@ -2062,7 +2604,88 @@ pub async fn make_round_cancellable_with_context(
 
 /// D4：带变式输入（上一次题面/作答/控件摘要）的出题入口。
 /// 板书段仍只接收 goal + item，绝不接收上一次答案；题目段带变式说明。
+pub(crate) fn parse_critic(content: &str) -> Option<(bool, Vec<String>, Value)> {
+    let v = json_object(content)?;
+    let scores = v.get("scores").cloned().unwrap_or_else(|| json!({}));
+    let overall = v
+        .get("overall_pass")
+        .and_then(|x| x.as_bool())
+        .or_else(|| {
+            v.get("overall_pass")
+                .and_then(|x| x.as_str())
+                .map(|s| matches!(s.trim().to_ascii_lowercase().as_str(), "pass" | "true" | "yes" | "ok"))
+        })
+        .unwrap_or(false);
+    let issues: Vec<String> = v
+        .get("issues")
+        .and_then(|x| x.as_array())
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.trim().to_string())).filter(|s| !s.is_empty()).collect())
+        .unwrap_or_default();
+    let problems: Vec<String> = v
+        .get("problems")
+        .and_then(|x| x.as_array())
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.trim().to_string())).filter(|s| !s.is_empty()).collect())
+        .unwrap_or_default();
+    let repair = v.get("repair_instructions").and_then(|x| x.as_str()).unwrap_or("").trim().to_string();
+    let serious = [
+        "rendering_broken",
+        "control_mismatch",
+        "content_mismatch",
+        "content_wrong",
+        "visual_needed_but_text",
+        "answer_leakage",
+        "look_task_mismatch",
+        "malformed_ui",
+        "domain_bias",
+    ];
+    let _has_serious = issues.iter().any(|i| serious.iter().any(|s| i == s));
+    let numeric_low = ["visual", "content", "control_fit", "leakage"].iter().any(|k| {
+        scores
+            .get(*k)
+            .and_then(|x| x.as_f64())
+            .map(|n| n < 3.0)
+            .unwrap_or(false)
+    });
+    // The critic prompt requires substantive evidence before overall_pass=false;
+    // rely on its overall decision plus any severe (<3) score, not on every label.
+    let fail = !overall || numeric_low;
+    let mut msgs: Vec<String> = Vec::new();
+    if !issues.is_empty() {
+        msgs.push(format!("评审问题分类：{}", issues.join(", ")));
+    }
+    for p in problems {
+        msgs.push(format!("评审问题：{}", short(&p, 180)));
+    }
+    if !repair.is_empty() {
+        msgs.push(format!("修复建议：{}", short(&repair, 220)));
+    }
+    if !overall && msgs.is_empty() {
+        msgs.push("评审 overall_pass=false".into());
+    }
+    let meta = json!({
+        "overall_pass": overall,
+        "scores": scores,
+        "issues": issues,
+        "problems": v.get("problems").cloned().unwrap_or_else(|| json!([])),
+        "repair_instructions": repair
+    });
+    Some((!fail, msgs, meta))
+}
+
 pub async fn make_round_cancellable_with_variant(
+    goal: &str,
+    item: &str,
+    recent: &str,
+    misconceptions: &str,
+    variant: Option<&VariantInput>,
+    p: &ProviderConfig,
+    cancel: &CancelToken,
+) -> Result<RoundResult, LlmError> {
+    make_round_cancellable_with_variant_dir("", goal, item, recent, misconceptions, variant, p, cancel).await
+}
+
+pub async fn make_round_cancellable_with_variant_dir(
+    direction: &str,
     goal: &str,
     item: &str,
     recent: &str,
@@ -2078,34 +2701,38 @@ pub async fn make_round_cancellable_with_variant(
         } else {
             String::new()
         };
-        let task_note = if variant.is_some() {
-            "variant=fallback；未配置模型，使用本地兜底变式"
+        let (mut spec, variant_status) = if let Some(v) = variant {
+            (local_variant_round(goal, item, v), state::VARIANT_FALLBACK.to_string())
         } else {
-            "未配置模型，使用离线模板"
+            (fallback_round(goal, item), String::new())
         };
-        let t = |stage: &str, note: &str| {
-            state::trace_event(
-                state::TraceEvent::new(stage, "degraded", 0, note)
-                    .model(&model)
-                    .note(if stage == "round.task" { note } else { "" })
-                    .prompt(if stage == "round.look" { PROMPT_VERSION_LOOK } else { PROMPT_VERSION_TASK }),
-            )
-        };
-        t("round.look", "未配置模型，使用离线模板");
-        t("round.task", task_note);
+        let gen = json!({
+            "prompt_version": artboard::PROMPT_VERSION_ROUND,
+            "attempts": 0,
+            "repairs": 0,
+            "validation_errors": [],
+            "critic": Value::Null,
+            "tokens": 0,
+            "degraded": true,
+            "fallback": true,
+            "fallback_reason": "未配置模型，使用通用练习卡",
+            "variant": variant_status
+        });
+        spec.doc["generation"] = gen;
+        spec.control = artboard::legacy_control(&spec.doc);
+        state::trace_event(
+            state::TraceEvent::new("round.generate", "degraded", 0, "未配置模型，使用安全降级通用练习卡")
+                .model(&model)
+                .prompt(artboard::PROMPT_VERSION_ROUND),
+        );
         if variant.is_some() {
             state::trace_event(
                 state::TraceEvent::new("round.variant", "degraded", 0, "未配置模型")
                     .model(&model)
                     .note("variant=fallback；未配置模型")
-                    .prompt(PROMPT_VERSION_TASK),
+                    .prompt(artboard::PROMPT_VERSION_ROUND),
             );
         }
-        let (spec, variant_status) = if let Some(v) = variant {
-            (local_variant_round(goal, item, v), state::VARIANT_FALLBACK.to_string())
-        } else {
-            (fallback_round(goal, item), String::new())
-        };
         return Ok(RoundResult {
             spec,
             tokens: 0,
@@ -2121,251 +2748,388 @@ pub async fn make_round_cancellable_with_variant(
         });
     }
 
-    // 板书段与题目段本就互不传参（板书段看不到答案）：并发请求，
-    // 共享同一个取消令牌；慢的一段决定整体耗时。
-    let look_prompt = prompt_look(goal, item);
-    let task_prompt = prompt_task_full(goal, item, recent, misconceptions, variant, false);
-    let ((look_res, look_dur), (task_res, task_dur)) = tokio::join!(
-        async {
-            let t0 = Instant::now();
-            let r = ask(&look_prompt, p, cancel).await;
-            (r, t0.elapsed().as_millis() as u64)
-        },
-        async {
-            let t0 = Instant::now();
-            let r = ask(&task_prompt, p, cancel).await;
-            (r, t0.elapsed().as_millis() as u64)
-        },
-    );
-
-    if cancel.is_cancelled()
-        || look_res.as_ref().err().map(|e| e.is_cancelled()).unwrap_or(false)
-        || task_res.as_ref().err().map(|e| e.is_cancelled()).unwrap_or(false)
-    {
-        let ev = |stage: &str, pv: &str, dur: u64| {
-            state::trace_event(
-                state::TraceEvent::new(stage, "cancelled", 0, "已取消")
-                    .duration(dur)
-                    .model(&model)
-                    .prompt(pv),
-            )
-        };
-        ev("round.look", PROMPT_VERSION_LOOK, look_dur);
-        ev("round.task", PROMPT_VERSION_TASK, task_dur);
-        if variant.is_some() {
-            ev("round.variant", PROMPT_VERSION_TASK, 0);
-        }
-        return Err(LlmError::cancelled());
+    if crate::agent::agent_loop_enabled() {
+        return make_round_via_agent(
+            direction,
+            goal,
+            item,
+            recent,
+            misconceptions,
+            variant,
+            p,
+            cancel,
+        )
+        .await;
     }
 
     let mut tokens = 0u64;
-    let mut look_degraded = false;
-    let mut task_degraded = false;
-    let mut errors: Vec<String> = Vec::new();
+    let mut attempts = 0u32;
+    let mut repairs = 0u32;
+    let max_repairs = 2u32;
+    let mut validate_errors: Vec<String> = Vec::new();
+    let mut errors_all: Vec<String> = Vec::new();
+    let mut render_meta = Value::Null;
+    let mut critic_meta = Value::Null;
+    let mut fact_critic_meta = Value::Null;
+    let mut final_doc: Option<Value> = None;
+    let mut last_doc: Option<Value> = None;
+    let mut best_doc: Option<Value> = None;
+    let mut last_valid_doc: Option<Value> = None;
+    let mut fact_checked = false;
+    let mut fallback_reason = String::new();
+    let mut variant_forced_fallback = false;
+    let mut variant_retried = false;
+    let mut variant_note = String::new();
+    let mut prompt = prompt_artboard(direction, goal, item, recent, misconceptions, variant, false);
+    let mut prompt_version = artboard::PROMPT_VERSION_ROUND;
 
-    let mut look_html = match look_res {
-        Ok((content, t, _)) => {
-            tokens = tokens.saturating_add(t);
-            let got = json_object(&content).and_then(|v| {
-                let x = get_str(&v, "look_html");
-                if x.is_empty() { None } else { Some(x) }
-            });
-            match got {
-                Some(x) => {
-                    state::trace_event(
-                        state::TraceEvent::new("round.look", "ok", t, "")
-                            .duration(look_dur)
-                            .model(&model)
-                            .prompt(PROMPT_VERSION_LOOK),
-                    );
-                    x
+    loop {
+        if cancel.is_cancelled() {
+            state::trace_event(
+                state::TraceEvent::new("round.generate", "cancelled", 0, "已取消")
+                    .model(&model)
+                    .prompt(prompt_version),
+            );
+            return Err(LlmError::cancelled());
+        }
+        let t0 = Instant::now();
+        let is_repair_call = prompt_version == artboard::PROMPT_VERSION_REPAIR;
+        let use_quality_for_call = is_repair_call;
+        let call_model_for_generate = if use_quality_for_call {
+            chosen_model(p, &p.quality_model).to_string()
+        } else {
+            model.clone()
+        };
+        let res = ask_with_policy_temp(
+            &prompt,
+            if use_quality_for_call { &p.quality_model } else { &p.model },
+            p,
+            cancel,
+            RetryPolicy::default(),
+            Some(0.2),
+        )
+        .await;
+        let dur = t0.elapsed().as_millis() as u64;
+        let (content, call_tokens) = match res {
+            Ok((c, t, _)) => {
+                tokens = tokens.saturating_add(t);
+                attempts += 1;
+                (c, t)
+            }
+            Err(e) if e.is_cancelled() => {
+                state::trace_event(
+                    state::TraceEvent::new("round.generate", "cancelled", 0, "已取消")
+                        .duration(dur)
+                        .model(&model)
+                        .prompt(prompt_version),
+                );
+                return Err(LlmError::cancelled());
+            }
+            Err(e) => {
+                fallback_reason = format!("生成调用失败：{}", e.summary());
+                state::trace_event(
+                    state::TraceEvent::new("round.generate", "error", 0, &e.trace_detail())
+                        .duration(dur)
+                        .model(&call_model_for_generate)
+                        .prompt(prompt_version)
+                        .note(&format!("attempt={};repairs={}", attempts, repairs)),
+                );
+                break;
+            }
+        };
+        state::trace_event(
+            state::TraceEvent::new("round.generate", "ok", call_tokens, "")
+                .duration(dur)
+                .model(&call_model_for_generate)
+                .prompt(prompt_version)
+                .note(&format!("attempt={};repairs={};repair_model={}", attempts, repairs, is_repair_call)),
+        );
+
+        let mut candidate: Option<Value> = None;
+        let mut issues: Vec<String> = Vec::new();
+        if let Some(raw) = json_object(&content) {
+            if raw.get("content").is_none() && raw.get("look_html").is_some() {
+                issues.push("输出必须是 ArtboardDoc（需要 content 数组 + interaction + answer_key），不能再用旧的 look_html/control".into());
+                let lg = artboard::from_legacy(
+                    raw.get("look_html").and_then(|x| x.as_str()).unwrap_or(""),
+                    raw.get("control").unwrap_or(&json!({})),
+                );
+                last_doc = Some(lg);
+            } else {
+                let mut norm = artboard::normalize_doc(&raw);
+                if !norm.get("design").map(|d| d.is_object()).unwrap_or(false) {
+                    norm["design"] = json!({});
                 }
-                None => {
-                    look_degraded = true;
-                    errors.push("板书段 JSON/schema 失败".into());
-                    state::trace_event(
-                        state::TraceEvent::new("round.look", "degraded", t, "JSON/schema 失败，本段降级")
-                            .duration(look_dur)
-                            .model(&model)
-                            .prompt(PROMPT_VERSION_LOOK),
-                    );
-                    fallback_html()
+                norm["design"]["item"] = json!(item);
+                norm["design"]["goal"] = json!(goal);
+                if !direction.trim().is_empty() {
+                    norm["design"]["direction"] = json!(direction);
+                }
+                if norm.get("task").and_then(|x| x.as_str()).unwrap_or("").trim().is_empty() {
+                    norm["task"] = json!(short(item, 200));
+                    issues.push("[task_empty] task 不能为空".into());
+                }
+                if let Some(redacted) = artboard::auto_redact_leak(&norm) {
+                    norm = redacted;
+                    // design fields are preserved by normalize_doc through raw design copies; re-apply for safety
+                    if !norm.get("design").map(|d| d.is_object()).unwrap_or(false) { norm["design"] = json!({}); }
+                    norm["design"]["item"] = json!(item);
+                    norm["design"]["goal"] = json!(goal);
+                    if !direction.trim().is_empty() { norm["design"]["direction"] = json!(direction); }
+                }
+                let vissues = artboard::validate_doc(&norm);
+                let rc = artboard::render_check(&norm);
+                render_meta = rc.summary.clone();
+                let v_errs: Vec<String> = vissues
+                    .iter()
+                    .map(|i| format!("[{}] {}", i.code, i.message))
+                    .collect();
+                let mut rc_errs: Vec<String> = Vec::new();
+                if !rc.ok {
+                    rc_errs = rc
+                        .issues
+                        .iter()
+                        .map(|x| format!("[render_check] {}", x))
+                        .collect();
+                }
+                state::trace_event(
+                    state::TraceEvent::new(
+                        "round.validate",
+                        if v_errs.is_empty() { "ok" } else { "error" },
+                        call_tokens,
+                        &short(&v_errs.join("；"), 700),
+                    )
+                    .duration(dur)
+                    .model(&model)
+                    .prompt(prompt_version)
+                    .note(&format!("issues={}", v_errs.len())),
+                );
+                state::trace_event(
+                    state::TraceEvent::new(
+                        "round.render_check",
+                        if rc.ok { "ok" } else { "error" },
+                        0,
+                        &short(&rc.issues.join("；"), 500),
+                    )
+                    .model(&model)
+                    .prompt(prompt_version)
+                    .note(&short(&serde_json::to_string(&rc.summary).unwrap_or_default(), 500)),
+                );
+                if v_errs.is_empty() && rc_errs.is_empty() {
+                    candidate = Some(norm);
+                } else {
+                    issues.extend(v_errs);
+                    issues.extend(rc_errs);
+                    last_doc = Some(norm);
                 }
             }
+        } else {
+            issues.push("模型输出不是合法 JSON 对象（请只输出一个 ArtboardDoc JSON）".into());
         }
-        Err(e) => {
-            look_degraded = true;
-            errors.push(format!("板书段：{}", e.summary()));
-            state::trace_event(
-                state::TraceEvent::new("round.look", "degraded", 0, &e.trace_detail())
-                    .duration(look_dur)
-                    .model(&model)
-                    .prompt(PROMPT_VERSION_LOOK),
-            );
-            fallback_html()
-        }
-    };
 
-    // 题目段：失败只降级这一段，板书段真实结果照常保留。
-    let mut task_tokens = 0u64;
-    let mut task_duration = task_dur;
-    let mut task_trace_degraded_note: Option<String> = None;
-    let (mut task, mut control) = match task_res {
-        Ok((content, t, _)) => {
-            tokens = tokens.saturating_add(t);
-            task_tokens = task_tokens.saturating_add(t);
-            let got = json_object(&content).and_then(|v| {
-                let task = {
-                    let x = get_str(&v, "task");
-                    if x.is_empty() { item.to_string() } else { short(&x, 200) }
-                };
-                let control = v
-                    .get("control")
-                    .cloned()
-                    .map(|c| normalize_control(c, item, goal))
-                    .unwrap_or_else(|| fallback_control(item, goal));
-                Some((task, control))
-            });
-            match got {
-                Some(v) => v,
-                None => {
-                    task_degraded = true;
-                    errors.push("题目段 JSON/schema 失败".into());
-                    task_trace_degraded_note = Some("JSON/schema 失败，本段降级".into());
-                    if let Some(vi) = variant {
-                        let fb = local_variant_round(goal, item, vi);
-                        (fb.task, fb.control)
+        if issues.is_empty() {
+            if let Some(doc) = candidate.as_ref() {
+                last_valid_doc = Some(doc.clone());
+                // Variant duplicate check before spending a critic call.
+                let mut duplicate = false;
+                if let Some(vi) = variant {
+                    let prev_task = if vi.previous_task.trim().is_empty() {
+                        item
                     } else {
-                        let fb = fallback_round(goal, item);
-                        (fb.task, fb.control)
+                        vi.previous_task.as_str()
+                    };
+                    let ctl = artboard::legacy_control(doc);
+                    duplicate = is_duplicate_variant(
+                        prev_task,
+                        &vi.previous_control,
+                        &artboard::doc_task(doc),
+                        &ctl,
+                    );
+                    if duplicate && !variant_retried {
+                        variant_retried = true;
+                        state::trace_event(
+                            state::TraceEvent::new("round.variant", "retry", 0, "")
+                                .model(&model)
+                                .note("duplicate detected; retry with stronger variant instruction")
+                                .prompt(artboard::PROMPT_VERSION_ROUND),
+                        );
+                        prompt = prompt_artboard_retry(
+                            direction,
+                            goal,
+                            item,
+                            recent,
+                            misconceptions,
+                            vi,
+                            &artboard::doc_task(doc),
+                        );
+                        prompt_version = artboard::PROMPT_VERSION_ROUND;
+                        last_doc = Some(doc.clone());
+                        continue;
+                    }
+                    if duplicate && variant_retried {
+                        variant_forced_fallback = true;
+                        variant_note = "连续 2 次模型变式仍与旧题重复，已改用本地兜底变式（未复用原题）".into();
+                        fallback_reason = "变式重复：已使用本地兜底变式".into();
+                        state::trace_event(
+                            state::TraceEvent::new("round.variant", "degraded", 0, "")
+                                .model(&model)
+                                .note("duplicate after retries; fallback=local")
+                                .prompt(artboard::PROMPT_VERSION_ROUND),
+                        );
+                        break;
+                    }
+                }
+                // Critic pass (bounded by repair budget; skip only if critic infra fails).
+                let render_note = serde_json::to_string(&render_meta).unwrap_or_default();
+                let critic_prompt = prompt_critic(direction, goal, item, doc, &render_note);
+                let critic_model = chosen_model(p, &p.quality_model).to_string();
+                let tc = Instant::now();
+                let cres = ask_critic(&critic_prompt, &p.quality_model, p, cancel).await;
+                let cdur = tc.elapsed().as_millis() as u64;
+                match cres {
+                    Ok((ctext, ct, _)) => {
+                        tokens = tokens.saturating_add(ct);
+                        if let Some((ok, msgs, meta)) = parse_critic(&ctext) {
+                            critic_meta = meta;
+                            let score_note = serde_json::to_string(&critic_meta).unwrap_or_default();
+                            let critic_err = if ok { String::new() } else { short(&msgs.join("；"), 500) };
+                            state::trace_event(
+                                state::TraceEvent::new(
+                                    "round.critic",
+                                    if ok { "ok" } else { "degraded" },
+                                    ct,
+                                    &critic_err,
+                                )
+                                .duration(cdur)
+                                .model(&critic_model)
+                                .prompt(artboard::PROMPT_VERSION_CRITIC)
+                                .note(&short(&score_note, 700)),
+                            );
+                            if ok {
+                                best_doc = Some(doc.clone());
+                                let _ = &fact_checked;
+                                final_doc = Some(doc.clone());
+                                break;
+                            } else {
+                                issues.extend(msgs);
+                                last_doc = Some(doc.clone());
+                            }
+                        } else {
+                            state::trace_event(
+                                state::TraceEvent::new(
+                                    "round.critic",
+                                    "degraded",
+                                    ct,
+                                    "评审 JSON 无法解析，按确定性校验结果放行",
+                                )
+                                .duration(cdur)
+                                .model(&critic_model)
+                                .prompt(artboard::PROMPT_VERSION_CRITIC),
+                            );
+                            final_doc = Some(doc.clone());
+                            break;
+                        }
+                    }
+                    Err(e) if e.is_cancelled() => {
+                        state::trace_event(
+                            state::TraceEvent::new("round.critic", "cancelled", 0, "已取消")
+                                .duration(cdur)
+                                .model(&critic_model)
+                                .prompt(artboard::PROMPT_VERSION_CRITIC),
+                        );
+                        return Err(LlmError::cancelled());
+                    }
+                    Err(e) => {
+                        state::trace_event(
+                            state::TraceEvent::new("round.critic", "degraded", 0, &e.trace_detail())
+                                .duration(cdur)
+                                .model(&critic_model)
+                                .prompt(artboard::PROMPT_VERSION_CRITIC),
+                        );
+                        final_doc = Some(doc.clone());
+                        break;
                     }
                 }
             }
         }
-        Err(e) => {
-            task_degraded = true;
-            errors.push(format!("题目段：{}", e.summary()));
-            task_trace_degraded_note = Some(format!("题目段：{}", e.trace_detail()));
-            if let Some(vi) = variant {
-                let fb = local_variant_round(goal, item, vi);
-                (fb.task, fb.control)
-            } else {
-                let fb = fallback_round(goal, item);
-                (fb.task, fb.control)
+
+        if !issues.is_empty() {
+            validate_errors.extend(issues.iter().cloned());
+            errors_all.extend(issues.iter().cloned());
+            if repairs >= max_repairs {
+                if let Some(best) = best_doc.take().or_else(|| last_valid_doc.take()) {
+                    // Prefer the main-critic-approved doc, then any deterministic-valid doc, then
+                    // the last parsed doc: a domain-specific candidate is more useful to the learner
+                    // than replacing it with a generic concept card solely because review was strict.
+                    state::trace_event(
+                        state::TraceEvent::new(
+                            "round.critic",
+                            "degraded",
+                            0,
+                            &short(&issues.join("；"), 500),
+                        )
+                        .model(&model)
+                        .prompt("artboard-critic")
+                        .note("max_repairs; accept_best_candidate"),
+                    );
+                    final_doc = Some(best);
+                    break;
+                }
+                fallback_reason = format!(
+                    "修复 {} 次后仍未通过校验/评审：{}",
+                    repairs,
+                    short(&issues.join("；"), 500)
+                );
+                break;
             }
+            repairs += 1;
+            prompt_version = artboard::PROMPT_VERSION_REPAIR;
+            prompt = prompt_repair(
+                direction,
+                goal,
+                item,
+                recent,
+                misconceptions,
+                variant,
+                last_doc.as_ref(),
+                &issues,
+            );
+            state::trace_event(
+                state::TraceEvent::new(
+                    "round.repair",
+                    "retry",
+                    0,
+                    &short(&issues.join("；"), 500),
+                )
+                .model(&model)
+                .prompt(prompt_version)
+                .note(&format!(
+                    "repair={}/{};errors={}",
+                    repairs,
+                    max_repairs,
+                    issues.len()
+                )),
+            );
+            continue;
         }
-    };
+        if candidate.is_some() && final_doc.is_none() {
+            final_doc = candidate;
+            break;
+        }
+    }
 
     let mut variant_status = String::new();
-    let mut variant_note = String::new();
-    if let Some(vi) = variant {
-        if task_trace_degraded_note.is_none() {
-            let prev_task = if vi.previous_task.trim().is_empty() {
-                item
-            } else {
-                vi.previous_task.as_str()
-            };
-            let mut duplicate = is_duplicate_variant(
-                prev_task,
-                &vi.previous_control,
-                &task,
-                &control,
-            );
-            let mut retries = 0u32;
-            let mut retried_ok = false;
-            if duplicate {
-                state::trace_event(
-                    state::TraceEvent::new("round.variant", "retry", 0, "")
-                        .model(&model)
-                        .note("duplicate detected; retry with stronger variant instruction")
-                        .prompt(PROMPT_VERSION_TASK),
-                );
-                while duplicate && retries < VARIANT_MAX_RETRIES {
-                    retries += 1;
-                    let duplicate_so_far = task.clone();
-                    let strong_prompt = prompt_task_retry(goal, item, recent, misconceptions, variant, &duplicate_so_far);
-                    let t0 = Instant::now();
-                    let res = ask(&strong_prompt, p, cancel).await;
-                    task_duration = task_duration.saturating_add(t0.elapsed().as_millis() as u64);
-                    match res {
-                        Ok((content2, t2, _)) => {
-                            tokens = tokens.saturating_add(t2);
-                            task_tokens = task_tokens.saturating_add(t2);
-                            let got2 = json_object(&content2).and_then(|v| {
-                                let tk = {
-                                    let x = get_str(&v, "task");
-                                    if x.is_empty() { item.to_string() } else { short(&x, 200) }
-                                };
-                                let ctl = v
-                                    .get("control")
-                                    .cloned()
-                                    .map(|c| normalize_control(c, item, goal))
-                                    .unwrap_or_else(|| fallback_control(item, goal));
-                                Some((tk, ctl))
-                            });
-                            if let Some((tk2, ctl2)) = got2 {
-                                task = tk2;
-                                control = ctl2;
-                                duplicate = is_duplicate_variant(
-                                    prev_task,
-                                    &vi.previous_control,
-                                    &task,
-                                    &control,
-                                );
-                            }
-                        }
-                        Err(e) => {
-                            if e.is_cancelled() {
-                                state::trace_event(
-                                    state::TraceEvent::new("round.variant", "cancelled", 0, "已取消")
-                                        .model(&model)
-                                        .note("variant cancelled")
-                                        .prompt(PROMPT_VERSION_TASK),
-                                );
-                                return Err(LlmError::cancelled());
-                            }
-                            errors.push(format!("变式重试：{}", e.summary()));
-                            state::trace_event(
-                                state::TraceEvent::new("round.variant", "error", 0, &e.trace_detail())
-                                    .duration(task_duration)
-                                    .model(&model)
-                                    .prompt(PROMPT_VERSION_TASK),
-                            );
-                        }
-                    }
-                }
-                if !duplicate {
-                    retried_ok = true;
-                }
-            }
-            if duplicate {
-                let fb = local_variant_round(goal, item, vi);
-                task = fb.task;
-                control = fb.control;
-                variant_status = state::VARIANT_FALLBACK.to_string();
-                variant_note = if retries > 0 {
-                    format!(
-                        "连续 {} 次模型变式仍与旧题重复，已改用本地兜底变式（未复用原题）",
-                        retries + 1
-                    )
-                } else {
-                    "模型变式与旧题重复，已改用本地兜底变式（未复用原题）".to_string()
-                };
-                state::trace_event(
-                    state::TraceEvent::new("round.variant", "degraded", 0, "")
-                        .duration(task_duration)
-                        .model(&model)
-                        .note("duplicate after retries; fallback=local")
-                        .prompt(PROMPT_VERSION_TASK),
-                );
-            } else if retried_ok {
+    let mut used_fallback = false;
+    let mut spec = if let Some(doc) = final_doc {
+        if variant.is_some() {
+            if variant_retried {
                 variant_status = state::VARIANT_RETRIED.to_string();
-                variant_note = format!("首次变式与旧题重复，已重试 {} 次生成", retries);
+                variant_note = "首次变式与旧题重复，已重试 1 次生成".into();
                 state::trace_event(
                     state::TraceEvent::new("round.variant", "ok", 0, "")
                         .model(&model)
                         .note("variant=retried")
-                        .prompt(PROMPT_VERSION_TASK),
+                        .prompt(artboard::PROMPT_VERSION_ROUND),
                 );
             } else {
                 variant_status = state::VARIANT_MODEL.to_string();
@@ -2373,70 +3137,89 @@ pub async fn make_round_cancellable_with_variant(
                     state::TraceEvent::new("round.variant", "ok", 0, "")
                         .model(&model)
                         .note("variant=model")
-                        .prompt(PROMPT_VERSION_TASK),
+                        .prompt(artboard::PROMPT_VERSION_ROUND),
                 );
             }
-        } else {
-            variant_status = state::VARIANT_FALLBACK.to_string();
-            variant_note = "题目生成失败，已改用本地兜底变式".to_string();
-            state::trace_event(
-                state::TraceEvent::new("round.variant", "degraded", 0, "")
-                    .duration(task_duration)
-                    .model(&model)
-                    .note("task failed; fallback=local")
-                    .prompt(PROMPT_VERSION_TASK),
+        }
+        round_spec_from_doc(doc)
+    } else if let Some(vi) = variant {
+        used_fallback = true;
+        variant_status = state::VARIANT_FALLBACK.to_string();
+        if variant_note.is_empty() {
+            variant_note = if variant_forced_fallback {
+                "连续 2 次模型变式仍与旧题重复，已改用本地兜底变式（未复用原题）".into()
+            } else {
+                "题目生成/校验未通过，已改用本地兜底变式".into()
+            };
+        }
+        if !variant_forced_fallback {
+            fallback_reason = format!(
+                "{}；已改用本地兜底变式",
+                if fallback_reason.is_empty() { "生成/校验未通过" } else { &fallback_reason }
             );
         }
-    }
-
-    // 题目段 trace：带提示词版本与变式状态；变式兜底/失败时标注 degraded。
-    let task_trace_note = if let Some(n) = task_trace_degraded_note.as_ref() {
-        if variant_status == state::VARIANT_FALLBACK {
-            format!("{}；variant=fallback", n)
-        } else {
-            n.clone()
-        }
-    } else if variant.is_some() {
-        format!("variant={}", variant_status)
-    } else {
-        String::new()
-    };
-    let task_trace_result = if task_trace_degraded_note.is_some() {
-        "degraded"
-    } else if variant_status == state::VARIANT_FALLBACK {
-        "degraded"
-    } else {
-        "ok"
-    };
-    let task_trace_error = if task_trace_degraded_note.is_some() {
-        task_trace_note.as_str()
-    } else {
-        ""
-    };
-    state::trace_event(
-        state::TraceEvent::new("round.task", task_trace_result, task_tokens, task_trace_error)
-            .duration(task_duration)
-            .model(&model)
-            .note(&task_trace_note)
-            .prompt(PROMPT_VERSION_TASK),
-    );
-
-    if leak_check(&look_html, &control) {
-        look_degraded = true;
-        errors.push("板书命中答案/选项，已丢弃改用模板".into());
         state::trace_event(
-            state::TraceEvent::new("leak_check", "degraded", 0, "板书命中答案/选项，丢弃改用 fallback_html")
-                .model(&model),
+            state::TraceEvent::new("round.variant", "degraded", 0, "")
+                .model(&model)
+                .note("fallback=local")
+                .prompt(artboard::PROMPT_VERSION_ROUND),
         );
-        look_html = fallback_html();
+        local_variant_round(goal, item, vi)
+    } else {
+        if fallback_reason.is_empty() {
+            fallback_reason = "生成/校验未通过，使用安全降级通用练习卡".into();
+        }
+        state::trace_event(
+            state::TraceEvent::new(
+                "round.fallback",
+                "degraded",
+                0,
+                &short(&fallback_reason, 500),
+            )
+            .model(&model)
+            .prompt(artboard::PROMPT_VERSION_ROUND),
+        );
+        used_fallback = true;
+        let fb = artboard::fallback_doc(goal, item, None);
+        round_spec_from_doc(fb)
+    };
+
+    let doc_degraded = spec
+        .doc
+        .get("degraded")
+        .and_then(|x| x.as_bool())
+        .unwrap_or(false);
+    let fallback = doc_degraded || used_fallback;
+    let generation = json!({
+        "prompt_version": artboard::PROMPT_VERSION_ROUND,
+        "final_prompt_version": prompt_version,
+        "critic_prompt_version": artboard::PROMPT_VERSION_CRITIC,
+        "attempts": attempts,
+        "repairs": repairs,
+        "max_repairs": max_repairs,
+        "validation_errors": validate_errors,
+        "render_check": render_meta,
+        "critic": critic_meta,
+        "fact_critic": fact_critic_meta,
+        "tokens": tokens,
+        "degraded": fallback,
+        "fallback": fallback,
+        "fallback_reason": fallback_reason,
+        "variant": variant_status
+    });
+    spec.doc["generation"] = generation;
+    if fallback && variant.is_none() {
+        // For non-variant safe fallback keep offline-style explicit bounds.
     }
+    spec.task = artboard::doc_task(&spec.doc);
+    spec.control = artboard::legacy_control(&spec.doc);
 
     Ok(RoundResult {
-        spec: RoundSpec { look_html, task, control },
+        spec,
         tokens,
-        look_degraded,
-        task_degraded,
-        error: errors.join("；"),
+        look_degraded: fallback,
+        task_degraded: fallback,
+        error: errors_all.join("；"),
         variant: variant_status,
         variant_note,
     })
@@ -2584,59 +3367,64 @@ mod tests {
         assert!(leak_check("<p>正确落子是 C3，照着下就行</p>", &control));
         assert!(leak_check("<p>正确落子是 c3</p>", &control));
         assert!(leak_check("<svg><text data-x=\"C3\">示意</text></svg>", &control));
-        assert!(!leak_check(&fallback_html(), &control));
+        assert!(!leak_check("<p>先分清目标、约束和判断依据，不写答案</p>", &control));
 
         let choice = json!({"type":"choice","options":["一路扳","二路爬","脱先"]});
         assert!(leak_check("<p>直接一路扳就对了</p>", &choice));
-        assert!(!leak_check(&fallback_html(), &choice));
+        assert!(!leak_check("<p>先分清目标、约束和判断依据，不写答案</p>", &choice));
         assert!(!leak_check("", &control));
-        assert!(!leak_check(&fallback_html(), &json!({"type":"text"})));
+        assert!(!leak_check("<p>先分清目标、约束和判断依据</p>", &json!({"type":"text"})));
     }
 
     #[test]
-    fn golden_normalize_control_converges_to_three_kinds() {
-        let cases = vec![
-            normalize_control(json!({"type":"???","answer":[9,9]}), "写 5 个词", "能说清"),
-            normalize_control(json!({}), "落子", "围棋"),
-            normalize_control(json!({"type":"choice","options":[]}), "落子", "围棋"),
-            normalize_control(json!({"type":"board","answer":[9,9],"stones":[[9,9]]}), "落子", "围棋"),
-            normalize_control(json!({"type":"text"}), "", ""),
-            normalize_control(json!({"type":"choice","options":["甲","乙"]}), "", ""),
-        ];
-        for v in cases {
-            let t = v.get("type").and_then(|x| x.as_str()).unwrap_or("");
-            assert!(matches!(t, "text" | "choice" | "board"), "非法 type: {}", t);
-        }
+    fn golden_artboard_normalize_removes_keyword_forcing_and_keeps_generic_controls() {
+        let tx = artboard::normalize_doc(&json!({
+            "task": "判断这个句子的主谓宾并写出理由",
+            "content": [{"type": "markdown", "text": "先分清主语和谓语。"}],
+            "interaction": {"type": "text"},
+            "answer_key": {"key_points": ["标出主语", "标出谓语", "说明理由"]}
+        }));
+        assert_eq!(tx["interaction"]["type"], "text");
+        assert!(tx.get("scene").is_none());
+        assert!(artboard::validate_doc(&tx).is_empty(), "{:?}", artboard::validate_doc(&tx));
+
+        let b = artboard::normalize_doc(&json!({
+            "task": "在 7x7 点阵棋盘上标出两个交叉点",
+            "scene": {
+                "kind": "board", "w": 7, "h": 7,
+                "pieceTypes": [
+                    {"id": "black", "side": "black", "color": "black", "shape": "circle"},
+                    {"id": "white", "side": "white", "color": "white", "shape": "circle"}
+                ],
+                "pieces": [[1, 2, "white"], [3, 3, "black"]]
+            },
+            "content": [],
+            "interaction": {"type": "board", "mode": "mark", "multi": true},
+            "answer_key": {"points": [[0, 0], [6, 6]]}
+        }));
+        assert_eq!(b["scene"]["w"], 7);
+        assert_eq!(b["scene"]["h"], 7);
+        assert!(b["content"].as_array().unwrap().iter().any(|c| c["type"] == "board"));
+        assert!(artboard::validate_doc(&b).is_empty(), "{:?}", artboard::validate_doc(&b));
+
+        let ch = artboard::normalize_doc(&json!({
+            "task": "选出正确的一手",
+            "content": [{"type": "markdown", "text": "先看概念。"}],
+            "interaction": {"type": "choice", "options": ["一路扳", "二路爬"], "answer": "B"},
+            "answer_key": {"choice": "B"}
+        }));
+        assert_eq!(ch["answer_key"]["choice"], "二路爬");
+        assert!(artboard::validate_doc(&ch).is_empty(), "{:?}", artboard::validate_doc(&ch));
+
         assert_eq!(coord_a1(2, 2).as_deref(), Some("C3"));
         assert_eq!(coord_a1(0, 0).as_deref(), Some("A1"));
         assert_eq!(coord_a1(4, 4).as_deref(), Some("E5"));
         assert_eq!(coord_a1(18, 18).as_deref(), Some("S19"));
         assert!(coord_a1(19, 0).is_none());
-
-        // 要「标出」的题必须落到可交互棋盘上，而不是退化成纯文字。
-        let marked = normalize_control(json!({"type":"text"}), "标出九个星位与天元", "围棋");
-        assert_eq!(marked.get("type").and_then(|x| x.as_str()), Some("board"));
-        assert_eq!(marked.get("size").and_then(|x| x.as_u64()), Some(19));
-        assert_eq!(marked.get("multi").and_then(|x| x.as_bool()), Some(true));
-
-        let multi = normalize_control(
-            json!({"type":"board","size":19,"answer":[[3,3],[9,9]],"multi":true}),
-            "标出九个星位与天元", "围棋",
-        );
-        assert_eq!(multi.get("answer").and_then(|x| x.as_array()).unwrap().len(), 2);
-        // 多点标记题里，坐标是题目要讲的概念，不该被误判成板书漏答案。
-        assert!(!leak_check("<p>星位在 D4、J10 这类交叉点上</p>", &multi));
-
-        // choice 的显式答案键被规范化保留
-        let choice = normalize_control(
-            json!({"type":"choice","options":["一路扳","二路爬"],"answer":"二路爬"}),
-            "选一手", "围棋",
-        );
-        assert_eq!(choice.get("answer").and_then(|x| x.as_str()), Some("二路爬"));
     }
 
     #[test]
-    fn golden_persona_and_prompts_share_coach_constraints() {
+    fn golden_prompts_use_generic_artboard_contract_without_domain_few_shot() {
         let p = persona();
         for kw in [
             "不夸奖", "不改写", "不讲解", "不给完整答案", "哪里不对", "具体到", "不求好看", "讲对", "解释性",
@@ -2644,31 +3432,20 @@ mod tests {
         ] {
             assert!(p.contains(kw), "persona 缺少 {}", kw);
         }
-        let prompts = vec![
-            prompt_clarify("想学围棋"),
-            prompt_look("能下完一盘", "数清气"),
-            prompt_task("能下完一盘", "数清气", ""),
-            prompt_judge("能下完一盘", "数清气", "C3", "", None),
-        ];
-        for pr in &prompts {
-            for kw in ["不夸奖", "不改写", "不讲解", "不给完整答案", "不求好看", "解释性"] {
-                assert!(pr.contains(kw), "提示词缺少 {}", kw);
-            }
-        }
-        // 板书段与题目段结构隔离。
-        let look = prompt_look("能下完一盘", "数清气");
-        assert!(look.contains(EXAMPLE_BOARD));
-        assert!(look.contains("look_html"));
-        assert!(!look.contains("answer"));
-        assert!(!look.contains("options"));
-        assert!(!look.contains("control"));
-        assert!(!look.contains("最近的记录"));
-        let task = prompt_task("能下完一盘", "数清气", "");
-        assert!(task.contains(EXAMPLE_TASK));
-        assert!(task.contains("control"));
-        assert!(task.contains("answer"));
-        assert!(!task.contains("look_html"));
-        assert!(prompts[3].contains(EXAMPLE_FEEDBACK));
+        let gen = prompt_artboard("", "能下完一盘", "数清气", "", "", None, false);
+        assert!(gen.contains("artboard-1") && gen.contains("schema_version"));
+        assert!(gen.contains("pieceTypes") && gen.contains("interaction") && gen.contains("answer_key"));
+        assert!(gen.contains("markdown") && gen.contains("board") && gen.contains("regions") && gen.contains("canvas"));
+        assert!(!gen.contains("气：紧邻棋子"));
+        assert!(!gen.contains("落一子，把这一块连成两口气"));
+        assert!(!gen.contains("只能从三种里挑"));
+        assert!(!gen.contains("look_html"));
+        assert!(gen.contains("数清气") && gen.contains("能下完一盘"));
+
+        let critic = prompt_critic("", "能下完一盘", "数清气", &json!({"schema_version":"artboard-1"}), "");
+        assert!(critic.contains("content_score") && critic.contains("control_fit_score") && critic.contains("leakage_score"));
+        let repair = prompt_repair("", "能下完一盘", "数清气", "", "", None, None, &["错误 A".into()]);
+        assert!(repair.contains("错误 A") && repair.contains("artboard-1"));
 
         let hint = LocalVerdictHint {
             passed: false,
@@ -2677,6 +3454,7 @@ mod tests {
         };
         let judged = prompt_judge("能下完一盘", "标星位", "D4", "", Some(&hint));
         assert!(judged.contains("board-v1") && judged.contains("未通过") && judged.contains("不要改变判定"));
+        assert!(judged.contains(EXAMPLE_FEEDBACK));
     }
 
     // ---- 本地 mock HTTP 端点 ----
@@ -2927,7 +3705,7 @@ mod tests {
     fn deepseek_defaults_match_official_docs() {
         assert_eq!(state::DEFAULT_BASE_URL, "https://api.deepseek.com");
         assert_eq!(state::DEFAULT_MODEL, "deepseek-flash");
-        assert_eq!(state::QUALITY_MODEL_HINT, "deepseek-v4-pro");
+        assert_eq!(state::QUALITY_MODEL_HINT, "deepseek-flash");
         assert_eq!(
             format!("{}/chat/completions", state::DEFAULT_BASE_URL),
             "https://api.deepseek.com/chat/completions"
@@ -2963,16 +3741,16 @@ mod tests {
         println!("clarify: goal={}, map[0]={}", r.clarify.goal, r.clarify.map[0]);
 
         let rr = block_on(make_round(&r.clarify.goal, &r.clarify.map[0], "", &s)).unwrap();
-        assert!(rr.tokens > 0, "板书段/题目段必须真实调用");
-        assert!(!rr.spec.look_html.is_empty());
-        assert!(!rr.spec.look_html.contains("下图是这一轮的顺序"), "板书被 leak_check 换成了降级模板");
-        assert!(!rr.spec.task.is_empty());
-        println!("round: task={}, look_len={}", rr.spec.task, rr.spec.look_html.len());
+        assert!(rr.tokens > 0, "出题必须真实调用");
+        assert_eq!(rr.spec.doc["schema_version"], "artboard-1");
+        assert!(!rr.degraded(), "真实出题不应降级: {}", rr.spec.doc["generation"]);
+        assert!(!artboard::validate_doc(&rr.spec.doc).iter().any(|i| i.code == "answer_leakage"));
+        println!("round: task={}, interaction={}", rr.spec.task, rr.spec.doc["interaction"]["type"]);
     }
 
     #[test]
     fn golden_offline_fallbacks_are_usable_and_labelled() {
-        let (_g, _d) = state::test_root("llm-offline-fallback");
+        let (_g, _d) = crate::state::test_root("llm-offline-fallback");
         let s = provider();
         let r = block_on(clarify("想学围棋", &s)).unwrap();
         assert_eq!(r.tokens, 0);
@@ -2983,15 +3761,13 @@ mod tests {
         let rr = block_on(make_round(&r.clarify.goal, &r.clarify.map[0], "", &s)).unwrap();
         assert_eq!(rr.tokens, 0);
         assert!(rr.degraded());
-        assert!(!rr.spec.look_html.is_empty() && !rr.spec.task.is_empty());
-        assert!(matches!(
-            rr.spec.control.get("type").and_then(|x| x.as_str()),
-            Some("text") | Some("choice") | Some("board")
-        ));
-        assert!(!leak_check(&rr.spec.look_html, &rr.spec.control));
+        assert_eq!(rr.spec.doc["schema_version"], "artboard-1");
+        assert!(rr.spec.doc.get("scene").is_none());
+        assert_eq!(rr.spec.doc["interaction"]["type"], "text");
+        assert!(artboard::validate_doc(&rr.spec.doc).is_empty());
+        assert!(!rr.spec.task.is_empty());
 
-        // judge 失败明确返回错误，不再伪装成降级自评
-        let j = block_on(judge(&r.clarify.goal, &rr.spec.task, "C3", "", &s, None));
+        let j = block_on(judge(&r.clarify.goal, &rr.spec.task, "我的作答", "", &s, None));
         assert!(j.is_err());
     }
 
@@ -3157,36 +3933,53 @@ mod tests {
     }
 
     #[test]
-    fn task_prompt_and_make_round_inject_misconceptions_capped() {
-        let plain = prompt_task("能下完一盘", "数气", "");
+    fn round_generation_uses_misconception_feed_and_runs_critic() {
+        let plain = prompt_artboard("", "能下完一盘", "数气", "", "", None, false);
         assert!(!plain.contains("近期高频/最近错因"));
         let feed = "- 漏看气（错 3 次）：漏了右边一路";
-        let with_feed = prompt_task_with_misconceptions("能下完一盘", "数气", "", feed);
+        let with_feed = prompt_artboard("", "能下完一盘", "数气", "", feed, None, false);
         assert!(with_feed.contains("近期高频/最近错因") && with_feed.contains("漏看气"));
-        assert_eq!(prompt_task_with_misconceptions("能下完一盘", "数气", "", "  "), plain);
 
-        let (_g, _d) = crate::state::test_root("round-feed-http");
-        let body = json!({
-            "look_html": "<p>最小概念示意</p>",
+        let (_g, d) = crate::state::test_root("round-feed-http");
+        let doc = json!({
+            "schema_version": "artboard-1",
             "task": "针对漏看气的新题",
-            "control": {"type": "text"}
-        })
-        .to_string();
-        let (base, rx) = mock_server(vec![(openai_ok(&body), "200 OK".into()), (openai_ok(&body), "200 OK".into())]);
+            "content": [{"type": "callout", "tone": "info", "text": "最小概念示意"}],
+            "interaction": {"type": "text"},
+            "answer_key": {"key_points": ["逐项数气"], "reference_answer": "", "rubric": ["逐项数气"]}
+        });
+        let critic = json!({
+            "scores": {"visual": 4, "content": 4, "control_fit": 4, "leakage": 5},
+            "overall_pass": true, "issues": [], "problems": [], "repair_instructions": ""
+        });
+        let (base, rx) = mock_server(vec![
+            (openai_ok(&doc.to_string()), "200 OK".into()),
+            (openai_ok(&critic.to_string()), "200 OK".into()),
+        ]);
         let p = online_provider(base);
         let rr = block_on(make_round_with_context("能下完一盘", "数气", "", feed, &p)).unwrap();
         assert_eq!(rr.spec.task, "针对漏看气的新题");
-        let r1 = rx.recv_timeout(Duration::from_secs(3)).unwrap();
-        let r2 = rx.recv_timeout(Duration::from_secs(3)).unwrap();
-        let bodies = format!("{} {}", r1, r2);
-        let with_feed_count = [&r1, &r2].iter().filter(|r| r.contains("漏看气")).count();
-        assert_eq!(with_feed_count, 1, "只有题目 prompt 带错因摘要，板书段不带: {}", bodies);
-        assert!(bodies.contains("近期高频/最近错因"));
+        assert_eq!(rr.spec.doc["schema_version"], "artboard-1");
+        assert!(!rr.degraded());
+        let req1 = rx.recv_timeout(Duration::from_secs(3)).unwrap();
+        let req2 = rx.recv_timeout(Duration::from_secs(3)).unwrap();
+        assert!(req1.contains("近期高频/最近错因") && req1.contains("漏看气"));
+        assert!(req2.contains("ArtboardDoc"));
+        assert!(req1.contains("artboard-1") && req1.contains("content"));
+        let trace = std::fs::read_to_string(d.join("trace.jsonl")).unwrap();
+        let events: Vec<Value> = trace.trim().lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).collect();
+        assert!(events.iter().any(|e| e["stage"] == "round.validate"));
+        assert!(events.iter().any(|e| e["stage"] == "round.render_check"));
+        assert!(events.iter().any(|e| e["stage"] == "round.critic" && e["result"] == "ok"));
+        assert_eq!(events.iter().find(|e| e["stage"] == "round.generate").unwrap()["prompt_version"], "artboard-v1");
+        assert_eq!(events.iter().find(|e| e["stage"] == "round.critic").unwrap()["prompt_version"], "critic-v1");
 
-        // 离线/无 key：不注入、不调用模型，仍降级。
         let off = provider();
         let ro = block_on(make_round_with_context("能下完一盘", "数气", "", feed, &off)).unwrap();
         assert!(ro.degraded() && ro.tokens == 0);
+        assert_eq!(ro.spec.doc["interaction"]["type"], "text");
+        assert!(ro.spec.doc.get("scene").is_none());
+        assert!(artboard::validate_doc(&ro.spec.doc).is_empty());
     }
 
     #[test]
@@ -3292,50 +4085,61 @@ mod tests {
     }
 
     #[test]
-    fn d4_variant_prompt_includes_previous_answer_and_look_stays_isolated() {
+    fn d4_variant_prompt_includes_previous_answer_with_single_doc_call() {
         let vi = VariantInput {
             kind: state::ROUND_KIND_RETRY.into(),
             previous_task: "PREV_TASK_MARK".into(),
             previous_did: "PREV_DID_MARK".into(),
             previous_control: "PREV_CTL_MARK".into(),
         };
-        let task = prompt_task_full("能下完一盘", "数气", "", "", Some(&vi), false);
-        assert!(task.contains("PREV_TASK_MARK") && task.contains("PREV_DID_MARK"));
-        assert!(task.contains("PREV_CTL_MARK"));
-        assert!(task.contains("先换情境再出题") && task.contains("不能只是原题换皮"));
-        assert!(task.contains("禁止只换数字、同义词、语序或错别字"));
-        assert!(task.contains("不要直接给答案"));
-        let strong = prompt_task_full("能下完一盘", "数气", "", "", Some(&vi), true);
+        let gen = prompt_artboard("", "能下完一盘", "数气", "", "", Some(&vi), false);
+        assert!(gen.contains("PREV_TASK_MARK") && gen.contains("PREV_DID_MARK"));
+        assert!(gen.contains("PREV_CTL_MARK"));
+        assert!(gen.contains("先换情境再出题") && gen.contains("不能只是原题换皮"));
+        assert!(gen.contains("禁止只换数字、同义词、语序或错别字"));
+        let strong = prompt_artboard("", "能下完一盘", "数气", "", "", Some(&vi), true);
         assert!(strong.contains("彻底更换情境") && strong.contains("本地去重"));
-        // 板书段绝不接收上一次题面/作答/答案，也不因变式改变。
-        let look = prompt_look("能下完一盘", "数气");
-        assert!(!look.contains("PREV_TASK_MARK") && !look.contains("PREV_DID_MARK"));
-        assert!(!look.contains("PREV_CTL_MARK"));
-        assert!(!look.contains("变式"));
-        // 普通题目 prompt 不受变式块影响。
-        let plain = prompt_task("能下完一盘", "数气", "");
+        let plain = prompt_artboard("", "能下完一盘", "数气", "", "", None, false);
         assert!(!plain.contains("这是同一地图项的变式题"));
     }
 
-    fn variant_body(task: &str, control: Value) -> String {
-        let v = json!({"look_html":"<p>最小概念示意</p>","task":task,"control":control});
+    fn variant_doc_body(task: &str, points: Value) -> String {
+        let v = json!({
+            "schema_version": "artboard-1",
+            "task": task,
+            "scene": {
+                "kind": "board", "w": 19, "h": 19,
+                "pieceTypes": [
+                    {"id": "black", "side": "black", "color": "#1B2026", "shape": "circle"},
+                    {"id": "white", "side": "white", "color": "#F5F7F8", "shape": "circle"}
+                ],
+                "pieces": []
+            },
+            "content": [{"type": "markdown", "text": "只标空点，不写答案。"}],
+            "interaction": {"type": "board", "mode": "mark", "multi": points.as_array().map(|a| a.len() > 1).unwrap_or(false)},
+            "answer_key": {"points": points}
+        });
         openai_ok(&v.to_string())
+    }
+    fn critic_pass() -> String {
+        openai_ok(&json!({
+            "scores": {"visual": 4, "content": 4, "control_fit": 4, "leakage": 5},
+            "overall_pass": true, "issues": [], "problems": [], "repair_instructions": ""
+        }).to_string())
     }
 
     #[test]
     fn d4_variant_mock_includes_prev_and_retries_once_on_duplicate() {
         let (_g, d) = state::test_root("d4-variant-retry-http");
-        let prev_task = "在棋盘上标出九个星位与天元";
-        let prev_ctl = "board 19 路；答案 D4 J10 P16；多选";
-        let dup_control = json!({"type":"board","size":19,"answer":[[3,3],[9,9],[15,15]],"multi":true});
+        let prev_task = "在棋盘上标出星位与天元";
+        let prev_ctl = "board 19x19；无预置子；mark；答案 D4 J10 P16；多选";
+        let dup_doc = variant_doc_body(prev_task, json!([[3,3],[9,9],[15,15]]));
         let new_task = "黑棋角上三子被叫吃，请标出做活的两个要点";
-        let new_control = json!({"type":"board","size":19,"answer":[[2,2],[2,3]],"multi":true});
-        let init_body = variant_body(prev_task, dup_control);
-        let retry_body = variant_body(new_task, new_control);
+        let new_doc = variant_doc_body(new_task, json!([[2,2],[2,3]]));
         let (base, rx) = mock_server(vec![
-            (init_body.clone(), "200 OK".into()),
-            (init_body, "200 OK".into()),
-            (retry_body, "200 OK".into()),
+            (dup_doc, "200 OK".into()),
+            (new_doc, "200 OK".into()),
+            (critic_pass(), "200 OK".into()),
         ]);
         let p = online_provider(base);
         let vi = VariantInput {
@@ -3362,40 +4166,34 @@ mod tests {
         for _ in 0..3 {
             reqs.push(rx.recv_timeout(Duration::from_secs(3)).unwrap());
         }
-        let variant_reqs: Vec<&String> = reqs.iter().filter(|r| r.contains("这是同一地图项的变式题")).collect();
-        let look_reqs: Vec<&String> = reqs.iter().filter(|r| r.contains("look_html") && !r.contains("这是同一地图项的变式题")).collect();
-        assert_eq!(variant_reqs.len(), 2, "题目段初次 + 变式重试各一次");
-        assert_eq!(look_reqs.len(), 1, "板书段只调用一次");
+        let variant_reqs: Vec<&String> = reqs.iter().filter(|r| r.contains("这是同一地图项的变式题") && r.contains("ArtboardDoc")).collect();
+        let critic_reqs: Vec<&String> = reqs.iter().filter(|r| r.contains("你是严格的通用教学产品 QA 评审")).collect();
+        assert_eq!(variant_reqs.len(), 2, "初次生成 + 变式重试各一次");
+        assert_eq!(critic_reqs.len(), 1, "只在修复/重试成功后 critic 一次");
         assert!(variant_reqs.iter().all(|r| r.contains(prev_task) && r.contains(prev_ctl)));
         assert!(variant_reqs.iter().any(|r| r.contains("彻底更换情境")));
         assert!(
             variant_reqs[1].contains("上一次生成的变式") && variant_reqs[1].contains("禁止照搬"),
-            "mutating retry prompt should include the duplicate variant text: {}",
+            "retry prompt should include the duplicate variant text: {}",
             variant_reqs[1]
         );
-        assert!(!look_reqs[0].contains("D4 J10") && !look_reqs[0].contains(prev_task));
         let trace = std::fs::read_to_string(d.join("trace.jsonl")).unwrap();
         let events: Vec<Value> = trace.trim().lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).collect();
         assert!(events.iter().any(|e| e["stage"] == "round.variant"
             && e["result"] == "retry"
-            && e["prompt_version"].as_str().unwrap_or("").contains("task-v5")));
+            && e["prompt_version"].as_str().unwrap_or("").contains("artboard-v1")));
         assert!(events.iter().any(|e| e["stage"] == "round.variant"
             && e["result"] == "ok"
             && e["note"].as_str().unwrap_or("").contains("variant=retried")));
-        assert!(events.iter().any(|e| e["stage"] == "round.task"
-            && e["note"].as_str().unwrap_or("").contains("variant=retried")
-            && e["prompt_version"].as_str().unwrap_or("").contains("task-v5")));
     }
 
     #[test]
     fn d4_still_duplicate_and_offline_fall_back_to_labelled_local_variant() {
         let (_g, d) = state::test_root("d4-variant-fallback-http");
-        let prev_task = "在棋盘上标出九个星位与天元";
-        let prev_ctl = "board 19 路；答案 D4 J10 P16；多选";
-        let dup_control = json!({"type":"board","size":19,"answer":[[3,3],[9,9],[15,15]],"multi":true});
-        let body = variant_body(prev_task, dup_control);
+        let prev_task = "在棋盘上标出星位与天元";
+        let prev_ctl = "board 19x19；无预置子；mark；答案 D4 J10 P16；多选";
+        let body = variant_doc_body(prev_task, json!([[3,3],[9,9],[15,15]]));
         let (base, _rx) = mock_server(vec![
-            (body.clone(), "200 OK".into()),
             (body.clone(), "200 OK".into()),
             (body, "200 OK".into()),
         ]);
@@ -3420,14 +4218,14 @@ mod tests {
         assert!(rr.variant_note.contains("本地兜底变式"));
         assert!(rr.spec.task.contains("本地兜底变式"));
         assert!(!is_duplicate_variant(prev_task, prev_ctl, &rr.spec.task, &rr.spec.control));
-        assert!(!leak_check(&rr.spec.look_html, &rr.spec.control));
+        assert_eq!(rr.spec.doc["interaction"]["type"], "text");
+        assert!(artboard::validate_doc(&rr.spec.doc).is_empty());
         let trace = std::fs::read_to_string(d.join("trace.jsonl")).unwrap();
         let events: Vec<Value> = trace.trim().lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).collect();
         assert!(events.iter().any(|e| e["stage"] == "round.variant"
             && e["result"] == "degraded"
             && e["note"].as_str().unwrap_or("").contains("fallback=local")));
 
-        // 离线变式：不发请求，也不静默复用旧题，带明确标注。
         let off = provider();
         let ro = block_on(make_round_cancellable_with_variant(
             "能下完一盘",
@@ -3443,7 +4241,7 @@ mod tests {
         assert!(ro.degraded() && ro.tokens == 0);
         assert!(ro.spec.task.contains("本地兜底变式"));
         assert!(!ro.spec.task.contains("PREV_TASK"));
-        assert!(!leak_check(&ro.spec.look_html, &ro.spec.control));
+        assert_eq!(ro.spec.doc["interaction"]["type"], "text");
     }
 
     #[test]
@@ -3602,11 +4400,20 @@ mod tests {
     }
 
     #[test]
+    fn phasec_clarify_map_item_single_action_constraints() {
+        assert!(map_item_issue("数清一块棋的气").is_none());
+        assert!(map_item_issue("在棋盘上摆出三种吃子形状并说出气数").is_some());
+        assert!(map_item_issue("跟读五个元音并录下自评").is_some());
+        assert!(map_item_issue("在空白棋盘上标出双方底线与兵线").is_none());
+        assert!(clarify_map_issues(&["写出五个句子".into(), "判断并说明理由".into(), "用万用表测量电阻".into()]).len() >= 2);
+    }
+
+    #[test]
     fn clarify_prompt_and_local_cleaner_guard_non_practice_actions() {
         let prompt = prompt_clarify("想学围棋");
         assert!(prompt.contains("可练习、可验收"), "{}", prompt);
         assert!(prompt.contains("禁止") && prompt.contains("注册账号") && prompt.contains("下载/安装软件"));
-        assert!(prompt.contains("安装环境并跑通第一个示例"), "安装环境合理场景要保留说明");
+        assert!(prompt.contains("屏幕上可完成的示例分析或代码练习"), "需要说明可屏幕验收的替代写法");
 
         let (_g, d) = state::test_root("clarify-map-clean");
         let inner = json!({
@@ -3749,6 +4556,132 @@ mod tests {
             assert!(e3.summary().contains("地址不可达或网络失败"), "{}", e3.summary());
             assert!(!e3.summary().contains("127.0.0.1"), "{}", e3.summary());
         }
+    }
+
+    #[test]
+    fn phaseb_agent_loop_repair_and_safe_fallback() {
+        let (_g, d) = crate::state::test_root("phaseb-repair-loop");
+        let valid = json!({
+            "schema_version": "artboard-1",
+            "task": "写出一个具体步骤",
+            "content": [
+                {"type": "callout", "tone": "info", "text": "先分清目标与约束。"},
+                {"type": "markdown", "text": "用你自己的话写出下一步。"}
+            ],
+            "interaction": {"type": "text", "placeholder": "写出你的作答"},
+            "answer_key": {"key_points": ["给出具体步骤"], "reference_answer": "", "rubric": ["步骤可检查"]}
+        });
+        let invalid = json!({
+            "schema_version": "artboard-1",
+            "task": "填一个点",
+            "content": [{"type": "markdown", "text": "在棋盘上标出。"}],
+            "interaction": {"type": "board", "mode": "mark"},
+            "answer_key": {"points": [[99, 99]]}
+        });
+        let critic_pass = json!({
+            "scores": {"visual": 4, "content": 4, "control_fit": 4, "leakage": 5},
+            "overall_pass": true, "issues": [], "problems": [], "repair_instructions": ""
+        });
+        let (base, rx) = mock_server(vec![
+            (openai_ok(&invalid.to_string()), "200 OK".into()),
+            (openai_ok(&valid.to_string()), "200 OK".into()),
+            (openai_ok(&critic_pass.to_string()), "200 OK".into()),
+        ]);
+        let p = online_provider(base);
+        let rr = block_on(make_round("能写清步骤", "写出一个步骤", "", &p)).unwrap();
+        assert_eq!(rr.spec.task, "写出一个具体步骤");
+        assert!(!rr.degraded());
+        let gen = &rr.spec.doc["generation"];
+        assert_eq!(gen["repairs"], 1);
+        assert!(gen["attempts"].as_u64().unwrap() >= 2);
+        assert!(rr.spec.doc["interaction"]["type"] == "text");
+        // first request is generation, second is repair prompt, third is critic
+        let r1 = rx.recv_timeout(Duration::from_secs(3)).unwrap();
+        let r2 = rx.recv_timeout(Duration::from_secs(3)).unwrap();
+        let r3 = rx.recv_timeout(Duration::from_secs(3)).unwrap();
+        assert!(r1.contains("ArtboardDoc") && r2.contains("请修复一份没有通过校验") && r3.contains("QA 评审"));
+        let trace = std::fs::read_to_string(d.join("trace.jsonl")).unwrap();
+        let events: Vec<Value> = trace.trim().lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).collect();
+        assert!(events.iter().any(|e| e["stage"] == "round.repair" && e["result"] == "retry"));
+        assert!(events.iter().any(|e| e["stage"] == "round.validate" && e["result"] == "error"));
+        assert!(events.iter().any(|e| e["stage"] == "round.critic" && e["result"] == "ok"));
+
+    }
+
+    #[test]
+    fn phasee_agent_loop_wrapper_records_meta_and_falls_back_safely() {
+        let (_g, d) = crate::state::test_root("phasee-agent-wrapper");
+        let invalid = json!({
+            "schema_version": "artboard-1",
+            "task": "填一个点",
+            "content": [{"type": "markdown", "text": "在棋盘上标出。"}],
+            "interaction": {"type": "board", "mode": "mark"},
+            "answer_key": {"points": [[99, 99]]}
+        });
+        let body = openai_ok(&invalid.to_string());
+        let responses: Vec<(String, String)> = (0..crate::agent::AGENT_MAX_STEPS)
+            .map(|_| (body.clone(), "200 OK".into()))
+            .collect();
+        let (base, rx) = mock_server(responses);
+        let p = online_provider(base);
+        let rr = block_on(make_round_via_agent(
+            "方向",
+            "能下完一盘",
+            "在棋盘上标出星位",
+            "",
+            "",
+            None,
+            &p,
+            &CancelToken::new(),
+        ))
+        .unwrap();
+        assert!(rr.degraded());
+        assert_eq!(rr.spec.doc["interaction"]["type"], "text");
+        assert!(crate::artboard::validate_doc(&rr.spec.doc).is_empty());
+        let ag = &rr.spec.doc["generation"]["agent"];
+        assert_eq!(ag["enabled"], true);
+        assert_eq!(ag["steps"], crate::agent::AGENT_MAX_STEPS as u64);
+        assert_eq!(ag["stop_reason"], "max_steps");
+        assert_eq!(ag["final_doc"], false);
+        assert!(ag["tool_counts"].is_object());
+        assert_eq!(rr.spec.doc["generation"]["final_prompt_version"], crate::agent::PROMPT_VERSION_AGENT);
+        let mut got = 0;
+        while rx.recv_timeout(Duration::from_millis(50)).is_ok() {
+            got += 1;
+        }
+        assert_eq!(got, crate::agent::AGENT_MAX_STEPS);
+        let trace = std::fs::read_to_string(d.join("trace.jsonl")).unwrap_or_default();
+        assert!(trace.contains("round.agent.step") && trace.contains("round.agent.done"));
+        assert!(trace.contains("round.fallback"));
+    }
+
+    #[test]
+    fn phaseb_agent_loop_safe_fallback_after_max_repairs() {
+        // After max 2 repairs still invalid -> safe degraded generic concept card (never an unrelated board).
+        let (_g2, d2) = crate::state::test_root("phaseb-fallback-loop");
+        let invalid = json!({
+            "schema_version": "artboard-1",
+            "task": "填一个点",
+            "content": [{"type": "markdown", "text": "在棋盘上标出。"}],
+            "interaction": {"type": "board", "mode": "mark"},
+            "answer_key": {"points": [[99, 99]]}
+        });
+        let (base2, _rx2) = mock_server(vec![
+            (openai_ok(&invalid.to_string()), "200 OK".into()),
+            (openai_ok(&invalid.to_string()), "200 OK".into()),
+            (openai_ok(&invalid.to_string()), "200 OK".into()),
+        ]);
+        let p2 = online_provider(base2);
+        let fb = block_on(make_round("能下完一盘", "在棋盘上标出星位", "", &p2)).unwrap();
+        assert!(fb.degraded());
+        assert_eq!(fb.spec.doc["interaction"]["type"], "text");
+        assert!(fb.spec.doc.get("scene").is_none());
+        assert!(fb.spec.doc["degraded"].as_bool().unwrap_or(false));
+        assert_eq!(fb.spec.doc["generation"]["repairs"], 2);
+        assert!(crate::artboard::validate_doc(&fb.spec.doc).is_empty());
+        let trace2 = std::fs::read_to_string(d2.join("trace.jsonl")).unwrap();
+        let ev2: Vec<Value> = trace2.trim().lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).collect();
+        assert!(ev2.iter().any(|e| e["stage"] == "round.fallback" && e["result"] == "degraded"));
     }
 
 }

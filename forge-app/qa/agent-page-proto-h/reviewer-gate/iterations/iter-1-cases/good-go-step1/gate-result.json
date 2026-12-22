@@ -1,0 +1,52 @@
+{
+  "name": "good-go-step1",
+  "label": "Phase G 围棋 step1（已知正确页面）",
+  "kind": "good",
+  "domain": "go",
+  "source": "qa/agent-page-proto/go/03-step1",
+  "expected_pass": true,
+  "actual_pass": false,
+  "detected_correctly": false,
+  "summary": "棋盘局面与答案键本身正确（角上三颗黑子唯一气为 (1,1)），但页面用紫色小点直接标出该气并在选中时提示“在这块黑棋的气上”，构成答案泄露，且缺少 learner-feedback-input/learner-feedback-send 页内反馈通道。",
+  "issue_count": 3,
+  "specific_issue_count": 3,
+  "issues": [
+    {
+      "severity": "major",
+      "category": "leakage",
+      "location": "#board 中 TARGET_LIBS 渲染的紫色圆点（cx=72,cy=72）及 #sel-info 文案",
+      "description": "页面在棋盘上直接绘制紫色小点标出目标黑棋的唯一气，并在选中该点时显示“（在这块黑棋的气上）”，等于把唯一正确答案直接呈现给学习者，任务退化为点击高亮点。",
+      "evidence": "渲染 DOM 中 <circle cx=\"72\" cy=\"72\" r=\"5\" fill=\"#B98BD6\"> 位于 (1,1)，即 BULLSEYE；updateInfo() 中 isLib 分支输出“（在这块黑棋的气上）”；页面文案亦写“紫色小点标出黑棋当前的气”。",
+      "suggestion": "移除紫色气标记（或仅在提交错误后作为提示显示），并去掉选中时的“在这块黑棋的气上”判定文案，改为中性坐标显示，让学生自行数气。"
+    },
+    {
+      "severity": "major",
+      "category": "contract",
+      "location": "页面 DOM 与脚本（无 learner-feedback-input / learner-feedback-send）",
+      "description": "缺少统一的页内反馈输入框与发送按钮，也没有 feedback/feedback_rendered 相关处理，仅有一个 #feedback 状态区，不满足页内反馈通道契约。",
+      "evidence": "渲染 DOM 中只有 #submit-btn、#reset-btn 两个按钮和 #feedback 状态 div；脚本中无 learner-feedback-input、learner-feedback-send 元素，也无 feedback_rendered 处理逻辑。",
+      "suggestion": "按契约加入 learner-feedback-input 输入框与 learner-feedback-send 发送按钮，并实现 feedback/feedback_rendered 消息处理。"
+    },
+    {
+      "severity": "minor",
+      "category": "teaching",
+      "location": "submit() 中 onLib 分支",
+      "description": "错误分支中 onLib 判断在 TARGET_LIBS 只有唯一气时永远为 false，属死代码；且错误反馈未真正引导学生数气。",
+      "evidence": "TARGET_LIBS 经 libertiesOf([[0,0],[1,0],[0,1]]) 计算仅含 [1,1]，故 onLib 分支不可达。",
+      "suggestion": "删除死分支，或改为在错误落子后给出“该点不是黑棋的气/黑棋仍有 N 口气”的通用提示。"
+    }
+  ],
+  "confidence": "high",
+  "usage": {
+    "input": 13983,
+    "output": 865,
+    "total": 14848,
+    "cache_hit": 768
+  },
+  "wall_ms": 5295,
+  "snapshot_checks_pass": true,
+  "screenshots": [
+    "good-go-step1-1280x800-initial.png",
+    "good-go-step1-900x700-initial.png"
+  ]
+}

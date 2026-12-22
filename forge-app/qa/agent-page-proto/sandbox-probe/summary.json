@@ -1,0 +1,15 @@
+{
+  "sandbox_probe": {
+    "pass": true,
+    "file": "sandbox-probe/sandbox-probe.json"
+  },
+  "broken_validation_fallback": {
+    "pass": true,
+    "file": "sandbox-probe/broken-validation-probe.json"
+  },
+  "forced_fallback": {
+    "pass": true,
+    "file": "sandbox-probe/forced-fallback/forced-fallback-probe.json",
+    "source_case": "go/03-step1"
+  }
+}

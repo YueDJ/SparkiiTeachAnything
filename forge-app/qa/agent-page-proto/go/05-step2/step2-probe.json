@@ -1,0 +1,671 @@
+{
+  "caseRel": "go/05-step2",
+  "prefix": "step2",
+  "screenshots": [
+    "step2-1280x800-initial.png",
+    "step2-900x700-initial.png",
+    "step2-1280x800-hint.png",
+    "step2-1280x800-wrong.png",
+    "step2-1280x800-correct.png",
+    "step2-900x700-correct.png"
+  ],
+  "startedAt": "2026-12-22T09:15:52.126Z",
+  "hostGeometry": {
+    "1280x800": {
+      "vw": 1280,
+      "vh": 800,
+      "docScrollWidth": 1280,
+      "docClientWidth": 1280,
+      "docScrollHeight": 800,
+      "shell": {
+        "left": 80,
+        "top": 24,
+        "right": 80,
+        "bottom": 57,
+        "w": 1120,
+        "h": 719
+      },
+      "frame": {
+        "left": 101,
+        "top": 164,
+        "right": 101,
+        "bottom": 118,
+        "w": 1078,
+        "h": 518
+      },
+      "appPadding": "24px 32px"
+    },
+    "900x700": {
+      "vw": 900,
+      "vh": 700,
+      "docScrollWidth": 900,
+      "docClientWidth": 900,
+      "docScrollHeight": 700,
+      "shell": {
+        "left": 24,
+        "top": 24,
+        "right": 24,
+        "bottom": 57,
+        "w": 852,
+        "h": 619
+      },
+      "frame": {
+        "left": 45,
+        "top": 164,
+        "right": 45,
+        "bottom": 118,
+        "w": 810,
+        "h": 418
+      },
+      "appPadding": "24px"
+    },
+    "1280x800-after": {
+      "vw": 1280,
+      "vh": 800,
+      "docScrollWidth": 1280,
+      "docClientWidth": 1280,
+      "docScrollHeight": 800,
+      "shell": {
+        "left": 80,
+        "top": 24,
+        "right": 80,
+        "bottom": 57,
+        "w": 1120,
+        "h": 719
+      },
+      "frame": {
+        "left": 101,
+        "top": 164,
+        "right": 101,
+        "bottom": 118,
+        "w": 1078,
+        "h": 518
+      },
+      "appPadding": "24px 32px"
+    },
+    "900x700-correct": {
+      "vw": 900,
+      "vh": 700,
+      "docScrollWidth": 900,
+      "docClientWidth": 900,
+      "docScrollHeight": 700,
+      "shell": {
+        "left": 24,
+        "top": 24,
+        "right": 24,
+        "bottom": 64,
+        "w": 852,
+        "h": 612
+      },
+      "frame": {
+        "left": 45,
+        "top": 215,
+        "right": 45,
+        "bottom": 125,
+        "w": 810,
+        "h": 360
+      },
+      "appPadding": "24px"
+    }
+  },
+  "pageFrameAttrs": {
+    "sandbox": "allow-scripts",
+    "referrerpolicy": "no-referrer",
+    "hostDocAccess": "null"
+  },
+  "hint": {
+    "clicked": true,
+    "visible": true,
+    "text": "提示× 先只做一件事：想象这个紫圈里已经落了子，然后数它上下左右还剩几个空点。 已显示 1 / 3下一条",
+    "bridgeReceivedHint": true
+  },
+  "interaction": {
+    "wrongTested": true,
+    "correctTested": true,
+    "errors": []
+  },
+  "attempts": [
+    {
+      "ts": "2026-12-22T09:15:55.265Z",
+      "step_id": "u2-s1",
+      "unit_id": "u2",
+      "verifier": "board",
+      "payload": {
+        "type": "board",
+        "value": {
+          "points": []
+        }
+      },
+      "correct": false,
+      "error_attribution": "empty",
+      "detail": {
+        "expected_count": 1,
+        "got_count": 0
+      },
+      "message": "还没有放置棋子或标记，先操作棋盘再提交。",
+      "source": "local",
+      "hints_used": 1,
+      "attempt_index": 1
+    },
+    {
+      "ts": "2026-12-22T09:15:56.283Z",
+      "step_id": "u2-s1",
+      "unit_id": "u2",
+      "verifier": "board",
+      "payload": {
+        "type": "board",
+        "value": {
+          "points": [
+            {
+              "x": 8,
+              "y": 4,
+              "side": "white"
+            }
+          ]
+        }
+      },
+      "correct": true,
+      "error_attribution": "none",
+      "detail": {
+        "expected_count": 1,
+        "got_count": 1,
+        "missing": [],
+        "extra": [],
+        "wrong_side": []
+      },
+      "message": "位置与棋子颜色都正确。",
+      "source": "local",
+      "hints_used": 1,
+      "attempt_index": 2
+    }
+  ],
+  "theme": {
+    "toggledToLight": true,
+    "frameThemeAttr": "light",
+    "frameReceivedTheme": true
+  },
+  "reset": {
+    "frameReceivedReset": true,
+    "feedbackHidden": true
+  },
+  "sandbox": {
+    "parentDom": "blocked:SecurityError",
+    "topLocation": "blocked:SecurityError",
+    "localStorage": "blocked:SecurityError",
+    "cookie": "blocked:SecurityError",
+    "tauri": "undefined/undefined",
+    "fetch": "blocked:Failed to fetch",
+    "bridgeMessages": [
+      "init",
+      "probe",
+      "hint",
+      "feedback",
+      "feedback",
+      "theme",
+      "probe",
+      "theme",
+      "probe",
+      "reset",
+      "probe"
+    ],
+    "sparkyVersion": "1",
+    "bridgeReady": true,
+    "submittedCount": 2
+  },
+  "sandboxConsole": [
+    {
+      "type": "error",
+      "text": "Connecting to 'https://example.com/sparky-sandbox-probe' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked."
+    },
+    {
+      "type": "error",
+      "text": "Fetch API cannot load https://example.com/sparky-sandbox-probe. Refused to connect because it violates the document's Content Security Policy."
+    }
+  ],
+  "state": {
+    "case": "go/05-step2",
+    "ready": true,
+    "fallback": null,
+    "manifest": {
+      "domain": "go",
+      "unit_id": "u2",
+      "step_id": "u2-s1",
+      "title": "这一手能下吗？打吃、逃子与禁着点",
+      "task": "按顺序读 5 个 9 路局面，每题紫圈标出一个候选空点：判断轮到的那一方下在这个点「能下」还是「不能下」（第 5 题是劫形，另有「能下，但要等一下」选项）。每题选定后点「提交这一手」。",
+      "size_mode": "standard",
+      "verifier": {
+        "type": "board",
+        "spec": {
+          "points": [
+            {
+              "x": 8,
+              "y": 4,
+              "side": "white"
+            }
+          ],
+          "default_side": "black"
+        }
+      },
+      "answer_key": {
+        "points": [
+          {
+            "x": 8,
+            "y": 4,
+            "side": "white"
+          }
+        ]
+      },
+      "hints": [
+        "先只做一件事：想象这个紫圈里已经落了子，然后数它上下左右还剩几个空点。",
+        "如果落子后自己一块棋的气变成 0，再看有没有提掉对方的棋子——提掉了就合法，没提掉就是自杀。",
+        "角上一块白棋的两条边外面不算气，只剩角落里的空点；把最后一口气填掉就是自杀。另外有一道题双方刚各提掉一颗棋，那个回提点是「劫」。"
+      ],
+      "sources": [
+        {
+          "title": "Wikipedia — Go (game)",
+          "url": "https://en.wikipedia.org/wiki/Go_(game)"
+        },
+        {
+          "title": "Sensei's Library — Liberty（气）",
+          "url": "https://senseis.xmp.net/?Liberty"
+        },
+        {
+          "title": "Sensei's Library — Ko（劫规则）",
+          "url": "https://senseis.xmp.net/?Ko"
+        }
+      ],
+      "teaching_approach": "承接 step1「角/边气数没数准、需要换例子」的薄弱点：每题只有一个紫圈候选点，学生先在棋盘上数出这块棋的气，再在侧栏选「能下 / 不能下 / 能下但要等一下」，提交后由规则引擎模拟落子，并把「落子结果 · 剩几口气」显示在棋盘旁的检查器里，让气数归零与提子优先都变成可见的结果。五题依次覆盖边角自杀、提子优先的合法着、气上落子但自身 0 气的判断、角上白棋的最后一气，以及劫禁着。",
+      "qa_driver": {
+        "wrong": [
+          {
+            "action": "click",
+            "selector": "#choice-C_OK"
+          }
+        ],
+        "submit": [
+          {
+            "action": "click",
+            "selector": "#submit-btn"
+          }
+        ],
+        "correct": [
+          {
+            "action": "click",
+            "selector": "#clear-btn"
+          },
+          {
+            "action": "click",
+            "selector": "#choice-C_NO"
+          },
+          {
+            "action": "click",
+            "selector": "#submit-btn"
+          }
+        ]
+      }
+    },
+    "validation": {
+      "ok": true,
+      "issues": [],
+      "warnings": [],
+      "manifest": {
+        "ok": true,
+        "issues": [],
+        "warnings": []
+      },
+      "page": {
+        "ok": true,
+        "issues": [],
+        "warnings": [],
+        "stats": {
+          "bytes": 27747,
+          "tokenUses": 78,
+          "styleBytes": 5689
+        }
+      }
+    },
+    "renderChecks": {
+      "at": 1797930958531,
+      "viewport": {
+        "w": 1076,
+        "h": 458
+      },
+      "doc": {
+        "scrollWidth": 1076,
+        "clientWidth": 1076,
+        "overflowX": 0,
+        "scrollHeight": 546,
+        "clientHeight": 458
+      },
+      "body": {
+        "scrollWidth": 1076,
+        "clientWidth": 1076,
+        "paddingLeft": "14px",
+        "fontSize": "15px"
+      },
+      "text": {
+        "length": 348,
+        "textEls": 64,
+        "minFont": 12,
+        "tinyFonts": [
+          {
+            "tag": "span",
+            "px": 12,
+            "text": "10 秒规则"
+          },
+          {
+            "tag": "span",
+            "px": 12,
+            "text": "能提掉对方 → 即使自己没气也合法"
+          },
+          {
+            "tag": "span",
+            "px": 12,
+            "text": "对方只剩 1 气 → 点在那口气上就提"
+          },
+          {
+            "tag": "div",
+            "px": 12.5,
+            "text": "题"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "A"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "B"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "C"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "D"
+          }
+        ],
+        "tinyFontCount": 44
+      },
+      "contrast": {
+        "lowCount": 0,
+        "low": []
+      },
+      "edges": {
+        "minLeft": 31,
+        "maxRight": 1049,
+        "edgeHuggingCount": 0,
+        "edgeHugging": []
+      },
+      "interactive": {
+        "count": 5,
+        "smallTargetCount": 0,
+        "smallTargets": []
+      },
+      "innerScrollX": [],
+      "external": [],
+      "styling": {
+        "svgCount": 5,
+        "tokenUses": 67,
+        "blackFilledLargeShapes": 0,
+        "styleTags": 2
+      },
+      "ready": true,
+      "hostMessagesReceived": 9,
+      "title": "打吃、逃子与禁着点 · 这一手能不能下？"
+    },
+    "probeVerdict": {
+      "ok": true,
+      "hard": [],
+      "warnings": [
+        "small_font_count:44"
+      ],
+      "probe": {
+        "at": 1797930958531,
+        "viewport": {
+          "w": 1076,
+          "h": 458
+        },
+        "doc": {
+          "scrollWidth": 1076,
+          "clientWidth": 1076,
+          "overflowX": 0,
+          "scrollHeight": 546,
+          "clientHeight": 458
+        },
+        "body": {
+          "scrollWidth": 1076,
+          "clientWidth": 1076,
+          "paddingLeft": "14px",
+          "fontSize": "15px"
+        },
+        "text": {
+          "length": 348,
+          "textEls": 64,
+          "minFont": 12,
+          "tinyFonts": [
+            {
+              "tag": "span",
+              "px": 12,
+              "text": "10 秒规则"
+            },
+            {
+              "tag": "span",
+              "px": 12,
+              "text": "能提掉对方 → 即使自己没气也合法"
+            },
+            {
+              "tag": "span",
+              "px": 12,
+              "text": "对方只剩 1 气 → 点在那口气上就提"
+            },
+            {
+              "tag": "div",
+              "px": 12.5,
+              "text": "题"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "A"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "B"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "C"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "D"
+            }
+          ],
+          "tinyFontCount": 44
+        },
+        "contrast": {
+          "lowCount": 0,
+          "low": []
+        },
+        "edges": {
+          "minLeft": 31,
+          "maxRight": 1049,
+          "edgeHuggingCount": 0,
+          "edgeHugging": []
+        },
+        "interactive": {
+          "count": 5,
+          "smallTargetCount": 0,
+          "smallTargets": []
+        },
+        "innerScrollX": [],
+        "external": [],
+        "styling": {
+          "svgCount": 5,
+          "tokenUses": 67,
+          "blackFilledLargeShapes": 0,
+          "styleTags": 2
+        },
+        "ready": true,
+        "hostMessagesReceived": 9,
+        "title": "打吃、逃子与禁着点 · 这一手能不能下？"
+      }
+    },
+    "attempts": [
+      {
+        "ts": "2026-12-22T09:15:55.265Z",
+        "step_id": "u2-s1",
+        "unit_id": "u2",
+        "verifier": "board",
+        "payload": {
+          "type": "board",
+          "value": {
+            "points": []
+          }
+        },
+        "correct": false,
+        "error_attribution": "empty",
+        "detail": {
+          "expected_count": 1,
+          "got_count": 0
+        },
+        "message": "还没有放置棋子或标记，先操作棋盘再提交。",
+        "source": "local",
+        "hints_used": 1,
+        "attempt_index": 1
+      },
+      {
+        "ts": "2026-12-22T09:15:56.283Z",
+        "step_id": "u2-s1",
+        "unit_id": "u2",
+        "verifier": "board",
+        "payload": {
+          "type": "board",
+          "value": {
+            "points": [
+              {
+                "x": 8,
+                "y": 4,
+                "side": "white"
+              }
+            ]
+          }
+        },
+        "correct": true,
+        "error_attribution": "none",
+        "detail": {
+          "expected_count": 1,
+          "got_count": 1,
+          "missing": [],
+          "extra": [],
+          "wrong_side": []
+        },
+        "message": "位置与棋子颜色都正确。",
+        "source": "local",
+        "hints_used": 1,
+        "attempt_index": 2
+      }
+    ],
+    "feedback": null,
+    "hintsShown": 1,
+    "hintsRevealed": 0,
+    "hostMessagesSent": [
+      {
+        "type": "init",
+        "at": 1797930952475
+      },
+      {
+        "type": "probe",
+        "at": 1797930952475
+      },
+      {
+        "type": "hint",
+        "at": 1797930954426
+      },
+      {
+        "type": "feedback",
+        "at": 1797930955266
+      },
+      {
+        "type": "feedback",
+        "at": 1797930956283
+      },
+      {
+        "type": "theme",
+        "at": 1797930958086
+      },
+      {
+        "type": "probe",
+        "at": 1797930958183
+      },
+      {
+        "type": "theme",
+        "at": 1797930958386
+      },
+      {
+        "type": "probe",
+        "at": 1797930958482
+      },
+      {
+        "type": "reset",
+        "at": 1797930958638
+      },
+      {
+        "type": "probe",
+        "at": 1797930958638
+      }
+    ],
+    "pageEvents": [
+      {
+        "at": 1797930952475,
+        "name": "item_shown",
+        "payload": {
+          "id": "q1"
+        }
+      },
+      {
+        "at": 1797930958640,
+        "name": "item_shown",
+        "payload": {
+          "id": "q1"
+        }
+      }
+    ],
+    "pageResize": null,
+    "theme": "dark",
+    "gradeRequests": 0,
+    "startedAt": 1797930952345
+  },
+  "pageErrors": [],
+  "consoleErrors": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "type": "error",
+      "text": "Connecting to 'https://example.com/sparky-sandbox-probe' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked."
+    },
+    {
+      "type": "error",
+      "text": "Fetch API cannot load https://example.com/sparky-sandbox-probe. Refused to connect because it violates the document's Content Security Policy."
+    }
+  ],
+  "checks": {
+    "pass": true,
+    "failures": [],
+    "warnings": [
+      "small_font:12px",
+      "tiny_font_count:44"
+    ]
+  },
+  "wallMs": 6775
+}

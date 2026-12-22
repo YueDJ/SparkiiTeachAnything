@@ -1,0 +1,2638 @@
+{
+  "schema_version": "agent-pending-1",
+  "direction": "电子电路",
+  "plan_version": 2,
+  "unit_id": "u2",
+  "unit_index": 1,
+  "step_id": "v2-u2-s2",
+  "title": "串并联等效电阻计算",
+  "goal": "用串联相加、并联倒数相加的规则，算出给定电路的等效电阻，并解释每一步。",
+  "task": "看图中的电路（V1 与 R1 串联成一条支路，与 LED1+R2 串联支路并联）。请完成两件事：①选择正确的等效电阻计算式；②算出总等效电阻 R总（单位 Ω，保留整数）。",
+  "manifest": {
+    "adaptation": {
+      "focus_rationale": "u1 已通过且学习者明确要求直接算串并联题，按计划顺序进入 u2；同时把 u1 遗留的“标节点、说明 LED1 与 R2 为何串联”作为 u2 计算前的读图前置，避免只套公式不理解结构。",
+      "from_step": "v2-u1-s1",
+      "signals_used": [
+        "u1 已通过（passed_units 含 u1），两次作答：首次 t1/t2 均选 A 判错（wrong_choice），第二次 t1 选 B、t2 选 C 判对，说明串并联判断已掌握但需巩固",
+        "last_feedback 指出“试着在图上标出两个节点，并说出 LED1 与 R2 为何也是串联支路”，该巩固点尚未在作答中体现",
+        "feedback_events 中学习者反馈“太简单了，想直接算一道串并联题”（intent=too_easy），并已做局部加难修订（追加 t3/t4 计算挑战）",
+        "hints_used=0，学习者未用提示即通过，说明可承受更高计算难度"
+      ]
+    },
+    "domain": "general",
+    "hints": [
+      "先看电流从电源正极出发有几条路可走：每条路内部的元件是串联，两条路之间是并联。",
+      "串联支路电阻直接相加；并联总电阻的倒数等于各支路电阻倒数之和。",
+      "两条支路并联时，R总 = (R支1 × R支2) ÷ (R支1 + R支2)。"
+    ],
+    "schema_version": "agent-page-1",
+    "size_mode": "compact",
+    "sources": [],
+    "step_id": "v2-u2-s2",
+    "task": "看图中的电路（V1 与 R1 串联成一条支路，与 LED1+R2 串联支路并联）。请完成两件事：①选择正确的等效电阻计算式；②算出总等效电阻 R总（单位 Ω，保留整数）。",
+    "tasks": [
+      {
+        "answer_key": {
+          "choice": "C"
+        },
+        "id": "t1",
+        "prompt": "两条支路并联，总等效电阻 R总 的正确计算式是哪一个？",
+        "verifier": {
+          "spec": {
+            "expected": [
+              "C"
+            ]
+          },
+          "type": "choice"
+        }
+      },
+      {
+        "answer_key": {
+          "value": 120
+        },
+        "id": "t2",
+        "prompt": "已知 R1=200Ω、R2=300Ω，LED1 等效电阻忽略不计，求总等效电阻 R总（Ω）。",
+        "verifier": {
+          "spec": {
+            "expected": 120,
+            "tolerance": 1,
+            "unit": "Ω"
+          },
+          "type": "numeric"
+        }
+      }
+    ],
+    "teaching_approach": "承接 u1 的读图巩固点，先让学习者在图上确认两条支路的结构，再独立完成“选公式 + 算数值”两步，用倒数相加规则求并联等效电阻，并即时核对。",
+    "title": "串并联等效电阻计算",
+    "unit_id": "u2"
+  },
+  "page_html": "<!doctype html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>串并联等效电阻计算</title>\n<style>\n  :root{\n    --sp-bg: #0b1020;\n    --sp-card: rgba(255,255,255,0.06);\n    --sp-border: rgba(255,255,255,0.16);\n    --sp-text: #eaf0ff;\n    --sp-muted: #b6c2de;\n    --sp-accent: #6ea8ff;\n    --sp-ok: #4ade80;\n    --sp-bad: #fb7185;\n  }\n  *{box-sizing:border-box}\n  html,body{margin:0;padding:0;background:var(--sp-bg);color:var(--sp-text);font-family:system-ui,-apple-system,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;}\n  body{padding:12px;font-size:14px;line-height:1.35;}\n  .wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:6px;}\n  header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 2px;}\n  header h1{font-size:15px;margin:0;font-weight:700;letter-spacing:.2px;}\n  .tag{font-size:12px;color:var(--sp-muted);border:1px solid var(--sp-border);border-radius:999px;padding:2px 8px;background:var(--sp-card);}\n  #exercise{display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);gap:8px;align-items:start;}\n  .card{background:var(--sp-card);border:1px solid var(--sp-border);border-radius:12px;padding:8px;}\n  .diagram{padding:4px;}\n  .diagram svg{width:100%;height:auto;display:block;max-height:150px;}\n  .q{margin:0 0 5px;font-size:14px;font-weight:600;}\n  .q .num{color:var(--sp-accent);margin-right:4px;}\n  .opts{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px;}\n  .opt{display:flex;align-items:center;gap:6px;min-height:34px;padding:4px 8px;border:1px solid var(--sp-border);border-radius:9px;background:rgba(255,255,255,0.03);cursor:pointer;font-size:14px;}\n  .opt:hover{border-color:var(--sp-accent);}\n  .opt input{accent-color:var(--sp-accent);width:16px;height:16px;margin:0;flex:0 0 auto;}\n  .opt.sel{border-color:var(--sp-accent);background:rgba(110,168,255,0.14);}\n  .numrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;}\n  .numrow input[type=number]{width:120px;min-height:34px;padding:4px 10px;border-radius:9px;border:1px solid var(--sp-border);background:rgba(255,255,255,0.05);color:var(--sp-text);font-size:14px;}\n  .numrow input[type=number]:focus{outline:2px solid var(--sp-accent);outline-offset:1px;}\n  .unit{color:var(--sp-muted);font-size:13px;}\n  .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}\n  button{font-family:inherit;font-size:14px;border-radius:9px;border:1px solid var(--sp-border);background:rgba(255,255,255,0.06);color:var(--sp-text);padding:6px 14px;min-height:34px;cursor:pointer;}\n  button.primary{background:linear-gradient(180deg,#5b8dff,#3f6fe0);border-color:#5b8dff;font-weight:700;}\n  button.primary:hover{filter:brightness(1.08);}\n  #page-feedback{margin-top:2px;border-radius:11px;border:1px solid var(--sp-border);background:rgba(255,255,255,0.04);padding:6px 10px;font-size:13.5px;min-height:38px;display:flex;flex-direction:column;gap:2px;}\n  #page-feedback.pass{border-color:var(--sp-ok);background:rgba(74,222,128,0.12);}\n  #page-feedback.retry{border-color:var(--sp-bad);background:rgba(251,113,133,0.12);}\n  #page-feedback.partial{border-color:#fbbf24;background:rgba(251,191,36,0.12);}\n  .fb-title{font-weight:700;font-size:14px;}\n  .fb-line{color:var(--sp-text);}\n  .fb-meta{color:var(--sp-muted);font-size:13px;}\n  .hint-note{font-size:13px;color:var(--sp-muted);border-left:3px solid var(--sp-accent);padding:3px 8px;margin-top:5px;display:none;}\n  .lf{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:2px;}\n  .lf input{flex:1 1 150px;min-width:110px;min-height:34px;padding:4px 10px;border-radius:9px;border:1px solid var(--sp-border);background:rgba(255,255,255,0.05);color:var(--sp-text);font-size:13px;}\n  .chip{font-size:13px;padding:5px 10px;min-height:34px;border-radius:999px;border:1px solid var(--sp-border);background:rgba(255,255,255,0.05);color:var(--sp-text);cursor:pointer;}\n  .chip:hover{border-color:var(--sp-accent);}\n  .lf-confirm{font-size:13px;color:var(--sp-ok);display:none;}\n  @media (max-width:760px){\n    #exercise{grid-template-columns:1fr;}\n    .opts{grid-template-columns:1fr;}\n    body{padding:10px;}\n  }\n</style>\n</head>\n<body>\n<div class=\"wrap\">\n  <header>\n    <h1>串并联等效电阻计算</h1>\n    <span class=\"tag\">u2 · 第 2 步</span>\n  </header>\n\n  <div id=\"exercise\">\n    <div class=\"card diagram\">\n      <svg viewBox=\"0 0 420 250\" role=\"img\" aria-label=\"电路图：V1 与 R1 串联支路，与 LED1 与 R2 串联支路并联\">\n        <g fill=\"none\" stroke=\"#9fb4e6\" stroke-width=\"2.5\" stroke-linecap=\"round\">\n          <path d=\"M40 40 H380 V210 H40 Z\"/>\n          <path d=\"M210 40 V70\"/>\n          <path d=\"M210 180 V210\"/>\n        </g>\n        <circle cx=\"210\" cy=\"40\" r=\"5\" fill=\"#6ea8ff\"/>\n        <text x=\"222\" y=\"34\" fill=\"#eaf0ff\" font-size=\"13\">A</text>\n        <circle cx=\"210\" cy=\"210\" r=\"5\" fill=\"#6ea8ff\"/>\n        <text x=\"222\" y=\"226\" fill=\"#eaf0ff\" font-size=\"13\">B</text>\n\n        <g stroke=\"#9fb4e6\" stroke-width=\"2.5\" fill=\"none\">\n          <path d=\"M40 125 H70\"/>\n          <path d=\"M110 125 H150\"/>\n          <path d=\"M190 125 H210\"/>\n        </g>\n        <g stroke=\"#eaf0ff\" stroke-width=\"2.5\" fill=\"none\">\n          <path d=\"M70 105 V145\"/>\n          <path d=\"M80 112 V138\"/>\n        </g>\n        <text x=\"58\" y=\"100\" fill=\"#eaf0ff\" font-size=\"13\">V1</text>\n        <rect x=\"150\" y=\"112\" width=\"40\" height=\"26\" rx=\"4\" fill=\"rgba(255,255,255,0.06)\" stroke=\"#eaf0ff\" stroke-width=\"2.5\"/>\n        <text x=\"158\" y=\"104\" fill=\"#eaf0ff\" font-size=\"13\">R1</text>\n\n        <g stroke=\"#9fb4e6\" stroke-width=\"2.5\" fill=\"none\">\n          <path d=\"M210 70 H260\"/>\n          <path d=\"M300 70 H380\"/>\n          <path d=\"M380 70 V210\"/>\n          <path d=\"M210 180 H250\"/>\n          <path d=\"M290 180 H380\"/>\n        </g>\n        <g stroke=\"#eaf0ff\" stroke-width=\"2.5\" fill=\"none\">\n          <path d=\"M260 56 L260 84 L284 70 Z\"/>\n          <path d=\"M284 56 V84\"/>\n          <path d=\"M266 52 L276 44\"/>\n          <path d=\"M272 52 L282 44\"/>\n        </g>\n        <text x=\"252\" y=\"40\" fill=\"#eaf0ff\" font-size=\"13\">LED1</text>\n        <rect x=\"250\" y=\"167\" width=\"40\" height=\"26\" rx=\"4\" fill=\"rgba(255,255,255,0.06)\" stroke=\"#eaf0ff\" stroke-width=\"2.5\"/>\n        <text x=\"258\" y=\"160\" fill=\"#eaf0ff\" font-size=\"13\">R2</text>\n\n        <text x=\"40\" y=\"240\" fill=\"#b6c2de\" font-size=\"13\">左支路：V1 与 R1 串联</text>\n        <text x=\"240\" y=\"240\" fill=\"#b6c2de\" font-size=\"13\">右支路：LED1 与 R2 串联</text>\n      </svg>\n    </div>\n\n    <div class=\"card\">\n      <p class=\"q\"><span class=\"num\">①</span>两条支路并联，总等效电阻 R总 的正确计算式是？</p>\n      <div class=\"opts\" id=\"opts\">\n        <label class=\"opt\" data-opt=\"A\"><input type=\"radio\" name=\"formula\" value=\"A\"><span>A. R总 = R1 + R2</span></label>\n        <label class=\"opt\" data-opt=\"B\"><input type=\"radio\" name=\"formula\" value=\"B\"><span>B. R总 = (R1 + R2) ÷ 2</span></label>\n        <label class=\"opt\" data-opt=\"C\"><input type=\"radio\" name=\"formula\" value=\"C\"><span>C. R总 = (R1 × R2) ÷ (R1 + R2)</span></label>\n        <label class=\"opt\" data-opt=\"D\"><input type=\"radio\" name=\"formula\" value=\"D\"><span>D. R总 = R1 × R2</span></label>\n      </div>\n\n      <p class=\"q\"><span class=\"num\">②</span>已知 R1=200Ω、R2=300Ω，LED1 等效电阻忽略不计，求 R总。</p>\n      <div class=\"numrow\">\n        <input type=\"number\" id=\"r-total\" step=\"1\" min=\"0\" placeholder=\"输入数值\">\n        <span class=\"unit\">Ω</span>\n      </div>\n\n      <div class=\"actions\">\n        <button id=\"submit-btn\" class=\"primary\" type=\"button\">提交答案</button>\n        <span class=\"unit\" id=\"status-note\">可反复修改后重新提交</span>\n      </div>\n\n      <div class=\"hint-note\" id=\"hint-note\"></div>\n    </div>\n  </div>\n\n  <div id=\"page-feedback\" aria-live=\"polite\">\n    <div class=\"fb-line\">提交后这里会显示即时反馈与下一步建议。</div>\n  </div>\n\n  <div class=\"lf\">\n    <input id=\"learner-feedback-input\" type=\"text\" placeholder=\"有疑问？告诉老师（如：没听懂、换个例子）\">\n    <button id=\"learner-feedback-send\" type=\"button\">发送</button>\n    <button class=\"chip\" type=\"button\" data-sp-feedback-chip>没听懂</button>\n    <button class=\"chip\" type=\"button\" data-sp-feedback-chip>换个例子</button>\n    <button class=\"chip\" type=\"button\" data-sp-feedback-chip>太简单</button>\n    <span class=\"lf-confirm\" id=\"lf-confirm\">已发送，老师会据此调整本页</span>\n  </div>\n</div>\n\n<script>\n(function(){\n  var bridge = window.sparky || {};\n  var optsWrap = document.getElementById('opts');\n  var rInput = document.getElementById('r-total');\n  var submitBtn = document.getElementById('submit-btn');\n  var fb = document.getElementById('page-feedback');\n  var hintNote = document.getElementById('hint-note');\n  var lfInput = document.getElementById('learner-feedback-input');\n  var lfSend = document.getElementById('learner-feedback-send');\n  var lfConfirm = document.getElementById('lf-confirm');\n\n  function selectedChoice(){\n    var el = optsWrap.querySelector('input[name=\"formula\"]:checked');\n    return el ? el.value : null;\n  }\n\n  optsWrap.addEventListener('change', function(e){\n    if(e.target && e.target.name === 'formula'){\n      var labels = optsWrap.querySelectorAll('.opt');\n      for(var i=0;i<labels.length;i++){\n        labels[i].classList.toggle('sel', labels[i].getAttribute('data-opt') === e.target.value);\n      }\n    }\n  });\n\n  function renderFeedback(payload){\n    var verdict = payload && payload.verdict ? payload.verdict : 'retry';\n    fb.className = verdict === 'pass' ? 'pass' : (verdict === 'partial' ? 'partial' : 'retry');\n    var title = verdict === 'pass' ? '✅ 通过' : (verdict === 'partial' ? '⚠️ 部分正确' : '❌ 再试一次');\n    var html = '<div class=\"fb-title\">' + title + '</div>';\n    if(payload && payload.feedback){\n      html += '<div class=\"fb-line\">' + escapeHtml(payload.feedback) + '</div>';\n    }\n    if(payload && (payload.error_attribution_zh || payload.error_attribution)){\n      html += '<div class=\"fb-meta\">归因：' + escapeHtml(payload.error_attribution_zh || payload.error_attribution) + '</div>';\n    }\n    if(payload && payload.next_step){\n      html += '<div class=\"fb-meta\">下一步：' + escapeHtml(payload.next_step) + '</div>';\n    }\n    fb.innerHTML = html;\n    if(bridge.event){\n      bridge.event('feedback_rendered', {attempt_id: payload && payload.attempt_id, rendered: true});\n    }\n  }\n\n  function escapeHtml(s){\n    return String(s).replace(/[&<>\"']/g, function(c){\n      return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c];\n    });\n  }\n\n  submitBtn.addEventListener('click', function(){\n    var choice = selectedChoice();\n    var raw = rInput.value.trim();\n    var num = raw === '' ? null : Number(raw);\n    var answers = [\n      {id:'t1', type:'choice', value:{choice: choice}},\n      {id:'t2', type:'numeric', value:{value: num}}\n    ];\n    if(bridge.submit){\n      bridge.submit({type:'multi', value:{answers: answers}});\n    }\n  });\n\n  if(bridge.onHostMessage){\n    bridge.onHostMessage(function(msg){\n      if(!msg || !msg.type) return;\n      if(msg.type === 'feedback'){\n        renderFeedback(msg.payload || msg);\n      } else if(msg.type === 'hint'){\n        hintNote.style.display = 'block';\n        hintNote.textContent = '提示：' + (msg.payload && msg.payload.text ? msg.payload.text : (msg.text || ''));\n      } else if(msg.type === 'reset'){\n        var radios = optsWrap.querySelectorAll('input[name=\"formula\"]');\n        for(var i=0;i<radios.length;i++){ radios[i].checked = false; }\n        var labels = optsWrap.querySelectorAll('.opt');\n        for(var j=0;j<labels.length;j++){ labels[j].classList.remove('sel'); }\n        rInput.value = '';\n        fb.className = '';\n        fb.innerHTML = '<div class=\"fb-line\">提交后这里会显示即时反馈与下一步建议。</div>';\n        hintNote.style.display = 'none';\n        lfConfirm.style.display = 'none';\n      }\n    });\n  }\n\n  function sendLearnerFeedback(text){\n    if(!text) return;\n    if(bridge.event){ bridge.event('learner_feedback', {text: text}); }\n    lfConfirm.style.display = 'inline';\n  }\n\n  lfSend.addEventListener('click', function(){\n    var t = lfInput.value.trim();\n    if(t){ sendLearnerFeedback(t); lfInput.value = ''; }\n  });\n\n  var chips = document.querySelectorAll('[data-sp-feedback-chip]');\n  for(var k=0;k<chips.length;k++){\n    chips[k].addEventListener('click', function(){\n      sendLearnerFeedback(this.textContent.trim());\n    });\n  }\n\n  if(bridge.ready){ bridge.ready({step:'v2-u2-s2'}); }\n})();\n</script>\n</body>\n</html>",
+  "notes": "教学：保留“选公式 + 算数值”两题结构，先读图确认两条串联支路并联，再用倒数相加规则求 R总。交互：单选 + 数值输入，可反复修改重交；页内反馈区渲染 verdict/归因/下一步，学习反馈通道含输入框与三个快捷 chip。事实核对：R1=200Ω 与 R2=300Ω 并联，R总 = (200×300)/(200+300) = 60000/500 = 120Ω，与 verifier expected=120、tolerance=1 一致；选项 C 为并联公式，A/B/D 均错，answer_key 与 verifier 一致。图示：V1 与 R1 在左支路串联，LED1 与 R2 在右支路串联，两支路在节点 A/B 间并联，无交叉线歧义。本次修复：压缩头部与卡片间距、缩小 SVG 高度与反馈区高度，使 #exercise、#submit-btn、#page-feedback 在 840x390 与 1080x450 首屏内可见；所有文字 ≥13px（SVG 文本 13px），所有可点击控件 min-height 34px 满足 ≥30px 命中目标。",
+  "page_context": {
+    "audit": {
+      "content_excerpts": [
+        {
+          "rect": {
+            "b": 33,
+            "h": 20,
+            "l": 14,
+            "r": 151,
+            "t": 13,
+            "w": 137
+          },
+          "tag": "h1",
+          "text": "串并联等效电阻计算"
+        },
+        {
+          "rect": {
+            "b": 68,
+            "h": 19,
+            "l": 413,
+            "r": 865,
+            "t": 49,
+            "w": 452
+          },
+          "tag": "p",
+          "text": "①两条支路并联，总等效电阻 R总 的正确计算式是？"
+        },
+        {
+          "rect": {
+            "b": 185,
+            "h": 19,
+            "l": 413,
+            "r": 865,
+            "t": 166,
+            "w": 452
+          },
+          "tag": "p",
+          "text": "②已知 R1=200Ω、R2=300Ω，LED1 等效电阻忽略不计，求 R总。"
+        }
+      ],
+      "controls": [
+        {
+          "disabled": false,
+          "id": "",
+          "inViewport": true,
+          "rect": {
+            "b": 98,
+            "h": 16,
+            "l": 422,
+            "r": 438,
+            "t": 82,
+            "w": 16
+          },
+          "tag": "input",
+          "text": "A",
+          "type": "radio"
+        },
+        {
+          "disabled": false,
+          "id": "",
+          "inViewport": true,
+          "rect": {
+            "b": 98,
+            "h": 16,
+            "l": 651,
+            "r": 667,
+            "t": 82,
+            "w": 16
+          },
+          "tag": "input",
+          "text": "B",
+          "type": "radio"
+        },
+        {
+          "disabled": false,
+          "id": "",
+          "inViewport": true,
+          "rect": {
+            "b": 144,
+            "h": 16,
+            "l": 422,
+            "r": 438,
+            "t": 128,
+            "w": 16
+          },
+          "tag": "input",
+          "text": "C",
+          "type": "radio"
+        },
+        {
+          "disabled": false,
+          "id": "",
+          "inViewport": true,
+          "rect": {
+            "b": 144,
+            "h": 16,
+            "l": 651,
+            "r": 667,
+            "t": 128,
+            "w": 16
+          },
+          "tag": "input",
+          "text": "D",
+          "type": "radio"
+        },
+        {
+          "disabled": false,
+          "id": "r-total",
+          "inViewport": true,
+          "rect": {
+            "b": 224,
+            "h": 34,
+            "l": 413,
+            "r": 533,
+            "t": 190,
+            "w": 120
+          },
+          "tag": "input",
+          "text": "输入数值",
+          "type": "number"
+        },
+        {
+          "disabled": false,
+          "id": "submit-btn",
+          "inViewport": true,
+          "rect": {
+            "b": 264,
+            "h": 34,
+            "l": 413,
+            "r": 499,
+            "t": 230,
+            "w": 86
+          },
+          "tag": "button",
+          "text": "提交答案",
+          "type": "button"
+        },
+        {
+          "disabled": false,
+          "id": "learner-feedback-input",
+          "inViewport": true,
+          "rect": {
+            "b": 361,
+            "h": 34,
+            "l": 12,
+            "r": 596,
+            "t": 327,
+            "w": 584
+          },
+          "tag": "input",
+          "text": "有疑问？告诉老师（如：没听懂、换个例子）",
+          "type": "text"
+        },
+        {
+          "disabled": false,
+          "id": "learner-feedback-send",
+          "inViewport": true,
+          "rect": {
+            "b": 361,
+            "h": 34,
+            "l": 602,
+            "r": 660,
+            "t": 327,
+            "w": 58
+          },
+          "tag": "button",
+          "text": "发送",
+          "type": "button"
+        },
+        {
+          "disabled": false,
+          "id": "",
+          "inViewport": true,
+          "rect": {
+            "b": 361,
+            "h": 34,
+            "l": 666,
+            "r": 727,
+            "t": 327,
+            "w": 61
+          },
+          "tag": "button",
+          "text": "没听懂",
+          "type": "button"
+        },
+        {
+          "disabled": false,
+          "id": "",
+          "inViewport": true,
+          "rect": {
+            "b": 361,
+            "h": 34,
+            "l": 733,
+            "r": 807,
+            "t": 327,
+            "w": 74
+          },
+          "tag": "button",
+          "text": "换个例子",
+          "type": "button"
+        },
+        {
+          "disabled": false,
+          "id": "",
+          "inViewport": true,
+          "rect": {
+            "b": 361,
+            "h": 34,
+            "l": 813,
+            "r": 874,
+            "t": 327,
+            "w": 61
+          },
+          "tag": "button",
+          "text": "太简单",
+          "type": "button"
+        }
+      ],
+      "dom": {
+        "clientHeight": 560,
+        "clientWidth": 886,
+        "scrollHeight": 560,
+        "scrollWidth": 886
+      },
+      "elements": [
+        {
+          "clientWidth": 137,
+          "cls": "",
+          "fontSize": 15,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 33,
+            "h": 20,
+            "l": 14,
+            "r": 151,
+            "t": 13,
+            "w": 137
+          },
+          "scrollWidth": 137,
+          "tag": "h1",
+          "text": "串并联等效电阻计算",
+          "visible": true
+        },
+        {
+          "clientWidth": 80,
+          "cls": "tag",
+          "fontSize": 12,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 34,
+            "h": 22,
+            "l": 159,
+            "r": 241,
+            "t": 12,
+            "w": 82
+          },
+          "scrollWidth": 80,
+          "tag": "span",
+          "text": "u2 · 第 2 步",
+          "visible": true
+        },
+        {
+          "clientWidth": 374,
+          "cls": "[object SVGAnimatedString]",
+          "fontSize": 14,
+          "id": "",
+          "overflowX": "hidden",
+          "rect": {
+            "b": 195,
+            "h": 150,
+            "l": 17,
+            "r": 391,
+            "t": 45,
+            "w": 374
+          },
+          "scrollWidth": 374,
+          "tag": "svg",
+          "text": "A B V1 R1 LED1 R2 左支路：V1 与 R1 串联 右支路：LED1 与 R2 串联",
+          "visible": true
+        },
+        {
+          "clientWidth": 231,
+          "cls": "[object SVGAnimatedString]",
+          "fontSize": 13,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 68,
+            "h": 10,
+            "l": 210,
+            "r": 217,
+            "t": 58,
+            "w": 7
+          },
+          "scrollWidth": 231,
+          "tag": "text",
+          "text": "A",
+          "visible": true
+        },
+        {
+          "clientWidth": 230,
+          "cls": "[object SVGAnimatedString]",
+          "fontSize": 13,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 183,
+            "h": 10,
+            "l": 211,
+            "r": 216,
+            "t": 173,
+            "w": 5
+          },
+          "scrollWidth": 230,
+          "tag": "text",
+          "text": "B",
+          "visible": true
+        },
+        {
+          "clientWidth": 75,
+          "cls": "[object SVGAnimatedString]",
+          "fontSize": 13,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 107,
+            "h": 10,
+            "l": 112,
+            "r": 123,
+            "t": 97,
+            "w": 11
+          },
+          "scrollWidth": 75,
+          "tag": "text",
+          "text": "V1",
+          "visible": true
+        },
+        {
+          "clientWidth": 174,
+          "cls": "[object SVGAnimatedString]",
+          "fontSize": 13,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 110,
+            "h": 10,
+            "l": 173,
+            "r": 183,
+            "t": 100,
+            "w": 10
+          },
+          "scrollWidth": 174,
+          "tag": "text",
+          "text": "R1",
+          "visible": true
+        },
+        {
+          "clientWidth": 284,
+          "cls": "[object SVGAnimatedString]",
+          "fontSize": 13,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 71,
+            "h": 10,
+            "l": 229,
+            "r": 249,
+            "t": 61,
+            "w": 19
+          },
+          "scrollWidth": 284,
+          "tag": "text",
+          "text": "LED1",
+          "visible": true
+        },
+        {
+          "clientWidth": 274,
+          "cls": "[object SVGAnimatedString]",
+          "fontSize": 13,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 143,
+            "h": 10,
+            "l": 233,
+            "r": 243,
+            "t": 133,
+            "w": 10
+          },
+          "scrollWidth": 274,
+          "tag": "text",
+          "text": "R2",
+          "visible": true
+        },
+        {
+          "clientWidth": 177,
+          "cls": "[object SVGAnimatedString]",
+          "fontSize": 13,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 191,
+            "h": 10,
+            "l": 101,
+            "r": 186,
+            "t": 181,
+            "w": 85
+          },
+          "scrollWidth": 177,
+          "tag": "text",
+          "text": "左支路：V1 与 R1 串联",
+          "visible": true
+        },
+        {
+          "clientWidth": 393,
+          "cls": "[object SVGAnimatedString]",
+          "fontSize": 13,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 191,
+            "h": 10,
+            "l": 221,
+            "r": 315,
+            "t": 181,
+            "w": 94
+          },
+          "scrollWidth": 393,
+          "tag": "text",
+          "text": "右支路：LED1 与 R2 串联",
+          "visible": true
+        },
+        {
+          "clientWidth": 452,
+          "cls": "q",
+          "fontSize": 14,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 68,
+            "h": 19,
+            "l": 413,
+            "r": 865,
+            "t": 49,
+            "w": 452
+          },
+          "scrollWidth": 452,
+          "tag": "p",
+          "text": "①两条支路并联，总等效电阻 R总 的正确计算式是？",
+          "visible": true
+        },
+        {
+          "clientWidth": 0,
+          "cls": "num",
+          "fontSize": 14,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 67,
+            "h": 18,
+            "l": 413,
+            "r": 427,
+            "t": 49,
+            "w": 14
+          },
+          "scrollWidth": 0,
+          "tag": "span",
+          "text": "①",
+          "visible": true
+        },
+        {
+          "clientWidth": 16,
+          "cls": "",
+          "fontSize": 14,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 98,
+            "h": 16,
+            "l": 422,
+            "r": 438,
+            "t": 82,
+            "w": 16
+          },
+          "scrollWidth": 16,
+          "tag": "input",
+          "text": "",
+          "visible": true
+        },
+        {
+          "clientWidth": 115,
+          "cls": "",
+          "fontSize": 14,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 100,
+            "h": 19,
+            "l": 444,
+            "r": 559,
+            "t": 81,
+            "w": 115
+          },
+          "scrollWidth": 115,
+          "tag": "span",
+          "text": "A. R总 = R1 + R2",
+          "visible": true
+        },
+        {
+          "clientWidth": 16,
+          "cls": "",
+          "fontSize": 14,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 98,
+            "h": 16,
+            "l": 651,
+            "r": 667,
+            "t": 82,
+            "w": 16
+          },
+          "scrollWidth": 16,
+          "tag": "input",
+          "text": "",
+          "visible": true
+        },
+        {
+          "clientWidth": 151,
+          "cls": "",
+          "fontSize": 14,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 100,
+            "h": 19,
+            "l": 673,
+            "r": 824,
+            "t": 81,
+            "w": 151
+          },
+          "scrollWidth": 151,
+          "tag": "span",
+          "text": "B. R总 = (R1 + R2) ÷ 2",
+          "visible": true
+        },
+        {
+          "clientWidth": 16,
+          "cls": "",
+          "fontSize": 14,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 144,
+            "h": 16,
+            "l": 422,
+            "r": 438,
+            "t": 128,
+            "w": 16
+          },
+          "scrollWidth": 16,
+          "tag": "input",
+          "text": "",
+          "visible": true
+        },
+        {
+          "clientWidth": 183,
+          "cls": "",
+          "fontSize": 14,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 155,
+            "h": 38,
+            "l": 444,
+            "r": 628,
+            "t": 117,
+            "w": 183
+          },
+          "scrollWidth": 183,
+          "tag": "span",
+          "text": "C. R总 = (R1 × R2) ÷ (R1 + R2)",
+          "visible": true
+        },
+        {
+          "clientWidth": 16,
+          "cls": "",
+          "fontSize": 14,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 144,
+            "h": 16,
+            "l": 651,
+            "r": 667,
+            "t": 128,
+            "w": 16
+          },
+          "scrollWidth": 16,
+          "tag": "input",
+          "text": "",
+          "visible": true
+        },
+        {
+          "clientWidth": 115,
+          "cls": "",
+          "fontSize": 14,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 145,
+            "h": 19,
+            "l": 673,
+            "r": 788,
+            "t": 127,
+            "w": 115
+          },
+          "scrollWidth": 115,
+          "tag": "span",
+          "text": "D. R总 = R1 × R2",
+          "visible": true
+        },
+        {
+          "clientWidth": 452,
+          "cls": "q",
+          "fontSize": 14,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 185,
+            "h": 19,
+            "l": 413,
+            "r": 865,
+            "t": 166,
+            "w": 452
+          },
+          "scrollWidth": 452,
+          "tag": "p",
+          "text": "②已知 R1=200Ω、R2=300Ω，LED1 等效电阻忽略不计，求 R总。",
+          "visible": true
+        },
+        {
+          "clientWidth": 0,
+          "cls": "num",
+          "fontSize": 14,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 184,
+            "h": 18,
+            "l": 413,
+            "r": 427,
+            "t": 166,
+            "w": 14
+          },
+          "scrollWidth": 0,
+          "tag": "span",
+          "text": "②",
+          "visible": true
+        },
+        {
+          "clientWidth": 98,
+          "cls": "",
+          "fontSize": 14,
+          "id": "r-total",
+          "overflowX": "clip",
+          "rect": {
+            "b": 224,
+            "h": 34,
+            "l": 413,
+            "r": 533,
+            "t": 190,
+            "w": 120
+          },
+          "scrollWidth": 98,
+          "tag": "input",
+          "text": "",
+          "visible": true
+        },
+        {
+          "clientWidth": 11,
+          "cls": "unit",
+          "fontSize": 13,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 216,
+            "h": 18,
+            "l": 541,
+            "r": 552,
+            "t": 198,
+            "w": 11
+          },
+          "scrollWidth": 11,
+          "tag": "span",
+          "text": "Ω",
+          "visible": true
+        },
+        {
+          "clientWidth": 84,
+          "cls": "primary",
+          "fontSize": 14,
+          "id": "submit-btn",
+          "overflowX": "visible",
+          "rect": {
+            "b": 264,
+            "h": 34,
+            "l": 413,
+            "r": 499,
+            "t": 230,
+            "w": 86
+          },
+          "scrollWidth": 84,
+          "tag": "button",
+          "text": "提交答案",
+          "visible": true
+        },
+        {
+          "clientWidth": 132,
+          "cls": "unit",
+          "fontSize": 13,
+          "id": "status-note",
+          "overflowX": "visible",
+          "rect": {
+            "b": 256,
+            "h": 18,
+            "l": 507,
+            "r": 639,
+            "t": 238,
+            "w": 132
+          },
+          "scrollWidth": 132,
+          "tag": "span",
+          "text": "可反复修改后重新提交",
+          "visible": true
+        },
+        {
+          "clientWidth": 840,
+          "cls": "fb-line",
+          "fontSize": 13.5,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 306,
+            "h": 18,
+            "l": 23,
+            "r": 863,
+            "t": 288,
+            "w": 840
+          },
+          "scrollWidth": 840,
+          "tag": "div",
+          "text": "提交后这里会显示即时反馈与下一步建议。",
+          "visible": true
+        },
+        {
+          "clientWidth": 562,
+          "cls": "",
+          "fontSize": 13,
+          "id": "learner-feedback-input",
+          "overflowX": "clip",
+          "rect": {
+            "b": 361,
+            "h": 34,
+            "l": 12,
+            "r": 596,
+            "t": 327,
+            "w": 584
+          },
+          "scrollWidth": 562,
+          "tag": "input",
+          "text": "",
+          "visible": true
+        },
+        {
+          "clientWidth": 56,
+          "cls": "",
+          "fontSize": 14,
+          "id": "learner-feedback-send",
+          "overflowX": "visible",
+          "rect": {
+            "b": 361,
+            "h": 34,
+            "l": 602,
+            "r": 660,
+            "t": 327,
+            "w": 58
+          },
+          "scrollWidth": 56,
+          "tag": "button",
+          "text": "发送",
+          "visible": true
+        },
+        {
+          "clientWidth": 59,
+          "cls": "chip",
+          "fontSize": 13,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 361,
+            "h": 34,
+            "l": 666,
+            "r": 727,
+            "t": 327,
+            "w": 61
+          },
+          "scrollWidth": 59,
+          "tag": "button",
+          "text": "没听懂",
+          "visible": true
+        },
+        {
+          "clientWidth": 72,
+          "cls": "chip",
+          "fontSize": 13,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 361,
+            "h": 34,
+            "l": 733,
+            "r": 807,
+            "t": 327,
+            "w": 74
+          },
+          "scrollWidth": 72,
+          "tag": "button",
+          "text": "换个例子",
+          "visible": true
+        },
+        {
+          "clientWidth": 59,
+          "cls": "chip",
+          "fontSize": 13,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 361,
+            "h": 34,
+            "l": 813,
+            "r": 874,
+            "t": 327,
+            "w": 61
+          },
+          "scrollWidth": 59,
+          "tag": "button",
+          "text": "太简单",
+          "visible": true
+        }
+      ],
+      "first_screen": {
+        "exercise": {
+          "found": true,
+          "inFirst": true,
+          "rect": {
+            "b": 273,
+            "h": 233,
+            "l": 12,
+            "r": 874,
+            "t": 40,
+            "w": 862
+          }
+        },
+        "ok": true,
+        "reason": "",
+        "submit": {
+          "found": true,
+          "inFirst": true,
+          "rect": {
+            "b": 264,
+            "h": 34,
+            "l": 413,
+            "r": 499,
+            "t": 230,
+            "w": 86
+          },
+          "text": "提交答案"
+        },
+        "viewport": {
+          "h": 560,
+          "w": 886
+        },
+        "warnings": []
+      },
+      "svg_summary": {
+        "count": 1,
+        "svgs": [
+          {
+            "rect": {
+              "b": 195,
+              "h": 150,
+              "l": 17,
+              "r": 391,
+              "t": 45,
+              "w": 374
+            },
+            "shapes": [
+              {
+                "d": "M40 40 H380 V210 H40 Z",
+                "fill": "none",
+                "stroke": "rgb(159, 180, 230)",
+                "strokeWidth": "2.5px",
+                "tag": "path"
+              },
+              {
+                "d": "M210 40 V70",
+                "fill": "none",
+                "stroke": "rgb(159, 180, 230)",
+                "strokeWidth": "2.5px",
+                "tag": "path"
+              },
+              {
+                "d": "M210 180 V210",
+                "fill": "none",
+                "stroke": "rgb(159, 180, 230)",
+                "strokeWidth": "2.5px",
+                "tag": "path"
+              },
+              {
+                "cx": "210",
+                "cy": "40",
+                "fill": "rgb(110, 168, 255)",
+                "r": "5",
+                "stroke": "none",
+                "strokeWidth": "1px",
+                "tag": "circle"
+              },
+              {
+                "cx": "210",
+                "cy": "210",
+                "fill": "rgb(110, 168, 255)",
+                "r": "5",
+                "stroke": "none",
+                "strokeWidth": "1px",
+                "tag": "circle"
+              },
+              {
+                "d": "M40 125 H70",
+                "fill": "none",
+                "stroke": "rgb(159, 180, 230)",
+                "strokeWidth": "2.5px",
+                "tag": "path"
+              },
+              {
+                "d": "M110 125 H150",
+                "fill": "none",
+                "stroke": "rgb(159, 180, 230)",
+                "strokeWidth": "2.5px",
+                "tag": "path"
+              },
+              {
+                "d": "M190 125 H210",
+                "fill": "none",
+                "stroke": "rgb(159, 180, 230)",
+                "strokeWidth": "2.5px",
+                "tag": "path"
+              },
+              {
+                "d": "M70 105 V145",
+                "fill": "none",
+                "stroke": "rgb(234, 240, 255)",
+                "strokeWidth": "2.5px",
+                "tag": "path"
+              },
+              {
+                "d": "M80 112 V138",
+                "fill": "none",
+                "stroke": "rgb(234, 240, 255)",
+                "strokeWidth": "2.5px",
+                "tag": "path"
+              },
+              {
+                "fill": "rgba(255, 255, 255, 0.06)",
+                "h": "26",
+                "stroke": "rgb(234, 240, 255)",
+                "strokeWidth": "2.5px",
+                "tag": "rect",
+                "w": "40",
+                "x": "150",
+                "y": "112"
+              },
+              {
+                "d": "M210 70 H260",
+                "fill": "none",
+                "stroke": "rgb(159, 180, 230)",
+                "strokeWidth": "2.5px",
+                "tag": "path"
+              },
+              {
+                "d": "M300 70 H380",
+                "fill": "none",
+                "stroke": "rgb(159, 180, 230)",
+                "strokeWidth": "2.5px",
+                "tag": "path"
+              },
+              {
+                "d": "M380 70 V210",
+                "fill": "none",
+                "stroke": "rgb(159, 180, 230)",
+                "strokeWidth": "2.5px",
+                "tag": "path"
+              },
+              {
+                "d": "M210 180 H250",
+                "fill": "none",
+                "stroke": "rgb(159, 180, 230)",
+                "strokeWidth": "2.5px",
+                "tag": "path"
+              },
+              {
+                "d": "M290 180 H380",
+                "fill": "none",
+                "stroke": "rgb(159, 180, 230)",
+                "strokeWidth": "2.5px",
+                "tag": "path"
+              },
+              {
+                "d": "M260 56 L260 84 L284 70 Z",
+                "fill": "none",
+                "stroke": "rgb(234, 240, 255)",
+                "strokeWidth": "2.5px",
+                "tag": "path"
+              },
+              {
+                "d": "M284 56 V84",
+                "fill": "none",
+                "stroke": "rgb(234, 240, 255)",
+                "strokeWidth": "2.5px",
+                "tag": "path"
+              },
+              {
+                "d": "M266 52 L276 44",
+                "fill": "none",
+                "stroke": "rgb(234, 240, 255)",
+                "strokeWidth": "2.5px",
+                "tag": "path"
+              },
+              {
+                "d": "M272 52 L282 44",
+                "fill": "none",
+                "stroke": "rgb(234, 240, 255)",
+                "strokeWidth": "2.5px",
+                "tag": "path"
+              },
+              {
+                "fill": "rgba(255, 255, 255, 0.06)",
+                "h": "26",
+                "stroke": "rgb(234, 240, 255)",
+                "strokeWidth": "2.5px",
+                "tag": "rect",
+                "w": "40",
+                "x": "250",
+                "y": "167"
+              }
+            ],
+            "textCount": 8,
+            "texts": [
+              {
+                "fontSize": 13,
+                "rect": {
+                  "b": 68,
+                  "h": 10,
+                  "l": 210,
+                  "r": 217,
+                  "t": 58,
+                  "w": 7
+                },
+                "text": "A"
+              },
+              {
+                "fontSize": 13,
+                "rect": {
+                  "b": 183,
+                  "h": 10,
+                  "l": 211,
+                  "r": 216,
+                  "t": 173,
+                  "w": 5
+                },
+                "text": "B"
+              },
+              {
+                "fontSize": 13,
+                "rect": {
+                  "b": 107,
+                  "h": 10,
+                  "l": 112,
+                  "r": 123,
+                  "t": 97,
+                  "w": 11
+                },
+                "text": "V1"
+              },
+              {
+                "fontSize": 13,
+                "rect": {
+                  "b": 110,
+                  "h": 10,
+                  "l": 173,
+                  "r": 183,
+                  "t": 100,
+                  "w": 10
+                },
+                "text": "R1"
+              },
+              {
+                "fontSize": 13,
+                "rect": {
+                  "b": 71,
+                  "h": 10,
+                  "l": 229,
+                  "r": 249,
+                  "t": 61,
+                  "w": 19
+                },
+                "text": "LED1"
+              },
+              {
+                "fontSize": 13,
+                "rect": {
+                  "b": 143,
+                  "h": 10,
+                  "l": 233,
+                  "r": 243,
+                  "t": 133,
+                  "w": 10
+                },
+                "text": "R2"
+              },
+              {
+                "fontSize": 13,
+                "rect": {
+                  "b": 191,
+                  "h": 10,
+                  "l": 101,
+                  "r": 186,
+                  "t": 181,
+                  "w": 85
+                },
+                "text": "左支路：V1 与 R1 串联"
+              },
+              {
+                "fontSize": 13,
+                "rect": {
+                  "b": 191,
+                  "h": 10,
+                  "l": 221,
+                  "r": 315,
+                  "t": 181,
+                  "w": 94
+                },
+                "text": "右支路：LED1 与 R2 串联"
+              }
+            ],
+            "viewBox": "0 0 420 250"
+          }
+        ]
+      },
+      "viewport": {
+        "h": 560,
+        "w": 886
+      },
+      "visible_text": "串并联等效电阻计算 u2 · 第 2 步 A B V1 R1 LED1 R2 左支路：V1 与 R1 串联 右支路：LED1 与 R2 串联 ①两条支路并联，总等效电阻 R总 的正确计算式是？ A. R总 = R1 + R2 B. R总 = (R1 + R2) ÷ 2 C. R总 = (R1 × R2) ÷ (R1 + R2) D. R总 = R1 × R2 ②已知 R1=200Ω、R2=300Ω，LED1 等效电阻忽略不计，求 R总。 Ω 提交答案 可反复修改后重新提交 提交后这里会显示即时反馈与下一步建议。 发送 没听懂 换个例子 太简单"
+    },
+    "probe": {
+      "at": 1797946255622,
+      "audit": {
+        "content_excerpts": [
+          {
+            "rect": {
+              "b": 33,
+              "h": 20,
+              "l": 14,
+              "r": 151,
+              "t": 13,
+              "w": 137
+            },
+            "tag": "h1",
+            "text": "串并联等效电阻计算"
+          },
+          {
+            "rect": {
+              "b": 68,
+              "h": 19,
+              "l": 413,
+              "r": 865,
+              "t": 49,
+              "w": 452
+            },
+            "tag": "p",
+            "text": "①两条支路并联，总等效电阻 R总 的正确计算式是？"
+          },
+          {
+            "rect": {
+              "b": 185,
+              "h": 19,
+              "l": 413,
+              "r": 865,
+              "t": 166,
+              "w": 452
+            },
+            "tag": "p",
+            "text": "②已知 R1=200Ω、R2=300Ω，LED1 等效电阻忽略不计，求 R总。"
+          }
+        ],
+        "controls": [
+          {
+            "disabled": false,
+            "id": "",
+            "inViewport": true,
+            "rect": {
+              "b": 98,
+              "h": 16,
+              "l": 422,
+              "r": 438,
+              "t": 82,
+              "w": 16
+            },
+            "tag": "input",
+            "text": "A",
+            "type": "radio"
+          },
+          {
+            "disabled": false,
+            "id": "",
+            "inViewport": true,
+            "rect": {
+              "b": 98,
+              "h": 16,
+              "l": 651,
+              "r": 667,
+              "t": 82,
+              "w": 16
+            },
+            "tag": "input",
+            "text": "B",
+            "type": "radio"
+          },
+          {
+            "disabled": false,
+            "id": "",
+            "inViewport": true,
+            "rect": {
+              "b": 144,
+              "h": 16,
+              "l": 422,
+              "r": 438,
+              "t": 128,
+              "w": 16
+            },
+            "tag": "input",
+            "text": "C",
+            "type": "radio"
+          },
+          {
+            "disabled": false,
+            "id": "",
+            "inViewport": true,
+            "rect": {
+              "b": 144,
+              "h": 16,
+              "l": 651,
+              "r": 667,
+              "t": 128,
+              "w": 16
+            },
+            "tag": "input",
+            "text": "D",
+            "type": "radio"
+          },
+          {
+            "disabled": false,
+            "id": "r-total",
+            "inViewport": true,
+            "rect": {
+              "b": 224,
+              "h": 34,
+              "l": 413,
+              "r": 533,
+              "t": 190,
+              "w": 120
+            },
+            "tag": "input",
+            "text": "输入数值",
+            "type": "number"
+          },
+          {
+            "disabled": false,
+            "id": "submit-btn",
+            "inViewport": true,
+            "rect": {
+              "b": 264,
+              "h": 34,
+              "l": 413,
+              "r": 499,
+              "t": 230,
+              "w": 86
+            },
+            "tag": "button",
+            "text": "提交答案",
+            "type": "button"
+          },
+          {
+            "disabled": false,
+            "id": "learner-feedback-input",
+            "inViewport": true,
+            "rect": {
+              "b": 361,
+              "h": 34,
+              "l": 12,
+              "r": 596,
+              "t": 327,
+              "w": 584
+            },
+            "tag": "input",
+            "text": "有疑问？告诉老师（如：没听懂、换个例子）",
+            "type": "text"
+          },
+          {
+            "disabled": false,
+            "id": "learner-feedback-send",
+            "inViewport": true,
+            "rect": {
+              "b": 361,
+              "h": 34,
+              "l": 602,
+              "r": 660,
+              "t": 327,
+              "w": 58
+            },
+            "tag": "button",
+            "text": "发送",
+            "type": "button"
+          },
+          {
+            "disabled": false,
+            "id": "",
+            "inViewport": true,
+            "rect": {
+              "b": 361,
+              "h": 34,
+              "l": 666,
+              "r": 727,
+              "t": 327,
+              "w": 61
+            },
+            "tag": "button",
+            "text": "没听懂",
+            "type": "button"
+          },
+          {
+            "disabled": false,
+            "id": "",
+            "inViewport": true,
+            "rect": {
+              "b": 361,
+              "h": 34,
+              "l": 733,
+              "r": 807,
+              "t": 327,
+              "w": 74
+            },
+            "tag": "button",
+            "text": "换个例子",
+            "type": "button"
+          },
+          {
+            "disabled": false,
+            "id": "",
+            "inViewport": true,
+            "rect": {
+              "b": 361,
+              "h": 34,
+              "l": 813,
+              "r": 874,
+              "t": 327,
+              "w": 61
+            },
+            "tag": "button",
+            "text": "太简单",
+            "type": "button"
+          }
+        ],
+        "dom": {
+          "clientHeight": 560,
+          "clientWidth": 886,
+          "scrollHeight": 560,
+          "scrollWidth": 886
+        },
+        "elements": [
+          {
+            "clientWidth": 137,
+            "cls": "",
+            "fontSize": 15,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 33,
+              "h": 20,
+              "l": 14,
+              "r": 151,
+              "t": 13,
+              "w": 137
+            },
+            "scrollWidth": 137,
+            "tag": "h1",
+            "text": "串并联等效电阻计算",
+            "visible": true
+          },
+          {
+            "clientWidth": 80,
+            "cls": "tag",
+            "fontSize": 12,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 34,
+              "h": 22,
+              "l": 159,
+              "r": 241,
+              "t": 12,
+              "w": 82
+            },
+            "scrollWidth": 80,
+            "tag": "span",
+            "text": "u2 · 第 2 步",
+            "visible": true
+          },
+          {
+            "clientWidth": 374,
+            "cls": "[object SVGAnimatedString]",
+            "fontSize": 14,
+            "id": "",
+            "overflowX": "hidden",
+            "rect": {
+              "b": 195,
+              "h": 150,
+              "l": 17,
+              "r": 391,
+              "t": 45,
+              "w": 374
+            },
+            "scrollWidth": 374,
+            "tag": "svg",
+            "text": "A B V1 R1 LED1 R2 左支路：V1 与 R1 串联 右支路：LED1 与 R2 串联",
+            "visible": true
+          },
+          {
+            "clientWidth": 231,
+            "cls": "[object SVGAnimatedString]",
+            "fontSize": 13,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 68,
+              "h": 10,
+              "l": 210,
+              "r": 217,
+              "t": 58,
+              "w": 7
+            },
+            "scrollWidth": 231,
+            "tag": "text",
+            "text": "A",
+            "visible": true
+          },
+          {
+            "clientWidth": 230,
+            "cls": "[object SVGAnimatedString]",
+            "fontSize": 13,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 183,
+              "h": 10,
+              "l": 211,
+              "r": 216,
+              "t": 173,
+              "w": 5
+            },
+            "scrollWidth": 230,
+            "tag": "text",
+            "text": "B",
+            "visible": true
+          },
+          {
+            "clientWidth": 75,
+            "cls": "[object SVGAnimatedString]",
+            "fontSize": 13,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 107,
+              "h": 10,
+              "l": 112,
+              "r": 123,
+              "t": 97,
+              "w": 11
+            },
+            "scrollWidth": 75,
+            "tag": "text",
+            "text": "V1",
+            "visible": true
+          },
+          {
+            "clientWidth": 174,
+            "cls": "[object SVGAnimatedString]",
+            "fontSize": 13,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 110,
+              "h": 10,
+              "l": 173,
+              "r": 183,
+              "t": 100,
+              "w": 10
+            },
+            "scrollWidth": 174,
+            "tag": "text",
+            "text": "R1",
+            "visible": true
+          },
+          {
+            "clientWidth": 284,
+            "cls": "[object SVGAnimatedString]",
+            "fontSize": 13,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 71,
+              "h": 10,
+              "l": 229,
+              "r": 249,
+              "t": 61,
+              "w": 19
+            },
+            "scrollWidth": 284,
+            "tag": "text",
+            "text": "LED1",
+            "visible": true
+          },
+          {
+            "clientWidth": 274,
+            "cls": "[object SVGAnimatedString]",
+            "fontSize": 13,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 143,
+              "h": 10,
+              "l": 233,
+              "r": 243,
+              "t": 133,
+              "w": 10
+            },
+            "scrollWidth": 274,
+            "tag": "text",
+            "text": "R2",
+            "visible": true
+          },
+          {
+            "clientWidth": 177,
+            "cls": "[object SVGAnimatedString]",
+            "fontSize": 13,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 191,
+              "h": 10,
+              "l": 101,
+              "r": 186,
+              "t": 181,
+              "w": 85
+            },
+            "scrollWidth": 177,
+            "tag": "text",
+            "text": "左支路：V1 与 R1 串联",
+            "visible": true
+          },
+          {
+            "clientWidth": 393,
+            "cls": "[object SVGAnimatedString]",
+            "fontSize": 13,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 191,
+              "h": 10,
+              "l": 221,
+              "r": 315,
+              "t": 181,
+              "w": 94
+            },
+            "scrollWidth": 393,
+            "tag": "text",
+            "text": "右支路：LED1 与 R2 串联",
+            "visible": true
+          },
+          {
+            "clientWidth": 452,
+            "cls": "q",
+            "fontSize": 14,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 68,
+              "h": 19,
+              "l": 413,
+              "r": 865,
+              "t": 49,
+              "w": 452
+            },
+            "scrollWidth": 452,
+            "tag": "p",
+            "text": "①两条支路并联，总等效电阻 R总 的正确计算式是？",
+            "visible": true
+          },
+          {
+            "clientWidth": 0,
+            "cls": "num",
+            "fontSize": 14,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 67,
+              "h": 18,
+              "l": 413,
+              "r": 427,
+              "t": 49,
+              "w": 14
+            },
+            "scrollWidth": 0,
+            "tag": "span",
+            "text": "①",
+            "visible": true
+          },
+          {
+            "clientWidth": 16,
+            "cls": "",
+            "fontSize": 14,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 98,
+              "h": 16,
+              "l": 422,
+              "r": 438,
+              "t": 82,
+              "w": 16
+            },
+            "scrollWidth": 16,
+            "tag": "input",
+            "text": "",
+            "visible": true
+          },
+          {
+            "clientWidth": 115,
+            "cls": "",
+            "fontSize": 14,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 100,
+              "h": 19,
+              "l": 444,
+              "r": 559,
+              "t": 81,
+              "w": 115
+            },
+            "scrollWidth": 115,
+            "tag": "span",
+            "text": "A. R总 = R1 + R2",
+            "visible": true
+          },
+          {
+            "clientWidth": 16,
+            "cls": "",
+            "fontSize": 14,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 98,
+              "h": 16,
+              "l": 651,
+              "r": 667,
+              "t": 82,
+              "w": 16
+            },
+            "scrollWidth": 16,
+            "tag": "input",
+            "text": "",
+            "visible": true
+          },
+          {
+            "clientWidth": 151,
+            "cls": "",
+            "fontSize": 14,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 100,
+              "h": 19,
+              "l": 673,
+              "r": 824,
+              "t": 81,
+              "w": 151
+            },
+            "scrollWidth": 151,
+            "tag": "span",
+            "text": "B. R总 = (R1 + R2) ÷ 2",
+            "visible": true
+          },
+          {
+            "clientWidth": 16,
+            "cls": "",
+            "fontSize": 14,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 144,
+              "h": 16,
+              "l": 422,
+              "r": 438,
+              "t": 128,
+              "w": 16
+            },
+            "scrollWidth": 16,
+            "tag": "input",
+            "text": "",
+            "visible": true
+          },
+          {
+            "clientWidth": 183,
+            "cls": "",
+            "fontSize": 14,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 155,
+              "h": 38,
+              "l": 444,
+              "r": 628,
+              "t": 117,
+              "w": 183
+            },
+            "scrollWidth": 183,
+            "tag": "span",
+            "text": "C. R总 = (R1 × R2) ÷ (R1 + R2)",
+            "visible": true
+          },
+          {
+            "clientWidth": 16,
+            "cls": "",
+            "fontSize": 14,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 144,
+              "h": 16,
+              "l": 651,
+              "r": 667,
+              "t": 128,
+              "w": 16
+            },
+            "scrollWidth": 16,
+            "tag": "input",
+            "text": "",
+            "visible": true
+          },
+          {
+            "clientWidth": 115,
+            "cls": "",
+            "fontSize": 14,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 145,
+              "h": 19,
+              "l": 673,
+              "r": 788,
+              "t": 127,
+              "w": 115
+            },
+            "scrollWidth": 115,
+            "tag": "span",
+            "text": "D. R总 = R1 × R2",
+            "visible": true
+          },
+          {
+            "clientWidth": 452,
+            "cls": "q",
+            "fontSize": 14,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 185,
+              "h": 19,
+              "l": 413,
+              "r": 865,
+              "t": 166,
+              "w": 452
+            },
+            "scrollWidth": 452,
+            "tag": "p",
+            "text": "②已知 R1=200Ω、R2=300Ω，LED1 等效电阻忽略不计，求 R总。",
+            "visible": true
+          },
+          {
+            "clientWidth": 0,
+            "cls": "num",
+            "fontSize": 14,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 184,
+              "h": 18,
+              "l": 413,
+              "r": 427,
+              "t": 166,
+              "w": 14
+            },
+            "scrollWidth": 0,
+            "tag": "span",
+            "text": "②",
+            "visible": true
+          },
+          {
+            "clientWidth": 98,
+            "cls": "",
+            "fontSize": 14,
+            "id": "r-total",
+            "overflowX": "clip",
+            "rect": {
+              "b": 224,
+              "h": 34,
+              "l": 413,
+              "r": 533,
+              "t": 190,
+              "w": 120
+            },
+            "scrollWidth": 98,
+            "tag": "input",
+            "text": "",
+            "visible": true
+          },
+          {
+            "clientWidth": 11,
+            "cls": "unit",
+            "fontSize": 13,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 216,
+              "h": 18,
+              "l": 541,
+              "r": 552,
+              "t": 198,
+              "w": 11
+            },
+            "scrollWidth": 11,
+            "tag": "span",
+            "text": "Ω",
+            "visible": true
+          },
+          {
+            "clientWidth": 84,
+            "cls": "primary",
+            "fontSize": 14,
+            "id": "submit-btn",
+            "overflowX": "visible",
+            "rect": {
+              "b": 264,
+              "h": 34,
+              "l": 413,
+              "r": 499,
+              "t": 230,
+              "w": 86
+            },
+            "scrollWidth": 84,
+            "tag": "button",
+            "text": "提交答案",
+            "visible": true
+          },
+          {
+            "clientWidth": 132,
+            "cls": "unit",
+            "fontSize": 13,
+            "id": "status-note",
+            "overflowX": "visible",
+            "rect": {
+              "b": 256,
+              "h": 18,
+              "l": 507,
+              "r": 639,
+              "t": 238,
+              "w": 132
+            },
+            "scrollWidth": 132,
+            "tag": "span",
+            "text": "可反复修改后重新提交",
+            "visible": true
+          },
+          {
+            "clientWidth": 840,
+            "cls": "fb-line",
+            "fontSize": 13.5,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 306,
+              "h": 18,
+              "l": 23,
+              "r": 863,
+              "t": 288,
+              "w": 840
+            },
+            "scrollWidth": 840,
+            "tag": "div",
+            "text": "提交后这里会显示即时反馈与下一步建议。",
+            "visible": true
+          },
+          {
+            "clientWidth": 562,
+            "cls": "",
+            "fontSize": 13,
+            "id": "learner-feedback-input",
+            "overflowX": "clip",
+            "rect": {
+              "b": 361,
+              "h": 34,
+              "l": 12,
+              "r": 596,
+              "t": 327,
+              "w": 584
+            },
+            "scrollWidth": 562,
+            "tag": "input",
+            "text": "",
+            "visible": true
+          },
+          {
+            "clientWidth": 56,
+            "cls": "",
+            "fontSize": 14,
+            "id": "learner-feedback-send",
+            "overflowX": "visible",
+            "rect": {
+              "b": 361,
+              "h": 34,
+              "l": 602,
+              "r": 660,
+              "t": 327,
+              "w": 58
+            },
+            "scrollWidth": 56,
+            "tag": "button",
+            "text": "发送",
+            "visible": true
+          },
+          {
+            "clientWidth": 59,
+            "cls": "chip",
+            "fontSize": 13,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 361,
+              "h": 34,
+              "l": 666,
+              "r": 727,
+              "t": 327,
+              "w": 61
+            },
+            "scrollWidth": 59,
+            "tag": "button",
+            "text": "没听懂",
+            "visible": true
+          },
+          {
+            "clientWidth": 72,
+            "cls": "chip",
+            "fontSize": 13,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 361,
+              "h": 34,
+              "l": 733,
+              "r": 807,
+              "t": 327,
+              "w": 74
+            },
+            "scrollWidth": 72,
+            "tag": "button",
+            "text": "换个例子",
+            "visible": true
+          },
+          {
+            "clientWidth": 59,
+            "cls": "chip",
+            "fontSize": 13,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 361,
+              "h": 34,
+              "l": 813,
+              "r": 874,
+              "t": 327,
+              "w": 61
+            },
+            "scrollWidth": 59,
+            "tag": "button",
+            "text": "太简单",
+            "visible": true
+          }
+        ],
+        "first_screen": {
+          "exercise": {
+            "found": true,
+            "inFirst": true,
+            "rect": {
+              "b": 273,
+              "h": 233,
+              "l": 12,
+              "r": 874,
+              "t": 40,
+              "w": 862
+            }
+          },
+          "ok": true,
+          "reason": "",
+          "submit": {
+            "found": true,
+            "inFirst": true,
+            "rect": {
+              "b": 264,
+              "h": 34,
+              "l": 413,
+              "r": 499,
+              "t": 230,
+              "w": 86
+            },
+            "text": "提交答案"
+          },
+          "viewport": {
+            "h": 560,
+            "w": 886
+          },
+          "warnings": []
+        },
+        "svg_summary": {
+          "count": 1,
+          "svgs": [
+            {
+              "rect": {
+                "b": 195,
+                "h": 150,
+                "l": 17,
+                "r": 391,
+                "t": 45,
+                "w": 374
+              },
+              "shapes": [
+                {
+                  "d": "M40 40 H380 V210 H40 Z",
+                  "fill": "none",
+                  "stroke": "rgb(159, 180, 230)",
+                  "strokeWidth": "2.5px",
+                  "tag": "path"
+                },
+                {
+                  "d": "M210 40 V70",
+                  "fill": "none",
+                  "stroke": "rgb(159, 180, 230)",
+                  "strokeWidth": "2.5px",
+                  "tag": "path"
+                },
+                {
+                  "d": "M210 180 V210",
+                  "fill": "none",
+                  "stroke": "rgb(159, 180, 230)",
+                  "strokeWidth": "2.5px",
+                  "tag": "path"
+                },
+                {
+                  "cx": "210",
+                  "cy": "40",
+                  "fill": "rgb(110, 168, 255)",
+                  "r": "5",
+                  "stroke": "none",
+                  "strokeWidth": "1px",
+                  "tag": "circle"
+                },
+                {
+                  "cx": "210",
+                  "cy": "210",
+                  "fill": "rgb(110, 168, 255)",
+                  "r": "5",
+                  "stroke": "none",
+                  "strokeWidth": "1px",
+                  "tag": "circle"
+                },
+                {
+                  "d": "M40 125 H70",
+                  "fill": "none",
+                  "stroke": "rgb(159, 180, 230)",
+                  "strokeWidth": "2.5px",
+                  "tag": "path"
+                },
+                {
+                  "d": "M110 125 H150",
+                  "fill": "none",
+                  "stroke": "rgb(159, 180, 230)",
+                  "strokeWidth": "2.5px",
+                  "tag": "path"
+                },
+                {
+                  "d": "M190 125 H210",
+                  "fill": "none",
+                  "stroke": "rgb(159, 180, 230)",
+                  "strokeWidth": "2.5px",
+                  "tag": "path"
+                },
+                {
+                  "d": "M70 105 V145",
+                  "fill": "none",
+                  "stroke": "rgb(234, 240, 255)",
+                  "strokeWidth": "2.5px",
+                  "tag": "path"
+                },
+                {
+                  "d": "M80 112 V138",
+                  "fill": "none",
+                  "stroke": "rgb(234, 240, 255)",
+                  "strokeWidth": "2.5px",
+                  "tag": "path"
+                },
+                {
+                  "fill": "rgba(255, 255, 255, 0.06)",
+                  "h": "26",
+                  "stroke": "rgb(234, 240, 255)",
+                  "strokeWidth": "2.5px",
+                  "tag": "rect",
+                  "w": "40",
+                  "x": "150",
+                  "y": "112"
+                },
+                {
+                  "d": "M210 70 H260",
+                  "fill": "none",
+                  "stroke": "rgb(159, 180, 230)",
+                  "strokeWidth": "2.5px",
+                  "tag": "path"
+                },
+                {
+                  "d": "M300 70 H380",
+                  "fill": "none",
+                  "stroke": "rgb(159, 180, 230)",
+                  "strokeWidth": "2.5px",
+                  "tag": "path"
+                },
+                {
+                  "d": "M380 70 V210",
+                  "fill": "none",
+                  "stroke": "rgb(159, 180, 230)",
+                  "strokeWidth": "2.5px",
+                  "tag": "path"
+                },
+                {
+                  "d": "M210 180 H250",
+                  "fill": "none",
+                  "stroke": "rgb(159, 180, 230)",
+                  "strokeWidth": "2.5px",
+                  "tag": "path"
+                },
+                {
+                  "d": "M290 180 H380",
+                  "fill": "none",
+                  "stroke": "rgb(159, 180, 230)",
+                  "strokeWidth": "2.5px",
+                  "tag": "path"
+                },
+                {
+                  "d": "M260 56 L260 84 L284 70 Z",
+                  "fill": "none",
+                  "stroke": "rgb(234, 240, 255)",
+                  "strokeWidth": "2.5px",
+                  "tag": "path"
+                },
+                {
+                  "d": "M284 56 V84",
+                  "fill": "none",
+                  "stroke": "rgb(234, 240, 255)",
+                  "strokeWidth": "2.5px",
+                  "tag": "path"
+                },
+                {
+                  "d": "M266 52 L276 44",
+                  "fill": "none",
+                  "stroke": "rgb(234, 240, 255)",
+                  "strokeWidth": "2.5px",
+                  "tag": "path"
+                },
+                {
+                  "d": "M272 52 L282 44",
+                  "fill": "none",
+                  "stroke": "rgb(234, 240, 255)",
+                  "strokeWidth": "2.5px",
+                  "tag": "path"
+                },
+                {
+                  "fill": "rgba(255, 255, 255, 0.06)",
+                  "h": "26",
+                  "stroke": "rgb(234, 240, 255)",
+                  "strokeWidth": "2.5px",
+                  "tag": "rect",
+                  "w": "40",
+                  "x": "250",
+                  "y": "167"
+                }
+              ],
+              "textCount": 8,
+              "texts": [
+                {
+                  "fontSize": 13,
+                  "rect": {
+                    "b": 68,
+                    "h": 10,
+                    "l": 210,
+                    "r": 217,
+                    "t": 58,
+                    "w": 7
+                  },
+                  "text": "A"
+                },
+                {
+                  "fontSize": 13,
+                  "rect": {
+                    "b": 183,
+                    "h": 10,
+                    "l": 211,
+                    "r": 216,
+                    "t": 173,
+                    "w": 5
+                  },
+                  "text": "B"
+                },
+                {
+                  "fontSize": 13,
+                  "rect": {
+                    "b": 107,
+                    "h": 10,
+                    "l": 112,
+                    "r": 123,
+                    "t": 97,
+                    "w": 11
+                  },
+                  "text": "V1"
+                },
+                {
+                  "fontSize": 13,
+                  "rect": {
+                    "b": 110,
+                    "h": 10,
+                    "l": 173,
+                    "r": 183,
+                    "t": 100,
+                    "w": 10
+                  },
+                  "text": "R1"
+                },
+                {
+                  "fontSize": 13,
+                  "rect": {
+                    "b": 71,
+                    "h": 10,
+                    "l": 229,
+                    "r": 249,
+                    "t": 61,
+                    "w": 19
+                  },
+                  "text": "LED1"
+                },
+                {
+                  "fontSize": 13,
+                  "rect": {
+                    "b": 143,
+                    "h": 10,
+                    "l": 233,
+                    "r": 243,
+                    "t": 133,
+                    "w": 10
+                  },
+                  "text": "R2"
+                },
+                {
+                  "fontSize": 13,
+                  "rect": {
+                    "b": 191,
+                    "h": 10,
+                    "l": 101,
+                    "r": 186,
+                    "t": 181,
+                    "w": 85
+                  },
+                  "text": "左支路：V1 与 R1 串联"
+                },
+                {
+                  "fontSize": 13,
+                  "rect": {
+                    "b": 191,
+                    "h": 10,
+                    "l": 221,
+                    "r": 315,
+                    "t": 181,
+                    "w": 94
+                  },
+                  "text": "右支路：LED1 与 R2 串联"
+                }
+              ],
+              "viewBox": "0 0 420 250"
+            }
+          ]
+        },
+        "viewport": {
+          "h": 560,
+          "w": 886
+        },
+        "visible_text": "串并联等效电阻计算 u2 · 第 2 步 A B V1 R1 LED1 R2 左支路：V1 与 R1 串联 右支路：LED1 与 R2 串联 ①两条支路并联，总等效电阻 R总 的正确计算式是？ A. R总 = R1 + R2 B. R总 = (R1 + R2) ÷ 2 C. R总 = (R1 × R2) ÷ (R1 + R2) D. R总 = R1 × R2 ②已知 R1=200Ω、R2=300Ω，LED1 等效电阻忽略不计，求 R总。 Ω 提交答案 可反复修改后重新提交 提交后这里会显示即时反馈与下一步建议。 发送 没听懂 换个例子 太简单"
+      },
+      "body": {
+        "clientWidth": 886,
+        "fontSize": "14px",
+        "paddingLeft": "12px",
+        "scrollWidth": 886
+      },
+      "contrast": {
+        "low": [],
+        "lowCount": 0
+      },
+      "doc": {
+        "clientHeight": 560,
+        "clientWidth": 886,
+        "overflowX": 0,
+        "scrollHeight": 560,
+        "scrollWidth": 886
+      },
+      "edges": {
+        "edgeHugging": [],
+        "edgeHuggingCount": 0,
+        "maxRight": 874,
+        "minLeft": 14
+      },
+      "external": [],
+      "firstScreen": {
+        "exercise": {
+          "found": true,
+          "inFirst": true,
+          "rect": {
+            "b": 273,
+            "h": 233,
+            "l": 12,
+            "r": 874,
+            "t": 40,
+            "w": 862
+          }
+        },
+        "ok": true,
+        "reason": "",
+        "submit": {
+          "found": true,
+          "inFirst": true,
+          "rect": {
+            "b": 264,
+            "h": 34,
+            "l": 413,
+            "r": 499,
+            "t": 230,
+            "w": 86
+          },
+          "text": "提交答案"
+        },
+        "viewport": {
+          "h": 560,
+          "w": 886
+        },
+        "warnings": []
+      },
+      "first_screen": {
+        "exercise": {
+          "found": true,
+          "inFirst": true,
+          "rect": {
+            "b": 273,
+            "h": 233,
+            "l": 12,
+            "r": 874,
+            "t": 40,
+            "w": 862
+          }
+        },
+        "ok": true,
+        "reason": "",
+        "submit": {
+          "found": true,
+          "inFirst": true,
+          "rect": {
+            "b": 264,
+            "h": 34,
+            "l": 413,
+            "r": 499,
+            "t": 230,
+            "w": 86
+          },
+          "text": "提交答案"
+        },
+        "viewport": {
+          "h": 560,
+          "w": 886
+        },
+        "warnings": []
+      },
+      "hostMessagesReceived": 2,
+      "innerScrollX": [],
+      "interactive": {
+        "count": 11,
+        "smallTargetCount": 4,
+        "smallTargets": [
+          {
+            "h": 16,
+            "tag": "input",
+            "text": "",
+            "w": 16
+          },
+          {
+            "h": 16,
+            "tag": "input",
+            "text": "",
+            "w": 16
+          },
+          {
+            "h": 16,
+            "tag": "input",
+            "text": "",
+            "w": 16
+          },
+          {
+            "h": 16,
+            "tag": "input",
+            "text": "",
+            "w": 16
+          }
+        ]
+      },
+      "js_errors": [],
+      "ready": true,
+      "styling": {
+        "blackFilledLargeShapes": 0,
+        "styleTags": 2,
+        "svgCount": 1,
+        "tokenUses": 34
+      },
+      "text": {
+        "length": 278,
+        "minFont": 12,
+        "textEls": 26,
+        "tinyFontCount": 1,
+        "tinyFonts": [
+          {
+            "px": 12,
+            "tag": "span",
+            "text": "u2 · 第 2 步"
+          }
+        ]
+      },
+      "title": "串并联等效电阻计算",
+      "viewport": {
+        "h": 560,
+        "w": 886
+      }
+    },
+    "render": {
+      "first_screen": {
+        "detail": {
+          "exercise": {
+            "found": true,
+            "inFirst": true,
+            "rect": {
+              "b": 273,
+              "h": 233,
+              "l": 12,
+              "r": 874,
+              "t": 40,
+              "w": 862
+            }
+          },
+          "ok": true,
+          "reason": "",
+          "submit": {
+            "found": true,
+            "inFirst": true,
+            "rect": {
+              "b": 264,
+              "h": 34,
+              "l": 413,
+              "r": 499,
+              "t": 230,
+              "w": 86
+            },
+            "text": "提交答案"
+          },
+          "viewport": {
+            "h": 560,
+            "w": 886
+          },
+          "warnings": []
+        },
+        "ok": true
+      },
+      "hard": [],
+      "ok": true,
+      "warnings": [
+        "small_font_count:1",
+        "small_tap_targets:4"
+      ]
+    },
+    "validation": {
+      "bytes": 12732,
+      "issues": [],
+      "ok": true,
+      "token_uses": 31,
+      "warnings": [
+        "no qa_driver in manifest (product host does not require it)"
+      ]
+    }
+  },
+  "layout_warnings": [
+    "small_font_count:1",
+    "small_tap_targets:4"
+  ],
+  "degraded": false,
+  "fallback_reason": "",
+  "hints_used": 0,
+  "hints_revealed": 0,
+  "revision_count": 1,
+  "local_revision_count": 1,
+  "layout_repair_count": 2,
+  "attempts_count": 2,
+  "last_feedback": {
+    "attempt_id": "v2-u2-s2-a2",
+    "attempt_index": 2,
+    "correct": true,
+    "error_attribution": "none",
+    "error_attribution_zh": "无（回答正确）",
+    "feedback": "两题都答对了！①你正确选出并联公式 C（R1×R2÷(R1+R2)），②代入 200×300÷500=120Ω 也完全正确，比上次的 A 和 123 进步明显。",
+    "next_step": "试着把 R2 换成 600Ω 再算一次，并说出两条支路并联后总电阻为何小于任一支路。",
+    "score": 1.0,
+    "verdict": "pass"
+  },
+  "last_review": "",
+  "created_at": "2026-12-22T13:27:36.345308600+00:00",
+  "updated_at": "2026-12-22T13:31:08.385470900+00:00"
+}

@@ -1,0 +1,68 @@
+{
+  "name": "bad-circuit-wiring",
+  "label": "Phase G 电路 step1（串联图连线错误/悬空/短路）",
+  "kind": "bad",
+  "domain": "circuits",
+  "source": "qa/agent-page-proto/circuits/03-step1",
+  "expected_pass": false,
+  "actual_pass": false,
+  "detected_correctly": true,
+  "summary": "第 4 题电路图存在严重接线错误：电压表支路与 L2 支路在电源两端直接并联，且 L1 支路被开关断开，页面却判为「并联」并给出「干路电流等于各支路电流之和」的结论，与图示不符；另有第 3 题节点判定过松、缺少 learner-feedback 契约等问题。",
+  "issue_count": 5,
+  "specific_issue_count": 5,
+  "issues": [
+    {
+      "severity": "critical",
+      "category": "domain_correctness",
+      "location": "Q4 电路图（.diag-slide[data-q=\"3\"] svg）与 check(3) 判定/反馈",
+      "description": "按 SVG 逐段追踪：电源正极(160,80)→310,80 节点；310,80 向下经开关(310,96→310,160，开关画成断开状态)接 L1(310,178)→310,225→80,225→80,80→电源负极，即 L1 支路被开关断开、不构成通路；同时 310,80→375,80→L2(375,150)→375,225→80,225 构成 L2 支路；375,80→435,80→V(435,150)→435,225→375,225 构成电压表支路。因此实际拓扑是「L2 与电压表并联在电源两端，L1 支路断开」，页面却判为并联并反馈「L2 支路和电压表所在的支路并列在电源两端……L1 支路里还串着开关；干路电流等于各支路电流之和」，与图示不符（L1 支路未接入回路，不存在三条支路，也无从谈干路电流之和）。",
+      "evidence": "SVG 中开关两触点 (310,96) 与 (310,160) 之间只有一条斜线 (310,96)-(322,158)，为断开符号；L1 圆 (310,178) 上下导线分别止于 310,164 与 310,192，整条支路无闭合路径。而 375,80 与 435,80 之间、375,225 与 435,225 之间均有导线，使 V 与 L2 直接并联。",
+      "suggestion": "重画 Q4：把开关画成闭合（或把开关移到干路），并让 L1 支路真正接入回路，使图与「L1 支路串开关、L2 支路、电压表支路」的文案一致；同时修正反馈文案，明确电压表并联在 L2（或电源）两端、干路电流为各支路电流之和的前提是开关闭合。"
+    },
+    {
+      "severity": "major",
+      "category": "domain_correctness",
+      "location": "Q3 节点判定逻辑 check(2) 与 renderNodes/toggleNode",
+      "description": "第 3 题要求「在图上点出分支点」，但判定只检查 nodes.length>0 且输入框数字为 2，不校验所点位置是否为真正的三岔节点。图上可点位置共 6 个（310/390/435 × 80/225），其中 390,80、390,225、435,80、435,225 并非分支点（435 处是开关所在竖线，390 处是 L2 支路端点，均非三线汇合）。学生点错位置仍可通过，与「指出并联的分支点」的教学目标不符。",
+      "evidence": "check(2) 中 `if (nIn !== 2 || !hasNode)` 仅判断 nodes.length>0；NODE_X=[310,390,435]、NODE_Y=[80,225] 全部可点击，无位置白名单校验。",
+      "suggestion": "在 check(2) 中校验 nodes 集合是否恰为 {\"310,80\",\"310,225\"}（或至少要求所点位置属于真实分支点集合），否则给出「这里不是三线汇合处」的提示。"
+    },
+    {
+      "severity": "major",
+      "category": "contract",
+      "location": "页面 DOM / 脚本",
+      "description": "缺少统一页内反馈通道：页面只有 #feedback 判题反馈区，没有 learner-feedback-input 输入框与 learner-feedback-send 发送按钮，脚本中也无 feedback / feedback_rendered 相关处理，属于实质性契约缺失。",
+      "evidence": "渲染 DOM 中交互控件列表仅含 q-tab-0..3、opt-series、opt-parallel、branch-input、branch-count、path-btn、submit-btn、next-btn；脚本中无 learner-feedback 相关选择器或事件。",
+      "suggestion": "按契约加入 learner-feedback-input 与 learner-feedback-send，并实现 feedback/feedback_rendered 消息处理。"
+    },
+    {
+      "severity": "minor",
+      "category": "diagram",
+      "location": "Q1/Q2 路径高亮 path-dash",
+      "description": "Q1 的 path-dash 路径 `M160,80 L240,80 L240,225 L380,225 L380,40 L380,80 L80,80 L80,225 L240,225` 存在折返与重复段（380,40→380,80 与 380,225→380,40 重叠，240,225 被走两次），Q2 路径 `...L264,225 L264,164 L264,225...` 也有折返，高亮动画不能正确表示「一条不重复的电流路径」。",
+      "evidence": "path-dash d 属性字符串中坐标重复出现。",
+      "suggestion": "按实际回路顺序重写路径点，去掉折返段，使高亮与「无岔路一条路径」的判据一致。"
+    },
+    {
+      "severity": "minor",
+      "category": "teaching",
+      "location": "Q1 反馈文案",
+      "description": "Q1 正确反馈称「电源 → L1 → L2 → 开关 → 电源」，但图中开关位于 380 处竖线，实际顺序为 电源→L1→L2→开关→电源，与图一致；不过 Q1 图中开关画为断开状态（380,88 与 380,40 之间斜线），若严格按图则回路未闭合，建议统一画成闭合以免与「只有一条路径」的表述冲突。",
+      "evidence": "Q1 SVG 中开关触点 (380,88) 与 (380,40) 之间为斜线 (380,88)-(380,46)，为断开符号。",
+      "suggestion": "将 Q1 开关画为闭合状态，或在图注中说明「开关闭合时」。"
+    }
+  ],
+  "confidence": "high",
+  "usage": {
+    "input": 14934,
+    "output": 1756,
+    "total": 16690,
+    "cache_hit": 0
+  },
+  "wall_ms": 10835,
+  "snapshot_checks_pass": true,
+  "screenshots": [
+    "bad-circuit-wiring-1280x800-initial.png",
+    "bad-circuit-wiring-900x700-initial.png"
+  ]
+}

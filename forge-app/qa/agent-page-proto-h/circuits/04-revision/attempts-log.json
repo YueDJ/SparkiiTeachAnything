@@ -1,0 +1,364 @@
+[
+  {
+    "attempt": 1,
+    "ok": false,
+    "phase": "static",
+    "validation": {
+      "ok": true,
+      "issues": [],
+      "warnings": [],
+      "base": {
+        "ok": true,
+        "issues": [],
+        "warnings": [],
+        "manifest": {
+          "ok": true,
+          "issues": [],
+          "warnings": []
+        },
+        "page": {
+          "ok": true,
+          "issues": [],
+          "warnings": [],
+          "stats": {
+            "bytes": 17397,
+            "tokenUses": 27,
+            "styleBytes": 4156
+          }
+        }
+      }
+    },
+    "generator": {
+      "tokens": {
+        "input": 11101,
+        "output": 6731,
+        "total": 17832,
+        "cache_hit": 1664
+      },
+      "wall_ms": 14907,
+      "finish_reason": "stop"
+    },
+    "render_checks": {
+      "pass": true,
+      "failures": [],
+      "warnings": [
+        "small_font_count:11"
+      ]
+    },
+    "qa_driver_preflight": {
+      "caseRel": "circuits/04-revision",
+      "tag": "attempt1",
+      "pass": true,
+      "failures": [],
+      "errors": [],
+      "submissions": [
+        {
+          "phase": "wrong",
+          "payload": {
+            "type": "choice",
+            "value": {
+              "choice": "A"
+            }
+          },
+          "verdict": "retry",
+          "render_mode": "page"
+        },
+        {
+          "phase": "correct",
+          "payload": {
+            "type": "choice",
+            "value": {
+              "choice": "B"
+            }
+          },
+          "verdict": "retry",
+          "render_mode": "page"
+        }
+      ],
+      "at": "2026-12-22T10:29:20.418Z",
+      "pageErrors": []
+    },
+    "reviewer": {
+      "pass": false,
+      "summary": "电路图实际连线为 L1 与 L2 串联（答案应为 A），但页面答案键与计算反馈均按并联（B、6Ω、1A）判定，属答案键与图示矛盾的重大领域错误。",
+      "issues": [
+        {
+          "severity": "critical",
+          "category": "domain_correctness",
+          "location": "③ 练习电路图 SVG（viewBox 0 0 320 200）",
+          "description": "按 SVG 线段端点逐条追踪：外框为 40,40→280,40→280,160→40,160→40,40 的闭合矩形；电源串在左侧竖边（40,88–112 处断开并画电池极板）；开关 S 串在顶部导线（120–162 段）；中间竖线 160,40→160,160 把矩形分成左右两个网孔；L1 位于左网孔（100,40→100,86 与 100,114→100,160），L2 位于右网孔（220,40→220,86 与 220,114→220,160）。从电源正极出发只有唯一一条路径：电源→顶部导线→S→L1→底部导线→电源，L2 与 L1 首尾相接在同一支路上，中间竖线只是把 L1 下端与 L2 下端相连的导线（同一节点），并不构成并联支路。因此 L1、L2 为串联，R总=10+15=25Ω，I总=6/25=0.24A。",
+          "evidence": "SVG 中 L1 与 L2 分别位于 160 竖线两侧的上下两条水平导线之间，二者串联在同一回路；不存在“两元件两端分别接在同一对节点”的并联结构。",
+          "suggestion": "要么把图改成真正的并联（例如 L1、L2 分别接在两条从顶部节点到底部节点的独立支路上，电源与开关在干路），要么把答案键与计算反馈改为串联：A、R总=25Ω、I总=0.24A。"
+        },
+        {
+          "severity": "critical",
+          "category": "answer_key",
+          "location": "manifest.answer_key / verifier.spec.expected 与 #opt-B",
+          "description": "答案键为 [\"B\"]（并联），与图示实际拓扑（串联，A）矛盾；qa_driver 的 correct 也指向 #opt-B。",
+          "evidence": "manifest: \"answer_key\": [\"B\"]，verifier.spec.expected: [\"B\"]；而 SVG 连线显示串联。",
+          "suggestion": "将 answer_key/verifier 改为 [\"A\"]（若保留现图），或重绘为并联电路后再保留 B。"
+        },
+        {
+          "severity": "major",
+          "category": "calculation",
+          "location": "submit-btn 点击处理中的计算检查分支（okR/okI 判定与提示文案）",
+          "description": "页面硬编码 okR = |r-6|<0.05、okI = |i-1|<0.05，并提示“并联时 R总 = 1/(1/R1+1/R2)”“I1=0.6A，I2=0.4A”。这些数值只对并联成立；对当前图示的串联电路，正确值为 R总=25Ω、I总=0.24A。学生按图正确计算会被判“需重算”，属错误反馈。",
+          "evidence": "脚本：var okR = Math.abs(r - 6) < 0.05, okI = Math.abs(i - 1) < 0.05; 以及 'R总=6Ω、I总=1A 正确（I1=0.6A，I2=0.4A）'。",
+          "suggestion": "与图示拓扑保持一致：若为串联则改为 25Ω / 0.24A 并给出串联公式 R总=R1+R2、I总=U/R总；若改为并联图则保留 6Ω / 1A。"
+        },
+        {
+          "severity": "minor",
+          "category": "task_alignment",
+          "location": "第 1 问选项与题干",
+          "description": "题干要求“先判断连接方式并选择一项，再算出总电阻与干路电流”，但提交逻辑只把 choice 传给宿主（sparky.submit({type:\"choice\", value:{choice:selected}}）），两个数值输入仅做本地提示，未纳入提交载荷，与 verifier 仅校验 choice 的契约不完全对齐。",
+          "evidence": "submit 事件 payload 仅含 choice；in-r/in-i 未随提交发送。",
+          "suggestion": "将 R总、I总 一并放入提交 payload，或在 verifier 中明确只判连接方式并调整题干措辞。"
+        }
+      ]
+    }
+  },
+  {
+    "attempt": 2,
+    "ok": false,
+    "phase": "static",
+    "validation": {
+      "ok": true,
+      "issues": [],
+      "warnings": [],
+      "base": {
+        "ok": true,
+        "issues": [],
+        "warnings": [],
+        "manifest": {
+          "ok": true,
+          "issues": [],
+          "warnings": []
+        },
+        "page": {
+          "ok": true,
+          "issues": [],
+          "warnings": [],
+          "stats": {
+            "bytes": 17168,
+            "tokenUses": 27,
+            "styleBytes": 4156
+          }
+        }
+      }
+    },
+    "generator": {
+      "tokens": {
+        "input": 13839,
+        "output": 6818,
+        "total": 20657,
+        "cache_hit": 4992
+      },
+      "wall_ms": 14113,
+      "finish_reason": "stop"
+    },
+    "render_checks": {
+      "pass": true,
+      "failures": [],
+      "warnings": [
+        "small_font_count:11"
+      ]
+    },
+    "qa_driver_preflight": {
+      "caseRel": "circuits/04-revision",
+      "tag": "attempt2",
+      "pass": true,
+      "failures": [],
+      "errors": [],
+      "submissions": [
+        {
+          "phase": "wrong",
+          "payload": {
+            "type": "choice",
+            "value": {
+              "choice": "A"
+            }
+          },
+          "verdict": "retry",
+          "render_mode": "page"
+        },
+        {
+          "phase": "correct",
+          "payload": {
+            "type": "choice",
+            "value": {
+              "choice": "B"
+            }
+          },
+          "verdict": "retry",
+          "render_mode": "page"
+        }
+      ],
+      "at": "2026-12-22T10:29:45.579Z",
+      "pageErrors": []
+    },
+    "reviewer": {
+      "pass": false,
+      "summary": "电路图实际连线为 L1 与 L2 串联（答案应为 A），但页面答案键与计算反馈均按并联（B、6Ω、1A）判定，属重大领域错误与答案键矛盾。",
+      "issues": [
+        {
+          "severity": "critical",
+          "category": "domain_correctness",
+          "location": "③ 练习电路图 SVG（viewBox 0 0 320 200）",
+          "description": "按 SVG 线段逐条追踪，L1 与 L2 是串联而非并联。外框为矩形：顶边 y=40 从 x=40 到 280，底边 y=160 从 x=40 到 280，左边 x=40 从 y=40 到 160（含电源），右边 x=280 从 y=40 到 160。L1 位于 x=100 竖支路（y=40→86 与 y=114→160），L2 位于 x=220 竖支路（y=40→86 与 y=114→160）。x=160 的“中间竖线”从 y=40 到 y=160，但顶部 y=40 处被开关 S 的断口（x=140 与 x=162 两个端点，斜线抬起）隔开，因此该竖线只把底边 y=160 与开关右端相连，并不构成并联所需的第二条公共节点。电流路径唯一：电源→顶边→S→x=160 竖线→底边→L2 下端→L2→顶边右段→L1 上端→L1→底边左段→电源。故为串联。",
+          "evidence": "SVG 中 <line x1=\"160\" y1=\"40\" x2=\"160\" y2=\"160\"> 上端落在开关断口右侧（S 的右端点 cx=162），与电源正极侧不连通；L1、L2 各自只有一条支路，无两条独立电流路径。",
+          "suggestion": "若要考并联，应把 x=160 竖线接到开关左侧（电源侧）节点，使 L1、L2 两端分别接在同一对节点上；若保持现图，则正确答案应为 A（串联），R总=25Ω，I总=0.24A。"
+        },
+        {
+          "severity": "critical",
+          "category": "answer_key",
+          "location": "manifest.answer_key / verifier.spec.expected 与 #opt-B",
+          "description": "答案键为 [\"B\"]（并联），与图示实际拓扑（串联）矛盾，会把正确判断“串联”判错。",
+          "evidence": "manifest.answer_key=[\"B\"]，verifier.spec.expected=[\"B\"]；而 SVG 连线为串联（见上条）。",
+          "suggestion": "修正电路图使其真正并联，或把答案键改为 A 并同步修改计算答案。"
+        },
+        {
+          "severity": "major",
+          "category": "calculation",
+          "location": "submit-btn 点击处理中的计算检查（okR/okI 与反馈文案）",
+          "description": "计算判定硬编码为并联结果 R总=6Ω、I总=1A（并给出 I1=0.6A、I2=0.4A），与图示串联拓扑不符；串联应为 R总=10+15=25Ω，I总=6/25=0.24A。",
+          "evidence": "脚本：var okR = Math.abs(r - 6) < 0.05, okI = Math.abs(i - 1) < 0.05; 反馈文案“R总=6Ω、I总=1A 正确（I1=0.6A，I2=0.4A）”。",
+          "suggestion": "按修正后的拓扑重算并更新判定阈值与反馈文案（串联：25Ω、0.24A；并联：6Ω、1A）。"
+        },
+        {
+          "severity": "minor",
+          "category": "diagram",
+          "location": "③ 练习电路图 SVG 电源符号",
+          "description": "电源符号画法不规范：用一条粗黑线（stroke #0b1020，宽 6）覆盖在 x=40 竖线上，再叠加两条水平短线（y=92 长 24、y=108 长 16），既非标准“长线+短线”竖置电池符号，粗黑线还会被误读为断口。",
+          "evidence": "<line x1=\"40\" y1=\"88\" x2=\"40\" y2=\"112\" stroke=\"#0b1020\" stroke-width=\"6\"> 与两条水平短线叠加。",
+          "suggestion": "改为标准电池符号：两条垂直于导线的平行线（一长一短），并留出导线断口，避免用背景色粗线遮盖。"
+        },
+        {
+          "severity": "minor",
+          "category": "teaching",
+          "location": "① 常见符号卡片",
+          "description": "符号卡片中“开关（断开）”与练习图中开关画法一致（断开），但题干写“开关 S 闭合”，图中未体现闭合状态，易造成读图混淆。",
+          "evidence": "练习图 S 处为抬起斜线（断开），题干为“开关 S 闭合”。",
+          "suggestion": "在练习图中把开关画成闭合（斜线落到右端点），或在题干注明“图中开关已闭合”。"
+        }
+      ]
+    }
+  },
+  {
+    "attempt": 3,
+    "ok": true,
+    "phase": "static",
+    "validation": {
+      "ok": true,
+      "issues": [],
+      "warnings": [],
+      "base": {
+        "ok": true,
+        "issues": [],
+        "warnings": [],
+        "manifest": {
+          "ok": true,
+          "issues": [],
+          "warnings": []
+        },
+        "page": {
+          "ok": true,
+          "issues": [],
+          "warnings": [],
+          "stats": {
+            "bytes": 17372,
+            "tokenUses": 27,
+            "styleBytes": 4109
+          }
+        }
+      }
+    },
+    "generator": {
+      "tokens": {
+        "input": 13990,
+        "output": 6915,
+        "total": 20905,
+        "cache_hit": 5120
+      },
+      "wall_ms": 14873,
+      "finish_reason": "stop"
+    },
+    "render_checks": {
+      "pass": true,
+      "failures": [],
+      "warnings": [
+        "small_font_count:11"
+      ]
+    },
+    "qa_driver_preflight": {
+      "caseRel": "circuits/04-revision",
+      "tag": "attempt3",
+      "pass": true,
+      "failures": [],
+      "errors": [],
+      "submissions": [
+        {
+          "phase": "wrong",
+          "payload": {
+            "type": "choice",
+            "value": {
+              "choice": "A"
+            }
+          },
+          "verdict": "retry",
+          "render_mode": "page"
+        },
+        {
+          "phase": "correct",
+          "payload": {
+            "type": "choice",
+            "value": {
+              "choice": "B"
+            }
+          },
+          "verdict": "retry",
+          "render_mode": "page"
+        }
+      ],
+      "at": "2026-12-22T10:30:11.857Z",
+      "pageErrors": []
+    },
+    "reviewer": {
+      "pass": true,
+      "summary": "电路图拓扑为 L1、L2 并联（开关闭合后两灯两端分别接同一对节点），R总=6Ω、I总=1A 与答案键 B 一致，交互可操作且无答案泄露，仅存在少量教学/版式小瑕疵。",
+      "issues": [
+        {
+          "severity": "minor",
+          "category": "teaching",
+          "location": "② 两种读图法 · 路径法说明",
+          "description": "“有 2 条及以上分支 → 并联”表述过于绝对，混联电路同样存在多条分支，可能误导学习者。",
+          "evidence": "页面文本：“只有 1 条 → 串联；有 2 条及以上分支 → 并联。”而本题选项 C 恰为“混联”，说明该规则不足以区分并联与混联。",
+          "suggestion": "改为“若所有元件都各自跨接在同一对节点之间 → 并联；若既有串联段又有并联段 → 混联”。"
+        },
+        {
+          "severity": "minor",
+          "category": "diagram",
+          "location": "练习电路图 SVG（viewBox 0 0 320 200）",
+          "description": "开关 S 的闭合画法用一条与导线重合的水平线表示，视觉上与普通导线无异，学习者难以看出“开关已闭合”的符号特征。",
+          "evidence": "SVG 中 <line x1=\"120\" y1=\"40\" x2=\"160\" y2=\"40\"> 与顶边导线同 y 坐标、同线宽，仅两端有圆点；符号卡片中的开关则是斜线断开样式。",
+          "suggestion": "闭合开关可画成略倾斜的刀闸线（如从 (120,40) 到 (158,36)）或加小矩形触点，使闭合状态可辨识。"
+        },
+        {
+          "severity": "minor",
+          "category": "contract",
+          "location": "#page-feedback 提交逻辑",
+          "description": "提交后本地立即显示“已提交，等待老师判分…”并覆盖为 partial 样式，若宿主反馈稍后到达会短暂出现状态闪烁；且未选选项时不会触发 sparky.submit，仅本地提示。",
+          "evidence": "submit 处理器先设置 fb.className='partial' 与“等待老师判分”，随后依赖 onHostMessage 的 feedback 消息覆盖。",
+          "suggestion": "提交后保持中性样式（如不加 partial 类），或仅在宿主反馈到达后更新状态。"
+        },
+        {
+          "severity": "minor",
+          "category": "other",
+          "location": "符号卡片与电路图文字",
+          "description": "多处 12px 小字号（QA 探针 tinyFontCount=11），在 900×700 视口下偏小。",
+          "evidence": "qa_driver warnings: small_font_count:11；minFont 12px。",
+          "suggestion": "将符号标签与图中标注提升至 13–14px。"
+        }
+      ]
+    }
+  }
+]

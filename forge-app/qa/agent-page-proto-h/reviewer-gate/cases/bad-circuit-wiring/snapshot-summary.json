@@ -1,0 +1,16 @@
+{
+  "checks": {
+    "pass": true,
+    "failures": [],
+    "warnings": [
+      "small_font_count:4"
+    ]
+  },
+  "screenshots": [
+    "bad-circuit-wiring-1280x800-initial.png",
+    "bad-circuit-wiring-900x700-initial.png"
+  ],
+  "rendered_text_bytes": 343,
+  "rendered_html_bytes": 33881,
+  "error": ""
+}

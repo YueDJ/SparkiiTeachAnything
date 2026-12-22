@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>欧姆定律速用：先统一单位，再套 U=IR</title>
+<style>
+  :root{
+    --bg:#0b1020; --card:rgba(255,255,255,.06); --line:rgba(255,255,255,.14);
+    --txt:#e8eefc; --muted:#a9b6d3; --accent:#7c9cff; --ok:#3ddc97; --bad:#ff7a7a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(1200px 600px at 20% -10%, #1a2450 0%, var(--bg) 60%);
+    color:var(--txt); font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:15px; line-height:1.5; padding:14px; min-height:100vh;
+  }
+  .wrap{max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+  h1{font-size:18px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin:0}
+  .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:12px}
+  .formula{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .fchip{background:rgba(124,156,255,.14);border:1px solid rgba(124,156,255,.4);border-radius:10px;padding:6px 10px;font-size:15px;font-weight:600}
+  table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}
+  th,td{border:1px solid var(--line);padding:5px 8px;text-align:left}
+  th{color:var(--muted);font-weight:600;background:rgba(255,255,255,.04)}
+  .note{font-size:13px;color:var(--muted);margin-top:8px}
+  .q{font-size:15px}
+  .q b{color:#fff}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  input[type=text]{
+    background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:10px;color:var(--txt);
+    font-size:16px;padding:8px 10px;width:150px;min-height:38px;
+  }
+  input[type=text]:focus{outline:2px solid var(--accent);outline-offset:1px}
+  button{
+    background:linear-gradient(180deg,#6f8dff,#4f6fe0);border:none;border-radius:10px;color:#fff;
+    font-size:15px;font-weight:600;padding:9px 16px;min-height:38px;cursor:pointer;
+  }
+  button.ghost{background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--txt)}
+  button:active{transform:translateY(1px)}
+  .unit{color:var(--muted);font-size:14px}
+  #page-feedback{margin-top:10px;border-radius:12px;padding:10px 12px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:14px;display:none}
+  #page-feedback.show{display:block}
+  #page-feedback.pass{border-color:rgba(61,220,151,.6);background:rgba(61,220,151,.12)}
+  #page-feedback.retry{border-color:rgba(255,122,122,.6);background:rgba(255,122,122,.12)}
+  #page-feedback.partial{border-color:rgba(255,200,90,.6);background:rgba(255,200,90,.12)}
+  .fb-title{font-weight:700;margin-bottom:4px}
+  .fb-meta{font-size:12.5px;color:var(--muted);margin-top:6px}
+  .lf{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .lf input{flex:1;min-width:180px;width:auto}
+  .lf-ok{font-size:12.5px;color:var(--ok);margin-top:6px;display:none}
+  .lf-ok.show{display:block}
+  .hintbox{display:none;margin-top:8px;font-size:13px;color:#ffe08a;background:rgba(255,224,138,.1);border:1px solid rgba(255,224,138,.35);border-radius:10px;padding:8px 10px}
+  .hintbox.show{display:block}
+  svg{display:block;width:100%;height:auto;max-height:190px}
+  @media (max-width:760px){
+    .grid{grid-template-columns:1fr}
+    body{padding:12px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="card">
+    <h1>欧姆定律速用：先统一单位，再套 U=IR</h1>
+    <p class="sub">不铺理论，只记三张牌：公式卡 + 单位换算表 + 一道直接算。</p>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div style="font-weight:700;font-size:15px">① 公式卡</div>
+      <div class="formula">
+        <span class="fchip">U = I × R</span>
+        <span class="fchip">I = U / R</span>
+        <span class="fchip">R = U / I</span>
+      </div>
+      <div class="note">U 电压（V）· I 电流（A）· R 电阻（Ω）。求谁就把谁单独放左边。</div>
+
+      <div style="font-weight:700;font-size:15px;margin-top:12px">② 单位换算表</div>
+      <table>
+        <tr><th>常见写法</th><th>换成标准单位</th></tr>
+        <tr><td>1 mA</td><td>0.001 A</td></tr>
+        <tr><td>1 kΩ</td><td>1000 Ω</td></tr>
+        <tr><td>1 mV</td><td>0.001 V</td></tr>
+      </table>
+      <div class="note">先统一成 V、A、Ω，再代公式，否则数值会差 1000 倍。</div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:700;font-size:15px">③ 电路图（先看一眼）</div>
+      <svg viewBox="0 0 320 170" role="img" aria-label="电源与电阻组成的简单闭合回路">
+        <!-- 回路导线 -->
+        <rect x="40" y="30" width="240" height="110" fill="none" stroke="#9fb4e8" stroke-width="2.5"/>
+        <!-- 电源（左侧竖边，标准长短线） -->
+        <g stroke="#e8eefc" stroke-width="3">
+          <line x1="28" y1="70" x2="52" y2="70"/>
+          <line x1="34" y1="92" x2="46" y2="92"/>
+        </g>
+        <line x1="40" y1="30" x2="40" y2="70" stroke="#9fb4e8" stroke-width="2.5"/>
+        <line x1="40" y1="92" x2="40" y2="140" stroke="#9fb4e8" stroke-width="2.5"/>
+        <text x="8" y="86" fill="#e8eefc" font-size="13">U=6V</text>
+        <!-- 电阻（上边，标准矩形） -->
+        <rect x="130" y="20" width="60" height="20" fill="#0b1020" stroke="#e8eefc" stroke-width="2.5"/>
+        <text x="140" y="14" fill="#e8eefc" font-size="13">R=2kΩ</text>
+        <!-- 电流方向箭头 -->
+        <polygon points="250,80 262,86 250,92" fill="#7c9cff"/>
+        <text x="266" y="90" fill="#a9b6d3" font-size="12">I=?</text>
+      </svg>
+      <div class="note">这是一个只有一条路径的闭合回路：电源、电阻首尾相接。</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="q">
+      <b>练习：</b>已知电源电压 <b>U = 6V</b>，电阻 <b>R = 2kΩ</b>，求通过电阻的电流 <b>I</b>（单位 A）。
+    </div>
+    <div class="row">
+      <label for="answer-input" class="unit">I =</label>
+      <input id="answer-input" type="text" inputmode="decimal" placeholder="例如 0.003" autocomplete="off">
+      <span class="unit">A</span>
+      <button id="submit-btn" type="button">提交答案</button>
+      <button id="reset-btn" class="ghost" type="button">重选</button>
+    </div>
+    <div class="note">提示：先把 2kΩ 换成 Ω，再选公式。</div>
+
+    <div id="page-feedback" role="status" aria-live="polite"></div>
+    <div id="hintbox" class="hintbox"></div>
+
+    <div class="lf">
+      <input id="learner-feedback-input" type="text" placeholder="没听懂/换个例子/太简单…" autocomplete="off">
+      <button id="learner-feedback-send" type="button">发送</button>
+    </div>
+    <div id="lf-ok" class="lf-ok">已发送，老师会据此调整本页</div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  var bridge = window.sparky || {};
+  var input = document.getElementById('answer-input');
+  var submitBtn = document.getElementById('submit-btn');
+  var resetBtn = document.getElementById('reset-btn');
+  var fb = document.getElementById('page-feedback');
+  var hintbox = document.getElementById('hintbox');
+  var lfInput = document.getElementById('learner-feedback-input');
+  var lfSend = document.getElementById('learner-feedback-send');
+  var lfOk = document.getElementById('lf-ok');
+
+  function ready(){
+    if (bridge.ready) bridge.ready({step:"u2/s1"});
+  }
+  ready();
+
+  function parseNum(s){
+    if (s === null || s === undefined) return NaN;
+    var t = String(s).trim().replace(/,/g,'').replace(/[Aa]$/,'');
+    if (t === '') return NaN;
+    var n = Number(t);
+    return isNaN(n) ? NaN : n;
+  }
+
+  function submit(){
+    var raw = input.value;
+    var v = parseNum(raw);
+    var payload = { value: isNaN(v) ? raw : v };
+    if (bridge.submit) bridge.submit({ type:"numeric", value: payload });
+    if (bridge.event) bridge.event("answer_submitted", { value: payload.value });
+  }
+
+  submitBtn.addEventListener('click', submit);
+  input.addEventListener('keydown', function(e){
+    if (e.key === 'Enter') submit();
+  });
+
+  resetBtn.addEventListener('click', function(){
+    input.value = '';
+    fb.className = '';
+    fb.innerHTML = '';
+    hintbox.className = 'hintbox';
+    hintbox.textContent = '';
+    lfOk.className = 'lf-ok';
+  });
+
+  lfSend.addEventListener('click', function(){
+    var text = (lfInput.value || '').trim();
+    if (!text) return;
+    if (bridge.event) bridge.event("learner_feedback", { text: text });
+    lfOk.className = 'lf-ok show';
+    lfInput.value = '';
+  });
+
+  function renderFeedback(p){
+    var verdict = p.verdict || (p.correct ? 'pass' : 'retry');
+    var cls = verdict === 'pass' ? 'pass' : (verdict === 'partial' ? 'partial' : 'retry');
+    var title = verdict === 'pass' ? '✅ 答对了' : (verdict === 'partial' ? '🟡 部分正确' : '❌ 再试一次');
+    var html = '<div class="fb-title">' + title + '</div>';
+    if (p.feedback) html += '<div>' + escapeHtml(p.feedback) + '</div>';
+    var meta = [];
+    if (p.error_attribution && p.error_attribution !== 'none') meta.push('归因：' + escapeHtml(p.error_attribution));
+    if (p.next_step) meta.push('下一步：' + escapeHtml(p.next_step));
+    if (meta.length) html += '<div class="fb-meta">' + meta.join(' · ') + '</div>';
+    fb.className = 'show ' + cls;
+    fb.innerHTML = html;
+    if (bridge.event) bridge.event("feedback_rendered", { attempt_id: p.attempt_id, rendered: true });
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  if (bridge.onHostMessage) {
+    bridge.onHostMessage(function(msg){
+      if (!msg || !msg.type) return;
+      if (msg.type === 'feedback' && msg.payload) {
+        renderFeedback(msg.payload);
+      } else if (msg.type === 'hint' && msg.payload) {
+        hintbox.textContent = '提示：' + (msg.payload.text || msg.payload.hint || '');
+        hintbox.className = 'hintbox show';
+      } else if (msg.type === 'reset') {
+        input.value = '';
+        fb.className = '';
+        fb.innerHTML = '';
+        hintbox.className = 'hintbox';
+        hintbox.textContent = '';
+        lfOk.className = 'lf-ok';
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

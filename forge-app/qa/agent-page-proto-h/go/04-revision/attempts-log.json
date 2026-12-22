@@ -1,0 +1,116 @@
+[
+  {
+    "attempt": 1,
+    "ok": true,
+    "phase": "static",
+    "validation": {
+      "ok": true,
+      "issues": [],
+      "warnings": [],
+      "base": {
+        "ok": true,
+        "issues": [],
+        "warnings": [],
+        "manifest": {
+          "ok": true,
+          "issues": [],
+          "warnings": []
+        },
+        "page": {
+          "ok": true,
+          "issues": [],
+          "warnings": [],
+          "stats": {
+            "bytes": 11277,
+            "tokenUses": 19,
+            "styleBytes": 3632
+          }
+        }
+      }
+    },
+    "generator": {
+      "tokens": {
+        "input": 9302,
+        "output": 4703,
+        "total": 14005,
+        "cache_hit": 1408
+      },
+      "wall_ms": 14430,
+      "finish_reason": "stop"
+    },
+    "render_checks": {
+      "pass": true,
+      "failures": [],
+      "warnings": [
+        "small_font_count:2"
+      ]
+    },
+    "qa_driver_preflight": {
+      "caseRel": "go/04-revision",
+      "tag": "attempt1",
+      "pass": true,
+      "failures": [],
+      "errors": [],
+      "submissions": [
+        {
+          "phase": "wrong",
+          "payload": {
+            "type": "board",
+            "value": {
+              "points": [
+                {
+                  "x": 2,
+                  "y": 4,
+                  "side": "black"
+                }
+              ]
+            }
+          },
+          "verdict": "retry",
+          "render_mode": "page"
+        },
+        {
+          "phase": "correct",
+          "payload": {
+            "type": "board",
+            "value": {
+              "points": [
+                {
+                  "x": 4,
+                  "y": 5,
+                  "side": "black"
+                }
+              ]
+            }
+          },
+          "verdict": "retry",
+          "render_mode": "page"
+        }
+      ],
+      "at": "2026-12-22T10:16:16.944Z",
+      "pageErrors": []
+    },
+    "reviewer": {
+      "pass": true,
+      "summary": "页面局面与答案键一致：白子(4,4)被黑子(4,3)(3,4)(5,4)三面围住，唯一气为(4,5)，点击该点落黑即可提子，无答案泄露，交互与反馈通道完整可用。",
+      "issues": [
+        {
+          "severity": "minor",
+          "category": "teaching",
+          "location": "#board 棋盘 SVG 与 .rule 文案",
+          "description": "棋盘上未标注坐标，文案用“上/左/右”描述黑子位置，学习者需自行把方位映射到棋盘；对初学者略增认知负担，但不影响可解性。",
+          "evidence": "SVG 仅绘制 18 条线、4 颗棋子与 77 个可点击空点，无坐标文字；文案“黑棋已占住它上、左、右三个相邻点”依赖视觉方位判断。",
+          "suggestion": "可在棋盘边缘加 A–I / 1–9 坐标或在高亮白子旁加小箭头标注“上/左/右”，便于对照。"
+        },
+        {
+          "severity": "minor",
+          "category": "contract",
+          "location": ".legend / .mini .cap",
+          "description": "两处说明文字字号为 12px，QA 探针标记 small_font_count:2，属轻微可读性瑕疵。",
+          "evidence": "probe.tinyFonts 列出 legend 与 mini caption 均为 12px。",
+          "suggestion": "可将这两处提升至 13px 或提高对比度。"
+        }
+      ]
+    }
+  }
+]

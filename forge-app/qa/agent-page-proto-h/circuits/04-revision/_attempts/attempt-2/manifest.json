@@ -1,0 +1,56 @@
+{
+  "schema_version": "agent-page-1",
+  "domain": "circuits",
+  "unit_id": "u1",
+  "step_id": "s1",
+  "title": "电路图速读：符号、回路与串并联一眼判断",
+  "task": "看下面的电路图（电源 U=6V，L1=10Ω，L2=15Ω，开关 S 闭合）：先判断 L1 与 L2 的连接方式并选择一项，再算出总电阻 R总 与干路电流 I总，最后提交。",
+  "size_mode": "compact",
+  "verifier": {
+    "type": "choice",
+    "spec": {
+      "expected": [
+        "B"
+      ]
+    }
+  },
+  "answer_key": [
+    "B"
+  ],
+  "hints": [
+    "先用路径法：从电源正极出发，沿导线走一圈回到负极，数一数有几条不同的电流路径。",
+    "再用节点法：把导线直接相连的点看成同一个节点，看两个灯泡的两端是否分别接在同一对节点上。",
+    "并联总电阻 R总 = 1/(1/R1+1/R2)，干路电流 I总 = U/R总；两条支路电流之和应等于干路电流。"
+  ],
+  "sources": [
+    {
+      "title": "Wikipedia · Series and parallel circuits",
+      "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Series_and_parallel_circuits"
+    },
+    {
+      "title": "Wikipedia · Electric current",
+      "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Electric_current"
+    }
+  ],
+  "teaching_approach": "先用符号卡片快速认符号，再用路径法与节点法示范读图；练习升级为“先判断连接方式、再算总电阻与干路电流”的两段式任务，答错时区分连接判断错还是计算错。",
+  "qa_driver": {
+    "wrong": [
+      {
+        "action": "click",
+        "selector": "#opt-A"
+      }
+    ],
+    "submit": [
+      {
+        "action": "click",
+        "selector": "#submit-btn"
+      }
+    ],
+    "correct": [
+      {
+        "action": "click",
+        "selector": "#opt-B"
+      }
+    ]
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "schema_version": "agent-page-1",
+  "domain": "circuits",
+  "unit_id": "u2",
+  "step_id": "u2-s1",
+  "title": "数回路、找分支：识别串联与并联",
+  "task": "逐题判断电路图是串联还是并联；第 3 题在图上点出分支点并填写分支点与支路数量。",
+  "size_mode": "standard",
+  "verifier": {
+    "type": "choice",
+    "spec": {
+      "expected": [
+        "串联"
+      ]
+    }
+  },
+  "answer_key": {
+    "choice": "串联"
+  },
+  "hints": [
+    "沿导线从电源一极出发：能依次走过所有元件且无岔路，就是串联。",
+    "元件并排画着不等于并联，关键看导线在哪里汇合（三线交会处才是分支点）。",
+    "第 3 题：先在图上点出支路分岔与汇合的两处节点，再填数量与支路条数。"
+  ],
+  "sources": [
+    {
+      "title": "Series and parallel circuits (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Series_and_parallel_circuits"
+    }
+  ],
+  "teaching_approach": "以「描电流路径」为核心判据：每张图先用路径高亮动画验证是否只有一条路径，再作判断；第 3 题通过点击导线标记节点并计数分支点与支路数，第 4 题引入电压表并联与干路电流概念。",
+  "qa_driver": {
+    "wrong": [
+      {
+        "action": "click",
+        "selector": "#opt-parallel"
+      }
+    ],
+    "submit": [
+      {
+        "action": "click",
+        "selector": "#submit-btn"
+      }
+    ],
+    "correct": [
+      {
+        "action": "click",
+        "selector": "#opt-series"
+      }
+    ]
+  }
+}

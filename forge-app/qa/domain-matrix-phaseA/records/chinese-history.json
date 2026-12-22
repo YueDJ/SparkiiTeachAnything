@@ -1,0 +1,408 @@
+{
+  "id": "chinese-history",
+  "category": "humanities",
+  "name": "中国历史",
+  "ask": "我想学中国历史",
+  "started_at": "2026-12-21T13:59:15.024Z",
+  "clarify": {
+    "goal": "能用时间线讲清朝代更替及相关事件。",
+    "reply": "学完能写出一张朝代时间线，并标出事件因果；大分项是朝代脉络、典章制度、疆域民族、史料解读。",
+    "sections": [
+      "朝代脉络",
+      "典章制度",
+      "疆域民族",
+      "史料解读"
+    ],
+    "map": [
+      "把朝代与起止年份排成一条时间线。",
+      "标出每个朝代的都城与开国、亡国之君。",
+      "画出一张疆域变化图并注明关键年份。",
+      "写出郡县制与分封制的差异对照。",
+      "对照两则史料找出说法不一致之处。",
+      "用时间线讲清一次改朝换代的前因后果。",
+      "写一页笔记说明某制度如何影响后世。",
+      "复盘时间线，补上错漏的年份与因果"
+    ],
+    "suggested_name": "读懂中国史",
+    "degraded": false,
+    "error": "",
+    "map_note": ""
+  },
+  "direction": {
+    "name": "中国历史",
+    "goal": "能用时间线讲清朝代更替及相关事件。"
+  },
+  "round": {
+    "active": "中国历史",
+    "goal": "能用时间线讲清朝代更替及相关事件。",
+    "look_html": "<p>时间线：横轴从左到右为时间先后，每一段用一个朝代名和一个起止年份区间标注。</p><svg viewBox=\"0 0 260 56\"><line x1=\"12\" y1=\"34\" x2=\"248\" y2=\"34\" stroke=\"#1B2026\" stroke-width=\"1.5\"/><line x1=\"12\" y1=\"34\" x2=\"12\" y2=\"26\" stroke=\"#1B2026\"/><line x1=\"248\" y1=\"34\" x2=\"248\" y2=\"26\" stroke=\"#1B2026\"/><rect x=\"20\" y=\"30\" width=\"60\" height=\"8\" fill=\"#D8B98C\"/><rect x=\"84\" y=\"30\" width=\"46\" height=\"8\" fill=\"#9CC6D2\"/><rect x=\"134\" y=\"30\" width=\"70\" height=\"8\" fill=\"#E8A15D\"/><text x=\"12\" y=\"52\" font-size=\"9\">早</text><text x=\"238\" y=\"52\" font-size=\"9\">晚</text></svg><p>起止年份写在该段两端；相邻段之间的分界年既是一段的止年，也是下一段的起年。</p>",
+    "task": "把这些朝代按时间起点排成一列，每个后面接上起止年，最后标出相邻朝代间隔最长的那一对。",
+    "control": {
+      "type": "text"
+    },
+    "items": [
+      {
+        "text": "把朝代与起止年份排成一条时间线。",
+        "state": " "
+      },
+      {
+        "text": "标出每个朝代的都城与开国、亡国之君。",
+        "state": " "
+      },
+      {
+        "text": "画出一张疆域变化图并注明关键年份。",
+        "state": " "
+      },
+      {
+        "text": "写出郡县制与分封制的差异对照。",
+        "state": " "
+      },
+      {
+        "text": "对照两则史料找出说法不一致之处。",
+        "state": " "
+      },
+      {
+        "text": "用时间线讲清一次改朝换代的前因后果。",
+        "state": " "
+      },
+      {
+        "text": "写一页笔记说明某制度如何影响后世。",
+        "state": " "
+      },
+      {
+        "text": "复盘时间线，补上错漏的年份与因果",
+        "state": " "
+      }
+    ],
+    "done": 0,
+    "total": 8,
+    "recent": [],
+    "no_more": false,
+    "look_degraded": false,
+    "task_degraded": false,
+    "degraded": false,
+    "error": "",
+    "hint_max": 2,
+    "hint_used": 0,
+    "hint_remaining": 2,
+    "hint_submitted": false,
+    "hints": [],
+    "policy_version": "scaffold-v1",
+    "item_state": " ",
+    "feedback_tier": "standard",
+    "misconception_feed": "",
+    "round_kind": "",
+    "variant": "",
+    "variant_note": "",
+    "variant_prompt": "",
+    "item_index": 0,
+    "resumed_feedback": null,
+    "resumed_did": "",
+    "resumed_review": null
+  },
+  "llm_calls": [
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 1334,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "有人只给了一句模糊的方向：「我想学中国历史」。\n请把它翻译成一句可验收的结果：学完能做成什么、拿什么算做成了。禁止用「入门/进阶/精通/了解/掌握」这类等级词，也不要写成知识点或章节名。\n顺带亮出这个方向常见的 3-5 个大分项（名词短语，不是任务）。\n再给 6-8 件动词开头、今天就能动手做的具体任务，由易到难，覆盖这些分项，作为草稿地图；不要编号、不要解释、不要给答案。\n地图项必须是可练习、可验收的能力动作（如说出/写出/标出/画出一张/复盘/对照找出），不能是账号或消费步骤：禁止把「注册账号、下载/安装软件、购买器材、加微信/进群、关注公众号、扫码、充值/付费/订阅」当成地图项。若学某软件确实需要准备环境，要写成可练习的能力动作（例如「安装环境并跑通第一个示例，写出报错原因」），不能只写安装或下载。\n长度硬约束：goal ≤30 字，reply ≤40 字，sections 每条 ≤8 字，map 每条 ≤24 字。只写结果，不写推理过程。\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"suggested_name\":\"2-6 字的方向名\",\"goal\":\"一句可验收结果\",\"reply\":\"一句自然的人话，把可验收结果和大分项说给他，让他点头或改；不追问、不讲课、不给等级\",\"sections\":[\"...\"],\"map\":[\"...\"]}",
+      "response_content": "{\"suggested_name\":\"读懂中国史\",\"goal\":\"能用时间线讲清朝代更替及相关事件。\",\"reply\":\"学完能写出一张朝代时间线，并标出事件因果；大分项是朝代脉络、典章制度、疆域民族、史料解读。\",\"sections\":[\"朝代脉络\",\"典章制度\",\"疆域民族\",\"史料解读\"],\"map\":[\"把朝代与起止年份排成一条时间线。\",\"标出每个朝代的都城与开国、亡国之君。\",\"画出一张疆域变化图并注明关键年份。\",\"写出郡县制与分封制的差异对照。\",\"对照两则史料找出说法不一致之处。\",\"用时间线讲清一次改朝换代的前因后果。\",\"写一页笔记说明某制度如何影响后世。\",\"复盘时间线，补上错漏的年份与因果\"]}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 447,
+        "completion_tokens": 186,
+        "total_tokens": 633
+      },
+      "finish_reason": "stop",
+      "seq": 208,
+      "ts": "2026-12-21T13:59:16.365Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 527,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "他想练「能用时间线讲清朝代更替及相关事件。」，今天轮到地图上的这一项：把朝代与起止年份排成一条时间线。\n最近的记录：\n\n\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n合格题干样例（一句话、不讲解、不列清单）：\n落一子，把这一块连成两口气。\n只负责「今天这一件事 + 作答控件」这一段，不要产出板书。\n1. task：今天就能动手做的一件具体小事，一句话（≤50 字），比上次稍难一点；不讲解、不给答案、不列清单。\n2. control：只能从三种里挑最贴合该领域的：{\"type\":\"text\"}、{\"type\":\"board\",\"size\":5|9|13|19,\"stones\":[[r,c]],\"answer\":[[r,c],...],\"multi\":true|false}（棋盘类领域用，r/c 是 0 到 size-1 的行列下标，stones 是预置子，answer 是一个或多个点，multi 为 true 时可在棋盘上标多个点）、{\"type\":\"choice\",\"options\":[\"...\",\"...\",\"...\"],\"answer\":\"正确选项文本\"}（有明确答案时把正确选项写进 answer，供本地确定性判分；没有把握可省略）。围棋/棋类方向优先用 board。凡题目要求「标出/圈出/摆出」多个位置的，必须用 board 且 multi:true，并把这些点写进 answer；板书段不画可交互棋盘，交互一律由 control 承担。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"task\":\"...\",\"control\":{...}}",
+      "response_content": "{\"task\":\"把这些朝代按时间起点排成一列，每个后面接上起止年，最后标出相邻朝代间隔最长的那一对。\",\"control\":{\"type\":\"text\"}}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 439,
+        "completion_tokens": 38,
+        "total_tokens": 477
+      },
+      "finish_reason": "stop",
+      "seq": 209,
+      "ts": "2026-12-21T13:59:16.932Z"
+    },
+    {
+      "kind": "llm",
+      "url": "/chat/completions",
+      "status": 200,
+      "ms": 1234,
+      "model": "deepseek-flash",
+      "request_params": {
+        "stream": false,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "prompt": "他想练「能用时间线讲清朝代更替及相关事件。」，今天轮到地图上的这一项：把朝代与起止年份排成一条时间线。\n知识点范围：只覆盖本题需要的最小概念、术语、示意和读图方式，不出这个范围；不讲判定期望、不讲对错结论。\n教练语气（每一段都要逐条满足）：\n- 不夸奖、不改写用户作答、不讲解、不给完整答案；\n- 只说「哪里不对」，必须具体到他写的某一处，不空谈、不泛指；\n- 画面/板书不求好看，只求讲对；\n- 不写解释性或说明性长句，不列清单、不加标题、不复述题目、不追问。\n合格板书样例（只给最小概念，不求好看，不含解法）：\n<p>气：紧邻棋子的空点。数气只看上下左右四口。</p><svg viewBox=\"0 0 120 40\"><text x=\"8\" y=\"24\">四口</text></svg>\n只负责「题前最小前置板书」这一段：产出 look_html，HTML 片段（可含 <p>/<svg>/<ul>，允许简单内联样式），只讲清本题需要的最小概念、术语、示意。板书是纯呈现，不要画需要用户点击/落子的棋盘，那由作答控件承担。可见文字 ≤200 字，只写结果不写推理。\n示意图形可用语义色（只给图形用，不改文字颜色）：木色 #D8B98C、墨 #1B2026、白 #F5F7F8、冷青 #9CC6D2、暖橙 #E8A15D；背景保持透明，别把画面画成一片灰。\n绝对不能包含本题的解法、正确落子点或选项内容，不要写「应该怎么做」「正确答案是」。丑没关系，讲对就行。\n只输出一个 JSON 对象，不要 markdown 代码块，不要多余文字：\n{\"look_html\":\"...\"}",
+      "response_content": "{\"look_html\":\"<p>时间线：横轴从左到右为时间先后，每一段用一个朝代名和一个起止年份区间标注。</p><svg viewBox=\\\"0 0 260 56\\\"><line x1=\\\"12\\\" y1=\\\"34\\\" x2=\\\"248\\\" y2=\\\"34\\\" stroke=\\\"#1B2026\\\" stroke-width=\\\"1.5\\\"/><line x1=\\\"12\\\" y1=\\\"34\\\" x2=\\\"12\\\" y2=\\\"26\\\" stroke=\\\"#1B2026\\\"/><line x1=\\\"248\\\" y1=\\\"34\\\" x2=\\\"248\\\" y2=\\\"26\\\" stroke=\\\"#1B2026\\\"/><rect x=\\\"20\\\" y=\\\"30\\\" width=\\\"60\\\" height=\\\"8\\\" fill=\\\"#D8B98C\\\"/><rect x=\\\"84\\\" y=\\\"30\\\" width=\\\"46\\\" height=\\\"8\\\" fill=\\\"#9CC6D2\\\"/><rect x=\\\"134\\\" y=\\\"30\\\" width=\\\"70\\\" height=\\\"8\\\" fill=\\\"#E8A15D\\\"/><text x=\\\"12\\\" y=\\\"52\\\" font-size=\\\"9\\\">早</text><text x=\\\"238\\\" y=\\\"52\\\" font-size=\\\"9\\\">晚</text></svg><p>起止年份写在该段两端；相邻段之间的分界年既是一段的止年，也是下一段的起年。</p>\"}",
+      "response_json": null,
+      "usage": {
+        "prompt_tokens": 430,
+        "completion_tokens": 301,
+        "total_tokens": 731
+      },
+      "finish_reason": "stop",
+      "seq": 210,
+      "ts": "2026-12-21T13:59:17.639Z"
+    }
+  ],
+  "trace": [
+    {
+      "ts": "2026-12-21T13:59:16.368918800+00:00",
+      "stage": "clarify",
+      "duration_ms": 1338,
+      "tokens": 633,
+      "model": "deepseek-flash",
+      "prompt_version": "clarify-v2",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    },
+    {
+      "ts": "2026-12-21T13:59:17.641172900+00:00",
+      "stage": "round.look",
+      "duration_ms": 1237,
+      "tokens": 731,
+      "model": "deepseek-flash",
+      "prompt_version": "look-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    },
+    {
+      "ts": "2026-12-21T13:59:17.641557900+00:00",
+      "stage": "round.task",
+      "duration_ms": 530,
+      "tokens": 477,
+      "model": "deepseek-flash",
+      "prompt_version": "task-v5",
+      "result": "ok",
+      "error": "",
+      "ok": true
+    }
+  ],
+  "dom": {
+    "viewport": {
+      "w": 818,
+      "h": 454
+    },
+    "surface": {
+      "x": 0,
+      "y": 0,
+      "w": 782,
+      "h": 416,
+      "scrollWidth": 782,
+      "clientWidth": 782,
+      "scrollHeight": 416,
+      "clientHeight": 416
+    },
+    "bodyScrollWidth": 818,
+    "look": {
+      "text": "时间线：横轴从左到右为时间先后，每一段用一个朝代名和一个起止年份区间标注。\n\n早\n晚\n\n起止年份写在该段两端；相邻段之间的分界年既是一段的止年，也是下一段的起年。",
+      "textLen": 81,
+      "htmlLen": 606,
+      "rect": {
+        "w": 303,
+        "h": 220
+      },
+      "svgCount": 1,
+      "imgCount": 0,
+      "svgHasViewBox": true,
+      "shapes": [
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 275,
+          "h": 0
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 0,
+          "h": 9
+        },
+        {
+          "tag": "line",
+          "fill": "rgb(0, 0, 0)",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 0,
+          "h": 9
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(216, 185, 140)",
+          "stroke": "none",
+          "fillAttr": "#D8B98C",
+          "strokeAttr": null,
+          "w": 70,
+          "h": 9
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(156, 198, 210)",
+          "stroke": "none",
+          "fillAttr": "#9CC6D2",
+          "strokeAttr": null,
+          "w": 54,
+          "h": 9
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(232, 161, 93)",
+          "stroke": "none",
+          "fillAttr": "#E8A15D",
+          "strokeAttr": null,
+          "w": 82,
+          "h": 9
+        }
+      ],
+      "filledPaths": 0,
+      "rawFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "renderedFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "overflowKids": []
+    },
+    "taskPresent": true,
+    "taskText": "把这些朝代按时间起点排成一列，每个后面接上起止年，最后标出相邻朝代间隔最长的那一对。",
+    "control": {
+      "rawType": "text",
+      "boardDom": false,
+      "boardSvg": false,
+      "boardCells": 0,
+      "boardCircles": 0,
+      "circleStats": {},
+      "goCap": "",
+      "opts": 0,
+      "choiceOn": 0,
+      "tbox": true,
+      "submitDisabled": true
+    },
+    "hintsBtn": true,
+    "clickableActs": {
+      "dir": 42,
+      "log": 1,
+      "cancel": 1,
+      "hint": 1,
+      "submit": 1
+    },
+    "feedbackPresent": false,
+    "degradedBadge": "",
+    "contentTextPreview": "接上下文上次卡点：还没有记录（先完成第一轮） · 当前进度：进度 0/8 · 当前：把朝代与起止年份排成一条时间线。\n\n时间线：横轴从左到右为时间先后，每一段用一个朝代名和一个起止年份区间标注。\n\n早\n晚\n\n起止年份写在该段两端；相邻段之间的分界年既是一段的止年，也是下一段的起年。\n\n把这些朝代按时间起点排成一列，每个后面接上起止年，最后标出相邻朝代间隔最长的那一对。\n提示 · 剩余 2/2\n提交"
+  },
+  "screenshot": "screenshots/chinese-history.png",
+  "interaction": {
+    "kind": "text",
+    "typed": true,
+    "before": {
+      "tbox": true
+    },
+    "after": {
+      "value": "QA 测试作答",
+      "submitDisabled": false
+    },
+    "ok": true
+  },
+  "checks": {
+    "clarify_ok": true,
+    "round_ok": true,
+    "control_type": "text",
+    "control_matches_dom": true,
+    "board_cells": 0,
+    "board_size": null,
+    "board_stones_total": 0,
+    "board_stones_with_color_field": 0,
+    "board_stones_colorless": 0,
+    "board_rendered_black": 0,
+    "board_rendered_white": 0,
+    "board_click_targets": 0,
+    "task_mentions_white_or_black": false,
+    "task_mentions_stone_color_but_colorless": false,
+    "look_filled_paths_default_black": 0,
+    "look_svg_count": 1,
+    "look_img_count": 0,
+    "look_text_len": 81,
+    "sanitizer_removed_something": false,
+    "look_raw_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "look_rendered_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "layout_overflow": false,
+    "look_contains_answer_or_options": false,
+    "look_mentions_answer_like_phrase": false,
+    "task_heuristic_needs_visual": true,
+    "control_is_text": true,
+    "visual_expected_but_text_control": true,
+    "interaction_ok": true,
+    "look_task_item_present": {
+      "goal": "能用时间线讲清朝代更替及相关事件。",
+      "item_index": 0,
+      "item_text": "把朝代与起止年份排成一条时间线。",
+      "task": "把这些朝代按时间起点排成一列，每个后面接上起止年，最后标出相邻朝代间隔最长的那一对。"
+    },
+    "task_mentions_color": false,
+    "all_ok_basic": true
+  },
+  "item_text": "把朝代与起止年份排成一条时间线。",
+  "duration_ms": 3424
+}

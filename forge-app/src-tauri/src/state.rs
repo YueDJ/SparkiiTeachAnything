@@ -12,10 +12,10 @@ pub const SETTINGS_VERSION: u32 = 2;
 pub const TRACE_MAX_BYTES: u64 = 512 * 1024;
 
 // DeepSeek 官方 OpenAI 兼容端点 / 模型（api-docs.deepseek.com）：
-// base_url=https://api.deepseek.com，deepseek-flash 为便宜档，deepseek-v4-pro 为质量档。
+// base_url=https://api.deepseek.com；主模型与质量模型默认均为 deepseek-flash。
 pub const DEFAULT_BASE_URL: &str = "https://api.deepseek.com";
 pub const DEFAULT_MODEL: &str = "deepseek-flash";
-pub const QUALITY_MODEL_HINT: &str = "deepseek-v4-pro";
+pub const QUALITY_MODEL_HINT: &str = "deepseek-flash";
 
 static ROOT: OnceLock<RwLock<PathBuf>> = OnceLock::new();
 static WRITE_LOCK: Mutex<()> = Mutex::new(());
@@ -308,6 +308,43 @@ pub fn report_path(name: &str) -> Option<PathBuf> {
     }
 }
 
+// ---------------------------------------------------------------- Agent mode artifacts (Phase I)
+
+/// Agent 模式方向目录：`logs/agent/<方向>/`（plan 版本、session、pending step、attempts、metrics）。
+/// 旧方向没有该目录即走 legacy 流程；导出/导入随 logs/agent 一并打包（不含任何密钥）。
+pub fn agent_dir(name: &str) -> Option<PathBuf> {
+    let safe = safe_name(name);
+    if safe.is_empty() {
+        None
+    } else {
+        Some(logs_dir().join("agent").join(safe))
+    }
+}
+
+pub fn clear_agent(name: &str) {
+    if let Some(dir) = agent_dir(name) {
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+fn rename_agent_dir(old_name: &str, new_name: &str) {
+    if let (Some(old), Some(new)) = (agent_dir(old_name), agent_dir(new_name)) {
+        if old.exists() {
+            if let Some(parent) = new.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            if new.exists() {
+                let _ = std::fs::remove_dir_all(&new);
+            }
+            let _ = std::fs::rename(&old, &new);
+        }
+    }
+}
+
+pub fn agent_safe_name(name: &str) -> String {
+    safe_name(name)
+}
+
 // ---------------------------------------------------------------- 当前轮进度（pending，持久化）
 
 /// D1 遗留修复：当前未完成题目的运行态（题目快照 + 已给提示 + 提交/判后/复盘状态）。
@@ -420,6 +457,9 @@ pub struct PendingRound {
     pub look_html: String,
     #[serde(default)]
     pub control: serde_json::Value,
+    /// Phase B：ArtboardDoc 权威快照（旧 pending 无此字段，读取时由 look_html/control 兼容转换）。
+    #[serde(default)]
+    pub doc: serde_json::Value,
     #[serde(default)]
     pub look_degraded: bool,
     #[serde(default)]
@@ -478,7 +518,7 @@ pub fn load_pending(name: &str) -> Option<PendingRound> {
     let path = pending_path(name)?;
     let text = read_text_recover(&path, valid_json_text)?;
     let pr: PendingRound = serde_json::from_str(&text).ok()?;
-    if pr.task.trim().is_empty() && pr.look_html.trim().is_empty() {
+    if pr.task.trim().is_empty() && pr.look_html.trim().is_empty() && pr.doc.is_null() {
         return None;
     }
     Some(pr)
@@ -1355,6 +1395,9 @@ pub struct RoundRecord {
     /// D5：本轮使用的版本化脚手架策略（旧日志无此行为空）与提示上限。
     pub policy_version: String,
     pub hint_budget: u32,
+    /// Phase I：Agent 模式步骤/单元元数据（可选行；旧日志无此行为空）。
+    pub step_id: String,
+    pub unit_id: String,
 }
 
 /// D4 巩固队列：首次通过后隔 2 轮安排巩固，再通过后隔 5 轮安排第二次巩固。
@@ -1378,6 +1421,9 @@ pub struct RoundMeta {
     /// D5：版本化脚手架策略与提示上限（可选行；旧日志没有仍可解析）。
     pub policy_version: String,
     pub hint_budget: u32,
+    /// Phase I：Agent 步骤/单元元数据（可选行；旧日志没有仍可解析）。
+    pub step_id: String,
+    pub unit_id: String,
 }
 
 /// D4：下一轮选题结果（普通 / 再练变式 / 巩固变式）。
@@ -1681,6 +1727,10 @@ pub fn parse_log_text(text: &str) -> Log {
                         r.hint_budget = n;
                     }
                 }
+            } else if let Some(v) = t.strip_prefix("- 步骤：") {
+                r.step_id = v.trim().to_string();
+            } else if let Some(v) = t.strip_prefix("- 单元：") {
+                r.unit_id = v.trim().to_string();
             } else if let Some(rest) = t.strip_prefix("- 提示 ") {
                 if let Some((head, body)) = rest.split_once('：') {
                     let level_digits: String =
@@ -2143,6 +2193,12 @@ fn append_round_text(
             } else {
                 block.push_str(&format!("- 策略：{}\n", pv));
             }
+        }
+        if !m.unit_id.trim().is_empty() {
+            block.push_str(&format!("- 单元：{}\n", one_line(&m.unit_id, " ")));
+        }
+        if !m.step_id.trim().is_empty() {
+            block.push_str(&format!("- 步骤：{}\n", one_line(&m.step_id, " ")));
         }
     }
     if let Some(a) = attribution {
@@ -2808,6 +2864,7 @@ pub fn rename_direction(old_name: &str, new_name: &str) -> Result<String, String
     // 重命名属于「清 pending」场景：旧/新方向的当前轮状态都清掉，避免运行态串名。
     clear_pending(&old_safe);
     clear_pending(&new_safe);
+    rename_agent_dir(&old_safe, &new_safe);
     let mut s = settings();
     if s.active == old_safe {
         s.active = new_safe.clone();
@@ -2842,6 +2899,7 @@ pub fn delete_direction(name: &str) -> Result<(), String> {
         let _ = std::fs::remove_file(tmp_path(&rep, "bak"));
     }
     clear_pending(&safe);
+    clear_agent(&safe);
     let mut s = settings();
     if s.active == safe {
         s.active.clear();
@@ -2928,6 +2986,30 @@ pub fn export_entries() -> Result<Vec<(String, Vec<u8>)>, String> {
             }
         }
     }
+    // Phase I：Agent 模式产物（plans/session/pending/attempts/metrics；不含密钥）随 logs/ 导出。
+    let adir = logs_dir().join("agent");
+    fn walk_agent(dir: &Path, base: &Path, out: &mut Vec<(String, Vec<u8>)>) {
+        let Ok(rd) = std::fs::read_dir(dir) else { return };
+        let mut paths: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
+        paths.sort();
+        for p in paths {
+            if p.is_dir() {
+                walk_agent(&p, base, out);
+            } else if let Ok(rel) = p.strip_prefix(base) {
+                let rel_s = rel.to_string_lossy().replace('\\', "/");
+                if rel_s.ends_with(".json") || rel_s.ends_with(".jsonl") || rel_s.ends_with(".md") || rel_s.ends_with(".html") {
+                    if let Ok(bytes) = std::fs::read(&p) {
+                        out.push((format!("logs/agent/{}", rel_s), bytes));
+                    }
+                }
+            }
+        }
+    }
+    let mut agent_files: Vec<(String, Vec<u8>)> = Vec::new();
+    if adir.exists() {
+        walk_agent(&adir, &adir, &mut agent_files);
+    }
+    entries.extend(agent_files);
     Ok(entries)
 }
 
@@ -2938,6 +3020,7 @@ pub struct ParsedImport {
     pub logs: Vec<(String, Vec<u8>)>,
     pub reports: Vec<(String, Vec<u8>)>,
     pub pending: Vec<(String, Vec<u8>)>,
+    pub agent: Vec<(String, Vec<u8>)>,
 }
 
 /// 校验并拆分导出包内容；预览与实际导入共用同一套规则。
@@ -2949,6 +3032,7 @@ pub fn parse_import_entries(entries: &[(String, Vec<u8>)]) -> Result<ParsedImpor
     let mut logs: Vec<(String, Vec<u8>)> = Vec::new();
     let mut reports: Vec<(String, Vec<u8>)> = Vec::new();
     let mut pending: Vec<(String, Vec<u8>)> = Vec::new();
+    let mut agent: Vec<(String, Vec<u8>)> = Vec::new();
     for (name, bytes) in entries {
         let clean = name.replace('\\', "/");
         if clean.starts_with('/') || clean.contains("..") {
@@ -2978,6 +3062,13 @@ pub fn parse_import_entries(entries: &[(String, Vec<u8>)]) -> Result<ParsedImpor
                 if pname.ends_with(".json") && !pname.contains('/') && !pname.is_empty() {
                     pending.push((pname.to_string(), bytes.clone()));
                 }
+            } else if let Some(aname) = rest.strip_prefix("agent/") {
+                if !aname.is_empty()
+                    && !aname.split('/').any(|seg| seg.is_empty() || seg == "." || seg == "..")
+                    && (aname.ends_with(".json") || aname.ends_with(".jsonl") || aname.ends_with(".md") || aname.ends_with(".html"))
+                {
+                    agent.push((aname.to_string(), bytes.clone()));
+                }
             } else if rest.ends_with(".md") && !rest.contains('/') && !rest.is_empty() {
                 logs.push((rest.to_string(), bytes.clone()));
             }
@@ -2994,6 +3085,7 @@ pub fn parse_import_entries(entries: &[(String, Vec<u8>)]) -> Result<ParsedImpor
         logs,
         reports,
         pending,
+        agent,
     })
 }
 
@@ -3139,6 +3231,20 @@ pub fn import_entries_with_outcome(entries: &[(String, Vec<u8>)]) -> Result<Impo
             atomic_write(&path, bytes).map_err(|e| format!("导入 pending 失败：{}", e))?;
         }
     }
+    // Phase I：导入覆盖 agent 目录（旧包没有 agent 文件则清空，不残留旧会话）。
+    let adir = logs_dir().join("agent");
+    if adir.exists() {
+        let _ = std::fs::remove_dir_all(&adir);
+    }
+    if !parsed.agent.is_empty() {
+        for (aname, bytes) in &parsed.agent {
+            let path = adir.join(aname);
+            if let Some(parent) = path.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            atomic_write(&path, bytes).map_err(|e| format!("导入 agent 数据失败：{}", e))?;
+        }
+    }
     let mut imported_settings: Option<Settings> = None;
     if let Some(v) = parsed.settings_val {
         let (mut s, _) = parse_settings_value(&v);
@@ -3244,8 +3350,10 @@ mod tests {
         )
         .unwrap();
         assert!(!r.spec.task.is_empty());
-        assert!(!r.spec.look_html.is_empty());
-        assert_eq!(r.spec.control.get("type").and_then(|x| x.as_str()), Some("board"));
+        assert_eq!(r.spec.doc["schema_version"], "artboard-1");
+        assert_eq!(r.spec.doc["interaction"]["type"], "text");
+        assert!(r.spec.doc.get("scene").is_none());
+        assert!(crate::artboard::validate_doc(&r.spec.doc).is_empty());
         assert!(r.degraded());
         let j = tauri::async_runtime::block_on(
             crate::llm::judge(&c.clarify.goal, &r.spec.task, "C3", "", &p, None),
@@ -3338,7 +3446,7 @@ mod tests {
     #[test]
     fn providers_crud_and_clear_key_and_offline() {
         let (_g, _d) = test_root("providers");
-        let s = upsert_provider(None, "DeepSeek", "https://api.deepseek.com", "deepseek-flash", "deepseek-v4-pro", Some("sk-a"), false, true).unwrap();
+        let s = upsert_provider(None, "DeepSeek", "https://api.deepseek.com", "deepseek-flash", "deepseek-flash", Some("sk-a"), false, true).unwrap();
         assert!(s.online());
         let id_a = s.active_provider_id.clone();
         let s = upsert_provider(None, "Local", "http://127.0.0.1:11434/v1", "llama3", "", Some("ollama"), false, false).unwrap();
@@ -3351,7 +3459,7 @@ mod tests {
         let s = set_active_provider(&id_a).unwrap();
         assert!(s.online());
         // 编辑留空 api_key 保留旧密钥
-        let s = upsert_provider(Some(&id_a), "DeepSeek", "https://api.deepseek.com", "deepseek-flash", "deepseek-v4-pro", Some(""), false, false).unwrap();
+        let s = upsert_provider(Some(&id_a), "DeepSeek", "https://api.deepseek.com", "deepseek-flash", "deepseek-flash", Some(""), false, false).unwrap();
         assert_eq!(s.providers[0].api_key, "sk-a");
         // 显式清除密钥
         let s = clear_provider_key(&id_a).unwrap();
@@ -3511,7 +3619,7 @@ mod tests {
         let (_g, d) = test_root("trace");
         let ev = TraceEvent::new("judge", "ok", 42, "")
             .duration(123)
-            .model("deepseek-v4-pro")
+            .model("deepseek-flash")
             .prompt("judge-v1")
             .verifier("board-v1");
         trace_record(&ev, 100_000);
@@ -3523,7 +3631,7 @@ mod tests {
         assert_eq!(lines[0]["stage"], "judge");
         assert_eq!(lines[0]["duration_ms"], 123);
         assert_eq!(lines[0]["tokens"], 42);
-        assert_eq!(lines[0]["model"], "deepseek-v4-pro");
+        assert_eq!(lines[0]["model"], "deepseek-flash");
         assert_eq!(lines[0]["prompt_version"], "judge-v1");
         assert_eq!(lines[0]["result"], "ok");
         assert_eq!(lines[0]["verifier"], "board-v1");
@@ -3548,7 +3656,7 @@ mod tests {
         ensure_direction("吉他", "弹一首歌", &["和弦".into(), "节奏".into()]).unwrap();
         mark_item("吉他", 0, true);
         append_round_meta("吉他", "节奏", "C3", "点评", "过（本地判定 board-v1）", "board-v1").unwrap();
-        upsert_provider(None, "DeepSeek", "https://api.deepseek.com", "deepseek-flash", "deepseek-v4-pro", Some("sk-secret-key"), false, true).unwrap();
+        upsert_provider(None, "DeepSeek", "https://api.deepseek.com", "deepseek-flash", "deepseek-flash", Some("sk-secret-key"), false, true).unwrap();
         set_current("吉他");
         let entries = export_entries().unwrap();
         let bytes = crate::zipmini::write_zip(&entries).unwrap();
@@ -3899,6 +4007,7 @@ mod tests {
             task: "数气".into(),
             look_html: "<p>看这里</p>".into(),
             control: serde_json::json!({"type":"text"}),
+            doc: serde_json::Value::Null,
             look_degraded: false,
             task_degraded: false,
             degraded: false,
@@ -4050,7 +4159,7 @@ mod tests {
             "DeepSeek",
             "https://api.deepseek.com",
             "deepseek-flash",
-            "deepseek-v4-pro",
+            "deepseek-flash",
             Some("sk-import-secret"),
             false,
             true,
@@ -4121,6 +4230,8 @@ mod tests {
             control_summary: summary.clone(),
             policy_version: "scaffold-v1".into(),
             hint_budget: 2,
+            step_id: String::new(),
+            unit_id: String::new(),
         };
         append_round_with_meta(
             "围棋",
@@ -4182,6 +4293,8 @@ mod tests {
             control_summary: "text；开放作答".into(),
             policy_version: String::new(),
             hint_budget: 0,
+            step_id: String::new(),
+            unit_id: String::new(),
         };
         append_round_with_meta(
             name,
@@ -4363,6 +4476,8 @@ mod tests {
             control_summary: "text；开放作答".into(),
             policy_version: "scaffold-v1".into(),
             hint_budget: 1,
+            step_id: String::new(),
+            unit_id: String::new(),
         };
         append_round_with_meta(
             "围棋",

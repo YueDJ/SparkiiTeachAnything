@@ -1,0 +1,96 @@
+{
+  "schema_version": "learn-plan-1",
+  "domain": "general",
+  "domain_label": "通用学习",
+  "learner_profile": "希望从零开始、边练边学",
+  "goal": "能独立完成一局标准19路围棋对局",
+  "research": {
+    "network_used": false,
+    "fallback_to_model_knowledge": true,
+    "summary": "模型调研失败，使用安全降级计划模板（未联网抓取）。",
+    "sources_used": []
+  },
+  "stages": [
+    {
+      "id": "s1",
+      "title": "气、提子与吃子实战",
+      "goal": "跳过棋盘规则介绍，直接从气、提子、吃子练起，尽快进入对局",
+      "units": [
+        {
+          "id": "u1",
+          "title": "气与提子：直接上手",
+          "what": "在19路棋盘上数清一块棋的气，并完成一次提子：找出只剩一口气的棋块，落子提掉它。",
+          "why": "服务于目标：能独立完成一局标准19路围棋对局；气与提子是落子与吃子的最小可练单元，跳过规则介绍直接练。",
+          "prerequisites": [],
+          "acceptance_criteria": [
+            "能在给定局面中正确数出指定棋块的气数",
+            "能完成一次提子并说明被提棋块为何无气"
+          ],
+          "teaching_approach": "直接给一个只剩一口气的局面，示范一次提子，再让学习者独立完成两道提子题",
+          "materials": [],
+          "estimated_minutes": 10,
+          "sources": []
+        },
+        {
+          "id": "u2",
+          "title": "吃子与逃气",
+          "what": "在吃子练习中判断该吃还是该逃：找出可被提的棋块，选择落子吃子或为己方棋块延气。",
+          "why": "服务于目标：能独立完成一局标准19路围棋对局；吃子与逃气是实战中最先遇到的攻防判断。",
+          "prerequisites": [
+            "u1"
+          ],
+          "acceptance_criteria": [
+            "能在给定局面中正确指出可吃目标并完成吃子",
+            "能说明一次逃气落子为何有效"
+          ],
+          "teaching_approach": "先示范一吃一逃的对比，再用开放题让学习者判断并说明理由",
+          "materials": [],
+          "estimated_minutes": 10,
+          "sources": []
+        },
+        {
+          "id": "u3",
+          "title": "综合应用",
+          "what": "把前两步用到一个小场景中并自查。",
+          "why": "服务于目标：能独立完成一局标准19路围棋对局",
+          "prerequisites": [],
+          "acceptance_criteria": [
+            "能独立完成一道可判分练习并说明理由"
+          ],
+          "teaching_approach": "用小场景串联知识点并即时反馈",
+          "materials": [],
+          "estimated_minutes": 8,
+          "sources": []
+        }
+      ]
+    }
+  ],
+  "sources": [],
+  "negotiation_history": [
+    {
+      "round": 2,
+      "feedback": "太基础，跳过棋盘规则介绍，直接练气、提子和吃子，想快点下棋",
+      "confirmed": false,
+      "kept": [
+        "u3"
+      ],
+      "changed": [
+        "u1 改为气与提子直接上手，删除原核心概念初识",
+        "u2 改为吃子与逃气，删除原关键步骤练习",
+        "新增前置关系 u2 依赖 u1"
+      ],
+      "confirmation_note": "",
+      "created_at": ""
+    },
+    {
+      "round": 2,
+      "feedback": "太基础，跳过棋盘规则介绍，直接练气、提子和吃子，想快点下棋",
+      "confirmed": true,
+      "kept": [],
+      "changed": [],
+      "confirmation_note": "用户确认计划",
+      "created_at": "2026-12-22T13:36:30.775726+00:00"
+    }
+  ],
+  "version": 2
+}

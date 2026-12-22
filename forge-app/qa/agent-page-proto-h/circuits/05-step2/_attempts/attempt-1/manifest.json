@@ -1,0 +1,60 @@
+{
+  "schema_version": "agent-page-1",
+  "domain": "circuits",
+  "unit_id": "u2",
+  "step_id": "s1",
+  "title": "欧姆定律速用：先统一单位，再套 U=IR",
+  "task": "看公式卡与单位换算表，完成一道数值计算：已知 U=6V、R=2kΩ，求电流 I（单位 A）。先统一单位，再选公式，最后算出数值。",
+  "size_mode": "compact",
+  "verifier": {
+    "type": "numeric",
+    "spec": {
+      "expected": 0.003,
+      "tolerance": 0.0001,
+      "unit": "A"
+    }
+  },
+  "answer_key": 0.003,
+  "hints": [
+    "先统一单位：2kΩ = 2000Ω，电压已是 V，不用换。",
+    "求电流用变形公式 I = U / R。",
+    "代入：I = 6V ÷ 2000Ω = 0.003A（也就是 3mA）。"
+  ],
+  "sources": [
+    {
+      "title": "Wikipedia · Ohm's law",
+      "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Ohm%27s_law"
+    },
+    {
+      "title": "Wikipedia · Electric current",
+      "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Electric_current"
+    }
+  ],
+  "teaching_approach": "用一张公式卡（U=IR、I=U/R、R=U/I）和一张极简单位换算表替代理论铺陈；练习只做一道“先统一单位、再套公式”的数值题，反馈分步指出是单位错还是公式/数值错，并附一句“电压不变时电阻增大电流减小”的判断。",
+  "adaptation": {
+    "from_step": "s1",
+    "signals_used": [
+      "首次作答选 A（串联）被判 wrong_choice，反馈指出按路径法电流经开关 S 后分成两条支路，应为并联：说明连接判断尚未自动化，本页在计算前保留一次极短的“先看单位/先看连接”确认，不展开符号讲解。",
+      "第二次作答选 B 通过但 hints_used=1：并联判断是在提示后完成的，因此本页把“先统一单位”做成显式第一步，避免把 u1 的薄弱点带进计算。",
+      "页内反馈“太简单，想直接算一道串并联”与 preferences“别铺理论，直接看懂电路图、会算串并联”：本页不铺欧姆定律理论，直接给公式卡+数值计算。",
+      "上一页修订已把选择题升级为“先判断再计算”的两段式并给出分步反馈：本页延续“先判断/先统一单位→再套公式→分步反馈”的结构，反馈区分单位错与公式/数值错。"
+    ],
+    "focus_rationale": "学习者已能在提示后判断并联，但首次判断出错且明确嫌内容太简单、想直接算。因此 u2 用极短公式卡替代理论，练习改为一道直接数值计算（U=6V、R=2kΩ 求 I），强制先统一单位再套 I=U/R；反馈分步检查单位、公式、数值，并附一句电压不变时电阻增大电流减小的判断，不引入串并联总电阻公式（留到 u3/u4）。"
+  },
+  "qa_driver": {
+    "wrong": {
+      "action": "fill",
+      "selector": "#answer-input",
+      "value": "0.012"
+    },
+    "submit": {
+      "action": "click",
+      "selector": "#submit-btn"
+    },
+    "correct": {
+      "action": "fill",
+      "selector": "#answer-input",
+      "value": "0.003"
+    }
+  }
+}

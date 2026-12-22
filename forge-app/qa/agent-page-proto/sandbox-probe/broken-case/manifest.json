@@ -1,0 +1,9 @@
+{
+  "schema_version": "wrong-version",
+  "domain": "broken",
+  "title": "坏页面降级测试",
+  "task": "这个页面故意引用外部脚本且缺少 sparky 协议，应该触发安全降级。",
+  "hints": [
+    "这是降级测试提示"
+  ]
+}

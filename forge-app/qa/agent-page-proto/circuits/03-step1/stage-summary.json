@@ -1,0 +1,44 @@
+{
+  "stage": "circuits-step1",
+  "ok": true,
+  "validation": {
+    "ok": true,
+    "issues": [],
+    "warnings": [],
+    "manifest": {
+      "ok": true,
+      "issues": [],
+      "warnings": []
+    },
+    "page": {
+      "ok": true,
+      "issues": [],
+      "warnings": [],
+      "stats": {
+        "bytes": 35285,
+        "tokenUses": 95,
+        "styleBytes": 7297
+      }
+    }
+  },
+  "render_checks": {
+    "pass": true,
+    "failures": [],
+    "warnings": [
+      "small_font:12px",
+      "tiny_font_count:4"
+    ]
+  },
+  "repaired": false,
+  "repair_history": [],
+  "pi": {
+    "tokens": {
+      "input": 22421,
+      "output": 12453,
+      "total": 34874
+    },
+    "turns": 2,
+    "wall_ms": 46317,
+    "stop_reason": "token_budget"
+  }
+}

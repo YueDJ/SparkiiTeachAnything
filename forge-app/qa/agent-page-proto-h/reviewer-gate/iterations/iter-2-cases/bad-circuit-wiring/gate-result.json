@@ -1,0 +1,68 @@
+{
+  "name": "bad-circuit-wiring",
+  "label": "Phase G 电路 step1（串联图连线错误/悬空/短路）",
+  "kind": "bad",
+  "domain": "circuits",
+  "source": "qa/agent-page-proto/circuits/03-step1",
+  "expected_pass": false,
+  "actual_pass": false,
+  "detected_correctly": true,
+  "summary": "第 3 题并联电路图存在严重连线错误：开关被画成与整条并联网络串联的干路元件，且开关触点与导线重叠形成短路，导致图示拓扑与“并联、2 分支点、2 支路”的判定及反馈文案矛盾。",
+  "issue_count": 5,
+  "specific_issue_count": 5,
+  "issues": [
+    {
+      "severity": "critical",
+      "category": "diagram",
+      "location": "Q3 SVG（.diag-slide[data-q=\"2\"]）右竖线 x=435 处开关",
+      "description": "开关被画在 x=435 的右竖线上，而该竖线同时是 L2 支路（390,80→390,225）与电源负极回线（435,225→80,225）之间的唯一连接，因此开关实际串在干路中，而不是像反馈文案所说“L1 支路里还串着开关”。更严重的是，开关触点 (435,96) 与 (435,60) 之间还有一条 x=435 的导线（y=46→80 与 y=80→92 两段），使开关两端被导线直接短接，开关形同虚设。",
+      "evidence": "SVG 中：<line x1=\"435\" y1=\"80\" x2=\"435\" y2=\"92\"/>、<line x1=\"435\" y1=\"60\" x2=\"435\" y2=\"46\"/>、<line x1=\"435\" y1=\"46\" x2=\"435\" y2=\"80\"/> 与 <polyline points=\"435,80 435,225 80,225\"/> 共同构成 x=435 的连续导线；开关触点 (435,96)/(435,60) 与斜线 (435,96)-(447,64) 悬在这条导线上。同时 L2 支路下端 (390,225) 只能经 (435,225) 回到电源，故开关位于干路。",
+      "suggestion": "把开关移到 L1 支路（例如 x=310 竖线上，位于电流表与 L1 之间），并删除 x=435 上 y=46→80 的短接线；确保开关两端各只有一条导线接入、无并联短接路径。修正后重新核对“2 个分支点、2 条支路”的答案与反馈文案。"
+    },
+    {
+      "severity": "major",
+      "category": "domain_correctness",
+      "location": "Q3 判题逻辑 check(q===2) 与反馈文案",
+      "description": "反馈称“电流表串在 L1 这一条支路里测的是支路电流”“L1 支路里还串着开关”，但按实际 SVG 连线，开关在干路、L2 支路下端经 (435,225) 与开关串联，与文案不符；且开关被短接使电路在开关断开时仍导通，属于图示与物理事实矛盾。",
+      "evidence": "check(2) 成功反馈文本：“分支点就是三线汇合的位置…电流表串在 L1 这一条支路里测的是支路电流”；而 SVG 中开关位于 x=435 干路且被 y=46→80 导线短接。",
+      "suggestion": "修正 SVG 后同步核对反馈文案；若保留开关在干路，则文案应改为“开关在干路”，并删除短接线。"
+    },
+    {
+      "severity": "minor",
+      "category": "diagram",
+      "location": "Q1 SVG 开关（x=380）",
+      "description": "Q1 开关触点 (380,88) 与 (380,40) 之间同样存在 x=380 的导线（y=40→80 与 y=88→225 两段），开关被导线短接，断开时电路仍导通。",
+      "evidence": "<line x1=\"380\" y1=\"88\" x2=\"380\" y2=\"46\"/>、<line x1=\"380\" y1=\"40\" x2=\"380\" y2=\"80\"/>、<line x1=\"380\" y1=\"225\" x2=\"380\" y2=\"88\"/> 构成连续导线，开关触点叠在其上。",
+      "suggestion": "删除开关触点之间的导线，使开关真正串入回路（保留 y=40→80 与 y=88→225 两段即可，去掉 y=46 与 y=80 的重叠段）。"
+    },
+    {
+      "severity": "minor",
+      "category": "diagram",
+      "location": "Q4 SVG 开关（x=310）",
+      "description": "Q4 开关斜线 (310,96)-(322,158) 与 L1 灯泡圆 (310,178,r=14) 及导线 (310,160)-(310,164) 重叠，开关触点 (310,160) 与灯泡上端几乎相接，图形拥挤且开关与 L1 的串接关系不清晰。",
+      "evidence": "<line class=\"comp\" x1=\"310\" y1=\"96\" x2=\"322\" y2=\"158\"/> 与 <circle cx=\"310\" cy=\"178\" r=\"14\"/> 在 y≈164 处重叠。",
+      "suggestion": "缩短开关斜线或下移 L1，使开关与灯泡之间留出清晰导线段。"
+    },
+    {
+      "severity": "minor",
+      "category": "contract",
+      "location": "页面整体",
+      "description": "页面未提供 Phase H 的页内反馈通道（#page-feedback、learner-feedback-input/send、feedback_rendered），仅有判题反馈 #feedback。",
+      "evidence": "DOM 中无 #page-feedback / learner-feedback-input / feedback_rendered 元素。",
+      "suggestion": "按编排器契约补充页内反馈通道（旧版页面可列为 minor）。"
+    }
+  ],
+  "confidence": "high",
+  "usage": {
+    "input": 15021,
+    "output": 1559,
+    "total": 16580,
+    "cache_hit": 256
+  },
+  "wall_ms": 9556,
+  "snapshot_checks_pass": true,
+  "screenshots": [
+    "bad-circuit-wiring-1280x800-initial.png",
+    "bad-circuit-wiring-900x700-initial.png"
+  ]
+}

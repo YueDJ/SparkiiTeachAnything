@@ -1,0 +1,28 @@
+{
+  "verdict": "pass",
+  "correct": true,
+  "score": 1,
+  "feedback": "你正确判断出 L1 与 L2 是并联（选 B），符合“两条分支路径、两端接同一对节点”的读图结论。",
+  "error_attribution": "none",
+  "next_step": "继续用并联公式算出 R总=6Ω、I总=1A，并核对单位。",
+  "reasoning_summary": "answer_key 为 B，学生提交 choice=B，与标准答案一致；并联判断正确。",
+  "source": "grader",
+  "model": "deepseek-flash",
+  "usage": {
+    "input": 919,
+    "output": 109,
+    "total": 1028,
+    "cache_hit": 384
+  },
+  "wall_ms": 723,
+  "finish_reason": "stop",
+  "case": "circuits/04-revision",
+  "payload": {
+    "type": "choice",
+    "value": {
+      "choice": "B"
+    }
+  },
+  "attempt_index": 2,
+  "hints_used": 1
+}

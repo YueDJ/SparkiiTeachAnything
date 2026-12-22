@@ -1,0 +1,2276 @@
+{
+  "schema_version": "agent-pending-1",
+  "direction": "围棋",
+  "plan_version": 2,
+  "unit_id": "u2",
+  "unit_index": 1,
+  "step_id": "v2-u2-s2",
+  "title": "吃子与逃气 · 安全降级教学卡",
+  "goal": "在吃子练习中判断该吃还是该逃：找出可被提的棋块，选择落子吃子或为己方棋块延气。",
+  "task": "请用自己的话写出本节核心要点（在吃子练习中判断该吃还是该逃：找出可被提的棋块，选择落子吃子或为己方棋块延气。），至少一句完整的话，并举一个与本单元主题相关的例子。",
+  "manifest": {
+    "adaptation": {
+      "focus_rationale": "u1 已通过，按计划顺序进入 u2。学习者已能数清 1 口气并完成提子，但首次把气数误判为 2、落点选到非气点，说明对“气=上下左右相邻空点、斜角不算”的边界仍不稳；且明确要求更直观的例子。因此 u2 从“两口气的棋块”切入，先数气再判断吃或逃，用可视化气点与对比示范降低理解门槛，并延续不看提示直接作答的习惯，把关键信息放在题面。",
+      "from_step": "v2-u1-s1",
+      "signals_used": [
+        "u1 已通过（passed_units 含 u1），两次作答：首次 t1 数值答 2（实际 1 气）、t2 落点 (4,3) 非气点，归因 wrong_value；第二次答对 1 气与 (3,3)",
+        "last_feedback 与 next_focus 明确指向下一步：再找一块两口气的白棋，先数气再想需要先堵哪口气",
+        "feedback_events 中学习者反馈“没听懂，想换个更直观的例子”，触发局部修订：局面改为只剩一口气、加高亮气点图例、注明斜角不算气、题干口语化",
+        "hints_total=3、hints_used=0：学习者倾向不看提示直接作答，需在题面本身把气点可视化，而非依赖提示按钮"
+      ]
+    },
+    "answer_key": {
+      "reference_answer": "用自己的话说明本节核心要点，并举一个与本单元主题相关的例子。",
+      "rubric": [
+        "能写出至少一句与本单元主题相关的完整说明",
+        "能给出一个与主题相关的例子或应用场景"
+      ]
+    },
+    "domain": "general",
+    "hints": [
+      "先用自己的话说出本节的核心概念或步骤。",
+      "结合一个具体例子检查自己的理解是否说得通。"
+    ],
+    "schema_version": "agent-page-1",
+    "size_mode": "standard",
+    "sources": [],
+    "step_id": "v2-u2-s2",
+    "task": "请用自己的话写出本节核心要点（在吃子练习中判断该吃还是该逃：找出可被提的棋块，选择落子吃子或为己方棋块延气。），至少一句完整的话，并举一个与本单元主题相关的例子。",
+    "teaching_approach": "安全降级教学卡：用一段可读讲解 + 一道开放题确保学习不中断。",
+    "title": "吃子与逃气 · 安全降级教学卡",
+    "unit_id": "u2",
+    "verifier": {
+      "spec": {
+        "reference_answer": "用自己的话说明本节核心要点，并举一个与本单元主题相关的例子。"
+      },
+      "type": "rubric"
+    }
+  },
+  "page_html": "<!doctype html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>吃子与逃气 · 安全降级教学卡</title>\n<style>\n*{box-sizing:border-box}\nhtml,body{margin:0;padding:0;background:transparent;color:var(--sp-text);font-family:var(--sp-font);font-size:15px;line-height:1.6}\nbody{padding:18px}\n.card{background:var(--sp-surface);border:1px solid var(--sp-line);border-radius:var(--sp-radius);padding:16px 18px;box-shadow:var(--sp-shadow)}\nh1{font-size:20px;line-height:1.3;margin:0 0 6px;color:var(--sp-text)}\n.task{font-size:15px;margin:0 0 10px;color:var(--sp-text)}\n.goal{font-size:14px;color:var(--sp-muted);margin-bottom:10px}\ntextarea{width:100%;min-height:78px;background:var(--sp-surface-2);color:var(--sp-text);border:1px solid var(--sp-line-strong);border-radius:var(--sp-radius-sm);padding:10px 12px;font:inherit}\n.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}\nbutton{min-height:34px;padding:6px 14px;border-radius:var(--sp-radius-sm);border:1px solid var(--sp-line-strong);background:var(--sp-surface-2);color:var(--sp-text);font:inherit;cursor:pointer}\nbutton.primary{background:var(--sp-accent-soft);border-color:var(--sp-accent);color:var(--sp-accent)}\n.chip{font-size:13px;min-height:30px;padding:4px 10px;color:var(--sp-muted)}\n#page-feedback{margin-top:10px;padding:10px 12px;border-radius:var(--sp-radius-sm);border:1px solid var(--sp-line-strong);font-size:14px;display:none}\n#page-feedback.show{display:block}\n#page-feedback[data-verdict=\"pass\"]{border-color:var(--sp-pass);color:var(--sp-pass)}\n#page-feedback[data-verdict=\"retry\"]{border-color:var(--sp-retry);color:var(--sp-retry)}\n.fb-msg{color:var(--sp-text);margin-top:4px}\n.fb-meta{font-size:13px;color:var(--sp-muted);margin-top:4px}\n#learner-feedback{margin-top:10px;border-top:1px solid var(--sp-line);padding-top:8px}\n#learner-feedback input{flex:1;min-width:160px;min-height:32px;background:var(--sp-surface-2);color:var(--sp-text);border:1px solid var(--sp-line-strong);border-radius:var(--sp-radius-sm);padding:6px 10px;font:inherit}\n.note{font-size:12px;color:var(--sp-muted)}\ndetails.hints{font-size:13px;color:var(--sp-muted);margin-bottom:8px}\n</style>\n</head>\n<body>\n<div class=\"card\">\n  <h1>吃子与逃气 · 安全降级教学卡</h1>\n  <div class=\"goal\">安全降级教学卡 · 本节目标：在吃子练习中判断该吃还是该逃：找出可被提的棋块，选择落子吃子或为己方棋块延气。 · 自动修订后仍未通过静态校验（page does not call window.sparky.ready()；page does not call window.sparky.submit(...)；page does not subscribe with window.sparky.onHostMessage (feedback/hint m…），已降级为安全教学卡</div>\n  <div id=\"exercise\" data-sp-exercise>\n    <p class=\"task\">请用自己的话写出本节核心要点（在吃子练习中判断该吃还是该逃：找出可被提的棋块，选择落子吃子或为己方棋块延气。），至少一句完整的话，并举一个与本单元主题相关的例子。</p>\n    <details class=\"hints\"><summary>提示（点开逐条看）</summary><ul><li>先用自己的话说出本节的核心概念或步骤。</li><li>结合一个具体例子检查自己的理解是否说得通。</li></ul></details>\n    <textarea id=\"answer\" placeholder=\"写下你的理解或答案（不少于一句）\"></textarea>\n    <div class=\"row\">\n      <button id=\"submit-btn\" class=\"primary\" type=\"button\">提交</button>\n      <span id=\"status\" class=\"note\">可反复修改后提交，不会锁死。</span>\n    </div>\n    <div id=\"page-feedback\" aria-live=\"polite\"></div>\n  </div>\n  <div id=\"learner-feedback\">\n    <div class=\"row\">\n      <button class=\"chip\" type=\"button\" data-sp-feedback-chip>没听懂</button>\n      <button class=\"chip\" type=\"button\" data-sp-feedback-chip>换个例子</button>\n      <button class=\"chip\" type=\"button\" data-sp-feedback-chip>太简单</button>\n    </div>\n    <div class=\"row\">\n      <input id=\"learner-feedback-input\" placeholder=\"没听懂/换个例子/太简单…\">\n      <button id=\"learner-feedback-send\" type=\"button\">发送</button>\n    </div>\n    <div id=\"lf-note\" class=\"note\"></div>\n  </div>\n</div>\n<script>\n(function () {\n  var answer = document.getElementById('answer');\n  var fb = document.getElementById('page-feedback');\n  var status = document.getElementById('status');\n  var lfInput = document.getElementById('learner-feedback-input');\n  var lfNote = document.getElementById('lf-note');\n  function send() {\n    var text = (answer.value || '').trim();\n    window.sparky.submit({ type: 'rubric', value: { text: text } });\n    status.textContent = '已提交，等待教练反馈…';\n  }\n  document.getElementById('submit-btn').addEventListener('click', send);\n  window.sparky.onHostMessage(function (msg) {\n    if (!msg || !msg.payload) return;\n    if (msg.type === 'feedback') {\n      var p = msg.payload;\n      fb.className = 'show';\n      fb.setAttribute('data-verdict', p.verdict || 'retry');\n      var zh = p.error_attribution_zh || (p.correct ? '无（回答正确）' : '待改进');\n      fb.innerHTML = '';\n      var head = document.createElement('div');\n      head.textContent = p.verdict === 'pass' ? '教练反馈 · 通过' : (p.verdict === 'partial' ? '教练反馈 · 部分正确' : '教练反馈 · 再试一次');\n      var msgEl = document.createElement('div'); msgEl.className = 'fb-msg'; msgEl.textContent = p.feedback || '';\n      var meta = document.createElement('div'); meta.className = 'fb-meta';\n      meta.textContent = '归因：' + zh + (p.next_step ? ' · 下一步：' + p.next_step : '');\n      fb.appendChild(head); fb.appendChild(msgEl); fb.appendChild(meta);\n      window.sparky.event('feedback_rendered', { attempt_id: p.attempt_id || '', rendered: true });\n      status.textContent = '可继续修改答案再提交。';\n    } else if (msg.type === 'hint' && msg.payload && msg.payload.text) {\n      status.textContent = '提示：' + msg.payload.text;\n    } else if (msg.type === 'reset') {\n      answer.value = ''; fb.className = ''; fb.innerHTML = ''; status.textContent = '可反复修改后提交，不会锁死。';\n    }\n  });\n  function sendLf(text) {\n    text = String(text || '').trim();\n    if (!text) return;\n    window.sparky.event('learner_feedback', { text: text });\n    lfNote.textContent = '已发送，老师会据此调整本页';\n  }\n  document.getElementById('learner-feedback-send').addEventListener('click', function () {\n    sendLf(lfInput.value); lfInput.value = '';\n  });\n  var chips = document.querySelectorAll('[data-sp-feedback-chip]');\n  for (var i = 0; i < chips.length; i++) {\n    chips[i].addEventListener('click', function (ev) { sendLf(ev.currentTarget.textContent); });\n  }\n  window.sparky.ready({ mode: 'fallback' });\n})();\n</script>\n</body>\n</html>",
+  "notes": "安全降级页面：自动修订后仍未通过静态校验（page does not call window.sparky.ready()；page does not call window.sparky.submit(...)；page does not subscribe with window.sparky.onHostMessage (feedback/hint m…），已降级为安全教学卡",
+  "page_context": {
+    "audit": {
+      "content_excerpts": [
+        {
+          "rect": {
+            "b": 35,
+            "h": 23,
+            "l": 12,
+            "r": 125,
+            "t": 12,
+            "w": 113
+          },
+          "tag": "h1",
+          "text": "吃子还是逃气？"
+        },
+        {
+          "rect": {
+            "b": 95,
+            "h": 41,
+            "l": 462,
+            "r": 861,
+            "t": 54,
+            "w": 399
+          },
+          "tag": "p",
+          "text": "白棋三子只剩一口气，黑棋三子也只剩一口气。先数清两块棋各剩几个空点，再判断该吃还是该逃，并点出黑棋的落点。"
+        }
+      ],
+      "controls": [
+        {
+          "disabled": false,
+          "id": "white-libs",
+          "inViewport": true,
+          "rect": {
+            "b": 160,
+            "h": 34,
+            "l": 462,
+            "r": 538,
+            "t": 126,
+            "w": 76
+          },
+          "tag": "input",
+          "text": "填数",
+          "type": "number"
+        },
+        {
+          "disabled": false,
+          "id": "black-libs",
+          "inViewport": true,
+          "rect": {
+            "b": 224,
+            "h": 34,
+            "l": 462,
+            "r": 538,
+            "t": 190,
+            "w": 76
+          },
+          "tag": "input",
+          "text": "填数",
+          "type": "number"
+        },
+        {
+          "disabled": false,
+          "id": "submit-btn",
+          "inViewport": true,
+          "rect": {
+            "b": 315,
+            "h": 34,
+            "l": 462,
+            "r": 520,
+            "t": 281,
+            "w": 58
+          },
+          "tag": "button",
+          "text": "提交",
+          "type": "button"
+        },
+        {
+          "disabled": false,
+          "id": "clear-btn",
+          "inViewport": true,
+          "rect": {
+            "b": 315,
+            "h": 34,
+            "l": 528,
+            "r": 614,
+            "t": 281,
+            "w": 86
+          },
+          "tag": "button",
+          "text": "清空落点",
+          "type": "button"
+        },
+        {
+          "disabled": false,
+          "id": "learner-feedback-input",
+          "inViewport": true,
+          "rect": {
+            "b": 424,
+            "h": 32,
+            "l": 462,
+            "r": 657,
+            "t": 392,
+            "w": 195
+          },
+          "tag": "input",
+          "text": "反馈给老师",
+          "type": "text"
+        },
+        {
+          "disabled": false,
+          "id": "learner-feedback-send",
+          "inViewport": true,
+          "rect": {
+            "b": 425,
+            "h": 34,
+            "l": 663,
+            "r": 721,
+            "t": 391,
+            "w": 58
+          },
+          "tag": "button",
+          "text": "发送",
+          "type": "button"
+        },
+        {
+          "disabled": false,
+          "id": "",
+          "inViewport": true,
+          "rect": {
+            "b": 423,
+            "h": 30,
+            "l": 727,
+            "r": 785,
+            "t": 393,
+            "w": 58
+          },
+          "tag": "button",
+          "text": "没听懂",
+          "type": "button"
+        },
+        {
+          "disabled": false,
+          "id": "",
+          "inViewport": true,
+          "rect": {
+            "b": 423,
+            "h": 30,
+            "l": 791,
+            "r": 861,
+            "t": 393,
+            "w": 70
+          },
+          "tag": "button",
+          "text": "换个例子",
+          "type": "button"
+        },
+        {
+          "disabled": false,
+          "id": "",
+          "inViewport": true,
+          "rect": {
+            "b": 461,
+            "h": 30,
+            "l": 462,
+            "r": 520,
+            "t": 431,
+            "w": 58
+          },
+          "tag": "button",
+          "text": "太简单",
+          "type": "button"
+        }
+      ],
+      "dom": {
+        "clientHeight": 560,
+        "clientWidth": 886,
+        "scrollHeight": 560,
+        "scrollWidth": 886
+      },
+      "elements": [
+        {
+          "clientWidth": 113,
+          "cls": "",
+          "fontSize": 16,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 35,
+            "h": 23,
+            "l": 12,
+            "r": 125,
+            "t": 12,
+            "w": 113
+          },
+          "scrollWidth": 113,
+          "tag": "h1",
+          "text": "吃子还是逃气？",
+          "visible": true
+        },
+        {
+          "clientWidth": 122,
+          "cls": "sub",
+          "fontSize": 12,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 33,
+            "h": 17,
+            "l": 135,
+            "r": 257,
+            "t": 16,
+            "w": 122
+          },
+          "scrollWidth": 122,
+          "tag": "span",
+          "text": "先数气，再决定吃或逃",
+          "visible": true
+        },
+        {
+          "clientWidth": 330,
+          "cls": "[object SVGAnimatedString]",
+          "fontSize": 14,
+          "id": "board",
+          "overflowX": "hidden",
+          "rect": {
+            "b": 384,
+            "h": 330,
+            "l": 60,
+            "r": 390,
+            "t": 54,
+            "w": 330
+          },
+          "scrollWidth": 330,
+          "tag": "svg",
+          "text": "",
+          "visible": true
+        },
+        {
+          "clientWidth": 345,
+          "cls": "legend",
+          "fontSize": 12,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 408,
+            "h": 17,
+            "l": 52,
+            "r": 397,
+            "t": 390,
+            "w": 345
+          },
+          "scrollWidth": 345,
+          "tag": "div",
+          "text": "高亮小圆点 = 与棋块上下左右相邻的空点（气）；斜角不算气",
+          "visible": true
+        },
+        {
+          "clientWidth": 399,
+          "cls": "task",
+          "fontSize": 14,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 95,
+            "h": 41,
+            "l": 462,
+            "r": 861,
+            "t": 54,
+            "w": 399
+          },
+          "scrollWidth": 399,
+          "tag": "p",
+          "text": "白棋三子只剩一口气，黑棋三子也只剩一口气。先数清两块棋各剩几个空点，再判断该吃还是该逃，并点出黑棋的落点。",
+          "visible": true
+        },
+        {
+          "clientWidth": 399,
+          "cls": "",
+          "fontSize": 13,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 122,
+            "h": 19,
+            "l": 462,
+            "r": 861,
+            "t": 103,
+            "w": 399
+          },
+          "scrollWidth": 399,
+          "tag": "label",
+          "text": "白棋三子还剩几个空点可走？",
+          "visible": true
+        },
+        {
+          "clientWidth": 58,
+          "cls": "",
+          "fontSize": 14,
+          "id": "white-libs",
+          "overflowX": "clip",
+          "rect": {
+            "b": 160,
+            "h": 34,
+            "l": 462,
+            "r": 538,
+            "t": 126,
+            "w": 76
+          },
+          "scrollWidth": 58,
+          "tag": "input",
+          "text": "",
+          "visible": true
+        },
+        {
+          "clientWidth": 24,
+          "cls": "unit",
+          "fontSize": 12,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 151,
+            "h": 17,
+            "l": 546,
+            "r": 570,
+            "t": 134,
+            "w": 24
+          },
+          "scrollWidth": 24,
+          "tag": "span",
+          "text": "口气",
+          "visible": true
+        },
+        {
+          "clientWidth": 399,
+          "cls": "",
+          "fontSize": 13,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 186,
+            "h": 19,
+            "l": 462,
+            "r": 861,
+            "t": 168,
+            "w": 399
+          },
+          "scrollWidth": 399,
+          "tag": "label",
+          "text": "黑棋三子还剩几个空点可走？",
+          "visible": true
+        },
+        {
+          "clientWidth": 58,
+          "cls": "",
+          "fontSize": 14,
+          "id": "black-libs",
+          "overflowX": "clip",
+          "rect": {
+            "b": 224,
+            "h": 34,
+            "l": 462,
+            "r": 538,
+            "t": 190,
+            "w": 76
+          },
+          "scrollWidth": 58,
+          "tag": "input",
+          "text": "",
+          "visible": true
+        },
+        {
+          "clientWidth": 24,
+          "cls": "unit",
+          "fontSize": 12,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 216,
+            "h": 17,
+            "l": 546,
+            "r": 570,
+            "t": 199,
+            "w": 24
+          },
+          "scrollWidth": 24,
+          "tag": "span",
+          "text": "口气",
+          "visible": true
+        },
+        {
+          "clientWidth": 399,
+          "cls": "pick",
+          "fontSize": 13,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 251,
+            "h": 19,
+            "l": 462,
+            "r": 861,
+            "t": 232,
+            "w": 399
+          },
+          "scrollWidth": 399,
+          "tag": "div",
+          "text": "黑棋现在该吃还是该逃？请在棋盘上点出黑棋的落点。",
+          "visible": true
+        },
+        {
+          "clientWidth": 0,
+          "cls": "",
+          "fontSize": 13,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 249,
+            "h": 16,
+            "l": 528,
+            "r": 541,
+            "t": 233,
+            "w": 13
+          },
+          "scrollWidth": 0,
+          "tag": "strong",
+          "text": "吃",
+          "visible": true
+        },
+        {
+          "clientWidth": 0,
+          "cls": "",
+          "fontSize": 13,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 249,
+            "h": 16,
+            "l": 581,
+            "r": 594,
+            "t": 233,
+            "w": 13
+          },
+          "scrollWidth": 0,
+          "tag": "strong",
+          "text": "逃",
+          "visible": true
+        },
+        {
+          "clientWidth": 73,
+          "cls": "unit",
+          "fontSize": 12,
+          "id": "pick-status",
+          "overflowX": "visible",
+          "rect": {
+            "b": 273,
+            "h": 17,
+            "l": 462,
+            "r": 535,
+            "t": 255,
+            "w": 73
+          },
+          "scrollWidth": 73,
+          "tag": "span",
+          "text": "还没有选落点",
+          "visible": true
+        },
+        {
+          "clientWidth": 56,
+          "cls": "primary",
+          "fontSize": 14,
+          "id": "submit-btn",
+          "overflowX": "visible",
+          "rect": {
+            "b": 315,
+            "h": 34,
+            "l": 462,
+            "r": 520,
+            "t": 281,
+            "w": 58
+          },
+          "scrollWidth": 56,
+          "tag": "button",
+          "text": "提交",
+          "visible": true
+        },
+        {
+          "clientWidth": 84,
+          "cls": "",
+          "fontSize": 14,
+          "id": "clear-btn",
+          "overflowX": "visible",
+          "rect": {
+            "b": 315,
+            "h": 34,
+            "l": 528,
+            "r": 614,
+            "t": 281,
+            "w": 86
+          },
+          "scrollWidth": 84,
+          "tag": "button",
+          "text": "清空落点",
+          "visible": true
+        },
+        {
+          "clientWidth": 373,
+          "cls": "fb-title",
+          "fontSize": 13,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 353,
+            "h": 19,
+            "l": 475,
+            "r": 848,
+            "t": 334,
+            "w": 373
+          },
+          "scrollWidth": 373,
+          "tag": "div",
+          "text": "等你作答",
+          "visible": true
+        },
+        {
+          "clientWidth": 373,
+          "cls": "",
+          "fontSize": 13,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 374,
+            "h": 19,
+            "l": 475,
+            "r": 848,
+            "t": 355,
+            "w": 373
+          },
+          "scrollWidth": 373,
+          "tag": "div",
+          "text": "数一数两块棋的气，再点一个落点，然后提交。",
+          "visible": true
+        },
+        {
+          "clientWidth": 177,
+          "cls": "",
+          "fontSize": 13,
+          "id": "learner-feedback-input",
+          "overflowX": "clip",
+          "rect": {
+            "b": 424,
+            "h": 32,
+            "l": 462,
+            "r": 657,
+            "t": 392,
+            "w": 195
+          },
+          "scrollWidth": 177,
+          "tag": "input",
+          "text": "",
+          "visible": true
+        },
+        {
+          "clientWidth": 56,
+          "cls": "",
+          "fontSize": 14,
+          "id": "learner-feedback-send",
+          "overflowX": "visible",
+          "rect": {
+            "b": 425,
+            "h": 34,
+            "l": 663,
+            "r": 721,
+            "t": 391,
+            "w": 58
+          },
+          "scrollWidth": 56,
+          "tag": "button",
+          "text": "发送",
+          "visible": true
+        },
+        {
+          "clientWidth": 56,
+          "cls": "chip",
+          "fontSize": 12,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 423,
+            "h": 30,
+            "l": 727,
+            "r": 785,
+            "t": 393,
+            "w": 58
+          },
+          "scrollWidth": 56,
+          "tag": "button",
+          "text": "没听懂",
+          "visible": true
+        },
+        {
+          "clientWidth": 68,
+          "cls": "chip",
+          "fontSize": 12,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 423,
+            "h": 30,
+            "l": 791,
+            "r": 861,
+            "t": 393,
+            "w": 70
+          },
+          "scrollWidth": 68,
+          "tag": "button",
+          "text": "换个例子",
+          "visible": true
+        },
+        {
+          "clientWidth": 56,
+          "cls": "chip",
+          "fontSize": 12,
+          "id": "",
+          "overflowX": "visible",
+          "rect": {
+            "b": 461,
+            "h": 30,
+            "l": 462,
+            "r": 520,
+            "t": 431,
+            "w": 58
+          },
+          "scrollWidth": 56,
+          "tag": "button",
+          "text": "太简单",
+          "visible": true
+        }
+      ],
+      "first_screen": {
+        "exercise": {
+          "found": true,
+          "inFirst": true,
+          "rect": {
+            "b": 492,
+            "h": 449,
+            "l": 12,
+            "r": 874,
+            "t": 43,
+            "w": 862
+          }
+        },
+        "ok": true,
+        "reason": "",
+        "submit": {
+          "found": true,
+          "inFirst": true,
+          "rect": {
+            "b": 315,
+            "h": 34,
+            "l": 462,
+            "r": 520,
+            "t": 281,
+            "w": 58
+          },
+          "text": "提交"
+        },
+        "viewport": {
+          "h": 560,
+          "w": 886
+        },
+        "warnings": []
+      },
+      "svg_summary": {
+        "count": 1,
+        "svgs": [
+          {
+            "rect": {
+              "b": 384,
+              "h": 330,
+              "l": 60,
+              "r": 390,
+              "t": 54,
+              "w": 330
+            },
+            "shapes": [
+              {
+                "fill": "rgb(27, 36, 48)",
+                "h": "340",
+                "stroke": "none",
+                "strokeWidth": "1px",
+                "tag": "rect",
+                "w": "340",
+                "x": "0",
+                "y": "0"
+              },
+              {
+                "fill": "rgb(0, 0, 0)",
+                "stroke": "rgb(58, 74, 92)",
+                "strokeWidth": "1px",
+                "tag": "line",
+                "x1": "24",
+                "x2": "316",
+                "y1": "24",
+                "y2": "24"
+              },
+              {
+                "fill": "rgb(0, 0, 0)",
+                "stroke": "rgb(58, 74, 92)",
+                "strokeWidth": "1px",
+                "tag": "line",
+                "x1": "24",
+                "x2": "24",
+                "y1": "24",
+                "y2": "316"
+              },
+              {
+                "fill": "rgb(0, 0, 0)",
+                "stroke": "rgb(58, 74, 92)",
+                "strokeWidth": "1px",
+                "tag": "line",
+                "x1": "24",
+                "x2": "316",
+                "y1": "72.66666666666666",
+                "y2": "72.66666666666666"
+              },
+              {
+                "fill": "rgb(0, 0, 0)",
+                "stroke": "rgb(58, 74, 92)",
+                "strokeWidth": "1px",
+                "tag": "line",
+                "x1": "72.66666666666666",
+                "x2": "72.66666666666666",
+                "y1": "24",
+                "y2": "316"
+              },
+              {
+                "fill": "rgb(0, 0, 0)",
+                "stroke": "rgb(58, 74, 92)",
+                "strokeWidth": "1px",
+                "tag": "line",
+                "x1": "24",
+                "x2": "316",
+                "y1": "121.33333333333333",
+                "y2": "121.33333333333333"
+              },
+              {
+                "fill": "rgb(0, 0, 0)",
+                "stroke": "rgb(58, 74, 92)",
+                "strokeWidth": "1px",
+                "tag": "line",
+                "x1": "121.33333333333333",
+                "x2": "121.33333333333333",
+                "y1": "24",
+                "y2": "316"
+              },
+              {
+                "fill": "rgb(0, 0, 0)",
+                "stroke": "rgb(58, 74, 92)",
+                "strokeWidth": "1px",
+                "tag": "line",
+                "x1": "24",
+                "x2": "316",
+                "y1": "170",
+                "y2": "170"
+              },
+              {
+                "fill": "rgb(0, 0, 0)",
+                "stroke": "rgb(58, 74, 92)",
+                "strokeWidth": "1px",
+                "tag": "line",
+                "x1": "170",
+                "x2": "170",
+                "y1": "24",
+                "y2": "316"
+              },
+              {
+                "fill": "rgb(0, 0, 0)",
+                "stroke": "rgb(58, 74, 92)",
+                "strokeWidth": "1px",
+                "tag": "line",
+                "x1": "24",
+                "x2": "316",
+                "y1": "218.66666666666666",
+                "y2": "218.66666666666666"
+              },
+              {
+                "fill": "rgb(0, 0, 0)",
+                "stroke": "rgb(58, 74, 92)",
+                "strokeWidth": "1px",
+                "tag": "line",
+                "x1": "218.66666666666666",
+                "x2": "218.66666666666666",
+                "y1": "24",
+                "y2": "316"
+              },
+              {
+                "fill": "rgb(0, 0, 0)",
+                "stroke": "rgb(58, 74, 92)",
+                "strokeWidth": "1px",
+                "tag": "line",
+                "x1": "24",
+                "x2": "316",
+                "y1": "267.3333333333333",
+                "y2": "267.3333333333333"
+              },
+              {
+                "fill": "rgb(0, 0, 0)",
+                "stroke": "rgb(58, 74, 92)",
+                "strokeWidth": "1px",
+                "tag": "line",
+                "x1": "267.3333333333333",
+                "x2": "267.3333333333333",
+                "y1": "24",
+                "y2": "316"
+              },
+              {
+                "fill": "rgb(0, 0, 0)",
+                "stroke": "rgb(58, 74, 92)",
+                "strokeWidth": "1px",
+                "tag": "line",
+                "x1": "24",
+                "x2": "316",
+                "y1": "316",
+                "y2": "316"
+              },
+              {
+                "fill": "rgb(0, 0, 0)",
+                "stroke": "rgb(58, 74, 92)",
+                "strokeWidth": "1px",
+                "tag": "line",
+                "x1": "316",
+                "x2": "316",
+                "y1": "24",
+                "y2": "316"
+              },
+              {
+                "cx": "170",
+                "cy": "72.66666666666666",
+                "fill": "rgb(242, 245, 248)",
+                "r": "21.413333333333334",
+                "stroke": "rgb(185, 196, 207)",
+                "strokeWidth": "1.5px",
+                "tag": "circle"
+              },
+              {
+                "cx": "170",
+                "cy": "121.33333333333333",
+                "fill": "rgb(242, 245, 248)",
+                "r": "21.413333333333334",
+                "stroke": "rgb(185, 196, 207)",
+                "strokeWidth": "1.5px",
+                "tag": "circle"
+              },
+              {
+                "cx": "170",
+                "cy": "170",
+                "fill": "rgb(16, 22, 29)",
+                "r": "21.413333333333334",
+                "stroke": "rgb(74, 90, 107)",
+                "strokeWidth": "1.5px",
+                "tag": "circle"
+              },
+              {
+                "cx": "72.66666666666666",
+                "cy": "170",
+                "fill": "rgb(16, 22, 29)",
+                "r": "21.413333333333334",
+                "stroke": "rgb(74, 90, 107)",
+                "strokeWidth": "1.5px",
+                "tag": "circle"
+              },
+              {
+                "cx": "121.33333333333333",
+                "cy": "170",
+                "fill": "rgb(16, 22, 29)",
+                "r": "21.413333333333334",
+                "stroke": "rgb(74, 90, 107)",
+                "strokeWidth": "1.5px",
+                "tag": "circle"
+              },
+              {
+                "cx": "121.33333333333333",
+                "cy": "72.66666666666666",
+                "fill": "rgb(88, 166, 255)",
+                "r": "5",
+                "stroke": "none",
+                "strokeWidth": "1px",
+                "tag": "circle"
+              },
+              {
+                "cx": "218.66666666666666",
+                "cy": "72.66666666666666",
+                "fill": "rgb(88, 166, 255)",
+                "r": "5",
+                "stroke": "none",
+                "strokeWidth": "1px",
+                "tag": "circle"
+              },
+              {
+                "cx": "170",
+                "cy": "24",
+                "fill": "rgb(88, 166, 255)",
+                "r": "5",
+                "stroke": "none",
+                "strokeWidth": "1px",
+                "tag": "circle"
+              },
+              {
+                "cx": "121.33333333333333",
+                "cy": "121.33333333333333",
+                "fill": "rgb(88, 166, 255)",
+                "r": "5",
+                "stroke": "none",
+                "strokeWidth": "1px",
+                "tag": "circle"
+              },
+              {
+                "cx": "218.66666666666666",
+                "cy": "121.33333333333333",
+                "fill": "rgb(88, 166, 255)",
+                "r": "5",
+                "stroke": "none",
+                "strokeWidth": "1px",
+                "tag": "circle"
+              },
+              {
+                "cx": "218.66666666666666",
+                "cy": "170",
+                "fill": "rgb(88, 166, 255)",
+                "r": "5",
+                "stroke": "none",
+                "strokeWidth": "1px",
+                "tag": "circle"
+              },
+              {
+                "cx": "170",
+                "cy": "218.66666666666666",
+                "fill": "rgb(88, 166, 255)",
+                "r": "5",
+                "stroke": "none",
+                "strokeWidth": "1px",
+                "tag": "circle"
+              },
+              {
+                "cx": "24",
+                "cy": "170",
+                "fill": "rgb(88, 166, 255)",
+                "r": "5",
+                "stroke": "none",
+                "strokeWidth": "1px",
+                "tag": "circle"
+              },
+              {
+                "cx": "72.66666666666666",
+                "cy": "121.33333333333333",
+                "fill": "rgb(88, 166, 255)",
+                "r": "5",
+                "stroke": "none",
+                "strokeWidth": "1px",
+                "tag": "circle"
+              },
+              {
+                "cx": "72.66666666666666",
+                "cy": "218.66666666666666",
+                "fill": "rgb(88, 166, 255)",
+                "r": "5",
+                "stroke": "none",
+                "strokeWidth": "1px",
+                "tag": "circle"
+              },
+              {
+                "cx": "121.33333333333333",
+                "cy": "218.66666666666666",
+                "fill": "rgb(88, 166, 255)",
+                "r": "5",
+                "stroke": "none",
+                "strokeWidth": "1px",
+                "tag": "circle"
+              }
+            ],
+            "textCount": 0,
+            "texts": [],
+            "viewBox": "0 0 340 340"
+          }
+        ]
+      },
+      "viewport": {
+        "h": 560,
+        "w": 886
+      },
+      "visible_text": "吃子还是逃气？ 先数气，再决定吃或逃 高亮小圆点 = 与棋块上下左右相邻的空点（气）；斜角不算气 白棋三子只剩一口气，黑棋三子也只剩一口气。先数清两块棋各剩几个空点，再判断该吃还是该逃，并点出黑棋的落点。 白棋三子还剩几个空点可走？ 口气 黑棋三子还剩几个空点可走？ 口气 黑棋现在该吃还是该逃？请在棋盘上点出黑棋的落点。 还没有选落点 提交 清空落点 等你作答 数一数两块棋的气，再点一个落点，然后提交。 发送 没听懂 换个例子 太简单"
+    },
+    "probe": {
+      "at": 1797946722707,
+      "audit": {
+        "content_excerpts": [
+          {
+            "rect": {
+              "b": 35,
+              "h": 23,
+              "l": 12,
+              "r": 125,
+              "t": 12,
+              "w": 113
+            },
+            "tag": "h1",
+            "text": "吃子还是逃气？"
+          },
+          {
+            "rect": {
+              "b": 95,
+              "h": 41,
+              "l": 462,
+              "r": 861,
+              "t": 54,
+              "w": 399
+            },
+            "tag": "p",
+            "text": "白棋三子只剩一口气，黑棋三子也只剩一口气。先数清两块棋各剩几个空点，再判断该吃还是该逃，并点出黑棋的落点。"
+          }
+        ],
+        "controls": [
+          {
+            "disabled": false,
+            "id": "white-libs",
+            "inViewport": true,
+            "rect": {
+              "b": 160,
+              "h": 34,
+              "l": 462,
+              "r": 538,
+              "t": 126,
+              "w": 76
+            },
+            "tag": "input",
+            "text": "填数",
+            "type": "number"
+          },
+          {
+            "disabled": false,
+            "id": "black-libs",
+            "inViewport": true,
+            "rect": {
+              "b": 224,
+              "h": 34,
+              "l": 462,
+              "r": 538,
+              "t": 190,
+              "w": 76
+            },
+            "tag": "input",
+            "text": "填数",
+            "type": "number"
+          },
+          {
+            "disabled": false,
+            "id": "submit-btn",
+            "inViewport": true,
+            "rect": {
+              "b": 315,
+              "h": 34,
+              "l": 462,
+              "r": 520,
+              "t": 281,
+              "w": 58
+            },
+            "tag": "button",
+            "text": "提交",
+            "type": "button"
+          },
+          {
+            "disabled": false,
+            "id": "clear-btn",
+            "inViewport": true,
+            "rect": {
+              "b": 315,
+              "h": 34,
+              "l": 528,
+              "r": 614,
+              "t": 281,
+              "w": 86
+            },
+            "tag": "button",
+            "text": "清空落点",
+            "type": "button"
+          },
+          {
+            "disabled": false,
+            "id": "learner-feedback-input",
+            "inViewport": true,
+            "rect": {
+              "b": 424,
+              "h": 32,
+              "l": 462,
+              "r": 657,
+              "t": 392,
+              "w": 195
+            },
+            "tag": "input",
+            "text": "反馈给老师",
+            "type": "text"
+          },
+          {
+            "disabled": false,
+            "id": "learner-feedback-send",
+            "inViewport": true,
+            "rect": {
+              "b": 425,
+              "h": 34,
+              "l": 663,
+              "r": 721,
+              "t": 391,
+              "w": 58
+            },
+            "tag": "button",
+            "text": "发送",
+            "type": "button"
+          },
+          {
+            "disabled": false,
+            "id": "",
+            "inViewport": true,
+            "rect": {
+              "b": 423,
+              "h": 30,
+              "l": 727,
+              "r": 785,
+              "t": 393,
+              "w": 58
+            },
+            "tag": "button",
+            "text": "没听懂",
+            "type": "button"
+          },
+          {
+            "disabled": false,
+            "id": "",
+            "inViewport": true,
+            "rect": {
+              "b": 423,
+              "h": 30,
+              "l": 791,
+              "r": 861,
+              "t": 393,
+              "w": 70
+            },
+            "tag": "button",
+            "text": "换个例子",
+            "type": "button"
+          },
+          {
+            "disabled": false,
+            "id": "",
+            "inViewport": true,
+            "rect": {
+              "b": 461,
+              "h": 30,
+              "l": 462,
+              "r": 520,
+              "t": 431,
+              "w": 58
+            },
+            "tag": "button",
+            "text": "太简单",
+            "type": "button"
+          }
+        ],
+        "dom": {
+          "clientHeight": 560,
+          "clientWidth": 886,
+          "scrollHeight": 560,
+          "scrollWidth": 886
+        },
+        "elements": [
+          {
+            "clientWidth": 113,
+            "cls": "",
+            "fontSize": 16,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 35,
+              "h": 23,
+              "l": 12,
+              "r": 125,
+              "t": 12,
+              "w": 113
+            },
+            "scrollWidth": 113,
+            "tag": "h1",
+            "text": "吃子还是逃气？",
+            "visible": true
+          },
+          {
+            "clientWidth": 122,
+            "cls": "sub",
+            "fontSize": 12,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 33,
+              "h": 17,
+              "l": 135,
+              "r": 257,
+              "t": 16,
+              "w": 122
+            },
+            "scrollWidth": 122,
+            "tag": "span",
+            "text": "先数气，再决定吃或逃",
+            "visible": true
+          },
+          {
+            "clientWidth": 330,
+            "cls": "[object SVGAnimatedString]",
+            "fontSize": 14,
+            "id": "board",
+            "overflowX": "hidden",
+            "rect": {
+              "b": 384,
+              "h": 330,
+              "l": 60,
+              "r": 390,
+              "t": 54,
+              "w": 330
+            },
+            "scrollWidth": 330,
+            "tag": "svg",
+            "text": "",
+            "visible": true
+          },
+          {
+            "clientWidth": 345,
+            "cls": "legend",
+            "fontSize": 12,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 408,
+              "h": 17,
+              "l": 52,
+              "r": 397,
+              "t": 390,
+              "w": 345
+            },
+            "scrollWidth": 345,
+            "tag": "div",
+            "text": "高亮小圆点 = 与棋块上下左右相邻的空点（气）；斜角不算气",
+            "visible": true
+          },
+          {
+            "clientWidth": 399,
+            "cls": "task",
+            "fontSize": 14,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 95,
+              "h": 41,
+              "l": 462,
+              "r": 861,
+              "t": 54,
+              "w": 399
+            },
+            "scrollWidth": 399,
+            "tag": "p",
+            "text": "白棋三子只剩一口气，黑棋三子也只剩一口气。先数清两块棋各剩几个空点，再判断该吃还是该逃，并点出黑棋的落点。",
+            "visible": true
+          },
+          {
+            "clientWidth": 399,
+            "cls": "",
+            "fontSize": 13,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 122,
+              "h": 19,
+              "l": 462,
+              "r": 861,
+              "t": 103,
+              "w": 399
+            },
+            "scrollWidth": 399,
+            "tag": "label",
+            "text": "白棋三子还剩几个空点可走？",
+            "visible": true
+          },
+          {
+            "clientWidth": 58,
+            "cls": "",
+            "fontSize": 14,
+            "id": "white-libs",
+            "overflowX": "clip",
+            "rect": {
+              "b": 160,
+              "h": 34,
+              "l": 462,
+              "r": 538,
+              "t": 126,
+              "w": 76
+            },
+            "scrollWidth": 58,
+            "tag": "input",
+            "text": "",
+            "visible": true
+          },
+          {
+            "clientWidth": 24,
+            "cls": "unit",
+            "fontSize": 12,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 151,
+              "h": 17,
+              "l": 546,
+              "r": 570,
+              "t": 134,
+              "w": 24
+            },
+            "scrollWidth": 24,
+            "tag": "span",
+            "text": "口气",
+            "visible": true
+          },
+          {
+            "clientWidth": 399,
+            "cls": "",
+            "fontSize": 13,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 186,
+              "h": 19,
+              "l": 462,
+              "r": 861,
+              "t": 168,
+              "w": 399
+            },
+            "scrollWidth": 399,
+            "tag": "label",
+            "text": "黑棋三子还剩几个空点可走？",
+            "visible": true
+          },
+          {
+            "clientWidth": 58,
+            "cls": "",
+            "fontSize": 14,
+            "id": "black-libs",
+            "overflowX": "clip",
+            "rect": {
+              "b": 224,
+              "h": 34,
+              "l": 462,
+              "r": 538,
+              "t": 190,
+              "w": 76
+            },
+            "scrollWidth": 58,
+            "tag": "input",
+            "text": "",
+            "visible": true
+          },
+          {
+            "clientWidth": 24,
+            "cls": "unit",
+            "fontSize": 12,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 216,
+              "h": 17,
+              "l": 546,
+              "r": 570,
+              "t": 199,
+              "w": 24
+            },
+            "scrollWidth": 24,
+            "tag": "span",
+            "text": "口气",
+            "visible": true
+          },
+          {
+            "clientWidth": 399,
+            "cls": "pick",
+            "fontSize": 13,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 251,
+              "h": 19,
+              "l": 462,
+              "r": 861,
+              "t": 232,
+              "w": 399
+            },
+            "scrollWidth": 399,
+            "tag": "div",
+            "text": "黑棋现在该吃还是该逃？请在棋盘上点出黑棋的落点。",
+            "visible": true
+          },
+          {
+            "clientWidth": 0,
+            "cls": "",
+            "fontSize": 13,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 249,
+              "h": 16,
+              "l": 528,
+              "r": 541,
+              "t": 233,
+              "w": 13
+            },
+            "scrollWidth": 0,
+            "tag": "strong",
+            "text": "吃",
+            "visible": true
+          },
+          {
+            "clientWidth": 0,
+            "cls": "",
+            "fontSize": 13,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 249,
+              "h": 16,
+              "l": 581,
+              "r": 594,
+              "t": 233,
+              "w": 13
+            },
+            "scrollWidth": 0,
+            "tag": "strong",
+            "text": "逃",
+            "visible": true
+          },
+          {
+            "clientWidth": 73,
+            "cls": "unit",
+            "fontSize": 12,
+            "id": "pick-status",
+            "overflowX": "visible",
+            "rect": {
+              "b": 273,
+              "h": 17,
+              "l": 462,
+              "r": 535,
+              "t": 255,
+              "w": 73
+            },
+            "scrollWidth": 73,
+            "tag": "span",
+            "text": "还没有选落点",
+            "visible": true
+          },
+          {
+            "clientWidth": 56,
+            "cls": "primary",
+            "fontSize": 14,
+            "id": "submit-btn",
+            "overflowX": "visible",
+            "rect": {
+              "b": 315,
+              "h": 34,
+              "l": 462,
+              "r": 520,
+              "t": 281,
+              "w": 58
+            },
+            "scrollWidth": 56,
+            "tag": "button",
+            "text": "提交",
+            "visible": true
+          },
+          {
+            "clientWidth": 84,
+            "cls": "",
+            "fontSize": 14,
+            "id": "clear-btn",
+            "overflowX": "visible",
+            "rect": {
+              "b": 315,
+              "h": 34,
+              "l": 528,
+              "r": 614,
+              "t": 281,
+              "w": 86
+            },
+            "scrollWidth": 84,
+            "tag": "button",
+            "text": "清空落点",
+            "visible": true
+          },
+          {
+            "clientWidth": 373,
+            "cls": "fb-title",
+            "fontSize": 13,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 353,
+              "h": 19,
+              "l": 475,
+              "r": 848,
+              "t": 334,
+              "w": 373
+            },
+            "scrollWidth": 373,
+            "tag": "div",
+            "text": "等你作答",
+            "visible": true
+          },
+          {
+            "clientWidth": 373,
+            "cls": "",
+            "fontSize": 13,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 374,
+              "h": 19,
+              "l": 475,
+              "r": 848,
+              "t": 355,
+              "w": 373
+            },
+            "scrollWidth": 373,
+            "tag": "div",
+            "text": "数一数两块棋的气，再点一个落点，然后提交。",
+            "visible": true
+          },
+          {
+            "clientWidth": 177,
+            "cls": "",
+            "fontSize": 13,
+            "id": "learner-feedback-input",
+            "overflowX": "clip",
+            "rect": {
+              "b": 424,
+              "h": 32,
+              "l": 462,
+              "r": 657,
+              "t": 392,
+              "w": 195
+            },
+            "scrollWidth": 177,
+            "tag": "input",
+            "text": "",
+            "visible": true
+          },
+          {
+            "clientWidth": 56,
+            "cls": "",
+            "fontSize": 14,
+            "id": "learner-feedback-send",
+            "overflowX": "visible",
+            "rect": {
+              "b": 425,
+              "h": 34,
+              "l": 663,
+              "r": 721,
+              "t": 391,
+              "w": 58
+            },
+            "scrollWidth": 56,
+            "tag": "button",
+            "text": "发送",
+            "visible": true
+          },
+          {
+            "clientWidth": 56,
+            "cls": "chip",
+            "fontSize": 12,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 423,
+              "h": 30,
+              "l": 727,
+              "r": 785,
+              "t": 393,
+              "w": 58
+            },
+            "scrollWidth": 56,
+            "tag": "button",
+            "text": "没听懂",
+            "visible": true
+          },
+          {
+            "clientWidth": 68,
+            "cls": "chip",
+            "fontSize": 12,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 423,
+              "h": 30,
+              "l": 791,
+              "r": 861,
+              "t": 393,
+              "w": 70
+            },
+            "scrollWidth": 68,
+            "tag": "button",
+            "text": "换个例子",
+            "visible": true
+          },
+          {
+            "clientWidth": 56,
+            "cls": "chip",
+            "fontSize": 12,
+            "id": "",
+            "overflowX": "visible",
+            "rect": {
+              "b": 461,
+              "h": 30,
+              "l": 462,
+              "r": 520,
+              "t": 431,
+              "w": 58
+            },
+            "scrollWidth": 56,
+            "tag": "button",
+            "text": "太简单",
+            "visible": true
+          }
+        ],
+        "first_screen": {
+          "exercise": {
+            "found": true,
+            "inFirst": true,
+            "rect": {
+              "b": 492,
+              "h": 449,
+              "l": 12,
+              "r": 874,
+              "t": 43,
+              "w": 862
+            }
+          },
+          "ok": true,
+          "reason": "",
+          "submit": {
+            "found": true,
+            "inFirst": true,
+            "rect": {
+              "b": 315,
+              "h": 34,
+              "l": 462,
+              "r": 520,
+              "t": 281,
+              "w": 58
+            },
+            "text": "提交"
+          },
+          "viewport": {
+            "h": 560,
+            "w": 886
+          },
+          "warnings": []
+        },
+        "svg_summary": {
+          "count": 1,
+          "svgs": [
+            {
+              "rect": {
+                "b": 384,
+                "h": 330,
+                "l": 60,
+                "r": 390,
+                "t": 54,
+                "w": 330
+              },
+              "shapes": [
+                {
+                  "fill": "rgb(27, 36, 48)",
+                  "h": "340",
+                  "stroke": "none",
+                  "strokeWidth": "1px",
+                  "tag": "rect",
+                  "w": "340",
+                  "x": "0",
+                  "y": "0"
+                },
+                {
+                  "fill": "rgb(0, 0, 0)",
+                  "stroke": "rgb(58, 74, 92)",
+                  "strokeWidth": "1px",
+                  "tag": "line",
+                  "x1": "24",
+                  "x2": "316",
+                  "y1": "24",
+                  "y2": "24"
+                },
+                {
+                  "fill": "rgb(0, 0, 0)",
+                  "stroke": "rgb(58, 74, 92)",
+                  "strokeWidth": "1px",
+                  "tag": "line",
+                  "x1": "24",
+                  "x2": "24",
+                  "y1": "24",
+                  "y2": "316"
+                },
+                {
+                  "fill": "rgb(0, 0, 0)",
+                  "stroke": "rgb(58, 74, 92)",
+                  "strokeWidth": "1px",
+                  "tag": "line",
+                  "x1": "24",
+                  "x2": "316",
+                  "y1": "72.66666666666666",
+                  "y2": "72.66666666666666"
+                },
+                {
+                  "fill": "rgb(0, 0, 0)",
+                  "stroke": "rgb(58, 74, 92)",
+                  "strokeWidth": "1px",
+                  "tag": "line",
+                  "x1": "72.66666666666666",
+                  "x2": "72.66666666666666",
+                  "y1": "24",
+                  "y2": "316"
+                },
+                {
+                  "fill": "rgb(0, 0, 0)",
+                  "stroke": "rgb(58, 74, 92)",
+                  "strokeWidth": "1px",
+                  "tag": "line",
+                  "x1": "24",
+                  "x2": "316",
+                  "y1": "121.33333333333333",
+                  "y2": "121.33333333333333"
+                },
+                {
+                  "fill": "rgb(0, 0, 0)",
+                  "stroke": "rgb(58, 74, 92)",
+                  "strokeWidth": "1px",
+                  "tag": "line",
+                  "x1": "121.33333333333333",
+                  "x2": "121.33333333333333",
+                  "y1": "24",
+                  "y2": "316"
+                },
+                {
+                  "fill": "rgb(0, 0, 0)",
+                  "stroke": "rgb(58, 74, 92)",
+                  "strokeWidth": "1px",
+                  "tag": "line",
+                  "x1": "24",
+                  "x2": "316",
+                  "y1": "170",
+                  "y2": "170"
+                },
+                {
+                  "fill": "rgb(0, 0, 0)",
+                  "stroke": "rgb(58, 74, 92)",
+                  "strokeWidth": "1px",
+                  "tag": "line",
+                  "x1": "170",
+                  "x2": "170",
+                  "y1": "24",
+                  "y2": "316"
+                },
+                {
+                  "fill": "rgb(0, 0, 0)",
+                  "stroke": "rgb(58, 74, 92)",
+                  "strokeWidth": "1px",
+                  "tag": "line",
+                  "x1": "24",
+                  "x2": "316",
+                  "y1": "218.66666666666666",
+                  "y2": "218.66666666666666"
+                },
+                {
+                  "fill": "rgb(0, 0, 0)",
+                  "stroke": "rgb(58, 74, 92)",
+                  "strokeWidth": "1px",
+                  "tag": "line",
+                  "x1": "218.66666666666666",
+                  "x2": "218.66666666666666",
+                  "y1": "24",
+                  "y2": "316"
+                },
+                {
+                  "fill": "rgb(0, 0, 0)",
+                  "stroke": "rgb(58, 74, 92)",
+                  "strokeWidth": "1px",
+                  "tag": "line",
+                  "x1": "24",
+                  "x2": "316",
+                  "y1": "267.3333333333333",
+                  "y2": "267.3333333333333"
+                },
+                {
+                  "fill": "rgb(0, 0, 0)",
+                  "stroke": "rgb(58, 74, 92)",
+                  "strokeWidth": "1px",
+                  "tag": "line",
+                  "x1": "267.3333333333333",
+                  "x2": "267.3333333333333",
+                  "y1": "24",
+                  "y2": "316"
+                },
+                {
+                  "fill": "rgb(0, 0, 0)",
+                  "stroke": "rgb(58, 74, 92)",
+                  "strokeWidth": "1px",
+                  "tag": "line",
+                  "x1": "24",
+                  "x2": "316",
+                  "y1": "316",
+                  "y2": "316"
+                },
+                {
+                  "fill": "rgb(0, 0, 0)",
+                  "stroke": "rgb(58, 74, 92)",
+                  "strokeWidth": "1px",
+                  "tag": "line",
+                  "x1": "316",
+                  "x2": "316",
+                  "y1": "24",
+                  "y2": "316"
+                },
+                {
+                  "cx": "170",
+                  "cy": "72.66666666666666",
+                  "fill": "rgb(242, 245, 248)",
+                  "r": "21.413333333333334",
+                  "stroke": "rgb(185, 196, 207)",
+                  "strokeWidth": "1.5px",
+                  "tag": "circle"
+                },
+                {
+                  "cx": "170",
+                  "cy": "121.33333333333333",
+                  "fill": "rgb(242, 245, 248)",
+                  "r": "21.413333333333334",
+                  "stroke": "rgb(185, 196, 207)",
+                  "strokeWidth": "1.5px",
+                  "tag": "circle"
+                },
+                {
+                  "cx": "170",
+                  "cy": "170",
+                  "fill": "rgb(16, 22, 29)",
+                  "r": "21.413333333333334",
+                  "stroke": "rgb(74, 90, 107)",
+                  "strokeWidth": "1.5px",
+                  "tag": "circle"
+                },
+                {
+                  "cx": "72.66666666666666",
+                  "cy": "170",
+                  "fill": "rgb(16, 22, 29)",
+                  "r": "21.413333333333334",
+                  "stroke": "rgb(74, 90, 107)",
+                  "strokeWidth": "1.5px",
+                  "tag": "circle"
+                },
+                {
+                  "cx": "121.33333333333333",
+                  "cy": "170",
+                  "fill": "rgb(16, 22, 29)",
+                  "r": "21.413333333333334",
+                  "stroke": "rgb(74, 90, 107)",
+                  "strokeWidth": "1.5px",
+                  "tag": "circle"
+                },
+                {
+                  "cx": "121.33333333333333",
+                  "cy": "72.66666666666666",
+                  "fill": "rgb(88, 166, 255)",
+                  "r": "5",
+                  "stroke": "none",
+                  "strokeWidth": "1px",
+                  "tag": "circle"
+                },
+                {
+                  "cx": "218.66666666666666",
+                  "cy": "72.66666666666666",
+                  "fill": "rgb(88, 166, 255)",
+                  "r": "5",
+                  "stroke": "none",
+                  "strokeWidth": "1px",
+                  "tag": "circle"
+                },
+                {
+                  "cx": "170",
+                  "cy": "24",
+                  "fill": "rgb(88, 166, 255)",
+                  "r": "5",
+                  "stroke": "none",
+                  "strokeWidth": "1px",
+                  "tag": "circle"
+                },
+                {
+                  "cx": "121.33333333333333",
+                  "cy": "121.33333333333333",
+                  "fill": "rgb(88, 166, 255)",
+                  "r": "5",
+                  "stroke": "none",
+                  "strokeWidth": "1px",
+                  "tag": "circle"
+                },
+                {
+                  "cx": "218.66666666666666",
+                  "cy": "121.33333333333333",
+                  "fill": "rgb(88, 166, 255)",
+                  "r": "5",
+                  "stroke": "none",
+                  "strokeWidth": "1px",
+                  "tag": "circle"
+                },
+                {
+                  "cx": "218.66666666666666",
+                  "cy": "170",
+                  "fill": "rgb(88, 166, 255)",
+                  "r": "5",
+                  "stroke": "none",
+                  "strokeWidth": "1px",
+                  "tag": "circle"
+                },
+                {
+                  "cx": "170",
+                  "cy": "218.66666666666666",
+                  "fill": "rgb(88, 166, 255)",
+                  "r": "5",
+                  "stroke": "none",
+                  "strokeWidth": "1px",
+                  "tag": "circle"
+                },
+                {
+                  "cx": "24",
+                  "cy": "170",
+                  "fill": "rgb(88, 166, 255)",
+                  "r": "5",
+                  "stroke": "none",
+                  "strokeWidth": "1px",
+                  "tag": "circle"
+                },
+                {
+                  "cx": "72.66666666666666",
+                  "cy": "121.33333333333333",
+                  "fill": "rgb(88, 166, 255)",
+                  "r": "5",
+                  "stroke": "none",
+                  "strokeWidth": "1px",
+                  "tag": "circle"
+                },
+                {
+                  "cx": "72.66666666666666",
+                  "cy": "218.66666666666666",
+                  "fill": "rgb(88, 166, 255)",
+                  "r": "5",
+                  "stroke": "none",
+                  "strokeWidth": "1px",
+                  "tag": "circle"
+                },
+                {
+                  "cx": "121.33333333333333",
+                  "cy": "218.66666666666666",
+                  "fill": "rgb(88, 166, 255)",
+                  "r": "5",
+                  "stroke": "none",
+                  "strokeWidth": "1px",
+                  "tag": "circle"
+                }
+              ],
+              "textCount": 0,
+              "texts": [],
+              "viewBox": "0 0 340 340"
+            }
+          ]
+        },
+        "viewport": {
+          "h": 560,
+          "w": 886
+        },
+        "visible_text": "吃子还是逃气？ 先数气，再决定吃或逃 高亮小圆点 = 与棋块上下左右相邻的空点（气）；斜角不算气 白棋三子只剩一口气，黑棋三子也只剩一口气。先数清两块棋各剩几个空点，再判断该吃还是该逃，并点出黑棋的落点。 白棋三子还剩几个空点可走？ 口气 黑棋三子还剩几个空点可走？ 口气 黑棋现在该吃还是该逃？请在棋盘上点出黑棋的落点。 还没有选落点 提交 清空落点 等你作答 数一数两块棋的气，再点一个落点，然后提交。 发送 没听懂 换个例子 太简单"
+      },
+      "body": {
+        "clientWidth": 886,
+        "fontSize": "14px",
+        "paddingLeft": "12px",
+        "scrollWidth": 886
+      },
+      "contrast": {
+        "low": [],
+        "lowCount": 0
+      },
+      "doc": {
+        "clientHeight": 560,
+        "clientWidth": 886,
+        "overflowX": 0,
+        "scrollHeight": 560,
+        "scrollWidth": 886
+      },
+      "edges": {
+        "edgeHugging": [],
+        "edgeHuggingCount": 0,
+        "maxRight": 861,
+        "minLeft": 12
+      },
+      "external": [],
+      "firstScreen": {
+        "exercise": {
+          "found": true,
+          "inFirst": true,
+          "rect": {
+            "b": 492,
+            "h": 449,
+            "l": 12,
+            "r": 874,
+            "t": 43,
+            "w": 862
+          }
+        },
+        "ok": true,
+        "reason": "",
+        "submit": {
+          "found": true,
+          "inFirst": true,
+          "rect": {
+            "b": 315,
+            "h": 34,
+            "l": 462,
+            "r": 520,
+            "t": 281,
+            "w": 58
+          },
+          "text": "提交"
+        },
+        "viewport": {
+          "h": 560,
+          "w": 886
+        },
+        "warnings": []
+      },
+      "first_screen": {
+        "exercise": {
+          "found": true,
+          "inFirst": true,
+          "rect": {
+            "b": 492,
+            "h": 449,
+            "l": 12,
+            "r": 874,
+            "t": 43,
+            "w": 862
+          }
+        },
+        "ok": true,
+        "reason": "",
+        "submit": {
+          "found": true,
+          "inFirst": true,
+          "rect": {
+            "b": 315,
+            "h": 34,
+            "l": 462,
+            "r": 520,
+            "t": 281,
+            "w": 58
+          },
+          "text": "提交"
+        },
+        "viewport": {
+          "h": 560,
+          "w": 886
+        },
+        "warnings": []
+      },
+      "hostMessagesReceived": 2,
+      "innerScrollX": [],
+      "interactive": {
+        "count": 9,
+        "smallTargetCount": 0,
+        "smallTargets": []
+      },
+      "js_errors": [],
+      "ready": true,
+      "styling": {
+        "blackFilledLargeShapes": 0,
+        "styleTags": 2,
+        "svgCount": 1,
+        "tokenUses": 25
+      },
+      "text": {
+        "length": 221,
+        "minFont": 12,
+        "textEls": 20,
+        "tinyFontCount": 8,
+        "tinyFonts": [
+          {
+            "px": 12,
+            "tag": "span",
+            "text": "先数气，再决定吃或逃"
+          },
+          {
+            "px": 12,
+            "tag": "div",
+            "text": "高亮小圆点 = 与棋块上下左右相邻的空点（气）；"
+          },
+          {
+            "px": 12,
+            "tag": "span",
+            "text": "口气"
+          },
+          {
+            "px": 12,
+            "tag": "span",
+            "text": "口气"
+          },
+          {
+            "px": 12,
+            "tag": "span",
+            "text": "还没有选落点"
+          },
+          {
+            "px": 12,
+            "tag": "button",
+            "text": "没听懂"
+          },
+          {
+            "px": 12,
+            "tag": "button",
+            "text": "换个例子"
+          },
+          {
+            "px": 12,
+            "tag": "button",
+            "text": "太简单"
+          }
+        ]
+      },
+      "title": "吃子还是逃气？",
+      "viewport": {
+        "h": 560,
+        "w": 886
+      }
+    },
+    "render": {
+      "first_screen": {
+        "detail": {
+          "exercise": {
+            "found": true,
+            "inFirst": true,
+            "rect": {
+              "b": 492,
+              "h": 449,
+              "l": 12,
+              "r": 874,
+              "t": 43,
+              "w": 862
+            }
+          },
+          "ok": true,
+          "reason": "",
+          "submit": {
+            "found": true,
+            "inFirst": true,
+            "rect": {
+              "b": 315,
+              "h": 34,
+              "l": 462,
+              "r": 520,
+              "t": 281,
+              "w": 58
+            },
+            "text": "提交"
+          },
+          "viewport": {
+            "h": 560,
+            "w": 886
+          },
+          "warnings": []
+        },
+        "ok": true
+      },
+      "hard": [],
+      "ok": true,
+      "warnings": [
+        "small_font_count:8"
+      ]
+    },
+    "validation": {
+      "bytes": 6863,
+      "issues": [],
+      "ok": true,
+      "token_uses": 36,
+      "warnings": [
+        "no qa_driver in manifest (product host does not require it)"
+      ]
+    }
+  },
+  "layout_warnings": [
+    "small_font_count:8"
+  ],
+  "degraded": true,
+  "fallback_reason": "自动修订后仍未通过静态校验（page does not call window.sparky.ready()；page does not call window.sparky.submit(...)；page does not subscribe with window.sparky.onHostMessage (feedback/hint m…），已降级为安全教学卡",
+  "hints_used": 0,
+  "hints_revealed": 0,
+  "revision_count": 1,
+  "local_revision_count": 1,
+  "layout_repair_count": 0,
+  "attempts_count": 2,
+  "last_feedback": {
+    "attempt_id": "v2-u2-s2-a2",
+    "attempt_index": 2,
+    "correct": true,
+    "error_attribution": "none",
+    "error_attribution_zh": "无（回答正确）",
+    "feedback": "这次写得完整：先说明“先数气、再判断吃或逃”的核心步骤，又用白棋只剩一口气、在气点落子提子的例子印证，例子与本节主题贴合，比上次的“不知道”进步很大。",
+    "next_step": "下一步找一块两口气的白棋，先数清气再想先堵哪口气，并说明为什么该吃而不是该逃。",
+    "score": 1.0,
+    "verdict": "pass"
+  },
+  "last_review": "",
+  "created_at": "2026-12-22T13:37:03.087603100+00:00",
+  "updated_at": "2026-12-22T13:39:17.511006100+00:00"
+}

@@ -1,0 +1,592 @@
+{
+  "id": "philosophy",
+  "category": "humanities",
+  "name": "哲学",
+  "ask": "我想学哲学",
+  "started_at": "2026-12-22T08:36:06.734Z",
+  "fixed_inputs": {
+    "direction": "哲学",
+    "goal": "能独立写出一篇1200字质疑错误前提的哲学短文",
+    "item": "指出一段论证里与前提冲突的结论",
+    "map": [
+      "指出一段论证里与前提冲突的结论",
+      "圈出一段引文里的因果连接词",
+      "给三个论证片段各选适用无效形式",
+      "判断一则小案例的行为是否可普遍化",
+      "标出一段反驳中被偷换的概念词",
+      "给一句主张补写一条可证伪预测",
+      "用箭头画出文中论证的依赖关系",
+      "在空白处填出文中隐含的前提句"
+    ]
+  },
+  "pi": {
+    "model": "deepseek/deepseek-flash",
+    "tokens": {
+      "input": 11847,
+      "output": 608,
+      "total": 12455
+    },
+    "wall_ms": 4758,
+    "turns": 3,
+    "stop_reason": "exit",
+    "exit_code": 0,
+    "tool_counts": {
+      "write": 1,
+      "bash": 2
+    },
+    "tool_calls": [
+      {
+        "tool": "write",
+        "arg": "draft.json"
+      },
+      {
+        "tool": "bash",
+        "arg": "node validate.js draft.json --save draft.json"
+      },
+      {
+        "tool": "bash",
+        "arg": "cp draft.json artboard.json && node validate.js artboard.json --save artboard.json"
+      }
+    ],
+    "artboard_source": "artboard",
+    "validation": {
+      "ok": true,
+      "issue_count": 0,
+      "issues": []
+    },
+    "final_text": "DONE — `artboard.json` validates with ok:true.",
+    "events_path": "pi_runs/philosophy/events.jsonl"
+  },
+  "clarify": {
+    "goal": "能独立写出一篇1200字质疑错误前提的哲学短文",
+    "reply": "学完能交一篇1200字质疑错误前提的哲学短文，分四块：论证、概念、伦理、认识论，这验收能点头吗",
+    "sections": [
+      "论证",
+      "概念分析",
+      "伦理判断",
+      "认识论"
+    ],
+    "map": [
+      "指出一段论证里与前提冲突的结论",
+      "圈出一段引文里的因果连接词",
+      "给三个论证片段各选适用无效形式",
+      "判断一则小案例的行为是否可普遍化",
+      "标出一段反驳中被偷换的概念词",
+      "给一句主张补写一条可证伪预测",
+      "用箭头画出文中论证的依赖关系",
+      "在空白处填出文中隐含的前提句"
+    ],
+    "suggested_name": "哲学思辨",
+    "degraded": false,
+    "error": "",
+    "map_note": ""
+  },
+  "direction": {
+    "name": "哲学",
+    "goal": "能独立写出一篇1200字质疑错误前提的哲学短文"
+  },
+  "round": {
+    "active": "哲学",
+    "goal": "能独立写出一篇1200字质疑错误前提的哲学短文",
+    "look_html": "",
+    "doc": {
+      "answer_key": {
+        "choice": "推论3"
+      },
+      "content": [
+        {
+          "text": "**前提 1**：凡是能准确预测自己每一次行为的生物，行为就完全由环境决定。\n\n**前提 2**：若行为完全由环境决定，则该行为不对结果承担责任。\n\n**前提 3**：小李今天能准确预测自己每一次行为。\n\n请据此检查下面的五句推论，判断哪一句与前提冲突。",
+          "type": "markdown"
+        },
+        {
+          "text": "只需用前提逐步推出必然结论，再看哪一句与推出结果正面矛盾。",
+          "title": "方法",
+          "tone": "tip",
+          "type": "callout"
+        }
+      ],
+      "design": {
+        "difficulty": "medium",
+        "direction": "哲学",
+        "goal": "能独立写出一篇1200字质疑错误前提的哲学短文",
+        "item": "指出一段论证里与前提冲突的结论",
+        "source": "哲学·论证分析",
+        "title": "找出与前提冲突的结论"
+      },
+      "generation": {
+        "attempts": 1,
+        "critic": null,
+        "degraded": false,
+        "fact_critic": null,
+        "fallback": false,
+        "fallback_reason": "",
+        "final_prompt_version": "pi-eval-v1",
+        "pi_eval": {
+          "accepted": true,
+          "auto_redacted": false,
+          "doc_path": "C:\\Users\\YDJ\\AppData\\Local\\Temp\\sparky-domain-matrix-23196-1797928547033\\pending_eval_doc.json",
+          "source": "pi-agent"
+        },
+        "prompt_version": "artboard-v1",
+        "render_check": {
+          "board": null,
+          "components": [
+            "markdown",
+            "callout"
+          ],
+          "interaction": "choice",
+          "pathCount": 0,
+          "pathsWithFill": 0,
+          "svgCount": 0,
+          "targets": 5,
+          "textLen": 156
+        },
+        "repairs": 0,
+        "tokens": 0,
+        "validation_errors": [],
+        "variant": ""
+      },
+      "interaction": {
+        "multi": false,
+        "options": [
+          "推论1",
+          "推论2",
+          "推论3",
+          "推论4",
+          "推论5"
+        ],
+        "type": "choice"
+      },
+      "schema_version": "artboard-1",
+      "task": "阅读这段短论证，指出五句结论中与前提直接冲突的一句。",
+      "verifier": "choice-v1"
+    },
+    "task": "阅读这段短论证，指出五句结论中与前提直接冲突的一句。",
+    "control": {
+      "answer": "推论3",
+      "artboard_doc": {
+        "answer_key": {
+          "choice": "推论3"
+        },
+        "content": [
+          {
+            "text": "**前提 1**：凡是能准确预测自己每一次行为的生物，行为就完全由环境决定。\n\n**前提 2**：若行为完全由环境决定，则该行为不对结果承担责任。\n\n**前提 3**：小李今天能准确预测自己每一次行为。\n\n请据此检查下面的五句推论，判断哪一句与前提冲突。",
+            "type": "markdown"
+          },
+          {
+            "text": "只需用前提逐步推出必然结论，再看哪一句与推出结果正面矛盾。",
+            "title": "方法",
+            "tone": "tip",
+            "type": "callout"
+          }
+        ],
+        "design": {
+          "difficulty": "medium",
+          "direction": "哲学",
+          "goal": "能独立写出一篇1200字质疑错误前提的哲学短文",
+          "item": "指出一段论证里与前提冲突的结论",
+          "source": "哲学·论证分析",
+          "title": "找出与前提冲突的结论"
+        },
+        "generation": {
+          "attempts": 1,
+          "critic": null,
+          "degraded": false,
+          "fact_critic": null,
+          "fallback": false,
+          "fallback_reason": "",
+          "final_prompt_version": "pi-eval-v1",
+          "pi_eval": {
+            "accepted": true,
+            "auto_redacted": false,
+            "doc_path": "C:\\Users\\YDJ\\AppData\\Local\\Temp\\sparky-domain-matrix-23196-1797928547033\\pending_eval_doc.json",
+            "source": "pi-agent"
+          },
+          "prompt_version": "artboard-v1",
+          "render_check": {
+            "board": null,
+            "components": [
+              "markdown",
+              "callout"
+            ],
+            "interaction": "choice",
+            "pathCount": 0,
+            "pathsWithFill": 0,
+            "svgCount": 0,
+            "targets": 5,
+            "textLen": 156
+          },
+          "repairs": 0,
+          "tokens": 0,
+          "validation_errors": [],
+          "variant": ""
+        },
+        "interaction": {
+          "multi": false,
+          "options": [
+            "推论1",
+            "推论2",
+            "推论3",
+            "推论4",
+            "推论5"
+          ],
+          "type": "choice"
+        },
+        "schema_version": "artboard-1",
+        "task": "阅读这段短论证，指出五句结论中与前提直接冲突的一句。",
+        "verifier": "choice-v1"
+      },
+      "options": [
+        "推论1",
+        "推论2",
+        "推论3",
+        "推论4",
+        "推论5"
+      ],
+      "type": "choice"
+    },
+    "items": [
+      {
+        "text": "指出一段论证里与前提冲突的结论",
+        "state": " "
+      },
+      {
+        "text": "圈出一段引文里的因果连接词",
+        "state": " "
+      },
+      {
+        "text": "给三个论证片段各选适用无效形式",
+        "state": " "
+      },
+      {
+        "text": "判断一则小案例的行为是否可普遍化",
+        "state": " "
+      },
+      {
+        "text": "标出一段反驳中被偷换的概念词",
+        "state": " "
+      },
+      {
+        "text": "给一句主张补写一条可证伪预测",
+        "state": " "
+      },
+      {
+        "text": "用箭头画出文中论证的依赖关系",
+        "state": " "
+      },
+      {
+        "text": "在空白处填出文中隐含的前提句",
+        "state": " "
+      }
+    ],
+    "done": 0,
+    "total": 8,
+    "recent": [],
+    "no_more": false,
+    "look_degraded": false,
+    "task_degraded": false,
+    "degraded": false,
+    "error": "",
+    "hint_max": 2,
+    "hint_used": 0,
+    "hint_remaining": 2,
+    "hint_submitted": false,
+    "hints": [],
+    "policy_version": "scaffold-v1",
+    "item_state": " ",
+    "feedback_tier": "standard",
+    "misconception_feed": "",
+    "round_kind": "",
+    "variant": "",
+    "variant_note": "",
+    "variant_prompt": "",
+    "item_index": 0,
+    "resumed_feedback": null,
+    "resumed_did": "",
+    "resumed_review": null
+  },
+  "pi_duration_ms": 4783,
+  "llm_calls": [],
+  "trace": [
+    {
+      "ts": "2026-12-22T08:36:11.538472500+00:00",
+      "stage": "round.validate",
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": "deepseek-flash",
+      "prompt_version": "pi-eval-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true,
+      "note": "issues=0"
+    },
+    {
+      "ts": "2026-12-22T08:36:11.538804100+00:00",
+      "stage": "round.render_check",
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": "deepseek-flash",
+      "prompt_version": "pi-eval-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true,
+      "note": "{\"board\":null,\"components\":[\"markdown\",\"callout\"],\"interaction\":\"choice\",\"pathCount\":0,\"pathsWithFill\":0,\"svgCount\":0,\"targets\":5,\"textLen\":156}"
+    }
+  ],
+  "dom": {
+    "viewport": {
+      "w": 758,
+      "h": 552
+    },
+    "surface": {
+      "x": 0,
+      "y": 0,
+      "w": 720,
+      "h": 514,
+      "scrollWidth": 720,
+      "clientWidth": 720,
+      "scrollHeight": 514,
+      "clientHeight": 514
+    },
+    "bodyScrollWidth": 758,
+    "look": {
+      "text": "前提 1：凡是能准确预测自己每一次行为的生物，行为就完全由环境决定。\n\n前提 2：若行为完全由环境决定，则该行为不对结果承担责任。\n\n前提 3：小李今天能准确预测自己每一次行为。\n\n请据此检查下面的五句推论，判断哪一句与前提冲突。\n\n方法\n\n只需用前提逐步推出必然结论，再看哪一句与推出结果正面矛盾。",
+      "textLen": 150,
+      "htmlLen": 366,
+      "rect": {
+        "w": 303,
+        "h": 352
+      },
+      "svgCount": 0,
+      "imgCount": 0,
+      "svgHasViewBox": false,
+      "shapes": [],
+      "filledPaths": 0,
+      "rawFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "renderedFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "overflowKids": [],
+      "docComponentTypes": [
+        "markdown",
+        "callout"
+      ],
+      "docSvgComponents": 0,
+      "docBoardComponents": 0
+    },
+    "taskPresent": true,
+    "taskText": "阅读这段短论证，指出五句结论中与前提直接冲突的一句。",
+    "control": {
+      "rawType": "choice",
+      "interactionMode": "",
+      "interactionSides": [],
+      "canPickSides": false,
+      "boardW": null,
+      "boardH": null,
+      "boardDom": false,
+      "boardSvg": false,
+      "boardCells": 0,
+      "boardCircles": 0,
+      "circleStats": {},
+      "pieceStats": {},
+      "pieceCount": 0,
+      "pieceTypes": [],
+      "pieceCountDoc": 0,
+      "sideButtons": 0,
+      "picksRendered": 0,
+      "regionTargets": 0,
+      "regionCountDoc": 0,
+      "canvasDom": false,
+      "canvasTools": 0,
+      "goCap": "",
+      "opts": 5,
+      "choiceOn": 0,
+      "tbox": false,
+      "codebox": false,
+      "submitDisabled": true
+    },
+    "renderCheck": {
+      "ok": true,
+      "issues": [],
+      "metrics": {
+        "svgCount": 0,
+        "pathCount": 0,
+        "defaultBlackPaths": 0,
+        "imgCount": 0,
+        "interaction": "choice",
+        "options": 5,
+        "overflow": []
+      }
+    },
+    "hintsBtn": true,
+    "clickableActs": {
+      "dir": 3,
+      "log": 1,
+      "choice": 5,
+      "cancel": 1,
+      "hint": 1,
+      "submit": 1
+    },
+    "feedbackPresent": false,
+    "degradedBadge": "",
+    "contentTextPreview": "接上下文上次卡点：还没有记录（先完成第一轮） · 当前进度：进度 0/8 · 当前：指出一段论证里与前提冲突的结论\n\n前提 1：凡是能准确预测自己每一次行为的生物，行为就完全由环境决定。\n\n前提 2：若行为完全由环境决定，则该行为不对结果承担责任。\n\n前提 3：小李今天能准确预测自己每一次行为。\n\n请据此检查下面的五句推论，判断哪一句与前提冲突。\n\n方法\n\n只需用前提逐步推出必然结论，再看哪一句与推出结果正面矛盾。\n\n阅读这段短论证，指出五句结论中与前提直接冲突的一句。\n推论1\n推论2\n推论3\n推论4\n推论5\n提示 · 剩余 2/2\n提交"
+  },
+  "screenshot": "screenshots/philosophy.png",
+  "interaction": {
+    "kind": "choice",
+    "clicked": true,
+    "before": {
+      "opts": 5,
+      "on": 0
+    },
+    "after": {
+      "opts": 5,
+      "on": 1,
+      "submitDisabled": false
+    },
+    "ok": true
+  },
+  "checks": {
+    "doc_present": true,
+    "doc_content_types": [
+      "markdown",
+      "callout"
+    ],
+    "doc_generation": {
+      "attempts": 1,
+      "critic": null,
+      "degraded": false,
+      "fact_critic": null,
+      "fallback": false,
+      "fallback_reason": "",
+      "final_prompt_version": "pi-eval-v1",
+      "pi_eval": {
+        "accepted": true,
+        "auto_redacted": false,
+        "doc_path": "C:\\Users\\YDJ\\AppData\\Local\\Temp\\sparky-domain-matrix-23196-1797928547033\\pending_eval_doc.json",
+        "source": "pi-agent"
+      },
+      "prompt_version": "artboard-v1",
+      "render_check": {
+        "board": null,
+        "components": [
+          "markdown",
+          "callout"
+        ],
+        "interaction": "choice",
+        "pathCount": 0,
+        "pathsWithFill": 0,
+        "svgCount": 0,
+        "targets": 5,
+        "textLen": 156
+      },
+      "repairs": 0,
+      "tokens": 0,
+      "validation_errors": [],
+      "variant": ""
+    },
+    "doc_critic_scores": null,
+    "doc_repairs": 0,
+    "doc_attempts": 1,
+    "doc_fallback": false,
+    "doc_verifier": "choice-v1",
+    "clarify_ok": true,
+    "round_ok": true,
+    "control_type": "choice",
+    "control_matches_dom": true,
+    "board_cells": 0,
+    "board_size": null,
+    "board_w": null,
+    "board_h": null,
+    "board_shape": "",
+    "board_theme": "",
+    "board_placement": "",
+    "board_pieces_total": 0,
+    "board_stones_total": 0,
+    "board_stone_types": [],
+    "board_piece_types": [],
+    "board_piece_type_count": 0,
+    "board_distinct_piece_colors": 0,
+    "board_sides": [],
+    "board_can_pick_sides": false,
+    "board_side_buttons": 0,
+    "board_interaction_mode": "",
+    "board_stones_with_color_field": 0,
+    "board_stones_colorless": 0,
+    "board_rendered_black": 0,
+    "board_rendered_white": 0,
+    "board_rendered_pieces": 0,
+    "board_piece_render_matches": true,
+    "board_click_targets": 0,
+    "board_picks_rendered": 0,
+    "task_mentions_white_or_black": false,
+    "task_mentions_stone_color_but_colorless": false,
+    "task_requires_place_side": "",
+    "board_side_choice_available": true,
+    "board_renders_white_and_black": false,
+    "look_filled_paths_default_black": 0,
+    "look_svg_count": 0,
+    "look_img_count": 0,
+    "look_text_len": 150,
+    "look_shape_count": 0,
+    "look_has_diagram": false,
+    "sanitizer_removed_something": false,
+    "look_raw_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "look_rendered_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "render_check_ok": true,
+    "render_check_issues": [],
+    "render_check_metrics": {
+      "svgCount": 0,
+      "pathCount": 0,
+      "defaultBlackPaths": 0,
+      "imgCount": 0,
+      "interaction": "choice",
+      "options": 5,
+      "overflow": []
+    },
+    "layout_overflow": false,
+    "look_contains_answer_or_options": false,
+    "look_mentions_answer_like_phrase": false,
+    "task_heuristic_needs_visual": true,
+    "control_is_text": false,
+    "visual_expected_but_text_control": false,
+    "interaction_ok": true,
+    "look_task_item_present": {
+      "goal": "能独立写出一篇1200字质疑错误前提的哲学短文",
+      "item_index": 0,
+      "item_text": "指出一段论证里与前提冲突的结论",
+      "task": "阅读这段短论证，指出五句结论中与前提直接冲突的一句。"
+    },
+    "task_mentions_color": false,
+    "all_ok_basic": true
+  },
+  "item_text": "指出一段论证里与前提冲突的结论",
+  "app_duration_ms": 5653,
+  "duration_ms": 10436
+}

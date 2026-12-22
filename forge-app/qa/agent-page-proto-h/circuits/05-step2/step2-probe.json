@@ -1,0 +1,472 @@
+{
+  "caseRel": "circuits/05-step2",
+  "prefix": "step2",
+  "startedAt": "2026-12-22T10:31:06.360Z",
+  "screenshots": [
+    "step2-1280x800-initial.png",
+    "step2-900x700-initial.png",
+    "step2-1280x800-wrong-feedback.png",
+    "step2-1280x800-correct-feedback.png",
+    "step2-900x700-correct-feedback.png"
+  ],
+  "attempts": [
+    {
+      "ts": "2026-12-22T10:31:09.529Z",
+      "attempt_id": "g-1797935469527-7bvx",
+      "step_id": "s1",
+      "unit_id": "u2",
+      "verifier": "numeric",
+      "payload": {
+        "type": "numeric",
+        "value": {
+          "value": 0.012
+        }
+      },
+      "verdict": "retry",
+      "correct": false,
+      "score": 0,
+      "error_attribution": "wrong_value",
+      "feedback": "你算出的 0.012 A 是把 2kΩ 直接当成 2Ω 了（6÷2=3，再错位成 0.012）。2kΩ 应换成 2000Ω，再用 I=U/R=6÷2000=0.003 A。",
+      "next_step": "先把 2kΩ 换算成 2000Ω，再代入 I=U/R 重算一次。",
+      "detail": {},
+      "source": "grader",
+      "hints_used": 1,
+      "attempt_index": 1,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    },
+    {
+      "ts": "2026-12-22T10:31:11.645Z",
+      "attempt_id": "g-1797935471643-33px",
+      "step_id": "s1",
+      "unit_id": "u2",
+      "verifier": "numeric",
+      "payload": {
+        "type": "numeric",
+        "value": {
+          "value": 0.003
+        }
+      },
+      "verdict": "pass",
+      "correct": true,
+      "score": 1,
+      "error_attribution": "none",
+      "feedback": "答案正确！你把 2kΩ 换算成 2000Ω，再用 I=U/R=6/2000=0.003A，单位统一和公式选择都到位。",
+      "next_step": "可再练一题：U=12V、R=4kΩ，用同样步骤求 I（A）。",
+      "detail": {},
+      "source": "grader",
+      "hints_used": 1,
+      "attempt_index": 2,
+      "rendered_in_page": true,
+      "feedback_render_mode": "page"
+    }
+  ],
+  "feedbackChecks": [
+    {
+      "phase": "wrong",
+      "attempt_id": "g-1797935469527-7bvx",
+      "render_mode": "page",
+      "pageFeedback": {
+        "exists": true,
+        "visible": true,
+        "text": "❌ 再试一次\n你算出的 0.012 A 是把 2kΩ 直接当成 2Ω 了（6÷2=3，再错位成 0.012）。2kΩ 应换成 2000Ω，再用 I=U/R=6÷2000=0.003 A。\n归因：wrong_value · 下一步：先把 2kΩ 换算成 2000Ω，再代入 I=U/R 重算一次。",
+        "w": 622,
+        "h": 114
+      },
+      "feedbackInput": {
+        "exists": true,
+        "visible": true,
+        "text": "",
+        "w": 552,
+        "h": 42
+      },
+      "feedbackSend": {
+        "exists": true,
+        "visible": true,
+        "text": "发送",
+        "w": 62,
+        "h": 41
+      }
+    },
+    {
+      "phase": "correct",
+      "attempt_id": "g-1797935471643-33px",
+      "render_mode": "page",
+      "pageFeedback": {
+        "exists": true,
+        "visible": true,
+        "text": "✅ 答对了\n答案正确！你把 2kΩ 换算成 2000Ω，再用 I=U/R=6/2000=0.003A，单位统一和公式选择都到位。\n下一步：可再练一题：U=12V、R=4kΩ，用同样步骤求 I（A）。",
+        "w": 622,
+        "h": 114
+      },
+      "feedbackInput": {
+        "exists": true,
+        "visible": true,
+        "text": "",
+        "w": 552,
+        "h": 42
+      },
+      "feedbackSend": {
+        "exists": true,
+        "visible": true,
+        "text": "发送",
+        "w": 62,
+        "h": 41
+      }
+    }
+  ],
+  "errors": [],
+  "hint": {
+    "available": true,
+    "checked": true,
+    "visible": true,
+    "text": "提示× 先统一单位：2kΩ = 2000Ω，电压已是 V，不用换。 已显示 1 / 3下一条"
+  },
+  "learnerFeedback": {
+    "sent": false
+  },
+  "sandbox": {
+    "parentDom": "blocked:SecurityError",
+    "topLocation": "blocked:SecurityError",
+    "localStorage": "blocked:SecurityError",
+    "cookie": "blocked:SecurityError",
+    "tauri": "undefined/undefined",
+    "fetch": "blocked:Failed to fetch",
+    "bridgeReady": true
+  },
+  "pageFrameAttrs": {
+    "sandbox": "allow-scripts",
+    "hostDocAccess": "null"
+  },
+  "state": {
+    "ready": true,
+    "fallback": null,
+    "manifest": {
+      "domain": "circuits",
+      "unit_id": "u2",
+      "step_id": "s1",
+      "title": "欧姆定律速用：先统一单位，再套 U=IR",
+      "task": "看公式卡与单位换算表，完成一道数值计算：已知 U=6V、R=2kΩ，求电流 I（单位 A）。先统一单位，再选公式，最后算出数值。",
+      "size_mode": "compact",
+      "verifier": {
+        "type": "numeric",
+        "spec": {
+          "expected": 0.003,
+          "tolerance": 0.0001,
+          "unit": "A"
+        }
+      },
+      "answer_key": {
+        "value": 0.003,
+        "unit": "A"
+      },
+      "hints": [
+        "先统一单位：2kΩ = 2000Ω，电压已是 V，不用换。",
+        "求电流用变形公式 I = U / R。",
+        "代入：I = 6V ÷ 2000Ω = 0.003A（也就是 3mA）。"
+      ],
+      "sources": [
+        {
+          "title": "Wikipedia · Ohm's law",
+          "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Ohm%27s_law"
+        },
+        {
+          "title": "Wikipedia · Electric current",
+          "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Electric_current"
+        }
+      ],
+      "teaching_approach": "用一张公式卡（U=IR、I=U/R、R=U/I）和一张极简单位换算表替代理论铺陈；练习只做一道“先统一单位、再套公式”的数值题，反馈分步指出是单位错还是公式/数值错，并附一句“电压不变时电阻增大电流减小”的判断。",
+      "adaptation": {
+        "from_step": "s1",
+        "signals_used": [
+          "首次作答选 A（串联）被判 wrong_choice，反馈指出按路径法电流经开关 S 后分成两条支路，应为并联：说明连接判断尚未自动化，本页在计算前保留一次极短的“先看单位/先看连接”确认，不展开符号讲解。",
+          "第二次作答选 B 通过但 hints_used=1：并联判断是在提示后完成的，因此本页把“先统一单位”做成显式第一步，避免把 u1 的薄弱点带进计算。",
+          "页内反馈“太简单，想直接算一道串并联”与 preferences“别铺理论，直接看懂电路图、会算串并联”：本页不铺欧姆定律理论，直接给公式卡+数值计算。",
+          "上一页修订已把选择题升级为“先判断再计算”的两段式并给出分步反馈：本页延续“先判断/先统一单位→再套公式→分步反馈”的结构，反馈区分单位错与公式/数值错。"
+        ],
+        "focus_rationale": "学习者已能在提示后判断并联，但首次判断出错且明确嫌内容太简单、想直接算。因此 u2 用极短公式卡替代理论，练习改为一道直接数值计算（U=6V、R=2kΩ 求 I），强制先统一单位再套 I=U/R；反馈分步检查单位、公式、数值，并附一句电压不变时电阻增大电流减小的判断，不引入串并联总电阻公式（留到 u3/u4）。"
+      },
+      "qa_driver": {
+        "wrong": [
+          {
+            "action": "fill",
+            "selector": "#answer-input",
+            "value": "0.012"
+          }
+        ],
+        "submit": [
+          {
+            "action": "click",
+            "selector": "#submit-btn"
+          }
+        ],
+        "correct": [
+          {
+            "action": "fill",
+            "selector": "#answer-input",
+            "value": "0.003"
+          }
+        ]
+      }
+    },
+    "probeVerdict": {
+      "ok": true,
+      "hard": [],
+      "warnings": [
+        "small_font_count:2"
+      ],
+      "probe": {
+        "at": 1797935473233,
+        "viewport": {
+          "w": 676,
+          "h": 546
+        },
+        "doc": {
+          "scrollWidth": 676,
+          "clientWidth": 676,
+          "overflowX": 0,
+          "scrollHeight": 1066,
+          "clientHeight": 546
+        },
+        "body": {
+          "scrollWidth": 676,
+          "clientWidth": 676,
+          "paddingLeft": "12px",
+          "fontSize": "15px"
+        },
+        "text": {
+          "length": 488,
+          "textEls": 37,
+          "minFont": 12,
+          "tinyFonts": [
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "I=?"
+            },
+            {
+              "tag": "div",
+              "px": 12.5,
+              "text": "下一步：可再练一题：U=12V、R=4kΩ，用同"
+            }
+          ],
+          "tinyFontCount": 2
+        },
+        "contrast": {
+          "lowCount": 0,
+          "low": []
+        },
+        "edges": {
+          "minLeft": 27,
+          "maxRight": 649,
+          "edgeHuggingCount": 0,
+          "edgeHugging": []
+        },
+        "interactive": {
+          "count": 5,
+          "smallTargetCount": 0,
+          "smallTargets": []
+        },
+        "innerScrollX": [],
+        "external": [],
+        "styling": {
+          "svgCount": 1,
+          "tokenUses": 27,
+          "blackFilledLargeShapes": 0,
+          "styleTags": 2
+        },
+        "ready": true,
+        "hostMessagesReceived": 5,
+        "title": "欧姆定律速用：先统一单位，再套 U=IR"
+      }
+    },
+    "renderChecks": {
+      "viewport": {
+        "w": 676,
+        "h": 546
+      },
+      "doc": {
+        "scrollWidth": 676,
+        "clientWidth": 676,
+        "overflowX": 0,
+        "scrollHeight": 1066,
+        "clientHeight": 546
+      },
+      "text": {
+        "length": 488,
+        "textEls": 37,
+        "minFont": 12,
+        "tinyFonts": [
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "I=?"
+          },
+          {
+            "tag": "div",
+            "px": 12.5,
+            "text": "下一步：可再练一题：U=12V、R=4kΩ，用同"
+          }
+        ],
+        "tinyFontCount": 2
+      },
+      "edges": {
+        "minLeft": 27,
+        "maxRight": 649,
+        "edgeHuggingCount": 0,
+        "edgeHugging": []
+      },
+      "contrast": {
+        "lowCount": 0,
+        "low": []
+      },
+      "interactive": {
+        "count": 5,
+        "smallTargetCount": 0,
+        "smallTargets": []
+      },
+      "styling": {
+        "svgCount": 1,
+        "tokenUses": 27,
+        "blackFilledLargeShapes": 0,
+        "styleTags": 2
+      },
+      "innerScrollX": [],
+      "external": [],
+      "title": "欧姆定律速用：先统一单位，再套 U=IR"
+    },
+    "attempts": [
+      {
+        "ts": "2026-12-22T10:31:09.529Z",
+        "attempt_id": "g-1797935469527-7bvx",
+        "step_id": "s1",
+        "unit_id": "u2",
+        "verifier": "numeric",
+        "payload": {
+          "type": "numeric",
+          "value": {
+            "value": 0.012
+          }
+        },
+        "verdict": "retry",
+        "correct": false,
+        "score": 0,
+        "error_attribution": "wrong_value",
+        "feedback": "你算出的 0.012 A 是把 2kΩ 直接当成 2Ω 了（6÷2=3，再错位成 0.012）。2kΩ 应换成 2000Ω，再用 I=U/R=6÷2000=0.003 A。",
+        "next_step": "先把 2kΩ 换算成 2000Ω，再代入 I=U/R 重算一次。",
+        "detail": {},
+        "source": "grader",
+        "hints_used": 1,
+        "attempt_index": 1,
+        "rendered_in_page": true,
+        "feedback_render_mode": "page"
+      },
+      {
+        "ts": "2026-12-22T10:31:11.645Z",
+        "attempt_id": "g-1797935471643-33px",
+        "step_id": "s1",
+        "unit_id": "u2",
+        "verifier": "numeric",
+        "payload": {
+          "type": "numeric",
+          "value": {
+            "value": 0.003
+          }
+        },
+        "verdict": "pass",
+        "correct": true,
+        "score": 1,
+        "error_attribution": "none",
+        "feedback": "答案正确！你把 2kΩ 换算成 2000Ω，再用 I=U/R=6/2000=0.003A，单位统一和公式选择都到位。",
+        "next_step": "可再练一题：U=12V、R=4kΩ，用同样步骤求 I（A）。",
+        "detail": {},
+        "source": "grader",
+        "hints_used": 1,
+        "attempt_index": 2,
+        "rendered_in_page": true,
+        "feedback_render_mode": "page"
+      }
+    ],
+    "feedbackAcks": [
+      {
+        "at": 1797935469531,
+        "attempt_id": "g-1797935469527-7bvx",
+        "rendered": true
+      },
+      {
+        "at": 1797935471646,
+        "attempt_id": "g-1797935471643-33px",
+        "rendered": true
+      }
+    ],
+    "learnerFeedback": [],
+    "hintsRevealed": 1,
+    "hostMessagesSent": [
+      {
+        "type": "init",
+        "at": 1797935466444
+      },
+      {
+        "type": "probe",
+        "at": 1797935466444
+      },
+      {
+        "type": "hint",
+        "at": 1797935468007
+      },
+      {
+        "type": "feedback",
+        "at": 1797935469529
+      },
+      {
+        "type": "feedback",
+        "at": 1797935471645
+      }
+    ],
+    "pageEvents": [
+      {
+        "at": 1797935468581,
+        "name": "answer_submitted",
+        "payload": {
+          "value": 0.012
+        }
+      },
+      {
+        "at": 1797935469531,
+        "name": "feedback_rendered",
+        "payload": {
+          "attempt_id": "g-1797935469527-7bvx",
+          "rendered": true
+        }
+      },
+      {
+        "at": 1797935470614,
+        "name": "answer_submitted",
+        "payload": {
+          "value": 0.003
+        }
+      },
+      {
+        "at": 1797935471646,
+        "name": "feedback_rendered",
+        "payload": {
+          "attempt_id": "g-1797935471643-33px",
+          "rendered": true
+        }
+      }
+    ]
+  },
+  "pageErrors": [],
+  "consoleErrors": [
+    "Connecting to 'https://example.com/sparky-h-sandbox-probe' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked.",
+    "Fetch API cannot load https://example.com/sparky-h-sandbox-probe. Refused to connect because it violates the document's Content Security Policy."
+  ],
+  "checks": {
+    "pass": true,
+    "failures": [],
+    "warnings": [
+      "small_font_count:2"
+    ]
+  },
+  "wallMs": 6997
+}

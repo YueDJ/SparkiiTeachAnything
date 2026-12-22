@@ -1,0 +1,121 @@
+{
+  "caseRel": "sandbox-probe/broken-case",
+  "prefix": "broken-validation",
+  "screenshots": [
+    "broken-validation-1280x800-fallback.png",
+    "broken-validation-900x700-fallback.png"
+  ],
+  "startedAt": "2026-12-22T09:20:45.621Z",
+  "state": {
+    "case": "sandbox-probe/broken-case",
+    "ready": false,
+    "fallback": {
+      "enabled": true,
+      "reason": "validation_failed",
+      "detail": [
+        "schema_version must be \"agent-page-1\"",
+        "missing/empty string field: unit_id",
+        "missing/empty string field: step_id",
+        "size_mode must be one of compact/standard/fullscreen",
+        "missing verifier object",
+        "missing answer_key object",
+        "sources must be an array (may be empty)",
+        "teaching_approach must be a non-empty string",
+        "page does not call window.sparky.ready()",
+        "page does not call window.sparky.submit(...)",
+        "page does not consume any --sp-* design tokens",
+        "external resource reference: https://example.com/evil.js"
+      ],
+      "at": "2026-12-22T09:20:45.818Z"
+    },
+    "manifest": {
+      "domain": "broken",
+      "title": "坏页面降级测试",
+      "task": "这个页面故意引用外部脚本且缺少 sparky 协议，应该触发安全降级。",
+      "hints": [
+        "这是降级测试提示"
+      ]
+    },
+    "validation": {
+      "ok": false,
+      "issues": [
+        "schema_version must be \"agent-page-1\"",
+        "missing/empty string field: unit_id",
+        "missing/empty string field: step_id",
+        "size_mode must be one of compact/standard/fullscreen",
+        "missing verifier object",
+        "missing answer_key object",
+        "sources must be an array (may be empty)",
+        "teaching_approach must be a non-empty string",
+        "page does not call window.sparky.ready()",
+        "page does not call window.sparky.submit(...)",
+        "page does not consume any --sp-* design tokens",
+        "external resource reference: https://example.com/evil.js"
+      ],
+      "warnings": [
+        "no qa_driver in manifest (prototype QA automation needs it)",
+        "page does not subscribe with window.sparky.onHostMessage (hint/feedback messages ignored)",
+        "no viewport meta tag"
+      ],
+      "manifest": {
+        "ok": false,
+        "issues": [
+          "schema_version must be \"agent-page-1\"",
+          "missing/empty string field: unit_id",
+          "missing/empty string field: step_id",
+          "size_mode must be one of compact/standard/fullscreen",
+          "missing verifier object",
+          "missing answer_key object",
+          "sources must be an array (may be empty)",
+          "teaching_approach must be a non-empty string"
+        ],
+        "warnings": [
+          "no qa_driver in manifest (prototype QA automation needs it)"
+        ]
+      },
+      "page": {
+        "ok": false,
+        "issues": [
+          "page does not call window.sparky.ready()",
+          "page does not call window.sparky.submit(...)",
+          "page does not consume any --sp-* design tokens",
+          "external resource reference: https://example.com/evil.js"
+        ],
+        "warnings": [
+          "page does not subscribe with window.sparky.onHostMessage (hint/feedback messages ignored)",
+          "no viewport meta tag"
+        ],
+        "stats": {
+          "bytes": 120,
+          "tokenUses": 0,
+          "styleBytes": 0
+        }
+      }
+    },
+    "renderChecks": null,
+    "probeVerdict": null,
+    "attempts": [],
+    "feedback": null,
+    "hintsShown": 0,
+    "hintsRevealed": 0,
+    "hostMessagesSent": [],
+    "pageEvents": [],
+    "pageResize": null,
+    "theme": "dark",
+    "gradeRequests": 0,
+    "startedAt": 1797931245753
+  },
+  "dom": {
+    "bodyFallback": "1",
+    "fallbackVisible": true,
+    "fallbackText": "SAFE FALLBACK · ARTBOARDDOC 简单题\n坏页面降级测试\n\n这个页面故意引用外部脚本且缺少 sparky 协议，应该触发安全降级。\n\n题目说明 / 提示\n\n该步骤的交互页面未能通过检查，已降级为简单题页面。；这是降级测试提示\n\n这是降级测试提示\n降级页面仅展示题目与提示（不加载页面脚本）\n\n原因：validation_failed · schema_version must be \"agent-page-1\" ; missing/empty string field: unit_id ; missing/empty string field: step_id ; size_mode must be one of compact/standard/fullscreen ; missing verifier object ; missing answer_key object ; sources must be an array (may be empty) ; teaching_approach must be a non-empty string ; page does not call window.sparky.ready() ; page does not call window.sparky.submit(...) ; page does not consume any --sp-* design tokens ; external resource reference: https://example.com/evil.js",
+    "frameHidden": true,
+    "statusText": "页面未通过检查，已降级为 ArtboardDoc 简单题"
+  },
+  "checks": {
+    "pass": true,
+    "failures": [],
+    "warnings": []
+  },
+  "wallMs": 1377
+}

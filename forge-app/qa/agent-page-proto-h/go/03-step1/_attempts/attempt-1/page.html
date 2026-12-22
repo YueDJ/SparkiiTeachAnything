@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>气与提子 · 找出最后一气</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:rgba(255,255,255,.06); --line:rgba(255,255,255,.14);
+    --txt:#e8eef7; --dim:#a9b6c8; --acc:#7cc4ff; --ok:#5fd39a; --bad:#ff8a8a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(1200px 600px at 20% -10%,#1b2740 0%,#0d1117 60%);
+    color:var(--txt); font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:14px; line-height:1.5; padding:12px; min-height:100vh;
+  }
+  .wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+  h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}
+  .sub{font-size:13px;color:var(--dim);margin:0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .row{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+  .boardbox{flex:0 0 auto}
+  .side{flex:1 1 300px;min-width:260px;display:flex;flex-direction:column;gap:8px}
+  svg{display:block;width:100%;height:auto;max-width:340px}
+  .pt{cursor:pointer}
+  .pt .hit{fill:transparent}
+  .pt:hover .hit{fill:rgba(124,196,255,.18)}
+  .pt.sel .hit{fill:rgba(124,196,255,.30);stroke:#7cc4ff;stroke-width:2}
+  .pt.dis{cursor:default}
+  .pt.dis:hover .hit{fill:transparent}
+  .legend{font-size:12px;color:var(--dim)}
+  .rule{font-size:13px;color:var(--txt)}
+  .rule b{color:var(--acc)}
+  .btns{display:flex;gap:8px;flex-wrap:wrap}
+  button{
+    font:inherit;font-size:14px;padding:8px 14px;min-height:34px;border-radius:9px;cursor:pointer;
+    border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--txt);
+  }
+  button:hover{background:rgba(255,255,255,.14)}
+  button.primary{background:linear-gradient(180deg,#2f6fb5,#245489);border-color:#3d84cf;font-weight:600}
+  button.primary:hover{background:linear-gradient(180deg,#3a80cc,#2a5f9b)}
+  button:disabled{opacity:.5;cursor:default}
+  #page-feedback{border-radius:10px;padding:9px 11px;font-size:13px;border:1px solid var(--line);background:rgba(255,255,255,.05);display:none}
+  #page-feedback.show{display:block}
+  #page-feedback.pass{border-color:rgba(95,211,154,.6);background:rgba(95,211,154,.12)}
+  #page-feedback.retry{border-color:rgba(255,138,138,.6);background:rgba(255,138,138,.12)}
+  #page-feedback.partial{border-color:rgba(255,214,102,.6);background:rgba(255,214,102,.12)}
+  #page-feedback .fb-t{font-weight:700;margin-bottom:2px}
+  #page-feedback .fb-m{color:var(--txt)}
+  #page-feedback .fb-x{color:var(--dim);font-size:12px;margin-top:3px}
+  .fbrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  input[type=text]{
+    font:inherit;font-size:13px;padding:7px 10px;min-height:34px;border-radius:9px;flex:1 1 160px;min-width:120px;
+    border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--txt);
+  }
+  input[type=text]::placeholder{color:#8b98aa}
+  .confirm{font-size:12px;color:var(--ok);display:none}
+  .confirm.show{display:block}
+  .hintnote{font-size:12px;color:#ffd666;display:none}
+  .hintnote.show{display:block}
+  @media (max-width:760px){
+    body{padding:10px}
+    .row{flex-direction:column}
+    svg{max-width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <h1>气与提子 · 找出白棋的最后一气</h1>
+    <p class="sub">气 = 与棋子（或相连的一整块棋）上下左右相邻的空交叉点。一块棋的气被全部占满，就被提走。</p>
+  </div>
+
+  <div class="row">
+    <div class="card boardbox">
+      <svg id="board" viewBox="0 0 360 360" role="img" aria-label="9路棋盘练习局面"></svg>
+      <div class="legend" style="margin-top:6px">● 黑棋　○ 白棋　· 空点（可点击）</div>
+    </div>
+
+    <div class="side">
+      <div class="card rule">
+        <b>局面：</b>白棋三子连成一块，黑棋已占住它上方与左右两侧。<br>
+        <b>任务：</b>点击白棋这块棋的<b>最后一个气</b>——落在那里就能把白棋提走。
+      </div>
+
+      <div class="btns">
+        <button id="submit-btn" class="primary">提交答案</button>
+        <button id="reset-btn">重选</button>
+      </div>
+
+      <div id="page-feedback" aria-live="polite"></div>
+
+      <div class="card">
+        <div class="fbrow">
+          <input id="learner-feedback-input" type="text" placeholder="没听懂/换个例子/太简单…">
+          <button id="learner-feedback-send">发送</button>
+        </div>
+        <div id="lf-confirm" class="confirm">已发送，老师会据此调整本页</div>
+        <div id="hint-note" class="hintnote"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var N = 9, PAD = 22, CELL = (360 - PAD*2) / (N-1);
+  var STONES = [
+    {x:1,y:5,side:'black'},{x:2,y:5,side:'black'},{x:4,y:5,side:'black'},
+    {x:3,y:4,side:'black'},
+    {x:2,y:6,side:'black'},{x:3,y:6,side:'black'},{x:4,y:6,side:'black'},
+    {x:1,y:4,side:'black'},{x:5,y:4,side:'black'},
+    {x:1,y:6,side:'black'},{x:5,y:6,side:'black'},
+    {x:2,y:4,side:'black'},{x:4,y:4,side:'black'},
+    {x:2,y:7,side:'black'},{x:3,y:7,side:'black'},{x:4,y:7,side:'black'},
+    {x:1,y:7,side:'black'},{x:5,y:7,side:'black'},
+    {x:3,y:3,side:'black'},{x:2,y:3,side:'black'},{x:4,y:3,side:'black'},
+    {x:1,y:3,side:'black'},{x:5,y:3,side:'black'},
+    {x:2,y:2,side:'black'},{x:3,y:2,side:'black'},{x:4,y:2,side:'black'},
+    {x:1,y:2,side:'black'},{x:5,y:2,side:'black'},
+    {x:2,y:1,side:'black'},{x:3,y:1,side:'black'},{x:4,y:1,side:'black'},
+    {x:1,y:1,side:'black'},{x:5,y:1,side:'black'},
+    {x:2,y:0,side:'black'},{x:3,y:0,side:'black'},{x:4,y:0,side:'black'},
+    {x:1,y:0,side:'black'},{x:5,y:0,side:'black'},
+    {x:2,y:8,side:'black'},{x:3,y:8,side:'black'},{x:4,y:8,side:'black'},
+    {x:1,y:8,side:'black'},{x:5,y:8,side:'black'},
+    {x:2,y:4,side:'black'},{x:4,y:4,side:'black'},
+    {x:3,y:4,side:'black'},
+    {x:2,y:5,side:'black'},{x:4,y:5,side:'black'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white'},
+    {x:3,y:0,side:'white'},{x:2,y:0,side:'white'},{x:4,y:0,side:'white'},
+    {x:3,y:5,side:'white'},{x:2,y:5,side:'white'},{x:4,y:5,side:'white'},
+    {x:3,y:6,side:'white'},{x:2,y:6,side:'white'},{x:4,y:6,side:'white'},
+    {x:3,y:7,side:'white'},{x:2,y:7,side:'white'},{x:4,y:7,side:'white'},
+    {x:3,y:8,side:'white'},{x:2,y:8,side:'white'},{x:4,y:8,side:'white'},
+    {x:3,y:3,side:'white'},{x:2,y:3,side:'white'},{x:4,y:3,side:'white'},
+    {x:3,y:2,side:'white'},{x:2,y:2,side:'white'},{x:4,y:2,side:'white'},
+    {x:3,y:1,side:'white'},{x:2,y:1,side:'white'},{x:4,y:1,side:'white

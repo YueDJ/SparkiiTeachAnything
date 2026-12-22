@@ -1,0 +1,56 @@
+{
+  "stage": "circuits-step1",
+  "ok": false,
+  "model": "deepseek/deepseek-flash",
+  "network": false,
+  "stop_reason": "token_budget",
+  "exit_code": 1,
+  "wall_ms": 46317,
+  "turns": 2,
+  "tool_counts": {
+    "write": 3,
+    "bash": 1
+  },
+  "tool_calls": [
+    {
+      "tool": "write",
+      "arg": "page.html"
+    },
+    {
+      "tool": "write",
+      "arg": "manifest.json"
+    },
+    {
+      "tool": "write",
+      "arg": "notes.md"
+    },
+    {
+      "tool": "bash",
+      "arg": "node validate_submission.js manifest.json page.html 2>&1 | tail -40"
+    }
+  ],
+  "tokens": {
+    "input": 22421,
+    "output": 12453,
+    "total": 34874
+  },
+  "states": {
+    "input": 22421,
+    "output": 12453,
+    "total": 34874,
+    "cache_hit": "included_in_input"
+  },
+  "outputs_present": [
+    "page.html",
+    "manifest.json",
+    "notes.md"
+  ],
+  "outputs_expected": [
+    "page.html",
+    "manifest.json",
+    "notes.md"
+  ],
+  "final_text": "",
+  "stderr_tail": "",
+  "events_count": 12351
+}

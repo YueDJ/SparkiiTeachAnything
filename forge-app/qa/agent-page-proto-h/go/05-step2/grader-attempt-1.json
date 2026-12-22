@@ -1,0 +1,34 @@
+{
+  "verdict": "retry",
+  "correct": false,
+  "score": 0,
+  "feedback": "你点的是 (0,0)，那里是空角，黑棋落子后仍有气，不是禁着点。黑子 (4,4) 的上、左、右被白子占住，只有下方 (4,5) 是空点，落子后无气且不能提子，才是禁着点。",
+  "error_attribution": "wrong_point",
+  "next_step": "请点击黑子 (4,4) 正下方的空交叉点 (4,5) 并提交。",
+  "reasoning_summary": "answer_key 为 (4,5) 黑；学生提交 (0,0)，与答案不符，且 (0,0) 落子有气，非禁着点。",
+  "source": "grader",
+  "model": "deepseek-flash",
+  "usage": {
+    "input": 801,
+    "output": 172,
+    "total": 973,
+    "cache_hit": 384
+  },
+  "wall_ms": 895,
+  "finish_reason": "stop",
+  "case": "go/05-step2",
+  "payload": {
+    "type": "board",
+    "value": {
+      "points": [
+        {
+          "x": 0,
+          "y": 0,
+          "side": "black"
+        }
+      ]
+    }
+  },
+  "attempt_index": 1,
+  "hints_used": 1
+}

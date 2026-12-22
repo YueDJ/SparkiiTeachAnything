@@ -4,7 +4,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager};
 
-use crate::{cancel::CancelToken, coach, llm, state, verifier};
+use crate::{agent_flow, cancel::CancelToken, coach, llm, state, verifier};
 
 static PET_HIDDEN: AtomicBool = AtomicBool::new(false);
 
@@ -33,6 +33,7 @@ struct CoachRoundState {
     task: String,
     look_html: String,
     control: serde_json::Value,
+    doc: serde_json::Value,
     look_degraded: bool,
     task_degraded: bool,
     degraded: bool,
@@ -200,6 +201,7 @@ fn snapshot_pending(s: &CoachRoundState) -> state::PendingRound {
         task: s.task.clone(),
         look_html: s.look_html.clone(),
         control: s.control.clone(),
+        doc: s.doc.clone(),
         look_degraded: s.look_degraded,
         task_degraded: s.task_degraded,
         degraded: s.degraded,
@@ -255,16 +257,32 @@ fn state_from_pending(pr: &state::PendingRound) -> CoachRoundState {
         .map(|f| f.did.clone())
         .or_else(|| pr.judged.as_ref().map(|j| j.did.clone()))
         .unwrap_or_default();
+    let mut doc = if pr.doc.is_object() {
+        crate::artboard::normalize_doc(&pr.doc)
+    } else {
+        crate::artboard::from_legacy(
+            &pr.look_html,
+            &if pr.control.is_null() { serde_json::json!({"type":"text"}) } else { pr.control.clone() },
+        )
+    };
+    if doc.get("task").and_then(|x| x.as_str()).unwrap_or("").trim().is_empty() {
+        doc["task"] = serde_json::json!(pr.task.clone());
+    }
+    let mut ctrl = if pr.control.is_null() {
+        serde_json::json!({"type": "text"})
+    } else {
+        pr.control.clone()
+    };
+    if ctrl.is_object() {
+        ctrl["artboard_doc"] = doc.clone();
+    }
     CoachRoundState {
         direction: pr.direction.clone(),
         item_index: pr.item_index,
         task: pr.task.clone(),
         look_html: pr.look_html.clone(),
-        control: if pr.control.is_null() {
-            serde_json::json!({"type": "text"})
-        } else {
-            pr.control.clone()
-        },
+        control: ctrl,
+        doc,
         look_degraded: pr.look_degraded,
         task_degraded: pr.task_degraded,
         degraded: pr.degraded,
@@ -332,6 +350,7 @@ fn begin_coach_round(direction: &str, task: &str) {
         task: task.trim().to_string(),
         look_html: String::new(),
         control: serde_json::json!({"type": "text"}),
+        doc: serde_json::Value::Null,
         look_degraded: false,
         task_degraded: false,
         degraded: false,
@@ -359,6 +378,7 @@ fn begin_coach_round_from_view(direction: &str, item_index: usize, view: &RoundV
         task: view.task.trim().to_string(),
         look_html: view.look_html.clone(),
         control: view.control.clone(),
+        doc: view.doc.clone(),
         look_degraded: view.look_degraded,
         task_degraded: view.task_degraded,
         degraded: view.degraded,
@@ -511,6 +531,7 @@ fn mark_coach_judged(direction: &str, judged: coach::JudgedRound) {
                     task: judged.task.clone(),
                     look_html: s.look_html.clone(),
                     control: s.control.clone(),
+                    doc: s.doc.clone(),
                     look_degraded: s.look_degraded,
                     task_degraded: s.task_degraded,
                     degraded: s.degraded,
@@ -749,6 +770,7 @@ pub struct RoundView {
     pub active: String,
     pub goal: String,
     pub look_html: String,
+    pub doc: serde_json::Value,
     pub task: String,
     pub control: serde_json::Value,
     pub items: Vec<state::MapItem>,
@@ -1154,6 +1176,7 @@ pub fn create_direction(name: String, goal: String, map: Vec<String>) -> Result<
         state::clear_pending(&prev);
     }
     state::clear_pending(&name);
+    state::clear_agent(&name);
     state::set_current(&name);
     clear_round_cache();
     reset_coach();
@@ -1189,6 +1212,7 @@ async fn get_round_impl(token: &CancelToken, fresh: bool) -> Result<RoundView, S
         active: active.clone(),
         goal: log.goal.clone(),
         look_html: String::new(),
+        doc: serde_json::Value::Null,
         task: String::new(),
         control: serde_json::json!({"type":"text"}),
         items: log.items.clone(),
@@ -1264,16 +1288,29 @@ async fn get_round_impl(token: &CancelToken, fresh: bool) -> Result<RoundView, S
                 .or_else(|| pr.judged.as_ref().map(|j| j.did.clone()))
                 .unwrap_or_default();
             let resumed_review = pr.review.as_ref().map(|r| review_view(&review_from_pending(r)));
+            let restored_doc = {
+                let st_doc = coach_slot()
+                    .lock()
+                    .ok()
+                    .and_then(|g| g.as_ref().map(|x| x.doc.clone()))
+                    .unwrap_or(serde_json::Value::Null);
+                if st_doc.is_object() { st_doc } else { serde_json::Value::Null }
+            };
+            let mut restored_ctrl = if pr.control.is_null() {
+                serde_json::json!({"type":"text"})
+            } else {
+                pr.control.clone()
+            };
+            if restored_doc.is_object() && restored_ctrl.is_object() {
+                restored_ctrl["artboard_doc"] = restored_doc.clone();
+            }
             let out = RoundView {
                 active: active.clone(),
                 goal: log.goal.clone(),
                 look_html: pr.look_html.clone(),
+                doc: restored_doc,
                 task: pr.task.clone(),
-                control: if pr.control.is_null() {
-                    serde_json::json!({"type":"text"})
-                } else {
-                    pr.control.clone()
-                },
+                control: restored_ctrl,
                 items: log.items.clone(),
                 done,
                 total,
@@ -1345,17 +1382,26 @@ async fn get_round_impl(token: &CancelToken, fresh: bool) -> Result<RoundView, S
                 .unwrap_or_default(),
         })
     };
-    let r = llm::make_round_cancellable_with_variant(
-        &log.goal,
-        &item,
-        &log.recent.join("\n"),
-        &feed,
-        variant_input.as_ref(),
-        &p,
-        token,
-    )
-    .await
-    .map_err(|e| e.to_string())?;
+    let eval_doc_path = std::env::var("FORGE_PI_EVAL_DOC").unwrap_or_default();
+    let r = if !eval_doc_path.trim().is_empty() {
+        // Phase F experiment-only hook: consume a pre-generated ArtboardDoc
+        // (external Pi agent loop) through the same deterministic acceptance path.
+        llm::accept_eval_doc(&eval_doc_path, &active, &log.goal, &item, &p)
+            .map_err(|e| e.to_string())?
+    } else {
+        llm::make_round_cancellable_with_variant_dir(
+            &active,
+            &log.goal,
+            &item,
+            &log.recent.join("\n"),
+            &feed,
+            variant_input.as_ref(),
+            &p,
+            token,
+        )
+        .await
+        .map_err(|e| e.to_string())?
+    };
     if r.tokens > 0 {
         state::add_usage(r.tokens);
     }
@@ -1370,6 +1416,7 @@ async fn get_round_impl(token: &CancelToken, fresh: bool) -> Result<RoundView, S
         active,
         goal: log.goal,
         look_html: r.spec.look_html,
+        doc: r.spec.doc.clone(),
         task: r.spec.task,
         control: r.spec.control,
         items: log.items,
@@ -1409,6 +1456,25 @@ async fn get_round_impl(token: &CancelToken, fresh: bool) -> Result<RoundView, S
     }
     Ok(view)
 }
+fn merge_doc_into_control(
+    control: Option<serde_json::Value>,
+    doc: Option<serde_json::Value>,
+) -> Option<serde_json::Value> {
+    match (control, doc) {
+        (Some(c), Some(d)) if d.is_object() => {
+            let mut c = if c.is_object() { c } else { serde_json::json!({"type":"text"}) };
+            c["artboard_doc"] = crate::artboard::normalize_doc(&d);
+            Some(c)
+        }
+        (None, Some(d)) if d.is_object() => {
+            let doc = crate::artboard::normalize_doc(&d);
+            Some(crate::artboard::legacy_control(&doc))
+        }
+        (Some(c), _) => Some(c),
+        (None, Some(_)) | (None, None) => None,
+    }
+}
+
 fn cached_control(active: &str, task: &str) -> Option<serde_json::Value> {
     if let Ok(g) = round_cache().lock() {
         if let Some((k, _, v)) = g.as_ref() {
@@ -1419,10 +1485,22 @@ fn cached_control(active: &str, task: &str) -> Option<serde_json::Value> {
     }
     if let Some(pr) = state::load_pending(active) {
         if !pr.control.is_null() && (task.trim().is_empty() || pr.task == task.trim()) {
-            return Some(pr.control);
+            let mut c = pr.control;
+            if pr.doc.is_object() && c.is_object() {
+                c["artboard_doc"] = pr.doc;
+            }
+            return Some(c);
         }
     }
     None
+}
+
+fn summary_for_control(control: &serde_json::Value) -> String {
+    if let Some(doc) = crate::artboard::doc_from_control(control) {
+        crate::artboard::doc_summary(&doc)
+    } else {
+        state::control_summary(control)
+    }
 }
 
 fn feedback_counts(items: &[state::MapItem]) -> (u32, u32, u32) {
@@ -1522,7 +1600,7 @@ async fn submit_core_inner(
         .unwrap_or_default();
     let control_summary = control
         .as_ref()
-        .map(state::control_summary)
+        .map(summary_for_control)
         .unwrap_or_default();
     let round_meta = || state::RoundMeta {
         item_index: next_idx,
@@ -1545,6 +1623,8 @@ async fn submit_core_inner(
         control_summary: control_summary.clone(),
         policy_version: policy.version.clone(),
         hint_budget: policy.hint_budget,
+        step_id: String::new(),
+        unit_id: String::new(),
     };
 
     let judge_failed = |msg: String, err: String, verifier_id: &str| FeedbackView {
@@ -1917,10 +1997,12 @@ pub async fn submit_round(
     did: String,
     self_note: String,
     control: Option<serde_json::Value>,
+    doc: Option<serde_json::Value>,
 ) -> Result<FeedbackView, String> {
     emit_phase(&app, "判定");
     let active = state::current_direction();
     let token = begin_request("submit_round");
+    let control = merge_doc_into_control(control, doc);
     let res = submit_core(&active, &task, &did, &self_note, control, &token).await;
     end_request(&token);
     emit_phase(&app, "");
@@ -1934,6 +2016,7 @@ pub async fn request_hint(
     level: u32,
     task: String,
     control: Option<serde_json::Value>,
+    doc: Option<serde_json::Value>,
 ) -> Result<HintView, String> {
     emit_phase(&app, "提示");
     let active = state::current_direction();
@@ -1968,9 +2051,11 @@ pub async fn request_hint(
     } else {
         task.trim().to_string()
     };
-    let control = control
-        .or_else(|| cached_control(&active, &task_use))
-        .unwrap_or_else(|| serde_json::json!({"type": "text"}));
+    let control = merge_doc_into_control(
+        control.or_else(|| cached_control(&active, &task_use)),
+        doc,
+    )
+    .unwrap_or_else(|| serde_json::json!({"type": "text"}));
     let s = state::settings();
     let p = effective_provider(&s);
     let token = begin_request("hint");
@@ -2656,6 +2741,815 @@ pub fn import_data(
         replaced_directions: outcome.replaced_directions,
         added_directions: outcome.added_directions,
     })
+}
+
+// ---------------------------------------------------------------- Phase I: Agent mode commands
+
+fn agent_provider() -> Result<state::ProviderConfig, String> {
+    let s = state::settings();
+    let p = effective_provider(&s);
+    // Owner decision: agent mode is online-only; offline/no-key keeps legacy offline flow.
+    if !p.has_key() {
+        return Err("未配置 API Key：离线/无密钥模式继续使用旧版学习流程".into());
+    }
+    Ok(p)
+}
+
+fn agent_active_direction() -> Result<String, String> {
+    let d = state::current_direction();
+    if d.trim().is_empty() {
+        Err("还没有方向".into())
+    } else {
+        Ok(d)
+    }
+}
+
+fn agent_goal_for(direction: &str) -> String {
+    let log = state::parse_log(direction);
+    if log.goal.trim().is_empty() {
+        direction.to_string()
+    } else {
+        log.goal
+    }
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn agent_state() -> agent_flow::AgentStateView {
+    let d = state::current_direction();
+    if d.trim().is_empty() {
+        return agent_flow::AgentStateView::none("", "");
+    }
+    agent_flow::current_state_view(&d)
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn agent_start(app: tauri::AppHandle) -> Result<agent_flow::AgentStateView, String> {
+    let direction = agent_active_direction()?;
+    let provider = agent_provider()?;
+    let goal = agent_goal_for(&direction);
+    let history = agent_flow::load_session(&direction)
+        .and_then(|s| s.plan_version)
+        .map(|v| agent_flow::load_plan_meta(&direction, v).feedback)
+        .unwrap_or_default();
+    let token = begin_request("agent_start");
+    let mut budget = agent_flow::AgentBudget::standard();
+    emit_phase(&app, "正在调研领域…");
+    let client = agent_flow::RealRoleClient { provider };
+    let res = agent_flow::run_plan_stage(
+        &client,
+        &mut budget,
+        &direction,
+        &goal,
+        &history,
+        &token,
+        true,
+    )
+    .await;
+    end_request(&token);
+    match res {
+        Ok(out) => {
+            emit_phase(&app, "正在生成学习计划…");
+            let mut sess = agent_flow::AgentSession {
+                schema_version: agent_flow::AGENT_SESSION_SCHEMA.into(),
+                direction: direction.clone(),
+                goal: goal.clone(),
+                phase: "negotiating".into(),
+                plan_version: Some(out.meta.version),
+                confirmed_version: None,
+                plan_versions: vec![out.meta.version],
+                created_at: chrono::Utc::now().to_rfc3339(),
+                updated_at: chrono::Utc::now().to_rfc3339(),
+                ..Default::default()
+            };
+            agent_flow::save_plan_version(&direction, &out.plan, &out.meta)?;
+            agent_flow::apply_budget(&mut sess, &budget);
+            agent_flow::save_session(&sess)?;
+            emit_phase(&app, "");
+            Ok(agent_flow::build_plan_view(&direction, &sess, None))
+        }
+        Err(e) => {
+            // Persist planning phase so the UI can recover/retry without stale partial plan.
+            let sess = agent_flow::AgentSession {
+                schema_version: agent_flow::AGENT_SESSION_SCHEMA.into(),
+                direction: direction.clone(),
+                goal,
+                phase: "planning".into(),
+                created_at: chrono::Utc::now().to_rfc3339(),
+                ..Default::default()
+            };
+            let _ = agent_flow::save_session(&sess);
+            emit_phase(&app, "");
+            Err(e)
+        }
+    }
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn agent_plan_feedback(
+    app: tauri::AppHandle,
+    feedback: String,
+) -> Result<agent_flow::AgentStateView, String> {
+    let direction = agent_active_direction()?;
+    let provider = agent_provider()?;
+    let mut sess = agent_flow::load_session(&direction).ok_or_else(|| "还没有学习计划".to_string())?;
+    let cur_ver = sess.plan_version.ok_or_else(|| "还没有学习计划".to_string())?;
+    let old_plan = agent_flow::load_plan_version(&direction, cur_ver)
+        .ok_or_else(|| "找不到当前计划".to_string())?;
+    let fb = feedback.trim().to_string();
+    if fb.is_empty() {
+        return Err("请先写下你对计划的反馈".into());
+    }
+    let token = begin_request("agent_plan_feedback");
+    let mut budget = agent_flow::AgentBudget::standard();
+    emit_phase(&app, "正在按你的反馈调整计划…");
+    let client = agent_flow::RealRoleClient { provider };
+    let res = agent_flow::run_negotiate_stage(&client, &mut budget, &old_plan, &fb, &token).await;
+    end_request(&token);
+    match res {
+        Ok(out) => {
+            let new_ver = sess.plan_versions.iter().max().copied().unwrap_or(cur_ver) + 1;
+            let mut new_plan = out.plan;
+            new_plan.version = new_ver;
+            let prev_meta = agent_flow::load_plan_meta(&direction, cur_ver);
+            let meta = agent_flow::PlanVersionMeta {
+                schema_version: agent_flow::AGENT_PLAN_SCHEMA.into(),
+                version: new_ver,
+                created_at: chrono::Utc::now().to_rfc3339(),
+                feedback: fb.clone(),
+                negotiation_md: out.negotiation_md.clone(),
+                reply: out.reply.clone(),
+                research_md: prev_meta.research_md.clone(),
+                diff: Some(out.diff.clone()),
+                degraded: prev_meta.degraded,
+            };
+            agent_flow::save_plan_version(&direction, &new_plan, &meta)?;
+            sess.plan_version = Some(new_ver);
+            sess.plan_versions.push(new_ver);
+            sess.phase = "negotiating".into();
+            agent_flow::apply_budget(&mut sess, &budget);
+            agent_flow::save_session(&sess)?;
+            emit_phase(&app, "");
+            Ok(agent_flow::build_plan_view(&direction, &sess, None))
+        }
+        Err(e) => {
+            emit_phase(&app, "");
+            Err(e)
+        }
+    }
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn agent_plan_view(version: Option<u32>) -> Result<agent_flow::AgentStateView, String> {
+    let direction = agent_active_direction()?;
+    let sess = agent_flow::load_session(&direction).ok_or_else(|| "还没有学习计划".to_string())?;
+    let v = version.or(sess.plan_version).unwrap_or(1);
+    if agent_flow::load_plan_version(&direction, v).is_none() {
+        return Err(format!("找不到计划版本 v{}", v));
+    }
+    Ok(agent_flow::build_plan_view(&direction, &sess, Some(v)))
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn agent_plan_confirm(
+    version: Option<u32>,
+) -> Result<agent_flow::AgentStateView, String> {
+    let direction = agent_active_direction()?;
+    let mut sess = agent_flow::load_session(&direction).ok_or_else(|| "还没有学习计划".to_string())?;
+    let ver = version.or(sess.plan_version).unwrap_or(1);
+    let mut plan = agent_flow::load_plan_version(&direction, ver)
+        .ok_or_else(|| format!("找不到计划版本 v{}", ver))?;
+    let mut meta = agent_flow::load_plan_meta(&direction, ver);
+    // Record confirmation in negotiation history + plan meta.
+    let ts = chrono::Utc::now().to_rfc3339();
+    plan.version = ver;
+    plan.negotiation_history.push(agent_flow::NegotiationEntry {
+        round: ver,
+        feedback: meta.feedback.clone(),
+        confirmed: true,
+        kept: Vec::new(),
+        changed: Vec::new(),
+        confirmation_note: "用户确认计划".into(),
+        created_at: ts.clone(),
+    });
+    meta.negotiation_md = format!("{}（已确认 v{}）", meta.negotiation_md, ver);
+    meta.reply = meta.negotiation_md.clone();
+    agent_flow::save_plan_version(&direction, &plan, &meta)?;
+    sess.plan_version = Some(ver);
+    sess.confirmed_version = Some(ver);
+    sess.phase = "learning".into();
+    sess.confirmed_at = ts;
+    sess.current_unit_id.clear();
+    sess.current_step_id.clear();
+    sess.step_seq = 0;
+    sess.current_unit_index = None;
+    sess.local_revision_count = 0;
+    agent_flow::clear_pending(&direction);
+    agent_flow::clear_candidate(&direction);
+    // Map plan units onto existing map/progress md (old map/log readable + existing UI/log works).
+    let map: Vec<String> = plan
+        .units_flat()
+        .into_iter()
+        .map(|(_, u)| {
+            let what = u.what.trim();
+            if what.is_empty() {
+                u.title.clone()
+            } else {
+                format!("{}：{}", u.title, what)
+            }
+        })
+        .collect();
+    if !map.is_empty() {
+        state::replace_map(&direction, &map)?;
+    }
+    state::clear_pending(&direction);
+    clear_round_cache();
+    agent_flow::save_session(&sess)?;
+    Ok(agent_flow::build_plan_view(&direction, &sess, Some(ver)))
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn agent_generate_step(
+    app: tauri::AppHandle,
+) -> Result<agent_flow::AgentStateView, String> {
+    let direction = agent_active_direction()?;
+    let provider = agent_provider()?;
+    let mut sess = agent_flow::load_session(&direction)
+        .ok_or_else(|| "还没有学习计划，请先生成并确认计划".to_string())?;
+    let ver = sess.confirmed_version.ok_or_else(|| "计划还未确认".to_string())?;
+    let plan = agent_flow::load_plan_version(&direction, ver)
+        .ok_or_else(|| "找不到已确认计划".to_string())?;
+    let log = state::parse_log(&direction);
+    let step_number = sess.step_seq + 1;
+    let token = begin_request("agent_generate_step");
+    let mut budget = agent_flow::AgentBudget::standard();
+    let client = agent_flow::RealRoleClient { provider };
+    emit_phase(&app, &format!("正在生成第 {} 步教案…", step_number));
+    let decision = agent_flow::run_next_step_decision(
+        &client,
+        &mut budget,
+        &plan,
+        &sess,
+        &log.items,
+        &token,
+    )
+    .await;
+    let decision = match decision {
+        Ok(Some(d)) => d,
+        Ok(None) => {
+            end_request(&token);
+            agent_flow::apply_budget(&mut sess, &budget);
+            let _ = agent_flow::save_session(&sess);
+            emit_phase(&app, "");
+            let done = log.items.iter().filter(|i| i.state == "x").count();
+            let total = log.items.len();
+            return Ok(agent_flow::AgentStateView {
+                exists: true,
+                kind: "done".into(),
+                direction: direction.clone(),
+                goal: sess.goal.clone(),
+                phase: "done".into(),
+                payload: serde_json::json!({
+                    "progress": {"done": done, "total": total, "items": log.items},
+                    "plan_version": ver,
+                    "attempts": sess.learner.attempts,
+                    "summary": "计划内单元已全部完成，可查看记录/报告或继续向 Conductor 反馈调整计划。",
+                }),
+            });
+        }
+        Err(e) => {
+            end_request(&token);
+            emit_phase(&app, "");
+            if e == "已取消" {
+                return Err(e);
+            }
+            // Orchestrator decision failure -> deterministic choice is handled inside; only budget/cancel surfaces here.
+            return Err(e);
+        }
+    };
+    let unit = plan
+        .unit_by_id(&decision.unit_id)
+        .cloned()
+        .unwrap_or_else(|| plan.units_flat()[0].1.clone());
+    let step_id = agent_flow::make_step_id(ver, &unit.id, step_number);
+    emit_phase(&app, &format!("正在生成第 {} 步教案…", step_number));
+    let gen = agent_flow::run_generate_candidate(
+        &client,
+        &mut budget,
+        &direction,
+        &plan,
+        &unit,
+        &decision,
+        &sess.learner,
+        &step_id,
+        step_number,
+        &token,
+    )
+    .await;
+    end_request(&token);
+    match gen {
+        Ok(out) => {
+            agent_flow::apply_budget(&mut sess, &budget);
+            sess.step_seq = step_number;
+            sess.plan_version = Some(ver);
+            sess.confirmed_version = Some(ver);
+            sess.phase = "learning".into();
+            sess.current_unit_index = plan.unit_index(&unit.id);
+            sess.current_unit_id = unit.id.clone();
+            sess.current_step_id = step_id.clone();
+            sess.learner.last_step_id = step_id.clone();
+            agent_flow::save_candidate(&out.candidate)?;
+            agent_flow::save_session(&sess)?;
+            emit_phase(&app, "");
+            Ok(agent_flow::AgentStateView {
+                exists: true,
+                kind: "needs_audit".into(),
+                direction: direction.clone(),
+                goal: sess.goal.clone(),
+                phase: "reviewing".into(),
+                payload: {
+                    let mut p = serde_json::json!({
+                        "candidate": {
+                            "direction": out.candidate.direction,
+                            "plan_version": out.candidate.plan_version,
+                            "unit_id": out.candidate.unit_id,
+                            "step_id": out.candidate.step_id,
+                            "title": out.candidate.title,
+                            "goal": out.candidate.goal,
+                            "task": out.candidate.task,
+                            "manifest": out.candidate.manifest,
+                            "page_html": out.candidate.page_html,
+                            "notes": out.candidate.notes,
+                            "validation": out.candidate.validation,
+                            "degraded": out.candidate.degraded,
+                            "fallback_reason": out.candidate.fallback_reason,
+                            "review_round": out.candidate.review_round,
+                            "total_revisions": out.candidate.total_revisions,
+                            "layout_repairs": out.candidate.layout_repairs,
+                            "local_revision": out.candidate.local_revision,
+                            "adaptation": out.candidate.adaptation,
+                            "generator_attempts": out.candidate.generator_attempts,
+                        },
+                        "review_round": out.candidate.review_round,
+                        "step_seq": sess.step_seq,
+                        "fallback": out.fallback,
+                        "review": {
+                            "round": out.candidate.review_round,
+                            "total_revisions": out.candidate.total_revisions,
+                            "summary": sess.last_review_summary,
+                        }
+                    });
+                    p["uses_step_id"] = serde_json::json!(step_id);
+                    p
+                },
+            })
+        }
+        Err(e) => {
+            emit_phase(&app, "");
+            Err(e)
+        }
+    }
+}
+
+fn agent_view_after_review_outcome(
+    direction: &str,
+    out: agent_flow::ReviewStepOutcome,
+    sess_fallback: agent_flow::AgentSession,
+) -> agent_flow::AgentStateView {
+    let sess = agent_flow::load_session(direction).unwrap_or(sess_fallback);
+    if out.status == "needs_audit" {
+        let mut payload = serde_json::json!({
+            "candidate": {
+                "direction": out.candidate.direction,
+                "plan_version": out.candidate.plan_version,
+                "unit_id": out.candidate.unit_id,
+                "step_id": out.candidate.step_id,
+                "title": out.candidate.title,
+                "goal": out.candidate.goal,
+                "task": out.candidate.task,
+                "manifest": out.candidate.manifest,
+                "page_html": out.candidate.page_html,
+                "notes": out.candidate.notes,
+                "validation": out.candidate.validation,
+                "degraded": out.candidate.degraded,
+                "fallback_reason": out.candidate.fallback_reason,
+                "review_round": out.candidate.review_round,
+                "total_revisions": out.candidate.total_revisions,
+                "layout_repairs": out.candidate.layout_repairs,
+                "local_revision": out.candidate.local_revision,
+                "adaptation": out.candidate.adaptation,
+                "generator_attempts": out.candidate.generator_attempts,
+            },
+            "review_round": out.review_round,
+            "step_seq": sess.step_seq,
+            "review": {
+                "round": out.review_round,
+                "total_revisions": out.candidate.total_revisions,
+                "summary": out.summary,
+                "issues_count": out.issues_count,
+                "reviewer_called": out.reviewer_called,
+                "degraded": out.degraded,
+            }
+        });
+        payload["needs_reaudit"] = serde_json::json!(true);
+        return agent_flow::AgentStateView {
+            exists: true,
+            kind: "needs_audit".into(),
+            direction: direction.to_string(),
+            goal: sess.goal.clone(),
+            phase: "reviewing".into(),
+            payload,
+        };
+    }
+    let pending = out
+        .pending
+        .clone()
+        .or_else(|| agent_flow::load_pending(direction));
+    match pending {
+        Some(p) => agent_flow::AgentStateView {
+            exists: true,
+            kind: "step".into(),
+            direction: direction.to_string(),
+            goal: sess.goal.clone(),
+            phase: "learning".into(),
+            payload: agent_flow::step_payload(direction, &p, &sess, true),
+        },
+        None => agent_flow::AgentStateView::none(direction, &sess.goal),
+    }
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn agent_review_step(
+    app: tauri::AppHandle,
+    audit: serde_json::Value,
+    probe: serde_json::Value,
+    ready: bool,
+    load_error: Option<String>,
+) -> Result<agent_flow::AgentStateView, String> {
+    let direction = agent_active_direction()?;
+    let provider = agent_provider()?;
+    let sess = agent_flow::load_session(&direction)
+        .ok_or_else(|| "还没有学习会话".to_string())?;
+    let ver = sess.confirmed_version.or(sess.plan_version).unwrap_or(1);
+    let plan = agent_flow::load_plan_version(&direction, ver)
+        .ok_or_else(|| "找不到当前计划".to_string())?;
+    let mut candidate = agent_flow::load_candidate(&direction)
+        .ok_or_else(|| "当前没有待审校页面".to_string())?;
+    let unit_id = if candidate.unit_id.is_empty() {
+        sess.current_unit_id.clone()
+    } else {
+        candidate.unit_id.clone()
+    };
+    let unit = plan
+        .unit_by_id(&unit_id)
+        .cloned()
+        .or_else(|| plan.units_flat().first().map(|(_, u)| (*u).clone()))
+        .ok_or_else(|| "计划没有单元".to_string())?;
+    let token = begin_request("agent_review_step");
+    let mut budget = agent_flow::AgentBudget::standard();
+    let client = agent_flow::RealRoleClient { provider };
+    let err = load_error.unwrap_or_default();
+    let ready_ok = ready && err.trim().is_empty();
+    if ready_ok {
+        emit_phase(&app, "专家正在审校…");
+    } else {
+        emit_phase(&app, "页面加载异常，正在自动修订…");
+    }
+    let res = agent_flow::run_review_round(
+        &client,
+        &mut budget,
+        &direction,
+        &plan,
+        &unit,
+        sess.clone(),
+        candidate.clone(),
+        &audit,
+        &probe,
+        ready_ok,
+        &err,
+        &token,
+    )
+    .await;
+    end_request(&token);
+    match res {
+        Ok(out) => {
+            // Avoid stale local candidate shadowing a finalized pending step.
+            if out.status == "ready" {
+                agent_flow::clear_candidate(&direction);
+            }
+            let view = agent_view_after_review_outcome(&direction, out, sess);
+            emit_phase(&app, "");
+            Ok(view)
+        }
+        Err(e) => {
+            emit_phase(&app, "");
+            Err(e)
+        }
+    }
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn agent_repair_step(
+    app: tauri::AppHandle,
+    issues: Vec<String>,
+    warnings: Vec<String>,
+    audit: Option<serde_json::Value>,
+    probe: Option<serde_json::Value>,
+) -> Result<agent_flow::AgentStateView, String> {
+    let direction = agent_active_direction()?;
+    let provider = agent_provider()?;
+    let sess = agent_flow::load_session(&direction)
+        .ok_or_else(|| "还没有学习会话".to_string())?;
+    let ver = sess.confirmed_version.or(sess.plan_version).unwrap_or(1);
+    let plan = agent_flow::load_plan_version(&direction, ver)
+        .ok_or_else(|| "找不到当前计划".to_string())?;
+    let candidate = match agent_flow::load_candidate(&direction) {
+        Some(c) => c,
+        None => {
+            // Post-display render probe hard issue on the already-finalized pending page:
+            // reconstruct a staging candidate from pending so Generator can repair it.
+            let pending = agent_flow::load_pending(&direction)
+                .ok_or_else(|| "当前没有待修复页面".to_string())?;
+            let validation = agent_flow::validate_page(&pending.manifest, &pending.page_html);
+            let mut c = agent_flow::AgentCandidate {
+                schema_version: agent_flow::AGENT_CANDIDATE_SCHEMA.into(),
+                direction: direction.clone(),
+                plan_version: pending.plan_version,
+                unit_id: pending.unit_id.clone(),
+                step_id: pending.step_id.clone(),
+                title: pending.title.clone(),
+                goal: pending.goal.clone(),
+                task: pending.task.clone(),
+                manifest: pending.manifest.clone(),
+                page_html: pending.page_html.clone(),
+                notes: pending.notes.clone(),
+                validation,
+                generator_attempts: 1,
+                validation_repairs: 0,
+                review_round: 0,
+                total_revisions: 0,
+                layout_repairs: pending.layout_repair_count,
+                local_revision: false,
+                degraded: pending.degraded,
+                fallback_reason: pending.fallback_reason.clone(),
+                adaptation: pending.manifest.get("adaptation").cloned(),
+                created_at: chrono::Utc::now().to_rfc3339(),
+            };
+            if c.degraded {
+                return Err("当前已是安全降级页面，无需再修复".into());
+            }
+            agent_flow::save_candidate(&c)?;
+            c
+        }
+    };
+    let unit_id = if candidate.unit_id.is_empty() {
+        sess.current_unit_id.clone()
+    } else {
+        candidate.unit_id.clone()
+    };
+    let unit = plan
+        .unit_by_id(&unit_id)
+        .cloned()
+        .or_else(|| plan.units_flat().first().map(|(_, u)| (*u).clone()))
+        .ok_or_else(|| "计划没有单元".to_string())?;
+    let token = begin_request("agent_repair_step");
+    let mut budget = agent_flow::AgentBudget::standard();
+    let client = agent_flow::RealRoleClient { provider };
+    let audit_v = audit.unwrap_or_else(|| serde_json::json!({}));
+    let probe_v = probe.unwrap_or_else(|| serde_json::json!({}));
+    emit_phase(&app, "版式检查未通过，正在自动修订…");
+    let res = agent_flow::run_layout_repair_round(
+        &client,
+        &mut budget,
+        &direction,
+        &plan,
+        &unit,
+        sess.clone(),
+        candidate.clone(),
+        issues,
+        warnings,
+        &audit_v,
+        &probe_v,
+        &token,
+    )
+    .await;
+    end_request(&token);
+    match res {
+        Ok(out) => {
+            if out.status == "ready" {
+                agent_flow::clear_candidate(&direction);
+            }
+            let view = agent_view_after_review_outcome(&direction, out, sess);
+            emit_phase(&app, "");
+            Ok(view)
+        }
+        Err(e) => {
+            emit_phase(&app, "");
+            Err(e)
+        }
+    }
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn agent_revise_page(
+    app: tauri::AppHandle,
+    feedback: String,
+) -> Result<agent_flow::AgentStateView, String> {
+    let direction = agent_active_direction()?;
+    let provider = agent_provider()?;
+    let mut sess = agent_flow::load_session(&direction)
+        .ok_or_else(|| "还没有学习会话".to_string())?;
+    let mut pending = agent_flow::load_pending(&direction)
+        .ok_or_else(|| "当前没有学习步骤".to_string())?;
+    if pending.local_revision_count >= agent_flow::MAX_LOCAL_REVISIONS {
+        return Err("本步骤的页内反馈修订次数已用完（上限 2 次），可继续作答或进入下一步。".into());
+    }
+    let ver = pending.plan_version;
+    let plan = agent_flow::load_plan_version(&direction, ver)
+        .or_else(|| agent_flow::load_plan_version(&direction, sess.confirmed_version.unwrap_or(ver)))
+        .ok_or_else(|| "找不到当前计划".to_string())?;
+    let unit = plan
+        .unit_by_id(&pending.unit_id)
+        .cloned()
+        .or_else(|| plan.units_flat().first().map(|(_, u)| (*u).clone()))
+        .ok_or_else(|| "计划没有单元".to_string())?;
+    let fb = feedback.trim().to_string();
+    if fb.is_empty() {
+        return Err("请先写下你的反馈".into());
+    }
+    let used = pending.local_revision_count;
+    let token = begin_request("agent_revise_page");
+    let mut budget = agent_flow::AgentBudget::standard();
+    let client = agent_flow::RealRoleClient { provider };
+    emit_phase(&app, "正在理解你的反馈…");
+    let res = agent_flow::run_local_revision(
+        &client,
+        &mut budget,
+        &direction,
+        &plan,
+        &unit,
+        &pending,
+        &fb,
+        &token,
+        used,
+    )
+    .await;
+    end_request(&token);
+    match res {
+        Ok(out) => {
+            // Consume one local revision slot immediately (bounded), record feedback event.
+            pending.local_revision_count += 1;
+            pending.updated_at = chrono::Utc::now().to_rfc3339();
+            agent_flow::save_pending(&pending)?;
+            sess.local_revision_count = pending.local_revision_count;
+            sess.learner.feedback_events.push(agent_flow::PageFeedbackEvent {
+                ts: chrono::Utc::now().to_rfc3339(),
+                text: fb.clone(),
+                intent: out.intent.clone(),
+                guidance: out.guidance.clone(),
+                revised: true,
+            });
+            sess.learner.revision_history.push(agent_flow::RevisionRecord {
+                ts: chrono::Utc::now().to_rfc3339(),
+                kind: "local_revision".into(),
+                from_step: pending.step_id.clone(),
+                feedback: fb.clone(),
+                summary: out.guidance.clone(),
+            });
+            agent_flow::apply_budget(&mut sess, &budget);
+            agent_flow::save_session(&sess)?;
+            emit_phase(&app, "");
+            Ok(agent_flow::AgentStateView {
+                exists: true,
+                kind: "needs_audit".into(),
+                direction: direction.clone(),
+                goal: sess.goal.clone(),
+                phase: "reviewing".into(),
+                payload: serde_json::json!({
+                    "candidate": {
+                        "direction": out.candidate.direction,
+                        "plan_version": out.candidate.plan_version,
+                        "unit_id": out.candidate.unit_id,
+                        "step_id": out.candidate.step_id,
+                        "title": out.candidate.title,
+                        "goal": out.candidate.goal,
+                        "task": out.candidate.task,
+                        "manifest": out.candidate.manifest,
+                        "page_html": out.candidate.page_html,
+                        "notes": out.candidate.notes,
+                        "validation": out.candidate.validation,
+                        "degraded": out.candidate.degraded,
+                        "fallback_reason": out.candidate.fallback_reason,
+                        "review_round": out.candidate.review_round,
+                        "total_revisions": out.candidate.total_revisions,
+                        "layout_repairs": out.candidate.layout_repairs,
+                        "local_revision": out.candidate.local_revision,
+                        "adaptation": out.candidate.adaptation,
+                        "generator_attempts": out.candidate.generator_attempts,
+                    },
+                    "review_round": 0,
+                    "step_seq": sess.step_seq,
+                    "local_revision": true,
+                    "intent": out.intent,
+                    "guidance": out.guidance,
+                    "ack": out.ack,
+                    "updated_preferences": out.updated_preferences,
+                    "review": {
+                        "round": 0,
+                        "total_revisions": 0,
+                        "summary": out.ack,
+                        "local_revision": true,
+                    }
+                }),
+            })
+        }
+        Err(e) => {
+            emit_phase(&app, "");
+            Err(e)
+        }
+    }
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn agent_grade(
+    app: tauri::AppHandle,
+    payload: serde_json::Value,
+    hints_used: Option<u32>,
+) -> Result<agent_flow::AgentGradeView, String> {
+    let direction = agent_active_direction()?;
+    let provider = agent_provider()?;
+    let mut sess = agent_flow::load_session(&direction)
+        .ok_or_else(|| "还没有学习会话".to_string())?;
+    let mut pending = agent_flow::load_pending(&direction)
+        .ok_or_else(|| "当前没有待批改的学习步骤".to_string())?;
+    if payload.is_null() {
+        return Err("提交内容为空".into());
+    }
+    let hints = hints_used.unwrap_or(pending.hints_used).min(pending.manifest
+        .get("hints")
+        .and_then(|v| v.as_array())
+        .map(|a| a.len() as u32)
+        .unwrap_or(0));
+    let token = begin_request("agent_grade");
+    let mut budget = agent_flow::AgentBudget::standard();
+    let client = agent_flow::RealRoleClient { provider };
+    emit_phase(&app, "教练正在批改…");
+    let res = agent_flow::run_grader(
+        &client,
+        &mut budget,
+        &direction,
+        &mut pending,
+        &mut sess,
+        &payload,
+        hints,
+        &token,
+    )
+    .await;
+    end_request(&token);
+    emit_phase(&app, "");
+    match res {
+        Ok(out) => Ok(agent_flow::grade_view_from_outcome(&out)),
+        Err(e) => Err(e),
+    }
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn agent_hint(index: u32) -> Result<agent_flow::AgentHintView, String> {
+    let direction = agent_active_direction()?;
+    let mut sess = agent_flow::load_session(&direction)
+        .ok_or_else(|| "还没有学习会话".to_string())?;
+    let mut pending = agent_flow::load_pending(&direction)
+        .ok_or_else(|| "当前没有学习步骤".to_string())?;
+    let view = agent_flow::hint_for_pending(&direction, index, &mut sess, &mut pending);
+    agent_flow::save_session(&sess)?;
+    Ok(view)
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn agent_request_review(
+    app: tauri::AppHandle,
+) -> Result<agent_flow::AgentReviewView, String> {
+    let direction = agent_active_direction()?;
+    let provider = agent_provider()?;
+    let mut sess = agent_flow::load_session(&direction)
+        .ok_or_else(|| "还没有学习会话".to_string())?;
+    let mut pending = agent_flow::load_pending(&direction)
+        .ok_or_else(|| "当前没有学习步骤".to_string())?;
+    let token = begin_request("agent_request_review");
+    let mut budget = agent_flow::AgentBudget::standard();
+    let client = agent_flow::RealRoleClient { provider };
+    emit_phase(&app, "正在生成复盘…");
+    let res = agent_flow::run_review_explanation(
+        &client,
+        &mut budget,
+        &direction,
+        &mut pending,
+        &mut sess,
+        &token,
+    )
+    .await;
+    end_request(&token);
+    emit_phase(&app, "");
+    res
 }
 
 // ---------------------------------------------------------------- 窗口几何 / 状态
@@ -3798,7 +4692,7 @@ mod tests {
             "DeepSeek",
             "https://api.deepseek.com",
             "deepseek-flash",
-            "deepseek-v4-pro",
+            "deepseek-flash",
             Some("sk-export-secret"),
             false,
             true,
@@ -4052,6 +4946,8 @@ mod tests {
                 control_summary: "text；开放作答".into(),
                 policy_version: "scaffold-v1".into(),
                 hint_budget: 2,
+                step_id: String::new(),
+                unit_id: String::new(),
             };
             state::append_round_with_meta(
                 "围棋",
@@ -4098,6 +4994,8 @@ mod tests {
                 control_summary: "text；开放作答".into(),
                 policy_version: "scaffold-v1".into(),
                 hint_budget: 2,
+                step_id: String::new(),
+                unit_id: String::new(),
             };
             state::append_round_with_meta(
                 "围棋",
@@ -4335,7 +5233,7 @@ mod tests {
         assert!(panel.contains("与主模型相同") && panel.contains("data-quality-hint"));
         assert!(board.contains("与主模型相同") && board.contains("data-quality-hint"));
         assert!(
-            board.contains("quality_model: 'deepseek-v4-pro'"),
+            board.contains("quality_model: 'deepseek-flash'"),
             "默认质量模型保持不变（不改变已有配置），只加清晰提示与一键同主模型"
         );
     }

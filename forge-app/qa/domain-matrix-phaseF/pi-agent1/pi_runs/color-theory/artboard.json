@@ -1,0 +1,240 @@
+{
+  "answer_key": {
+    "regions": [
+      "s1",
+      "s5",
+      "s9"
+    ]
+  },
+  "content": [
+    {
+      "caption": "",
+      "scene": {
+        "backgroundSvg": "<svg viewBox=\"0 0 480 480\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"480\" height=\"480\" fill=\"#FFFFFF\"/><circle cx=\"240\" cy=\"240\" r=\"210\" fill=\"none\" stroke=\"#D8D8D8\" stroke-width=\"2\"/><g><path d=\"M240 240 L240 30 A210 210 0 0 1 345 57 Z\" fill=\"#F5C518\"/><path d=\"M240 240 L345 57 A210 210 0 0 1 421 134 Z\" fill=\"#F5A616\"/><path d=\"M240 240 L421 134 A210 210 0 0 1 450 240 Z\" fill=\"#F26B21\"/><path d=\"M240 240 L450 240 A210 210 0 0 1 421 346 Z\" fill=\"#DE6E2C\"/><path d=\"M240 240 L421 346 A210 210 0 0 1 345 423 Z\" fill=\"#E03C31\"/><path d=\"M240 240 L345 423 A210 210 0 0 1 240 450 Z\" fill=\"#D6325A\"/><path d=\"M240 240 L240 450 A210 210 0 0 1 135 423 Z\" fill=\"#C43D7E\"/><path d=\"M240 240 L135 423 A210 210 0 0 1 59 346 Z\" fill=\"#9B3FA8\"/><path d=\"M240 240 L59 346 A210 210 0 0 1 30 240 Z\" fill=\"#5B4BC4\"/><path d=\"M240 240 L30 240 A210 210 0 0 1 59 134 Z\" fill=\"#2F6FD0\"/><path d=\"M240 240 L59 134 A210 210 0 0 1 135 57 Z\" fill=\"#17A2A8\"/><path d=\"M240 240 L135 57 A210 210 0 0 1 240 30 Z\" fill=\"#8DC63F\"/></g><circle cx=\"240\" cy=\"240\" r=\"120\" fill=\"#FFFFFF\" stroke=\"#D8D8D8\" stroke-width=\"2\"/><text x=\"240\" y=\"246\" font-family=\"Arial\" font-size=\"22\" fill=\"#333333\" text-anchor=\"middle\">色相环</text></svg>",
+        "caption": "",
+        "height": 480,
+        "kind": "regions",
+        "regions": [
+          {
+            "h": 70.0,
+            "id": "s1",
+            "label": "1",
+            "shape": "rect",
+            "w": 120.0,
+            "x": 240.0,
+            "y": 10.0
+          },
+          {
+            "h": 110.0,
+            "id": "s2",
+            "label": "2",
+            "shape": "rect",
+            "w": 90.0,
+            "x": 370.0,
+            "y": 50.0
+          },
+          {
+            "h": 120.0,
+            "id": "s3",
+            "label": "3",
+            "shape": "rect",
+            "w": 70.0,
+            "x": 410.0,
+            "y": 190.0
+          },
+          {
+            "h": 90.0,
+            "id": "s4",
+            "label": "4",
+            "shape": "rect",
+            "w": 85.0,
+            "x": 385.0,
+            "y": 330.0
+          },
+          {
+            "h": 85.0,
+            "id": "s5",
+            "label": "5",
+            "shape": "rect",
+            "w": 90.0,
+            "x": 300.0,
+            "y": 395.0
+          },
+          {
+            "h": 75.0,
+            "id": "s6",
+            "label": "6",
+            "shape": "rect",
+            "w": 100.0,
+            "x": 180.0,
+            "y": 405.0
+          },
+          {
+            "h": 90.0,
+            "id": "s7",
+            "label": "7",
+            "shape": "rect",
+            "w": 110.0,
+            "x": 60.0,
+            "y": 370.0
+          },
+          {
+            "h": 120.0,
+            "id": "s8",
+            "label": "8",
+            "shape": "rect",
+            "w": 80.0,
+            "x": 15.0,
+            "y": 230.0
+          },
+          {
+            "h": 110.0,
+            "id": "s9",
+            "label": "9",
+            "shape": "rect",
+            "w": 95.0,
+            "x": 20.0,
+            "y": 80.0
+          },
+          {
+            "h": 65.0,
+            "id": "s10",
+            "label": "10",
+            "shape": "rect",
+            "w": 90.0,
+            "x": 140.0,
+            "y": 15.0
+          }
+        ],
+        "width": 480
+      },
+      "type": "regions"
+    },
+    {
+      "text": "色相环把色相首尾相接排成一圈。美术色彩的三原色是红、黄、蓝，它们在环上彼此相隔约 120°，呈“品”字形均匀分布。",
+      "type": "markdown"
+    },
+    {
+      "text": "先分辨每一格扇形的色相，再挑出三个彼此等距、并非相邻的色块。",
+      "title": "观察方法",
+      "tone": "tip",
+      "type": "callout"
+    }
+  ],
+  "design": {
+    "difficulty": "easy",
+    "direction": "色彩理论",
+    "goal": "用色轮与色卡配色方案，写出配色理由",
+    "item": "在色相环上圈出红黄蓝三个色相",
+    "source": "色彩理论 · 色相环",
+    "title": "色相环上的三原色"
+  },
+  "interaction": {
+    "mode": "select",
+    "multi": true,
+    "requiredCount": 3,
+    "type": "regions"
+  },
+  "scene": {
+    "backgroundSvg": "<svg viewBox=\"0 0 480 480\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"480\" height=\"480\" fill=\"#FFFFFF\"/><circle cx=\"240\" cy=\"240\" r=\"210\" fill=\"none\" stroke=\"#D8D8D8\" stroke-width=\"2\"/><g><path d=\"M240 240 L240 30 A210 210 0 0 1 345 57 Z\" fill=\"#F5C518\"/><path d=\"M240 240 L345 57 A210 210 0 0 1 421 134 Z\" fill=\"#F5A616\"/><path d=\"M240 240 L421 134 A210 210 0 0 1 450 240 Z\" fill=\"#F26B21\"/><path d=\"M240 240 L450 240 A210 210 0 0 1 421 346 Z\" fill=\"#DE6E2C\"/><path d=\"M240 240 L421 346 A210 210 0 0 1 345 423 Z\" fill=\"#E03C31\"/><path d=\"M240 240 L345 423 A210 210 0 0 1 240 450 Z\" fill=\"#D6325A\"/><path d=\"M240 240 L240 450 A210 210 0 0 1 135 423 Z\" fill=\"#C43D7E\"/><path d=\"M240 240 L135 423 A210 210 0 0 1 59 346 Z\" fill=\"#9B3FA8\"/><path d=\"M240 240 L59 346 A210 210 0 0 1 30 240 Z\" fill=\"#5B4BC4\"/><path d=\"M240 240 L30 240 A210 210 0 0 1 59 134 Z\" fill=\"#2F6FD0\"/><path d=\"M240 240 L59 134 A210 210 0 0 1 135 57 Z\" fill=\"#17A2A8\"/><path d=\"M240 240 L135 57 A210 210 0 0 1 240 30 Z\" fill=\"#8DC63F\"/></g><circle cx=\"240\" cy=\"240\" r=\"120\" fill=\"#FFFFFF\" stroke=\"#D8D8D8\" stroke-width=\"2\"/><text x=\"240\" y=\"246\" font-family=\"Arial\" font-size=\"22\" fill=\"#333333\" text-anchor=\"middle\">色相环</text></svg>",
+    "caption": "",
+    "height": 480,
+    "kind": "regions",
+    "regions": [
+      {
+        "h": 70.0,
+        "id": "s1",
+        "label": "1",
+        "shape": "rect",
+        "w": 120.0,
+        "x": 240.0,
+        "y": 10.0
+      },
+      {
+        "h": 110.0,
+        "id": "s2",
+        "label": "2",
+        "shape": "rect",
+        "w": 90.0,
+        "x": 370.0,
+        "y": 50.0
+      },
+      {
+        "h": 120.0,
+        "id": "s3",
+        "label": "3",
+        "shape": "rect",
+        "w": 70.0,
+        "x": 410.0,
+        "y": 190.0
+      },
+      {
+        "h": 90.0,
+        "id": "s4",
+        "label": "4",
+        "shape": "rect",
+        "w": 85.0,
+        "x": 385.0,
+        "y": 330.0
+      },
+      {
+        "h": 85.0,
+        "id": "s5",
+        "label": "5",
+        "shape": "rect",
+        "w": 90.0,
+        "x": 300.0,
+        "y": 395.0
+      },
+      {
+        "h": 75.0,
+        "id": "s6",
+        "label": "6",
+        "shape": "rect",
+        "w": 100.0,
+        "x": 180.0,
+        "y": 405.0
+      },
+      {
+        "h": 90.0,
+        "id": "s7",
+        "label": "7",
+        "shape": "rect",
+        "w": 110.0,
+        "x": 60.0,
+        "y": 370.0
+      },
+      {
+        "h": 120.0,
+        "id": "s8",
+        "label": "8",
+        "shape": "rect",
+        "w": 80.0,
+        "x": 15.0,
+        "y": 230.0
+      },
+      {
+        "h": 110.0,
+        "id": "s9",
+        "label": "9",
+        "shape": "rect",
+        "w": 95.0,
+        "x": 20.0,
+        "y": 80.0
+      },
+      {
+        "h": 65.0,
+        "id": "s10",
+        "label": "10",
+        "shape": "rect",
+        "w": 90.0,
+        "x": 140.0,
+        "y": 15.0
+      }
+    ],
+    "width": 480
+  },
+  "schema_version": "artboard-1",
+  "task": "在色相环上圈出红、黄、蓝三个色相",
+  "verifier": "regions-v1"
+}

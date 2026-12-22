@@ -1,0 +1,981 @@
+{
+  "domain": "go",
+  "label": "围棋",
+  "started_at": "2026-12-22T13:36:05.853Z",
+  "progress": [
+    {
+      "at": "2026-12-22T13:36:16.886Z",
+      "elapsed_ms": 260,
+      "title": "正在调研并规划学习路径",
+      "msg": "正在调研领域…",
+      "phase": "research"
+    },
+    {
+      "at": "2026-12-22T13:36:26.214Z",
+      "elapsed_ms": 1,
+      "title": "正在与 Conductor 协商计划",
+      "msg": "正在按你的反馈调整计划…",
+      "phase": "plan"
+    },
+    {
+      "at": "2026-12-22T13:36:31.037Z",
+      "elapsed_ms": 262,
+      "title": "正在生成第 1 步教案",
+      "msg": "正在生成第 1 步教案…",
+      "phase": "generate"
+    },
+    {
+      "at": "2026-12-22T13:36:59.993Z",
+      "elapsed_ms": 29218,
+      "title": "正在生成第 1 步教案",
+      "msg": "专家正在审校页面内容、答案键与首屏版式…",
+      "phase": "review"
+    },
+    {
+      "at": "2026-12-22T13:37:00.373Z",
+      "elapsed_ms": 29598,
+      "title": "正在生成第 1 步教案",
+      "msg": "专家正在审校…",
+      "phase": "review"
+    },
+    {
+      "at": "2026-12-22T13:37:46.907Z",
+      "elapsed_ms": 2,
+      "title": "正在按你的反馈调整本页",
+      "msg": "专家正在审校修订后的页面…",
+      "phase": "revise"
+    },
+    {
+      "at": "2026-12-22T13:37:47.308Z",
+      "elapsed_ms": 403,
+      "title": "正在按你的反馈调整本页",
+      "msg": "专家正在审校…",
+      "phase": "review"
+    },
+    {
+      "at": "2026-12-22T13:38:15.895Z",
+      "elapsed_ms": 28990,
+      "title": "正在按你的反馈调整本页",
+      "msg": "专家正在审校修订后的页面（第 2 轮）…",
+      "phase": "revise"
+    },
+    {
+      "at": "2026-12-22T13:38:16.294Z",
+      "elapsed_ms": 29389,
+      "title": "正在按你的反馈调整本页",
+      "msg": "专家正在审校…",
+      "phase": "review"
+    },
+    {
+      "at": "2026-12-22T13:38:20.879Z",
+      "elapsed_ms": 1,
+      "title": "Conductor 正在选择下一步",
+      "msg": "正在生成第 2 步教案…",
+      "phase": "generate"
+    },
+    {
+      "at": "2026-12-22T13:38:42.766Z",
+      "elapsed_ms": 21888,
+      "title": "Conductor 正在选择下一步",
+      "msg": "专家正在审校…",
+      "phase": "review"
+    }
+  ],
+  "stages": [
+    {
+      "name": "clarify",
+      "ms": 10756
+    },
+    {
+      "name": "plan_v1",
+      "ms": 20309,
+      "units": 3
+    },
+    {
+      "name": "plan_v2_negotiate",
+      "ms": 24888,
+      "diff": {
+        "kept_unit_ids": [
+          "u3"
+        ],
+        "modified_units": [
+          {
+            "id": "u1",
+            "title": "气与提子：直接上手",
+            "reason": "标题/内容/验收标准/教学法"
+          },
+          {
+            "id": "u2",
+            "title": "吃子与逃气",
+            "reason": "标题/内容/验收标准/前置条件/教学法"
+          }
+        ],
+        "removed_unit_ids": [],
+        "added_units": [],
+        "reordered": false,
+        "summary": "保留 1 个，修改 2 个，删除 0 个，新增 0 个"
+      }
+    },
+    {
+      "name": "step1_ready",
+      "ms": 64056,
+      "step_id": "v2-u1-s1",
+      "degraded": false,
+      "review_round": 1
+    },
+    {
+      "name": "step1_grade",
+      "ms": 69201,
+      "wrong": "retry",
+      "correct": "pass"
+    },
+    {
+      "name": "local_revision",
+      "ms": 134976,
+      "state": "revised",
+      "step_id_same": true,
+      "unit_same": true,
+      "page_changed": true,
+      "local_revision_count": 1,
+      "title_changed": false,
+      "task_changed": true,
+      "reviewer_calls_during_revision": 2,
+      "generator_calls_during_revision": 2,
+      "conductor_calls_during_revision": 1
+    },
+    {
+      "name": "step2_ready",
+      "ms": 186332,
+      "step_id": "v2-u2-s2",
+      "unit": "u2",
+      "degraded": true
+    },
+    {
+      "name": "step2_grade",
+      "ms": 192998,
+      "wrong": "retry",
+      "correct": "pass"
+    },
+    {
+      "name": "resume",
+      "ms": 196773,
+      "step_id": "v2-u2-s2"
+    }
+  ],
+  "checks": {
+    "plan_v1_shown": true,
+    "plan_diff_shown": true,
+    "step1_first_screen": true,
+    "step1_sandbox": true,
+    "step1_wrong_not_pass": true,
+    "step1_correct_pass": true,
+    "step1_feedback_in_page": true,
+    "step1_localized_zh": true,
+    "revision_same_step": true,
+    "revision_reviewed": true,
+    "step2_advanced": true,
+    "step2_adaptation": true,
+    "step2_first_screen": true,
+    "step2_wrong_not_pass": true,
+    "step2_correct_pass": true,
+    "step2_feedback_in_page": true,
+    "resume_same_step": true,
+    "resume_feedback_rendered": true
+  },
+  "active": "围棋",
+  "plan_v1": {
+    "schema_version": "learn-plan-1",
+    "domain": "general",
+    "domain_label": "通用学习",
+    "learner_profile": "希望从零开始、边练边学",
+    "goal": "能独立完成一局标准19路围棋对局",
+    "research": {
+      "network_used": false,
+      "fallback_to_model_knowledge": true,
+      "summary": "模型调研失败，使用安全降级计划模板（未联网抓取）。",
+      "sources_used": []
+    },
+    "stages": [
+      {
+        "id": "s1",
+        "title": "基础闭环",
+        "goal": "从一个最小可练单元开始",
+        "units": [
+          {
+            "id": "u1",
+            "title": "核心概念初识",
+            "what": "用自己的话说明这个方向最核心的一个概念，并举一个例子。",
+            "why": "服务于目标：能独立完成一局标准19路围棋对局",
+            "prerequisites": [],
+            "acceptance_criteria": [
+              "能独立完成一道可判分练习并说明理由"
+            ],
+            "teaching_approach": "先给最小可读讲解，再用开放题确认理解",
+            "materials": [],
+            "estimated_minutes": 8,
+            "sources": []
+          },
+          {
+            "id": "u2",
+            "title": "关键步骤练习",
+            "what": "按步骤完成一道基础练习并解释每一步。",
+            "why": "服务于目标：能独立完成一局标准19路围棋对局",
+            "prerequisites": [],
+            "acceptance_criteria": [
+              "能独立完成一道可判分练习并说明理由"
+            ],
+            "teaching_approach": "示范一步，再让学习者独立完成一步",
+            "materials": [],
+            "estimated_minutes": 8,
+            "sources": []
+          },
+          {
+            "id": "u3",
+            "title": "综合应用",
+            "what": "把前两步用到一个小场景中并自查。",
+            "why": "服务于目标：能独立完成一局标准19路围棋对局",
+            "prerequisites": [],
+            "acceptance_criteria": [
+              "能独立完成一道可判分练习并说明理由"
+            ],
+            "teaching_approach": "用小场景串联知识点并即时反馈",
+            "materials": [],
+            "estimated_minutes": 8,
+            "sources": []
+          }
+        ]
+      }
+    ],
+    "sources": [],
+    "negotiation_history": [],
+    "version": 1
+  },
+  "plan_v2": {
+    "schema_version": "learn-plan-1",
+    "domain": "general",
+    "domain_label": "通用学习",
+    "learner_profile": "希望从零开始、边练边学",
+    "goal": "能独立完成一局标准19路围棋对局",
+    "research": {
+      "network_used": false,
+      "fallback_to_model_knowledge": true,
+      "summary": "模型调研失败，使用安全降级计划模板（未联网抓取）。",
+      "sources_used": []
+    },
+    "stages": [
+      {
+        "id": "s1",
+        "title": "气、提子与吃子实战",
+        "goal": "跳过棋盘规则介绍，直接从气、提子、吃子练起，尽快进入对局",
+        "units": [
+          {
+            "id": "u1",
+            "title": "气与提子：直接上手",
+            "what": "在19路棋盘上数清一块棋的气，并完成一次提子：找出只剩一口气的棋块，落子提掉它。",
+            "why": "服务于目标：能独立完成一局标准19路围棋对局；气与提子是落子与吃子的最小可练单元，跳过规则介绍直接练。",
+            "prerequisites": [],
+            "acceptance_criteria": [
+              "能在给定局面中正确数出指定棋块的气数",
+              "能完成一次提子并说明被提棋块为何无气"
+            ],
+            "teaching_approach": "直接给一个只剩一口气的局面，示范一次提子，再让学习者独立完成两道提子题",
+            "materials": [],
+            "estimated_minutes": 10,
+            "sources": []
+          },
+          {
+            "id": "u2",
+            "title": "吃子与逃气",
+            "what": "在吃子练习中判断该吃还是该逃：找出可被提的棋块，选择落子吃子或为己方棋块延气。",
+            "why": "服务于目标：能独立完成一局标准19路围棋对局；吃子与逃气是实战中最先遇到的攻防判断。",
+            "prerequisites": [
+              "u1"
+            ],
+            "acceptance_criteria": [
+              "能在给定局面中正确指出可吃目标并完成吃子",
+              "能说明一次逃气落子为何有效"
+            ],
+            "teaching_approach": "先示范一吃一逃的对比，再用开放题让学习者判断并说明理由",
+            "materials": [],
+            "estimated_minutes": 10,
+            "sources": []
+          },
+          {
+            "id": "u3",
+            "title": "综合应用",
+            "what": "把前两步用到一个小场景中并自查。",
+            "why": "服务于目标：能独立完成一局标准19路围棋对局",
+            "prerequisites": [],
+            "acceptance_criteria": [
+              "能独立完成一道可判分练习并说明理由"
+            ],
+            "teaching_approach": "用小场景串联知识点并即时反馈",
+            "materials": [],
+            "estimated_minutes": 8,
+            "sources": []
+          }
+        ]
+      }
+    ],
+    "sources": [],
+    "negotiation_history": [
+      {
+        "round": 2,
+        "feedback": "太基础，跳过棋盘规则介绍，直接练气、提子和吃子，想快点下棋",
+        "confirmed": false,
+        "kept": [
+          "u3"
+        ],
+        "changed": [
+          "u1 改为气与提子直接上手，删除原核心概念初识",
+          "u2 改为吃子与逃气，删除原关键步骤练习",
+          "新增前置关系 u2 依赖 u1"
+        ],
+        "confirmation_note": "",
+        "created_at": ""
+      }
+    ],
+    "version": 2
+  },
+  "plan_v2_meta": {
+    "schema_version": "learn-plan-1",
+    "version": 2,
+    "created_at": "2026-12-22T13:36:30.448358+00:00",
+    "feedback": "太基础，跳过棋盘规则介绍，直接练气、提子和吃子，想快点下棋",
+    "negotiation_md": "已按你的反馈调整：删掉了原来偏基础的“核心概念初识”和“关键步骤练习”，不再安排棋盘规则介绍；新的第一单元直接练“气与提子”，第二单元练“吃子与逃气”，都做成可判分的局面题，练完就能上手对局。原来的“综合应用”单元保持不变，作为收尾自查。顺序变为：气与提子 → 吃子与逃气 → 综合应用，整体更短、更快进入下棋。",
+    "reply": "已按你的反馈调整：删掉了原来偏基础的“核心概念初识”和“关键步骤练习”，不再安排棋盘规则介绍；新的第一单元直接练“气与提子”，第二单元练“吃子与逃气”，都做成可判分的局面题，练完就能上手对局。原来的“综合应用”单元保持不变，作为收尾自查。顺序变为：气与提子 → 吃子与逃气 → 综合应用，整体更短、更快进入下棋。",
+    "research_md": "模型调研失败，使用安全降级计划模板（未联网抓取）。",
+    "diff": {
+      "kept_unit_ids": [
+        "u3"
+      ],
+      "modified_units": [
+        {
+          "id": "u1",
+          "title": "气与提子：直接上手",
+          "reason": "标题/内容/验收标准/教学法"
+        },
+        {
+          "id": "u2",
+          "title": "吃子与逃气",
+          "reason": "标题/内容/验收标准/前置条件/教学法"
+        }
+      ],
+      "removed_unit_ids": [],
+      "added_units": [],
+      "reordered": false,
+      "summary": "保留 1 个，修改 2 个，删除 0 个，新增 0 个"
+    },
+    "degraded": true
+  },
+  "diff_dom": {
+    "diffText": "PLAN DIFF · 增量修订\n保留 1 个，修改 2 个，删除 0 个，新增 0 个\n保留 u3 · 综合应用\n修改 u1 · 气与提子：直接上手（标题/内容/验收标准/教学法）\n修改 u2 · 吃子与逃气（标题/内容/验收标准/前置条件/教学法）",
+    "mod": 2,
+    "removed": 1,
+    "added": 1,
+    "versions": [
+      "v1",
+      "v2"
+    ]
+  },
+  "step1": {
+    "step_id": "v2-u1-s1",
+    "unit_id": "u1",
+    "title": "气与提子：数气并提掉只剩一口气的棋块",
+    "degraded": false,
+    "fallback_reason": "",
+    "manifest": {
+      "adaptation": {
+        "focus_rationale": "学习者尚无任何作答、反馈或提示记录，且已确认计划要求跳过规则介绍直接练气与提子；u1 是计划中第一个未通过且未跳过的单元，也是 u2 的前置，因此从 u1 开始。",
+        "from_step": "",
+        "signals_used": [
+          "首步：无历史作答"
+        ]
+      },
+      "domain": "general",
+      "hints": [
+        "气 = 与这块棋直接相邻（上下左右）的空交叉点，斜角不算。",
+        "把白棋三子周围的空点逐个点一遍，数一数还剩几个。",
+        "落子后如果对方这块棋一个气都没有了，它就会被提掉。"
+      ],
+      "schema_version": "agent-page-1",
+      "size_mode": "compact",
+      "sources": [],
+      "step_id": "v2-u1-s1",
+      "task": "看左侧 7×7 局部图：白棋三子连成一块，请数出这块白棋现在的气数，并在棋盘上点出唯一能提掉它的落点（黑棋落子处）。两问一起提交。",
+      "tasks": [
+        {
+          "answer_key": {
+            "value": 1
+          },
+          "id": "t1",
+          "prompt": "白棋这块三子棋现在有几口气？",
+          "verifier": {
+            "spec": {
+              "expected": 1,
+              "tolerance": 0,
+              "unit": "气"
+            },
+            "type": "numeric"
+          }
+        },
+        {
+          "answer_key": {
+            "points": [
+              {
+                "side": "black",
+                "x": 3,
+                "y": 3
+              }
+            ]
+          },
+          "id": "t2",
+          "prompt": "在棋盘上点出黑棋的落点，使这块白棋被提掉。",
+          "verifier": {
+            "spec": {
+              "default_side": "black",
+              "points": [
+                {
+                  "side": "black",
+                  "x": 3,
+                  "y": 3
+                }
+              ]
+            },
+            "type": "board"
+          }
+        }
+      ],
+      "teaching_approach": "跳过规则铺陈，直接给出一个只剩一口气的白棋块，让学习者先数气再落子提掉它，用一次提交完成“数气—提子”的最小闭环。",
+      "title": "气与提子：数气并提掉只剩一口气的棋块",
+      "unit_id": "u1"
+    },
+    "validation": {
+      "bytes": 13191,
+      "issues": [],
+      "ok": true,
+      "token_uses": 4,
+      "warnings": [
+        "no qa_driver in manifest (product host does not require it)"
+      ]
+    },
+    "page_html_sha": "003fbafd2702",
+    "first_screen": {
+      "inner": {
+        "viewport": {
+          "w": 728,
+          "h": 558
+        },
+        "exercise": {
+          "l": 12,
+          "t": 43,
+          "r": 706,
+          "b": 523,
+          "w": 694,
+          "h": 480
+        },
+        "submit": {
+          "l": 25,
+          "t": 460,
+          "r": 111,
+          "b": 494,
+          "w": 86,
+          "h": 34
+        },
+        "hasFeedbackArea": true,
+        "hasLearnerFeedback": true,
+        "scrollW": 718,
+        "clientW": 718,
+        "minFont": 12,
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'",
+        "sec": {
+          "parentDom": "blocked",
+          "storage": "blocked",
+          "tauri": "undefined",
+          "tauriInternals": "object",
+          "tauriInvoke": "timeout",
+          "cookie": "blocked"
+        },
+        "ready": true,
+        "bodyText": "气与提子：数气并提子\n第 1 步 · 直接上手\nA\n7\nB\n6\nC\n5\nD\n4\nE\n3\nF\n2\nG\n1\n落点：未选择（点棋盘上的交叉点）\n问题 1：图中白棋这块三子棋，现在有几口气？\n单位：气\n问题 2：在棋盘上点出黑棋的落点，使这块白棋被提掉。\n提交答案\n清除落点\n还没有提交。先数气，再点落点，然后点“提交答案”。\n发送\n没听懂\n换个例子\n太简单"
+      },
+      "outer": {
+        "viewport": {
+          "w": 1000,
+          "h": 820
+        },
+        "shell": {
+          "l": 120,
+          "t": 24,
+          "r": 880,
+          "b": 751
+        },
+        "frameRect": {
+          "w": 728,
+          "h": 558
+        },
+        "sandbox": "allow-scripts",
+        "status": "页面已就绪 · 已通过独立专家审校",
+        "attemptsText": "0 次提交 · 最近：未提交",
+        "stepIdBadge": "u1 · v2-u1-s1",
+        "title": "气与提子：数气并提掉只剩一口气的棋块",
+        "degraded": false,
+        "outerOverflow": false
+      },
+      "firstOk": true
+    },
+    "review_round": 1,
+    "role_usage_count": 5,
+    "layout_900x700": {
+      "inner": {
+        "viewport": {
+          "w": 728,
+          "h": 558
+        },
+        "exercise": {
+          "l": 12,
+          "t": 43,
+          "r": 706,
+          "b": 523,
+          "w": 694,
+          "h": 480
+        },
+        "submit": {
+          "l": 25,
+          "t": 460,
+          "r": 111,
+          "b": 494,
+          "w": 86,
+          "h": 34
+        },
+        "hasFeedbackArea": true,
+        "hasLearnerFeedback": true,
+        "scrollW": 718,
+        "clientW": 718,
+        "minFont": 12,
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'",
+        "sec": {
+          "parentDom": "blocked",
+          "storage": "blocked",
+          "tauri": "undefined",
+          "tauriInternals": "object",
+          "tauriInvoke": "timeout",
+          "cookie": "blocked"
+        },
+        "ready": true,
+        "bodyText": "气与提子：数气并提子\n第 1 步 · 直接上手\nA\n7\nB\n6\nC\n5\nD\n4\nE\n3\nF\n2\nG\n1\n落点：未选择（点棋盘上的交叉点）\n问题 1：图中白棋这块三子棋，现在有几口气？\n单位：气\n问题 2：在棋盘上点出黑棋的落点，使这块白棋被提掉。\n提交答案\n清除落点\n还没有提交。先数气，再点落点，然后点“提交答案”。\n发送\n没听懂\n换个例子\n太简单"
+      },
+      "outer": {
+        "viewport": {
+          "w": 1000,
+          "h": 820
+        },
+        "shell": {
+          "l": 120,
+          "t": 24,
+          "r": 880,
+          "b": 751
+        },
+        "frameRect": {
+          "w": 728,
+          "h": 558
+        },
+        "sandbox": "allow-scripts",
+        "status": "页面已就绪 · 已通过独立专家审校",
+        "attemptsText": "0 次提交 · 最近：未提交",
+        "stepIdBadge": "u1 · v2-u1-s1",
+        "title": "气与提子：数气并提掉只剩一口气的棋块",
+        "degraded": false,
+        "outerOverflow": false
+      },
+      "firstOk": true
+    },
+    "wrong_submission": {
+      "payload": {
+        "type": "multi",
+        "value": {
+          "answers": [
+            {
+              "id": "t1",
+              "type": "numeric",
+              "value": {
+                "value": 2
+              }
+            },
+            {
+              "id": "t2",
+              "type": "board",
+              "value": {
+                "points": [
+                  {
+                    "x": 4,
+                    "y": 3,
+                    "side": "black"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "verdict": {
+        "attempt_id": "v2-u1-s1-a1",
+        "ts": "2026-12-22T13:37:10.820347500+00:00",
+        "step_id": "v2-u1-s1",
+        "unit_id": "u1",
+        "task": "看左侧 7×7 局部图：白棋三子连成一块，请数出这块白棋现在的气数，并在棋盘上点出唯一能提掉它的落点（黑棋落子处）。两问一起提交。",
+        "payload": {
+          "type": "multi",
+          "value": {
+            "answers": [
+              {
+                "id": "t1",
+                "type": "numeric",
+                "value": {
+                  "value": 2
+                }
+              },
+              {
+                "id": "t2",
+                "type": "board",
+                "value": {
+                  "points": [
+                    {
+                      "side": "black",
+                      "x": 4,
+                      "y": 3
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "verdict": "retry",
+        "correct": false,
+        "score": 0.2,
+        "feedback": "两问都差一点：这块白棋只剩 1 口气（不是 2 气），落点应点在 (3,3) 这个唯一的空点，你点的 (4,3) 不是它的气。",
+        "error_attribution": "wrong_value",
+        "error_attribution_zh": "数值错误",
+        "next_step": "重新数白棋三子上下左右的空点，确认只剩一个后，把黑子落在那个空点上再提交。",
+        "hints_used": 0,
+        "attempt_index": 1,
+        "source": "agent-grader",
+        "rendered_in_page": false,
+        "feedback_render_mode": ""
+      },
+      "feedback_ui": {
+        "attemptsText": "1 次提交 · 最近：待改进",
+        "status": "批改完成 · 再试一次（反馈已渲染在页面内）",
+        "fallbackVisible": false,
+        "fallbackText": "",
+        "pageFeedback": "再试一次\n两问都差一点：这块白棋只剩 1 口气（不是 2 气），落点应点在 (3,3) 这个唯一的空点，你点的 (4,3) 不是它的气。\n问题类型：数值错误\n下一步：重新数白棋三子上下左右的空点，确认只剩一个后，把黑子落在那个空点上再提交。",
+        "mode": "page"
+      }
+    },
+    "correct_submission": {
+      "payload": {
+        "type": "multi",
+        "value": {
+          "answers": [
+            {
+              "id": "t1",
+              "type": "numeric",
+              "value": {
+                "value": 1
+              }
+            },
+            {
+              "id": "t2",
+              "type": "board",
+              "value": {
+                "points": [
+                  {
+                    "x": 3,
+                    "y": 3,
+                    "side": "black"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "verdict": {
+        "attempt_id": "v2-u1-s1-a2",
+        "ts": "2026-12-22T13:37:13.646244400+00:00",
+        "step_id": "v2-u1-s1",
+        "unit_id": "u1",
+        "task": "看左侧 7×7 局部图：白棋三子连成一块，请数出这块白棋现在的气数，并在棋盘上点出唯一能提掉它的落点（黑棋落子处）。两问一起提交。",
+        "payload": {
+          "type": "multi",
+          "value": {
+            "answers": [
+              {
+                "id": "t1",
+                "type": "numeric",
+                "value": {
+                  "value": 1
+                }
+              },
+              {
+                "id": "t2",
+                "type": "board",
+                "value": {
+                  "points": [
+                    {
+                      "side": "black",
+                      "x": 3,
+                      "y": 3
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "verdict": "pass",
+        "correct": true,
+        "score": 1,
+        "feedback": "两问都对了：白棋三子只剩 1 口气，落点 (3,3) 正好堵住这口气，落子后白棋无气被提掉。比上次进步明显。",
+        "error_attribution": "none",
+        "error_attribution_zh": "无（回答正确）",
+        "next_step": "再找一块两口气的白棋，先数气再想：要提它需要先堵哪口气？",
+        "hints_used": 0,
+        "attempt_index": 2,
+        "source": "agent-grader",
+        "rendered_in_page": false,
+        "feedback_render_mode": ""
+      },
+      "feedback_ui": {
+        "attemptsText": "2 次提交 · 最近：通过",
+        "status": "批改完成 · 通过（反馈已渲染在页面内）",
+        "fallbackVisible": false,
+        "fallbackText": "",
+        "pageFeedback": "通过\n两问都对了：白棋三子只剩 1 口气，落点 (3,3) 正好堵住这口气，落子后白棋无气被提掉。比上次进步明显。\n问题类型：无（回答正确）\n下一步：再找一块两口气的白棋，先数气再想：要提它需要先堵哪口气？",
+        "mode": "page"
+      }
+    }
+  },
+  "revision": {
+    "state": "revised",
+    "step_id_same": true,
+    "unit_same": true,
+    "page_changed": true,
+    "local_revision_count": 1,
+    "title_changed": false,
+    "task_changed": true,
+    "reviewer_calls_during_revision": 2,
+    "generator_calls_during_revision": 2,
+    "conductor_calls_during_revision": 1
+  },
+  "step2": {
+    "step_id": "v2-u2-s2",
+    "unit_id": "u2",
+    "title": "吃子与逃气 · 安全降级教学卡",
+    "task": "请用自己的话写出本节核心要点（在吃子练习中判断该吃还是该逃：找出可被提的棋块，选择落子吃子或为己方棋块延气。），至少一句完整的话，并举一个与本单元主题相关的例子。",
+    "degraded": true,
+    "manifest": {
+      "adaptation": {
+        "focus_rationale": "u1 已通过，按计划顺序进入 u2。学习者已能数清 1 口气并完成提子，但首次把气数误判为 2、落点选到非气点，说明对“气=上下左右相邻空点、斜角不算”的边界仍不稳；且明确要求更直观的例子。因此 u2 从“两口气的棋块”切入，先数气再判断吃或逃，用可视化气点与对比示范降低理解门槛，并延续不看提示直接作答的习惯，把关键信息放在题面。",
+        "from_step": "v2-u1-s1",
+        "signals_used": [
+          "u1 已通过（passed_units 含 u1），两次作答：首次 t1 数值答 2（实际 1 气）、t2 落点 (4,3) 非气点，归因 wrong_value；第二次答对 1 气与 (3,3)",
+          "last_feedback 与 next_focus 明确指向下一步：再找一块两口气的白棋，先数气再想需要先堵哪口气",
+          "feedback_events 中学习者反馈“没听懂，想换个更直观的例子”，触发局部修订：局面改为只剩一口气、加高亮气点图例、注明斜角不算气、题干口语化",
+          "hints_total=3、hints_used=0：学习者倾向不看提示直接作答，需在题面本身把气点可视化，而非依赖提示按钮"
+        ]
+      },
+      "answer_key": {
+        "reference_answer": "用自己的话说明本节核心要点，并举一个与本单元主题相关的例子。",
+        "rubric": [
+          "能写出至少一句与本单元主题相关的完整说明",
+          "能给出一个与主题相关的例子或应用场景"
+        ]
+      },
+      "domain": "general",
+      "hints": [
+        "先用自己的话说出本节的核心概念或步骤。",
+        "结合一个具体例子检查自己的理解是否说得通。"
+      ],
+      "schema_version": "agent-page-1",
+      "size_mode": "standard",
+      "sources": [],
+      "step_id": "v2-u2-s2",
+      "task": "请用自己的话写出本节核心要点（在吃子练习中判断该吃还是该逃：找出可被提的棋块，选择落子吃子或为己方棋块延气。），至少一句完整的话，并举一个与本单元主题相关的例子。",
+      "teaching_approach": "安全降级教学卡：用一段可读讲解 + 一道开放题确保学习不中断。",
+      "title": "吃子与逃气 · 安全降级教学卡",
+      "unit_id": "u2",
+      "verifier": {
+        "spec": {
+          "reference_answer": "用自己的话说明本节核心要点，并举一个与本单元主题相关的例子。"
+        },
+        "type": "rubric"
+      }
+    },
+    "adaptation": {
+      "focus_rationale": "u1 已通过，按计划顺序进入 u2。学习者已能数清 1 口气并完成提子，但首次把气数误判为 2、落点选到非气点，说明对“气=上下左右相邻空点、斜角不算”的边界仍不稳；且明确要求更直观的例子。因此 u2 从“两口气的棋块”切入，先数气再判断吃或逃，用可视化气点与对比示范降低理解门槛，并延续不看提示直接作答的习惯，把关键信息放在题面。",
+      "from_step": "v2-u1-s1",
+      "signals_used": [
+        "u1 已通过（passed_units 含 u1），两次作答：首次 t1 数值答 2（实际 1 气）、t2 落点 (4,3) 非气点，归因 wrong_value；第二次答对 1 气与 (3,3)",
+        "last_feedback 与 next_focus 明确指向下一步：再找一块两口气的白棋，先数气再想需要先堵哪口气",
+        "feedback_events 中学习者反馈“没听懂，想换个更直观的例子”，触发局部修订：局面改为只剩一口气、加高亮气点图例、注明斜角不算气、题干口语化",
+        "hints_total=3、hints_used=0：学习者倾向不看提示直接作答，需在题面本身把气点可视化，而非依赖提示按钮"
+      ]
+    },
+    "first_screen": {
+      "inner": {
+        "viewport": {
+          "w": 884,
+          "h": 558
+        },
+        "exercise": {
+          "l": 37,
+          "t": 144,
+          "r": 847,
+          "b": 363,
+          "w": 810,
+          "h": 219
+        },
+        "submit": {
+          "l": 37,
+          "t": 325,
+          "r": 97,
+          "b": 363,
+          "w": 60,
+          "h": 38
+        },
+        "hasFeedbackArea": true,
+        "hasLearnerFeedback": true,
+        "scrollW": 884,
+        "clientW": 884,
+        "minFont": 12,
+        "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'",
+        "sec": {
+          "parentDom": "blocked",
+          "storage": "blocked",
+          "tauri": "undefined",
+          "tauriInternals": "object",
+          "tauriInvoke": "timeout",
+          "cookie": "blocked"
+        },
+        "ready": true,
+        "bodyText": "吃子与逃气 · 安全降级教学卡\n安全降级教学卡 · 本节目标：在吃子练习中判断该吃还是该逃：找出可被提的棋块，选择落子吃子或为己方棋块延气。 · 自动修订后仍未通过静态校验（page does not call window.sparky.ready()；page does not call window.sparky.submit(...)；page does not subscribe with window.sparky.onHostMessage (feedback/hint m…），已降级为安全教学卡\n\n请用自己的话写出本节核心要点（在吃子练习中判断该吃还是该逃：找出可被提的棋块，选择落子吃子或为己方棋块延气。），至少一句完整的话，并举一个与本单元主题相关的例子。\n\n提示（点开逐条看）\n提交\n可反复修改后提交，不会锁死。\n没听懂\n换个例子\n太简单\n发送"
+      },
+      "outer": {
+        "viewport": {
+          "w": 1000,
+          "h": 820
+        },
+        "shell": {
+          "l": 42,
+          "t": 24,
+          "r": 958,
+          "b": 796
+        },
+        "frameRect": {
+          "w": 884,
+          "h": 558
+        },
+        "sandbox": "allow-scripts",
+        "status": "安全降级页面已就绪",
+        "attemptsText": "0 次提交 · 最近：未提交",
+        "stepIdBadge": "u2 · v2-u2-s2",
+        "title": "吃子与逃气 · 安全降级教学卡",
+        "degraded": true,
+        "outerOverflow": false
+      },
+      "firstOk": true
+    },
+    "page_html_sha": "e330d3e5c747",
+    "wrong_submission": {
+      "payload": {
+        "type": "rubric",
+        "value": {
+          "text": "不知道。"
+        }
+      },
+      "verdict": {
+        "attempt_id": "v2-u2-s2-a1",
+        "ts": "2026-12-22T13:39:13.950869700+00:00",
+        "step_id": "v2-u2-s2",
+        "unit_id": "u2",
+        "task": "请用自己的话写出本节核心要点（在吃子练习中判断该吃还是该逃：找出可被提的棋块，选择落子吃子或为己方棋块延气。），至少一句完整的话，并举一个与本单元主题相关的例子。",
+        "payload": {
+          "type": "rubric",
+          "value": {
+            "text": "不知道。"
+          }
+        },
+        "verdict": "retry",
+        "correct": false,
+        "score": 0.05,
+        "feedback": "这次只写了“不知道”，没有给出本节要点，也没有举例子。其实你上一轮已经能数出白棋只剩 1 口气并点对 (3,3)，说明你懂“先数气再决定吃或逃”，试着用自己的话把它写出来。",
+        "error_attribution": "empty",
+        "error_attribution_zh": "未作答",
+        "next_step": "用一句话写出“先数气，再决定吃或逃”，再举一个堵住对方最后一口气的例子。",
+        "hints_used": 0,
+        "attempt_index": 1,
+        "source": "agent-grader",
+        "rendered_in_page": false,
+        "feedback_render_mode": ""
+      },
+      "feedback_ui": {
+        "attemptsText": "1 次提交 · 最近：待改进",
+        "status": "批改完成 · 再试一次（反馈已渲染在页面内）",
+        "fallbackVisible": false,
+        "fallbackText": "",
+        "pageFeedback": "教练反馈 · 再试一次\n这次只写了“不知道”，没有给出本节要点，也没有举例子。其实你上一轮已经能数出白棋只剩 1 口气并点对 (3,3)，说明你懂“先数气再决定吃或逃”，试着用自己的话把它写出来。\n归因：未作答 · 下一步：用一句话写出“先数气，再决定吃或逃”，再举一个堵住对方最后一口气的例子。",
+        "mode": "page"
+      }
+    },
+    "correct_submission": {
+      "payload": {
+        "type": "rubric",
+        "value": {
+          "text": "本节要点：在吃子练习中判断该吃还是该逃：找出可被提的棋块，选择落子吃子或为己方棋块延气。通俗来说就是先弄懂核心概念和判断步骤，再按规则核对。例如在围棋里，气是棋块上下左右相邻的空点；白棋只剩一口气时，在那一口气上落子就能把整块白棋提走。"
+        }
+      },
+      "verdict": {
+        "attempt_id": "v2-u2-s2-a2",
+        "ts": "2026-12-22T13:39:17.500800+00:00",
+        "step_id": "v2-u2-s2",
+        "unit_id": "u2",
+        "task": "请用自己的话写出本节核心要点（在吃子练习中判断该吃还是该逃：找出可被提的棋块，选择落子吃子或为己方棋块延气。），至少一句完整的话，并举一个与本单元主题相关的例子。",
+        "payload": {
+          "type": "rubric",
+          "value": {
+            "text": "本节要点：在吃子练习中判断该吃还是该逃：找出可被提的棋块，选择落子吃子或为己方棋块延气。通俗来说就是先弄懂核心概念和判断步骤，再按规则核对。例如在围棋里，气是棋块上下左右相邻的空点；白棋只剩一口气时，在那一口气上落子就能把整块白棋提走。"
+          }
+        },
+        "verdict": "pass",
+        "correct": true,
+        "score": 1,
+        "feedback": "这次写得完整：先说明“先数气、再判断吃或逃”的核心步骤，又用白棋只剩一口气、在气点落子提子的例子印证，例子与本节主题贴合，比上次的“不知道”进步很大。",
+        "error_attribution": "none",
+        "error_attribution_zh": "无（回答正确）",
+        "next_step": "下一步找一块两口气的白棋，先数清气再想先堵哪口气，并说明为什么该吃而不是该逃。",
+        "hints_used": 0,
+        "attempt_index": 2,
+        "source": "agent-grader",
+        "rendered_in_page": false,
+        "feedback_render_mode": ""
+      },
+      "feedback_ui": {
+        "attemptsText": "2 次提交 · 最近：通过",
+        "status": "批改完成 · 通过（反馈已渲染在页面内）",
+        "fallbackVisible": false,
+        "fallbackText": "",
+        "pageFeedback": "教练反馈 · 通过\n这次写得完整：先说明“先数气、再判断吃或逃”的核心步骤，又用白棋只剩一口气、在气点落子提子的例子印证，例子与本节主题贴合，比上次的“不知道”进步很大。\n归因：无（回答正确） · 下一步：下一步找一块两口气的白棋，先数清气再想先堵哪口气，并说明为什么该吃而不是该逃。",
+        "mode": "page"
+      }
+    }
+  },
+  "resume": {
+    "step_id": "v2-u2-s2",
+    "same": true,
+    "feedback": "吃子与逃气 · 安全降级教学卡\n安全降级教学卡 · 本节目标：在吃子练习中判断该吃还是该逃：找出可被提的棋块，选择落子吃子或为己方棋块延气。 · 自动修订后仍未通过静态校验（page does not call window.sparky.ready()；page does not call window.sparky.submit(...)；page does not subscribe with window.sparky.onHostMessage (feedback/hint m…），已降级为安全教学卡\n\n请用自己的话写出本节核心要点（在吃子练习中判断该吃还是该逃：找出可被提的棋块，选择落子吃子或为己方棋块延气。），至少一句完整的话，并举一个与本单元主题相关的例子。\n\n提示（点开逐条看）\n提交\n可继续修改答案再提交。\n教练反馈 · 通过\n这次写得完整：先说明“先数气、再判断吃或逃”的核心步骤，又用白棋只剩一口气、在气点落子提子的例子印证，例子与本节主题贴合，比上次的“不知道”进步很大。\n归因：无（回答正确） · 下一步：下一步找一块两口气的白棋，先数清气再想先堵哪口气，并说明为什么该吃而不是该逃。\n没听懂\n换个例子\n太简单\n发送"
+  },
+  "finished_at": "2026-12-22T13:39:22.626Z",
+  "total_wall_ms": 196773
+}

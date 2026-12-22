@@ -1,0 +1,72 @@
+{
+  "generated_at": "2026-12-22T05:30:38.929Z",
+  "app": "C:\\Users\\YDJ\\orca\\workspaces\\Forge\\rusalka\\forge-app\\src-tauri\\target\\debug\\forge.exe",
+  "model": "configured real provider via capture proxy",
+  "domains": 9,
+  "with_second_round": false,
+  "records": [
+    {
+      "id": "go-owner-fixture",
+      "category": "board",
+      "name": "围棋对弈",
+      "error": "",
+      "screenshot": "screenshots/go-owner-fixture.png"
+    },
+    {
+      "id": "junior-math",
+      "category": "stem",
+      "name": "初中数学",
+      "error": "",
+      "screenshot": "screenshots/junior-math.png"
+    },
+    {
+      "id": "mechanics",
+      "category": "stem",
+      "name": "物理力学",
+      "error": "",
+      "screenshot": "screenshots/mechanics.png"
+    },
+    {
+      "id": "algorithms",
+      "category": "stem",
+      "name": "算法与数据结构",
+      "error": "",
+      "screenshot": "screenshots/algorithms.png"
+    },
+    {
+      "id": "negotiation",
+      "category": "business",
+      "name": "谈判",
+      "error": "",
+      "screenshot": "screenshots/negotiation.png"
+    },
+    {
+      "id": "philosophy",
+      "category": "humanities",
+      "name": "哲学",
+      "error": "",
+      "screenshot": "screenshots/philosophy.png"
+    },
+    {
+      "id": "piano-theory",
+      "category": "arts",
+      "name": "钢琴乐理",
+      "error": "",
+      "screenshot": "screenshots/piano-theory.png"
+    },
+    {
+      "id": "color-theory",
+      "category": "arts",
+      "name": "色彩理论",
+      "error": "",
+      "screenshot": "screenshots/color-theory.png"
+    },
+    {
+      "id": "film-language",
+      "category": "arts",
+      "name": "电影镜头语言",
+      "error": "",
+      "screenshot": "screenshots/film-language.png"
+    }
+  ]
+}

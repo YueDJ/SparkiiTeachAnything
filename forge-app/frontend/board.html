@@ -302,9 +302,13 @@
 <div id="surface">
   <div id="rail"></div>
   <div id="content"></div>
+  <div id="agent-root" hidden></div>
   <div id="toast" hidden></div>
 </div>
 <script src="common.js"></script>
+<script src="artboard.js"></script>
+<script src="agent_assets.js"></script>
+<script src="agent.js"></script>
 <script>
 (function () {
   'use strict';
@@ -326,7 +330,7 @@
   var PRESETS = {
     deepseek: {
       name: 'DeepSeek', base_url: 'https://api.deepseek.com',
-      model: 'deepseek-flash', quality_model: 'deepseek-v4-pro',
+      model: 'deepseek-flash', quality_model: 'deepseek-flash',
       key_link: 'https://platform.deepseek.com/api_keys'
     },
     openai: {
@@ -348,7 +352,7 @@
   }
 
   var S = {
-    view: 'loading', state: null, system: null, round: null, feedback: null,
+    view: 'loading', state: null, system: null, round: null, doc: null, art: null, feedback: null,
     did: '', note: '', picks: [], ask: '', trans: '', goal: '', name: '', draft: [],
     busy: false, lastW: 0, lastH: 0,
     gen: 0, inflight: null, phase: '', judged: false, lastDid: '',
@@ -392,6 +396,7 @@
   }
 
   function paintRail() {
+    if (S.view === 'agent') { rail.innerHTML = ''; return; }
     var st = S.state || {};
     var dirs = Array.isArray(st.directions) ? st.directions : [];
     var names = '';
@@ -409,149 +414,28 @@
       : '';
   }
 
-  // 板书 HTML 清洗：去脚本、去 on* 与 data-* 属性、去外链资源，不 eval。
-  function inlineImage(v) {
-    return /^data:image\/(png|jpe?g|gif|webp|bmp);[a-z0-9+;=,\/]+$/i.test(String(v || '').trim());
-  }
-  function sanitizeLook(html) {
-    try {
-      var doc = new DOMParser().parseFromString(String(html), 'text/html');
-      var bad = doc.querySelectorAll('script,iframe,object,embed,link,meta,base,form,style,'
-        + 'foreignobject,audio,video,source,track,template,noscript');
-      for (var k = 0; k < bad.length; k++) bad[k].remove();
-      var banned = ['srcset', 'action', 'formaction', 'poster', 'background', 'srcdoc', 'data'];
-      var all = doc.body.querySelectorAll('*');
-      for (var i = 0; i < all.length; i++) {
-        var el = all[i];
-        var tag = el.tagName.toLowerCase();
-        var imgTag = tag === 'img' || tag === 'image';
-        var attrs = Array.prototype.slice.call(el.attributes);
-        for (var j = 0; j < attrs.length; j++) {
-          var n = attrs[j].name.toLowerCase();
-          var v = String(attrs[j].value).trim();
-          var lv = v.toLowerCase();
-          if (n === 'xmlns') continue;
-          if (n === 'src' || n === 'href' || n === 'xlink:href') {
-            if (!(imgTag && inlineImage(v))) el.removeAttribute(attrs[j].name);
-            continue;
-          }
-          if (n.indexOf('on') === 0 || n.indexOf('data-') === 0 || banned.indexOf(n) >= 0
-            || lv.indexOf('javascript:') === 0
-            || lv.indexOf('data:') === 0 || lv.indexOf('http:') === 0 || lv.indexOf('https:') === 0
-            || (n === 'style' && (lv.indexOf('url(') >= 0 || lv.indexOf('@import') >= 0))) {
-            el.removeAttribute(attrs[j].name);
-          }
-        }
-      }
-      var imgs = doc.body.querySelectorAll('img,image');
-      for (var m = 0; m < imgs.length; m++) {
-        var e = imgs[m];
-        if (!e.getAttribute('src') && !e.getAttribute('href') && !e.getAttribute('xlink:href')) e.remove();
-      }
-      return doc.body.innerHTML;
-    } catch (e) {
-      return '';
+  function docOf(r) {
+    if (!r) return null;
+    if (r.doc && typeof r.doc === 'object' && r.doc.schema_version) {
+      return Artboard.normalizeDoc(r.doc, r);
     }
+    return Artboard.fromLegacy(r.look_html || '', r.control || { type: 'text' });
   }
-  function lookHtml(raw) { return sanitizeLook(raw || ''); }
-
-  var GP = 26;
-  function gridSize(c) {
-    var n = Number(c && c.size);
-    if (!isFinite(n) || n < 2) n = 5;
-    return Math.max(2, Math.min(Math.round(n), 19));
+  function ensureArt() {
+    if (!S.doc) S.doc = docOf(S.round || {});
+    if (!S.art) S.art = Artboard.newState(S.doc);
+    return S.doc;
   }
-  function gap(c) { var n = gridSize(c); return n > 13 ? 18 : (n > 9 ? 26 : 42); }
-  function xy(i, c) { return GP + i * gap(c); }
-  function coord(r, c) { return String.fromCharCode(65 + c) + (r + 1); }
-  function picksText() {
-    return S.picks.length ? S.picks.map(function (p) { return coord(p.r, p.c); }).join(' ') : '';
+  function contentHtml(doc) {
+    return Artboard.renderContent(doc);
   }
-  function palette() {
-    var cs = getComputedStyle(document.documentElement);
-    var get = function (n, d) { return cs.getPropertyValue(n).trim() || d; };
-    return {
-      bg: get('--board-bg', '#D8B98C'), bg2: get('--board-bg-2', '#C7A377'),
-      line: get('--board-line', '#5A4836'), coord: get('--board-coord', '#6B5742'),
-      ink: get('--ink', '#1B2026'), inkHi: get('--ink-hi', '#58616D'),
-      chalk: get('--chalk', '#F5F7F8'), chalkSh: get('--chalk-sh', '#C4CBD2'),
-      mark: get('--mark', '#9CC6D2')
-    };
+  function controlHtml(doc) {
+    return Artboard.renderInteraction(doc, S.art);
   }
-  function boardSvg(c) {
-    c = (c && typeof c === 'object') ? c : {};
-    var n = gridSize(c), t = gap(c), hit = Math.max(4, t * 0.42), pr = Math.max(3, t * 0.28);
-    var side = GP * 2 + (n - 1) * t, p = palette();
-    var g = '<svg viewBox="0 0 ' + side + ' ' + side + '" aria-hidden="true">'
-      + '<defs><linearGradient id="forgeWood" x1="0" y1="0" x2="1" y2="1">'
-      + '<stop offset="0" stop-color="' + p.bg + '"/>'
-      + '<stop offset="1" stop-color="' + p.bg2 + '"/></linearGradient></defs>'
-      + '<rect x="0" y="0" width="' + side + '" height="' + side + '" rx="10" fill="url(#forgeWood)"/>';
-    for (var i = 0; i < n; i++) {
-      var v = xy(i, c);
-      g += '<line x1="' + GP + '" y1="' + v + '" x2="' + xy(n - 1, c) + '" y2="' + v
-        + '" stroke="' + p.line + '" stroke-width="0.8"/>';
-      g += '<line x1="' + v + '" y1="' + GP + '" x2="' + v + '" y2="' + xy(n - 1, c)
-        + '" stroke="' + p.line + '" stroke-width="0.8"/>';
-      g += '<text x="' + v + '" y="' + (GP - 12) + '" fill="' + p.coord + '" font-size="11" text-anchor="middle">'
-        + String.fromCharCode(65 + i) + '</text>';
-      g += '<text x="' + (GP - 14) + '" y="' + (v + 4) + '" fill="' + p.coord + '" font-size="11" text-anchor="middle">'
-        + (i + 1) + '</text>';
+  function syncArtDid() {
+    if (S.doc && S.art) {
+      S.did = Artboard.stateForDid(S.doc, S.art);
     }
-    var stones = Array.isArray(c.stones) ? c.stones : [];
-    for (var k = 0; k < stones.length; k++) {
-      var s = stones[k];
-      if (!Array.isArray(s) || s.length < 2) continue;
-      var r = +s[0], cc = +s[1];
-      if (r < 0 || r >= n || cc < 0 || cc >= n) continue;
-      var sx = xy(cc, c), sy = xy(r, c), white = s[2] === 'w';
-      g += '<circle cx="' + sx + '" cy="' + sy + '" r="' + pr + '" fill="'
-        + (white ? p.chalk : p.ink) + '" stroke="'
-        + (white ? p.chalkSh : p.inkHi) + '" stroke-width="0.8"/>';
-      if (!white) {
-        g += '<circle cx="' + (sx - pr * 0.28) + '" cy="' + (sy - pr * 0.28) + '" r="'
-          + (pr * 0.22) + '" fill="' + p.inkHi + '" opacity="0.55"/>';
-      }
-    }
-    for (var m = 0; m < S.picks.length; m++) {
-      var q = S.picks[m], px = xy(q.c, c), py = xy(q.r, c);
-      g += '<circle cx="' + px + '" cy="' + py + '" r="' + (pr + 0.5)
-        + '" fill="' + p.ink + '" stroke="' + p.mark + '" stroke-width="1.2"/>';
-      g += '<circle cx="' + px + '" cy="' + py + '" r="' + (pr * 1.5)
-        + '" fill="none" stroke="' + p.mark + '" stroke-width="0.7" opacity="0.5"/>';
-    }
-    for (var r2 = 0; r2 < n; r2++) {
-      for (var c2 = 0; c2 < n; c2++) {
-        g += '<circle data-act="cell" data-r="' + r2 + '" data-c="' + c2 + '" cx="' + xy(c2, c)
-          + '" cy="' + xy(r2, c) + '" r="' + hit + '" fill="transparent" style="cursor:pointer"/>';
-      }
-    }
-    return g + '</svg>';
-  }
-
-  function textControl() {
-    return '<textarea class="tbox" data-field="did" spellcheck="false">' + F.esc(S.did) + '</textarea>';
-  }
-  function choiceHtml(c) {
-    var opts = Array.isArray(c.options) ? c.options : [];
-    if (!opts.length) return textControl();
-    var h = '<div class="opts">';
-    for (var i = 0; i < opts.length; i++) {
-      var v = String(opts[i] == null ? '' : opts[i]);
-      h += '<button type="button" class="opt' + (S.did === v ? ' on' : '') + '" data-act="choice" data-v="'
-        + F.esc(v) + '"><i></i>' + F.esc(v) + '</button>';
-    }
-    return h + '</div>';
-  }
-  function boardHtml(c) {
-    return '<div class="go" id="goWrap">' + boardSvg(c) + '</div>'
-      + '<div class="go-cap" id="goCap">' + F.esc(picksText() || '·') + '</div>';
-  }
-  function controlHtml(c) {
-    c = (c && typeof c === 'object') ? c : {};
-    if (c.type === 'board') return boardHtml(c);
-    if (c.type === 'choice') return choiceHtml(c);
-    return textControl();
   }
 
   function hintLabel(h) {
@@ -685,11 +569,14 @@
 
   function roundHtml() {
     var r = S.round || {};
-    var left = '<div class="b-col left"><div class="look">' + lookHtml(r.look_html) + '</div></div>';
+    ensureArt();
+    var left = '<div class="b-col left"><div class="look">' + contentHtml(S.doc) + '</div></div>';
     var degrade = '';
-    if (r.degraded || r.look_degraded || r.task_degraded) {
-      var label = r.look_degraded && r.task_degraded ? '离线模板（未调用模型）'
-        : (r.look_degraded ? '板书为离线模板' : '题目为离线模板');
+    var gen = (S.doc && S.doc.generation) || {};
+    if (r.degraded || r.look_degraded || r.task_degraded || (S.doc && S.doc.degraded)) {
+      var label = r.look_degraded && r.task_degraded && gen.attempts === 0 ? '离线模板（未调用模型）'
+        : ((S.doc && S.doc.degraded) ? ('通用练习卡 · 安全降级' + (gen.fallback_reason ? '：' + cut(gen.fallback_reason, 42) : ''))
+          : (r.look_degraded ? '板书为离线模板' : '题目为离线模板'));
       degrade = '<div class="round-degrade"><span class="degrade-badge">' + F.esc(label) + '</span></div>';
     }
     var feed = String(r.misconception_feed || '').trim();
@@ -706,7 +593,7 @@
       + '</span>' + (kindNote ? '<span class="variant-note" data-variant-note>' + F.esc(kindNote) + '</span>' : '')
       + '</div>' : '';
     var right = '<div class="b-col">' + degrade + feedNote + kindHtml + '<div class="task">' + F.esc(r.task || '') + '</div>'
-      + '<div class="ctrl">' + controlHtml(r.control) + '</div>'
+      + '<div class="ctrl">' + controlHtml(S.doc) + '</div>'
       + hintsHtml()
       + '<input class="note" data-field="note" value="' + F.esc(S.note) + '" spellcheck="false">'
       + '<div class="act"><span class="link" data-act="cancel" data-cancel-slot hidden>取消</span>'
@@ -790,7 +677,7 @@
       + '<label class="pf-field">配置名称<input data-field="p_name" value="' + F.esc(pf.name || '') + '" placeholder="DeepSeek" spellcheck="false"></label>'
       + '<label class="pf-field">服务地址（base_url）<input data-field="p_base_url" value="' + F.esc(pf.base_url || '') + '" placeholder="https://api.deepseek.com" spellcheck="false"></label>'
       + '<label class="pf-field">主模型<input data-field="p_model" value="' + F.esc(pf.model || '') + '" placeholder="deepseek-flash" spellcheck="false"></label>'
-      + '<label class="pf-field">点评模型（质量档，可选）<input data-field="p_quality_model" value="' + F.esc(pf.quality_model || '') + '" placeholder="deepseek-v4-pro" spellcheck="false"></label>'
+      + '<label class="pf-field">点评模型（质量档，可选）<input data-field="p_quality_model" value="' + F.esc(pf.quality_model || '') + '" placeholder="deepseek-flash" spellcheck="false"></label>'
       + '<div class="pf-quality-tip" data-quality-hint><span>质量档用于点评/复盘；更强的模型延迟约 1.2s+、费用更高；可点右侧沿用主模型。</span>'
       + '<span class="link" data-act="quality-same-main">与主模型相同</span></div>'
       + '<label class="pf-field">API Key<input data-field="p_key" type="password" value="' + F.esc(pf.api_key || '') + '" placeholder="'
@@ -1170,8 +1057,20 @@
     if (foot) foot.classList.toggle('stale', !!S.feedback && !S.feedback.judge_failed && canSubmit());
   }
 
+  function setAgentMode(on) {
+    if (on) {
+      S.view = 'agent';
+      rail.innerHTML = '';
+      content.innerHTML = '';
+      surface.classList.add('agent-active');
+    } else {
+      surface.classList.remove('agent-active');
+      if (S.view === 'agent') S.view = '';
+    }
+  }
   function paint() {
     paintRail();
+    if (S.view === 'agent') { content.innerHTML = ''; return; }
     var h;
     if (S.view === 'entry') h = entryHtml();
     else if (S.view === 'onboarding') h = onboardingHtml();
@@ -1188,6 +1087,7 @@
   }
 
   function fit(force) {
+    if (S.view === 'agent') { if (window.AgentUI && window.AgentUI.fit) window.AgentUI.fit(); return; }
     var send = function () {
       var PAD = 18;
       var w = Math.max(420, Math.min(1000, Math.ceil(surface.scrollWidth) + PAD * 2 + 2));
@@ -1233,9 +1133,11 @@
       paint();
       return Promise.resolve();
     }
+    if (window.AgentUI && window.AgentUI.isActive && window.AgentUI.isActive()) window.AgentUI.deactivate();
     if (S.inflight) return S.inflight;
     var g = ++S.gen;
     S.did = ''; S.note = ''; S.picks = []; S.feedback = null;
+    S.doc = null; S.art = null;
     S.judged = false; S.lastDid = '';
     S.hints = []; S.hintUsed = 0; S.hintMax = 2; S.hintRemaining = 2;
     S.hintLoading = false; S.hintError = ''; S.hintSubmitted = false;
@@ -1248,6 +1150,8 @@
         var r = await call('get_round', fresh ? { fresh: true } : {});
         if (g !== S.gen) return;
         S.round = r;
+        S.doc = docOf(r);
+        S.art = Artboard.newState(S.doc);
         S.hintMax = (typeof r.hint_max === 'number') ? r.hint_max : 2;
         S.hintUsed = (typeof r.hint_used === 'number') ? r.hint_used : 0;
         S.hintRemaining = (typeof r.hint_remaining === 'number')
@@ -1264,6 +1168,8 @@
         if (r.resumed_feedback) {
           S.feedback = r.resumed_feedback;
           S.did = r.resumed_did || '';
+          if (S.doc && S.doc.interaction && S.doc.interaction.type === 'text') S.art.text = S.did;
+          if (S.doc && S.doc.interaction && S.doc.interaction.type === 'code') S.art.code = S.did;
           S.lastDid = r.resumed_did || '';
           S.judged = !r.resumed_feedback.judge_failed;
         } else {
@@ -1301,6 +1207,7 @@
   }
 
   async function loadLog() {
+    if (window.AgentUI && window.AgentUI.isActive && window.AgentUI.isActive()) window.AgentUI.deactivate();
     invalidateRound();
     clearLongTimer();
     var g = S.gen;
@@ -1308,7 +1215,7 @@
     paint();
     await refreshState();
     if (g !== S.gen) return;
-    S.round = null; S.feedback = null; S.did = ''; S.note = ''; S.picks = [];
+    S.round = null; S.doc = null; S.art = null; S.feedback = null; S.did = ''; S.note = ''; S.picks = [];
     S.judged = false; S.lastDid = '';
     S.hints = []; S.hintUsed = 0; S.hintMax = 2; S.hintRemaining = 2;
     S.hintLoading = false; S.hintError = ''; S.hintSubmitted = false;
@@ -1333,9 +1240,10 @@
   }
 
   function showEntry() {
+    if (window.AgentUI && window.AgentUI.isActive && window.AgentUI.isActive()) window.AgentUI.deactivate();
     invalidateRound();
     clearLongTimer();
-    S.round = null; S.feedback = null; S.did = ''; S.note = ''; S.picks = [];
+    S.round = null; S.doc = null; S.art = null; S.feedback = null; S.did = ''; S.note = ''; S.picks = [];
     S.judged = false; S.lastDid = ''; S.state = null; S.phase = '';
     S.hints = []; S.hintUsed = 0; S.hintMax = 2; S.hintRemaining = 2;
     S.hintLoading = false; S.hintError = ''; S.hintSubmitted = false;
@@ -1347,6 +1255,7 @@
   }
   function onView(payload) {
     var v = String(payload == null ? '' : payload);
+    if (v === 'round' && S.agentStarting) return;
     if (v === 'entry') showEntry();
     else if (v === 'log') loadLog();
     else if (v === 'providers') openProviders();
@@ -1473,34 +1382,16 @@
     if (!el || !surface.contains(el)) return;
     var act = el.getAttribute('data-act');
 
-    if (act === 'cell') {
-      var c = (S.round && S.round.control) || {};
-      var n = gridSize(c);
-      var r = +el.getAttribute('data-r'), cc = +el.getAttribute('data-c');
-      if (r < 0 || r >= n || cc < 0 || cc >= n) return;
-      if (c.multi) {
-        var at = -1;
-        for (var i = 0; i < S.picks.length; i++) {
-          if (S.picks[i].r === r && S.picks[i].c === cc) { at = i; break; }
-        }
-        if (at >= 0) S.picks.splice(at, 1);
-        else S.picks.push({ r: r, c: cc });
-      } else {
-        S.picks = [{ r: r, c: cc }];
+    if (act === 'cell' || act === 'side' || act === 'piece' || act === 'region' || act === 'choice' || act === 'canvas-tool' || act === 'canvas-clear' || act === 'order-item' || act === 'order-reset' || act === 'speak-done') {
+      if (S.view !== 'round' || !S.round) return;
+      var doc = ensureArt();
+      var res = Artboard.click(doc, act, el, S.art);
+      if (res && res.msg) setMsg(res.msg); else if (res && res.changed) setMsg('');
+      if (res && res.changed) {
+        syncArtDid();
+        paint();
+        syncSubmit();
       }
-      S.did = picksText();
-      var wrap = $('#goWrap');
-      if (wrap) wrap.innerHTML = boardSvg(c);
-      var cap = $('#goCap');
-      if (cap) cap.textContent = S.did || '·';
-      syncSubmit();
-      return;
-    }
-    if (act === 'choice') {
-      S.did = el.getAttribute('data-v') || '';
-      var opts = content.querySelectorAll('.opt');
-      for (var oi = 0; oi < opts.length; oi++) opts[oi].classList.toggle('on', opts[oi] === el);
-      syncSubmit();
       return;
     }
     if (act === 'addline') { S.draft.push(''); paint(); return; }
@@ -1527,8 +1418,11 @@
       return;
     }
     if (act === 'back-round') {
-      if (S.state && S.state.has_direction) loadRound();
-      else { S.view = 'entry'; paint(); }
+      if (S.state && S.state.has_direction) {
+        if (S.state.has_key && !S.state.offline && window.AgentUI && AgentUI.tryResume) {
+          AgentUI.tryResume(function () { loadRound(); });
+        } else loadRound();
+      } else { S.view = 'entry'; paint(); }
       return;
     }
     if (act === 'dir') {
@@ -1537,7 +1431,10 @@
         await call('switch_direction', { name: el.getAttribute('data-name') || '' });
         invalidateRound();
         await refreshState();
-        if (wasLog) await loadLog(); else await loadRound();
+        if (wasLog) await loadLog();
+        else if (S.state && S.state.has_key && !S.state.offline && window.AgentUI && AgentUI.tryResume) {
+          AgentUI.tryResume(function () { loadRound(); });
+        } else await loadRound();
       });
       return;
     }
@@ -1563,14 +1460,23 @@
       var map = S.draft.map(function (x) { return String(x).trim(); }).filter(Boolean);
       if (!map.length) { setMsg('一句'); return; }
       guarded(async function () {
-        await call('create_direction', {
-          name: S.name || cut(S.ask, 4),
-          goal: S.goal || S.trans,
-          map: map
-        });
+        S.agentStarting = true;
+        try {
+          await call('create_direction', {
+            name: S.name || cut(S.ask, 4),
+            goal: S.goal || S.trans,
+            map: map
+          });
+        } finally {
+          S.agentStarting = false;
+        }
         invalidateRound();
         await refreshState();
-        await loadRound();
+        if (S.state && S.state.has_key && !S.state.offline && window.AgentUI && AgentUI.startFlow) {
+          AgentUI.startFlow();
+        } else {
+          await loadRound();
+        }
       });
       return;
     }
@@ -1599,7 +1505,8 @@
       call('request_hint', {
         level: hintLevel,
         task: (S.round && S.round.task) || '',
-        control: S.round ? S.round.control : undefined
+        control: S.round ? S.round.control : undefined,
+        doc: S.doc || undefined
       }).then(function (r) {
         if (hg !== S.gen) return;
         S.hintLoading = false;
@@ -1699,7 +1606,8 @@
             task: (S.round && S.round.task) || '',
             did: did,
             self_note: String(S.note || '').trim(),
-            control: S.round ? S.round.control : undefined
+            control: S.round ? S.round.control : undefined,
+            doc: S.doc || undefined
           });
           S.feedback = r;
           S.hintLoading = false;
@@ -1722,6 +1630,8 @@
     }
     if (act === 'retry') {
       S.did = ''; S.note = ''; S.picks = []; S.feedback = null;
+      S.doc = docOf(S.round || {});
+      S.art = Artboard.newState(S.doc);
       S.judged = false; S.lastDid = '';
       S.review = null; S.reviewLoading = false; S.reviewError = '';
       paint();
@@ -2133,11 +2043,105 @@
     }
   });
 
+  function canvasPoint(svg, ev) {
+    var r = svg.getBoundingClientRect();
+    if (!r.width || !r.height) return { x: 0, y: 0 };
+    var vb = svg.viewBox && svg.viewBox.baseVal ? svg.viewBox.baseVal : { width: 360, height: 240 };
+    return {
+      x: Math.max(0, Math.min(vb.width, (ev.clientX - r.left) / r.width * vb.width)),
+      y: Math.max(0, Math.min(vb.height, (ev.clientY - r.top) / r.height * vb.height))
+    };
+  }
+  function refreshCanvasDom() {
+    var svg = content.querySelector('[data-ab-canvas]');
+    if (!svg || !S.art) return;
+    var g = svg.querySelector('[data-ab-canvas-strokes]');
+    if (g) g.innerHTML = Artboard.canvasShapesSvg(S.art);
+    var cap = content.querySelector('#canvasCap');
+    if (cap) cap.textContent = S.art.canvas && S.art.canvas.strokes.length ? ('已画 ' + S.art.canvas.strokes.length + ' 笔') : '在画布上作画';
+  }
+  var canvasDrag = null;
+  surface.addEventListener('pointerdown', function (ev) {
+    if (S.view !== 'round' || !S.doc || !S.doc.interaction || S.doc.interaction.type !== 'canvas') return;
+    var svg = ev.target.closest ? ev.target.closest('[data-ab-canvas]') : null;
+    if (!svg) return;
+    ensureArt();
+    if (!S.art.canvas) S.art.canvas = { tool: 'pen', strokes: [], drawing: null };
+    var tool = S.art.canvas.tool || 'pen';
+    var p = canvasPoint(svg, ev);
+    if (tool === 'eraser') {
+      var strokes = S.art.canvas.strokes;
+      for (var i = strokes.length - 1; i >= 0; i--) {
+        var st = strokes[i];
+        var hit = false;
+        if (st.points && st.points.some(function (pt) { return Math.hypot(pt[0] - p.x, pt[1] - p.y) < 16; })) hit = true;
+        if (st.x1 != null && Math.hypot(st.x1 - p.x, st.y1 - p.y) < 16) hit = true;
+        if (hit) { strokes.splice(i, 1); break; }
+      }
+      syncArtDid(); refreshCanvasDom(); syncSubmit(); return;
+    }
+    var stroke = null;
+    if (tool === 'line' || tool === 'rect') stroke = { tool: tool, x1: p.x, y1: p.y, x2: p.x, y2: p.y, color: '#9CC6D2', width: 2.2 };
+    else stroke = { tool: 'pen', points: [[p.x, p.y]], color: '#9CC6D2', width: 2.2 };
+    S.art.canvas.strokes.push(stroke);
+    canvasDrag = { svg: svg, tool: tool, stroke: stroke };
+    ev.preventDefault();
+    refreshCanvasDom();
+  });
+  surface.addEventListener('pointermove', function (ev) {
+    if (!canvasDrag || !canvasDrag.svg) return;
+    var p = canvasPoint(canvasDrag.svg, ev);
+    var st = canvasDrag.stroke;
+    if (canvasDrag.tool === 'line' || canvasDrag.tool === 'rect') { st.x2 = p.x; st.y2 = p.y; }
+    else {
+      var last = st.points[st.points.length - 1];
+      if (!last || Math.hypot(last[0] - p.x, last[1] - p.y) >= 1.2) st.points.push([p.x, p.y]);
+    }
+    ev.preventDefault();
+    refreshCanvasDom();
+  });
+  function endCanvasDrag() {
+    if (!canvasDrag) return;
+    canvasDrag = null;
+    syncArtDid();
+    refreshCanvasDom();
+    syncSubmit();
+  }
+  surface.addEventListener('pointerup', endCanvasDrag);
+  surface.addEventListener('pointercancel', endCanvasDrag);
+  surface.addEventListener('pointerleave', function () { if (canvasDrag) endCanvasDrag(); });
+
+  surface.addEventListener('change', function (ev) {
+    var t = ev.target;
+    if (t && t.getAttribute && t.getAttribute('data-match-left') !== null) {
+      ensureArt();
+      if (!S.art.match) S.art.match = {};
+      var lv = t.getAttribute('data-match-left') || '';
+      if (t.value) S.art.match[lv] = t.value;
+      else delete S.art.match[lv];
+      syncArtDid();
+      syncSubmit();
+    }
+  });
   surface.addEventListener('input', function (ev) {
     var t = ev.target;
+    if (t && t.getAttribute && t.getAttribute('data-table-cell')) {
+      ensureArt();
+      if (!S.art.tableCells) S.art.tableCells = {};
+      S.art.tableCells[t.getAttribute('data-r') + ',' + t.getAttribute('data-c')] = t.value;
+      syncArtDid();
+      syncSubmit();
+      return;
+    }
     var f = t && t.getAttribute ? t.getAttribute('data-field') : null;
     if (!f) return;
-    if (f === 'did') { S.did = t.value; syncSubmit(); }
+    if (f === 'did') {
+      if (S.art && S.doc) {
+        if (S.doc.interaction && S.doc.interaction.type === 'code') S.art.code = t.value;
+        else if (S.doc.interaction && S.doc.interaction.type === 'text') S.art.text = t.value;
+      }
+      S.did = t.value; syncSubmit();
+    }
     else if (f === 'note') S.note = t.value;
     else if (f === 'ask') S.ask = t.value;
     else if (f === 'draft') S.draft[+t.getAttribute('data-i')] = t.value;
@@ -2183,15 +2187,32 @@
   window.addEventListener('resize', function () { fit(); });
   if (window.ResizeObserver) new ResizeObserver(function () { fit(); }).observe(surface);
 
+  window.__forgeRenderCheck = function () { return Artboard.renderCheck(content, S.doc); };
+  window.__forgeDoc = function () { return S.doc; };
   listenView();
+  if (window.AgentUI && AgentUI.init) {
+    AgentUI.init({
+      call: call,
+      refreshState: refreshState,
+      loadLegacy: function (fresh) { invalidateRound(); clearLongTimer(); loadRound(!!fresh); },
+      loadLog: function () { loadLog(); },
+      openProviders: function () { openProviders(); },
+      state: function () { return S.state; },
+      setAgentMode: setAgentMode,
+      activateRoot: function (on) { surface.classList.toggle('agent-active', on); }
+    });
+  }
   (async function () {
     await refreshState();
     if (S.state && S.state.needs_onboarding) {
       S.pf = presetFields('deepseek');
       S.view = 'onboarding';
       paint();
-    } else if (S.state && S.state.has_direction) await loadRound();
-    else { S.view = 'entry'; paint(); }
+    } else if (S.state && S.state.has_direction) {
+      if (S.state.has_key && !S.state.offline && window.AgentUI && AgentUI.tryResume) {
+        AgentUI.tryResume(function () { loadRound(); });
+      } else await loadRound();
+    } else { S.view = 'entry'; paint(); }
   })();
 })();
 </script>

@@ -1,0 +1,168 @@
+{
+  "answer_key": {
+    "regions": [
+      "r1",
+      "r2",
+      "r4"
+    ]
+  },
+  "content": [
+    {
+      "text": "筹码是你能给出、且对方确实在意的一件具体条件。它必须由一方握着并可以让出；双方共享的目标、双方共同受累的问题，谁都不必让、也让不掉，因此不算筹码。",
+      "type": "markdown"
+    },
+    {
+      "text": "问三句：谁手里有这件东西？对方要它吗？我让出它会不会心疼到不能接受？三句都答“是”，才是筹码。",
+      "title": "怎么判断",
+      "tone": "tip",
+      "type": "callout"
+    },
+    {
+      "caption": "",
+      "scene": {
+        "backgroundSvg": "<svg viewBox=\"0 0 560 400\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"560\" height=\"400\" fill=\"#F7F9FC\"/><text x=\"20\" y=\"30\" font-size=\"16\" fill=\"#1F2937\" font-family=\"sans-serif\">我方：零件厂　｜　对方：整机厂　｜　合同：年度框架协议</text><line x1=\"20\" y1=\"44\" x2=\"540\" y2=\"44\" stroke=\"#CBD5E1\" stroke-width=\"2\" fill=\"none\"/><rect x=\"24\" y=\"60\" width=\"240\" height=\"140\" rx=\"10\" fill=\"#E6EEF8\" stroke=\"#6B93C9\" stroke-width=\"2\"/><text x=\"36\" y=\"82\" font-size=\"14\" fill=\"#1F2937\" font-family=\"sans-serif\">我方条件（可让）</text><rect x=\"300\" y=\"60\" width=\"236\" height=\"140\" rx=\"10\" fill=\"#FBEADF\" stroke=\"#C98A5B\" stroke-width=\"2\"/><text x=\"312\" y=\"82\" font-size=\"14\" fill=\"#1F2937\" font-family=\"sans-serif\">对方条件（可让）</text><rect x=\"24\" y=\"216\" width=\"512\" height=\"64\" rx=\"10\" fill=\"#EDF6EE\" stroke=\"#7FAF88\" stroke-width=\"2\"/><text x=\"36\" y=\"238\" font-size=\"14\" fill=\"#1F2937\" font-family=\"sans-serif\">共同目标：今年把整机交付量提上去</text><rect x=\"24\" y=\"300\" width=\"512\" height=\"60\" rx=\"10\" fill=\"#F1EEF7\" stroke=\"#9A8BC0\" stroke-width=\"2\"/><text x=\"36\" y=\"322\" font-size=\"14\" fill=\"#1F2937\" font-family=\"sans-serif\">双方共同痛点：去年交期拖期 3 次，被下游罚了款</text><rect x=\"24\" y=\"372\" width=\"512\" height=\"22\" rx=\"6\" fill=\"#FFFFFF\" stroke=\"#CBD5E1\" stroke-width=\"1\"/><text x=\"36\" y=\"388\" font-size=\"12\" fill=\"#475569\" font-family=\"sans-serif\">提示：共同的规则或痛点不是你能拿出去换的筹码</text></svg>",
+        "caption": "",
+        "height": 400,
+        "kind": "regions",
+        "regions": [
+          {
+            "h": 40.0,
+            "id": "r1",
+            "label": "7天账期",
+            "shape": "rect",
+            "w": 210.0,
+            "x": 36.0,
+            "y": 92.0
+          },
+          {
+            "h": 40.0,
+            "id": "r2",
+            "label": "免费模具",
+            "shape": "rect",
+            "w": 210.0,
+            "x": 36.0,
+            "y": 140.0
+          },
+          {
+            "h": 40.0,
+            "id": "r3",
+            "label": "随时改单",
+            "shape": "rect",
+            "w": 210.0,
+            "x": 312.0,
+            "y": 92.0
+          },
+          {
+            "h": 40.0,
+            "id": "r4",
+            "label": "提前预付",
+            "shape": "rect",
+            "w": 210.0,
+            "x": 312.0,
+            "y": 140.0
+          },
+          {
+            "h": 46.0,
+            "id": "r5",
+            "label": "提量目标",
+            "shape": "rect",
+            "w": 486.0,
+            "x": 36.0,
+            "y": 224.0
+          },
+          {
+            "h": 46.0,
+            "id": "r6",
+            "label": "交期罚款",
+            "shape": "rect",
+            "w": 486.0,
+            "x": 36.0,
+            "y": 308.0
+          }
+        ],
+        "width": 560
+      },
+      "type": "regions"
+    }
+  ],
+  "design": {
+    "difficulty": "medium",
+    "direction": "谈判",
+    "goal": "能用锚定与让步条件谈成一桩条件结果",
+    "item": "列出议题中的三项可交换筹码",
+    "source": "谈判：锚定与让步条件",
+    "title": "找出三项可交换筹码"
+  },
+  "interaction": {
+    "mode": "select",
+    "multi": true,
+    "requiredCount": 3,
+    "type": "regions"
+  },
+  "scene": {
+    "backgroundSvg": "<svg viewBox=\"0 0 560 400\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"560\" height=\"400\" fill=\"#F7F9FC\"/><text x=\"20\" y=\"30\" font-size=\"16\" fill=\"#1F2937\" font-family=\"sans-serif\">我方：零件厂　｜　对方：整机厂　｜　合同：年度框架协议</text><line x1=\"20\" y1=\"44\" x2=\"540\" y2=\"44\" stroke=\"#CBD5E1\" stroke-width=\"2\" fill=\"none\"/><rect x=\"24\" y=\"60\" width=\"240\" height=\"140\" rx=\"10\" fill=\"#E6EEF8\" stroke=\"#6B93C9\" stroke-width=\"2\"/><text x=\"36\" y=\"82\" font-size=\"14\" fill=\"#1F2937\" font-family=\"sans-serif\">我方条件（可让）</text><rect x=\"300\" y=\"60\" width=\"236\" height=\"140\" rx=\"10\" fill=\"#FBEADF\" stroke=\"#C98A5B\" stroke-width=\"2\"/><text x=\"312\" y=\"82\" font-size=\"14\" fill=\"#1F2937\" font-family=\"sans-serif\">对方条件（可让）</text><rect x=\"24\" y=\"216\" width=\"512\" height=\"64\" rx=\"10\" fill=\"#EDF6EE\" stroke=\"#7FAF88\" stroke-width=\"2\"/><text x=\"36\" y=\"238\" font-size=\"14\" fill=\"#1F2937\" font-family=\"sans-serif\">共同目标：今年把整机交付量提上去</text><rect x=\"24\" y=\"300\" width=\"512\" height=\"60\" rx=\"10\" fill=\"#F1EEF7\" stroke=\"#9A8BC0\" stroke-width=\"2\"/><text x=\"36\" y=\"322\" font-size=\"14\" fill=\"#1F2937\" font-family=\"sans-serif\">双方共同痛点：去年交期拖期 3 次，被下游罚了款</text><rect x=\"24\" y=\"372\" width=\"512\" height=\"22\" rx=\"6\" fill=\"#FFFFFF\" stroke=\"#CBD5E1\" stroke-width=\"1\"/><text x=\"36\" y=\"388\" font-size=\"12\" fill=\"#475569\" font-family=\"sans-serif\">提示：共同的规则或痛点不是你能拿出去换的筹码</text></svg>",
+    "caption": "",
+    "height": 400,
+    "kind": "regions",
+    "regions": [
+      {
+        "h": 40.0,
+        "id": "r1",
+        "label": "7天账期",
+        "shape": "rect",
+        "w": 210.0,
+        "x": 36.0,
+        "y": 92.0
+      },
+      {
+        "h": 40.0,
+        "id": "r2",
+        "label": "免费模具",
+        "shape": "rect",
+        "w": 210.0,
+        "x": 36.0,
+        "y": 140.0
+      },
+      {
+        "h": 40.0,
+        "id": "r3",
+        "label": "随时改单",
+        "shape": "rect",
+        "w": 210.0,
+        "x": 312.0,
+        "y": 92.0
+      },
+      {
+        "h": 40.0,
+        "id": "r4",
+        "label": "提前预付",
+        "shape": "rect",
+        "w": 210.0,
+        "x": 312.0,
+        "y": 140.0
+      },
+      {
+        "h": 46.0,
+        "id": "r5",
+        "label": "提量目标",
+        "shape": "rect",
+        "w": 486.0,
+        "x": 36.0,
+        "y": 224.0
+      },
+      {
+        "h": 46.0,
+        "id": "r6",
+        "label": "交期罚款",
+        "shape": "rect",
+        "w": 486.0,
+        "x": 36.0,
+        "y": 308.0
+      }
+    ],
+    "width": 560
+  },
+  "schema_version": "artboard-1",
+  "task": "从这桩供货谈判里圈出三项可用于交换的筹码（各选一个具体条目）",
+  "verifier": "regions-v1"
+}

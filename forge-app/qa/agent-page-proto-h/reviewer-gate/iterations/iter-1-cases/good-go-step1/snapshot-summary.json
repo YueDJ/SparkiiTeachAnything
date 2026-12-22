@@ -1,0 +1,16 @@
+{
+  "checks": {
+    "pass": true,
+    "failures": [],
+    "warnings": [
+      "small_font_count:19"
+    ]
+  },
+  "screenshots": [
+    "good-go-step1-1280x800-initial.png",
+    "good-go-step1-900x700-initial.png"
+  ],
+  "rendered_text_bytes": 280,
+  "rendered_html_bytes": 30775,
+  "error": ""
+}

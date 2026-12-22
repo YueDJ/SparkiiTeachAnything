@@ -1,0 +1,143 @@
+{
+  "schema_version": "agent-pending-1",
+  "direction": "gate-probe",
+  "plan_version": 1,
+  "unit_id": "u1",
+  "unit_index": 0,
+  "step_id": "v1-u1-s1",
+  "title": "串联电阻计算 · 安全降级教学卡",
+  "goal": "计算串联总电阻",
+  "task": "请用自己的话写出本节核心要点（计算串联总电阻），至少一句完整的话，并举一个与本单元主题相关的例子。",
+  "manifest": {
+    "answer_key": {
+      "reference_answer": "用自己的话说明本节核心要点，并举一个与本单元主题相关的例子。",
+      "rubric": [
+        "能写出至少一句与本单元主题相关的完整说明",
+        "能给出一个与主题相关的例子或应用场景"
+      ]
+    },
+    "domain": "circuits",
+    "hints": [
+      "先用自己的话说出本节的核心概念或步骤。",
+      "结合一个具体例子检查自己的理解是否说得通。"
+    ],
+    "schema_version": "agent-page-1",
+    "size_mode": "standard",
+    "sources": [],
+    "step_id": "v1-u1-s1",
+    "task": "请用自己的话写出本节核心要点（计算串联总电阻），至少一句完整的话，并举一个与本单元主题相关的例子。",
+    "teaching_approach": "安全降级教学卡：用一段可读讲解 + 一道开放题确保学习不中断。",
+    "title": "串联电阻计算 · 安全降级教学卡",
+    "unit_id": "u1",
+    "verifier": {
+      "spec": {
+        "reference_answer": "用自己的话说明本节核心要点，并举一个与本单元主题相关的例子。"
+      },
+      "type": "rubric"
+    }
+  },
+  "page_html": "<!doctype html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>串联电阻计算 · 安全降级教学卡</title>\n<style>\n*{box-sizing:border-box}\nhtml,body{margin:0;padding:0;background:transparent;color:var(--sp-text);font-family:var(--sp-font);font-size:15px;line-height:1.6}\nbody{padding:18px}\n.card{background:var(--sp-surface);border:1px solid var(--sp-line);border-radius:var(--sp-radius);padding:16px 18px;box-shadow:var(--sp-shadow)}\nh1{font-size:20px;line-height:1.3;margin:0 0 6px;color:var(--sp-text)}\n.task{font-size:15px;margin:0 0 10px;color:var(--sp-text)}\n.goal{font-size:14px;color:var(--sp-muted);margin-bottom:10px}\ntextarea{width:100%;min-height:78px;background:var(--sp-surface-2);color:var(--sp-text);border:1px solid var(--sp-line-strong);border-radius:var(--sp-radius-sm);padding:10px 12px;font:inherit}\n.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}\nbutton{min-height:34px;padding:6px 14px;border-radius:var(--sp-radius-sm);border:1px solid var(--sp-line-strong);background:var(--sp-surface-2);color:var(--sp-text);font:inherit;cursor:pointer}\nbutton.primary{background:var(--sp-accent-soft);border-color:var(--sp-accent);color:var(--sp-accent)}\n.chip{font-size:13px;min-height:30px;padding:4px 10px;color:var(--sp-muted)}\n#page-feedback{margin-top:10px;padding:10px 12px;border-radius:var(--sp-radius-sm);border:1px solid var(--sp-line-strong);font-size:14px;display:none}\n#page-feedback.show{display:block}\n#page-feedback[data-verdict=\"pass\"]{border-color:var(--sp-pass);color:var(--sp-pass)}\n#page-feedback[data-verdict=\"retry\"]{border-color:var(--sp-retry);color:var(--sp-retry)}\n.fb-msg{color:var(--sp-text);margin-top:4px}\n.fb-meta{font-size:13px;color:var(--sp-muted);margin-top:4px}\n#learner-feedback{margin-top:10px;border-top:1px solid var(--sp-line);padding-top:8px}\n#learner-feedback input{flex:1;min-width:160px;min-height:32px;background:var(--sp-surface-2);color:var(--sp-text);border:1px solid var(--sp-line-strong);border-radius:var(--sp-radius-sm);padding:6px 10px;font:inherit}\n.note{font-size:12px;color:var(--sp-muted)}\ndetails.hints{font-size:13px;color:var(--sp-muted);margin-bottom:8px}\n</style>\n</head>\n<body>\n<div class=\"card\">\n  <h1>串联电阻计算 · 安全降级教学卡</h1>\n  <div class=\"goal\">安全降级教学卡 · 本节目标：计算串联总电阻 · 专家审校 4 轮仍未通过（页面题目为10Ω+15Ω串联，正确总电阻应为25Ω，但manifest答案键与verifier期望值为40，答案键与题意矛盾，判分必然错误。），已降级为安全教学卡</div>\n  <div id=\"exercise\" data-sp-exercise>\n    <p class=\"task\">请用自己的话写出本节核心要点（计算串联总电阻），至少一句完整的话，并举一个与本单元主题相关的例子。</p>\n    <details class=\"hints\"><summary>提示（点开逐条看）</summary><ul><li>先用自己的话说出本节的核心概念或步骤。</li><li>结合一个具体例子检查自己的理解是否说得通。</li></ul></details>\n    <textarea id=\"answer\" placeholder=\"写下你的理解或答案（不少于一句）\"></textarea>\n    <div class=\"row\">\n      <button id=\"submit-btn\" class=\"primary\" type=\"button\">提交</button>\n      <span id=\"status\" class=\"note\">可反复修改后提交，不会锁死。</span>\n    </div>\n    <div id=\"page-feedback\" aria-live=\"polite\"></div>\n  </div>\n  <div id=\"learner-feedback\">\n    <div class=\"row\">\n      <button class=\"chip\" type=\"button\" data-sp-feedback-chip>没听懂</button>\n      <button class=\"chip\" type=\"button\" data-sp-feedback-chip>换个例子</button>\n      <button class=\"chip\" type=\"button\" data-sp-feedback-chip>太简单</button>\n    </div>\n    <div class=\"row\">\n      <input id=\"learner-feedback-input\" placeholder=\"没听懂/换个例子/太简单…\">\n      <button id=\"learner-feedback-send\" type=\"button\">发送</button>\n    </div>\n    <div id=\"lf-note\" class=\"note\"></div>\n  </div>\n</div>\n<script>\n(function () {\n  var answer = document.getElementById('answer');\n  var fb = document.getElementById('page-feedback');\n  var status = document.getElementById('status');\n  var lfInput = document.getElementById('learner-feedback-input');\n  var lfNote = document.getElementById('lf-note');\n  function send() {\n    var text = (answer.value || '').trim();\n    window.sparky.submit({ type: 'rubric', value: { text: text } });\n    status.textContent = '已提交，等待教练反馈…';\n  }\n  document.getElementById('submit-btn').addEventListener('click', send);\n  window.sparky.onHostMessage(function (msg) {\n    if (!msg || !msg.payload) return;\n    if (msg.type === 'feedback') {\n      var p = msg.payload;\n      fb.className = 'show';\n      fb.setAttribute('data-verdict', p.verdict || 'retry');\n      var zh = p.error_attribution_zh || (p.correct ? '无（回答正确）' : '待改进');\n      fb.innerHTML = '';\n      var head = document.createElement('div');\n      head.textContent = p.verdict === 'pass' ? '教练反馈 · 通过' : (p.verdict === 'partial' ? '教练反馈 · 部分正确' : '教练反馈 · 再试一次');\n      var msgEl = document.createElement('div'); msgEl.className = 'fb-msg'; msgEl.textContent = p.feedback || '';\n      var meta = document.createElement('div'); meta.className = 'fb-meta';\n      meta.textContent = '归因：' + zh + (p.next_step ? ' · 下一步：' + p.next_step : '');\n      fb.appendChild(head); fb.appendChild(msgEl); fb.appendChild(meta);\n      window.sparky.event('feedback_rendered', { attempt_id: p.attempt_id || '', rendered: true });\n      status.textContent = '可继续修改答案再提交。';\n    } else if (msg.type === 'hint' && msg.payload && msg.payload.text) {\n      status.textContent = '提示：' + msg.payload.text;\n    } else if (msg.type === 'reset') {\n      answer.value = ''; fb.className = ''; fb.innerHTML = ''; status.textContent = '可反复修改后提交，不会锁死。';\n    }\n  });\n  function sendLf(text) {\n    text = String(text || '').trim();\n    if (!text) return;\n    window.sparky.event('learner_feedback', { text: text });\n    lfNote.textContent = '已发送，老师会据此调整本页';\n  }\n  document.getElementById('learner-feedback-send').addEventListener('click', function () {\n    sendLf(lfInput.value); lfInput.value = '';\n  });\n  var chips = document.querySelectorAll('[data-sp-feedback-chip]');\n  for (var i = 0; i < chips.length; i++) {\n    chips[i].addEventListener('click', function (ev) { sendLf(ev.currentTarget.textContent); });\n  }\n  window.sparky.ready({ mode: 'fallback' });\n})();\n</script>\n</body>\n</html>",
+  "notes": "安全降级页面：专家审校 4 轮仍未通过（页面题目为10Ω+15Ω串联，正确总电阻应为25Ω，但manifest答案键与verifier期望值为40，答案键与题意矛盾，判分必然错误。），已降级为安全教学卡",
+  "page_context": {
+    "audit": {
+      "content_excerpts": [
+        {
+          "tag": "p",
+          "text": "R1=10Ω 与 R2=15Ω 串联，总电阻是多少 Ω？"
+        }
+      ],
+      "controls": [
+        {
+          "id": "submit-btn",
+          "tag": "button",
+          "text": "提交",
+          "visible": true
+        }
+      ],
+      "elements": [
+        {
+          "fontSize": 22,
+          "tag": "h1",
+          "text": "串联电阻计算"
+        }
+      ],
+      "first_screen": {
+        "ok": true
+      },
+      "svg_summary": {
+        "count": 0,
+        "svgs": []
+      },
+      "viewport": {
+        "h": 520,
+        "w": 1028
+      },
+      "visible_text": "串联电阻计算 R1=10Ω 与 R2=15Ω 串联，总电阻是多少 Ω？ 提示：把两个电阻相加。 提交"
+    },
+    "probe": {
+      "contrast": {
+        "lowCount": 0
+      },
+      "doc": {
+        "clientHeight": 520,
+        "clientWidth": 1028,
+        "overflowX": 0,
+        "scrollHeight": 320,
+        "scrollWidth": 1028
+      },
+      "edges": {
+        "edgeHuggingCount": 0
+      },
+      "external": [],
+      "first_screen": {
+        "ok": true
+      },
+      "interactive": {
+        "smallTargetCount": 0
+      },
+      "ready": true,
+      "styling": {
+        "blackFilledLargeShapes": 0,
+        "tokenUses": 4
+      },
+      "text": {
+        "length": 80,
+        "minFont": 14,
+        "tinyFontCount": 0
+      }
+    },
+    "render": {
+      "first_screen": {
+        "detail": {
+          "ok": true
+        },
+        "ok": true
+      },
+      "hard": [],
+      "ok": true,
+      "warnings": []
+    },
+    "validation": {
+      "bytes": 6659,
+      "issues": [],
+      "ok": true,
+      "token_uses": 36,
+      "warnings": [
+        "no qa_driver in manifest (product host does not require it)"
+      ]
+    }
+  },
+  "layout_warnings": [],
+  "degraded": true,
+  "fallback_reason": "专家审校 4 轮仍未通过（页面题目为10Ω+15Ω串联，正确总电阻应为25Ω，但manifest答案键与verifier期望值为40，答案键与题意矛盾，判分必然错误。），已降级为安全教学卡",
+  "hints_used": 0,
+  "hints_revealed": 0,
+  "revision_count": 4,
+  "local_revision_count": 0,
+  "layout_repair_count": 0,
+  "attempts_count": 0,
+  "last_feedback": null,
+  "last_review": "",
+  "created_at": "2026-12-22T13:39:29.179716600+00:00",
+  "updated_at": "2026-12-22T13:39:29.179736600+00:00"
+}

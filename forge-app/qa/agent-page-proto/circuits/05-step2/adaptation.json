@@ -1,0 +1,32 @@
+{
+  "step_id_changed": true,
+  "task_changed": true,
+  "unit_progressed": true,
+  "verifier": {
+    "step1": "choice",
+    "step2": "choice"
+  },
+  "manifest_adaptation_present": true,
+  "learner_signal_mentioned": true,
+  "signal_hits": [
+    "first_attempt_wrong:wrong_choice",
+    "wrong_choice"
+  ],
+  "page_bytes": {
+    "step1": 35285,
+    "step2": 15806
+  },
+  "hints": {
+    "step1": [
+      "沿导线从电源一极出发：能依次走过所有元件且无岔路，就是串联。",
+      "元件并排画着不等于并联，关键看导线在哪里汇合（三线交会处才是分支点）。",
+      "第 3 题：先在图上点出支路分岔与汇合的两处节点，再填数量与支路条数。"
+    ],
+    "step2": [
+      "串联只有一条电流路径，电荷不能堆积也不能消失，所以各处电流相等——不会在灯泡里被“消耗”。",
+      "先求 R总 = R1 + R2 = 30 Ω，再用 I = U / R总 求电流；然后 U1 = I×R1、U2 = I×R2。",
+      "检查：U1 + U2 应等于总电压 6 V；两盏灯的电流必须相同。"
+    ]
+  },
+  "pass": true
+}

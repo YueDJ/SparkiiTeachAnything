@@ -1,0 +1,229 @@
+{
+  "schema_version": "learn-plan-1",
+  "domain": "circuits",
+  "domain_label": "电子电路",
+  "learner_profile": "有初中物理基础，想会看懂电路图并分析串并联电路",
+  "goal": "能读懂常见电路图，正确识别串/并联结构，并用欧姆定律与串并联规律计算电流、电压、电阻和电表读数。",
+  "research": {
+    "network_used": true,
+    "fallback_to_model_knowledge": false,
+    "summary": "Wikipedia 抓取确认：串联沿唯一电通路、各元件电流相同、总电压为各电压之和；并联沿多条支路、各支路电压相同、总电流为各支路电流之和；电流是电荷定向流动、单位安培、用电流表测量（Electric_current 摘录）。Ohm's law/Voltage 条目仅确认存在（extract 未取回），其公式与电表用法为初中物理标准常识。All About Circuits 被 Cloudflare 拦截，未采用。"
+  },
+  "stages": [
+    {
+      "id": "s1",
+      "title": "看懂电路图与串并联计算",
+      "goal": "直接围绕「读图 → 算串并联」：能认出元件与电表接法、判断串/并联，并用串并联规律和欧姆定律算出电流、电压、电阻与电表示数。",
+      "units": [
+        {
+          "id": "u2",
+          "title": "识别串联与并联：数回路、找分支",
+          "what": "用两条判据识别串/并联：串联 = 只有一条电流路径，各元件首尾相接；并联 = 有分支点，各支路并列连接在电源两端。在 6–8 张图中判断串/并联，并指出并联的分支点与支路数；同时认读图上的基本符号构件（电池、电阻、灯泡、开关、电流表 A、电压表 V）。",
+          "why": "这是看懂电路图和会算串并联的第一刀：先能一眼判断结构，后面的串联/并联计算才有对象。给学习者一个确定、可操作的判据（沿导线走过每个元件，看能否不重复地走完），避免只凭外形猜；符号识别并入本题的读图动作，不单独占用一单元。",
+          "prerequisites": [
+            "初中物理：电压、电流、电阻的基本概念"
+          ],
+          "acceptance_criteria": [
+            "在 6–8 张图中标出串/并联，正确率≥80%",
+            "能在并联图中圈出至少一个分支点（节点）并数出支路数量",
+            "能解释一个混联/复杂图中哪两个元件是串联、哪两个是并联（给出结论+一句理由）",
+            "能正确认出图中出现的电阻、灯泡、开关、电流表 A、电压表 V 符号（读图题中正确率≥80%）"
+          ],
+          "teaching_approach": "高亮一条从正极到负极的电流路径动画，若覆盖所有元件且无分叉→串联；点击导线上的分支点标记节点；符号识读用点击图中元件命名；一题一判并给出'数路径'的解释题。",
+          "materials": [
+            "8 张电路图（含易混图：两个灯泡看似并排但实为串联）",
+            "路径描画高亮工具",
+            "分支点标记题",
+            "6 张标准符号卡（电池、电阻、灯泡、开关、A、V）"
+          ],
+          "estimated_minutes": 12,
+          "sources": [
+            {
+              "title": "Series and parallel circuits (Wikipedia)",
+              "url": "https://en.wikipedia.org/wiki/Series_and_parallel_circuits"
+            }
+          ]
+        },
+        {
+          "id": "u3",
+          "title": "串联中的电流、电压：用定律而非直觉",
+          "what": "掌握串联规律：I 处处相等（I = I1 = I2），U总 = U1 + U2；结合 I = U/R 计算串联电路中灯泡/电阻的电流、分得的电压和总电压。",
+          "why": "串联规律是定量分析的起点，也和日常直觉相反（'电流在串联中被消耗'是常见误解），需要立即用练习纠正。",
+          "prerequisites": [
+            "u2"
+          ],
+          "acceptance_criteria": [
+            "对'串联中各点电流大小关系'给出正确判断（数值/选择）",
+            "给定串联电路 U=6V、R1=10Ω、R2=20Ω，正确算出 I=0.2A、U1=2V、U2=4V",
+            "能检查答案：U1+U2 是否等于总电压、电流是否处处相同"
+          ],
+          "teaching_approach": "先判断题破除'电流被消耗'误解 → 用公式 I=U/R 算电流 → 分压填空（数值输入，带误差容限）→ 逐步提示（先求I，再求U1、U2）。",
+          "materials": [
+            "串联灯泡电路图",
+            "练习题 3–4 组数值",
+            "公式提示卡 I=U/R, U=IR"
+          ],
+          "estimated_minutes": 15,
+          "sources": [
+            {
+              "title": "Series and parallel circuits (Wikipedia)",
+              "url": "https://en.wikipedia.org/wiki/Series_and_parallel_circuits"
+            },
+            {
+              "title": "Ohm's law (Wikipedia)",
+              "url": "https://en.wikipedia.org/wiki/Ohm%27s_law"
+            }
+          ]
+        },
+        {
+          "id": "u4",
+          "title": "并联中的电流、电压与电表读数",
+          "what": "掌握并联规律：U 各支路相同（U = U1 = U2），I总 = I1 + I2；把电流表串在干路或支路、电压表并在支路两端，正确读出（计算）电表示数。",
+          "why": "并联电表读数是初中电路最高频题型；直接练'电流表测干路还是支路、电压表示数等于谁'，把电表接法知识融进计算，不单独讲理论。",
+          "prerequisites": [
+            "u3",
+            "u2"
+          ],
+          "acceptance_criteria": [
+            "能正确判断并联电路中'电流表测的是干路还是某支路'",
+            "给定并联 U=6V、R1=3Ω、R2=6Ω，算出 I1=2A、I2=1A、I总=3A 且 U1=U2=6V",
+            "在含电压表的并联图中，正确给出电压表的示数（=电源电压）"
+          ],
+          "teaching_approach": "点击电表位置并作答'测的是哪一段' → 数值填空算各支路电流与总电流 → 一个'电表接错'的改错题 → 完成后给出 I1+I2=I总 自检提示。",
+          "materials": [
+            "并联电路图（2–3 支路）",
+            "电表位置选择题",
+            "数值计算题组",
+            "改错题"
+          ],
+          "estimated_minutes": 15,
+          "sources": [
+            {
+              "title": "Series and parallel circuits (Wikipedia)",
+              "url": "https://en.wikipedia.org/wiki/Series_and_parallel_circuits"
+            },
+            {
+              "title": "Electric current (Wikipedia)",
+              "url": "https://en.wikipedia.org/wiki/Electric_current"
+            }
+          ]
+        },
+        {
+          "id": "u5",
+          "title": "等效电阻：串联相加、并联倒数和",
+          "what": "掌握 R串 = R1 + R2，1/R并 = 1/R1 + 1/R2（并记住由此得出的'并联总电阻小于任一电阻'），会算两个及三个电阻的等效阻值，并由 I = U/R总 求干路电流。",
+          "why": "等效电阻是把复杂电路'折叠'成一个电阻的关键工具，也是计算干路电流的前置；放在串/并联规律之后立即学会算。",
+          "prerequisites": [
+            "u3",
+            "u4"
+          ],
+          "acceptance_criteria": [
+            "正确算出 R1=4Ω、R2=6Ω 串联得 10Ω、并联得 2.4Ω",
+            "能判断'并联总电阻一定小于其中最小的电阻'（判断题）",
+            "能从串/并等效电阻反推出干路电流 I = U/R总"
+          ],
+          "teaching_approach": "公式卡片 → 数值填空（串联/并联各 2 题，带分步提示）→ 判断题 → 终题：把已知 U=12V 的电源接到并联等效电阻上求干路电流。",
+          "materials": [
+            "等价电路图（两电阻串/并）",
+            "数值题组",
+            "反例题（并联总电阻大于最小者）"
+          ],
+          "estimated_minutes": 12,
+          "sources": [
+            {
+              "title": "Series and parallel circuits (Wikipedia)",
+              "url": "https://en.wikipedia.org/wiki/Series_and_parallel_circuits"
+            },
+            {
+              "title": "Ohm's law (Wikipedia)",
+              "url": "https://en.wikipedia.org/wiki/Ohm%27s_law"
+            }
+          ]
+        },
+        {
+          "id": "u6",
+          "title": "混联电路：先部分后整体",
+          "what": "对'先并后串'或'先串后并'的混联电路，先用识别规律拆出子结构，逐步求：子结构等效电阻 → 整体总电阻 → 干路电流 → 各元件电压/支路电流，并验证总和等于总电流/总电压。",
+          "why": "这是本题型的综合验收：把 u2 的识别、u3/u4 的规律、u5 的等效合并串成一条完整分析链，达成'分析串并联电路'的总目标。",
+          "prerequisites": [
+            "u5",
+            "u2",
+            "u4"
+          ],
+          "acceptance_criteria": [
+            "给定混联图，能正确指出先处理哪一部分（哪几个元件并联/串联）",
+            "完成一题完整求解：R并、R总、I总、各支路 I 与各元件 U 全部正确（数值输入校验）",
+            "能自检：I1+I2=I总，U并+U串=U电源"
+          ],
+          "teaching_approach": "分步引导求解：每步一个输入框，先高亮子结构让学习者答'这部分是串还是并'，再逐步求值；最后一步为自检题（填入自检等式两边是否一致）。",
+          "materials": [
+            "2 个混联电路图（先并后串各一张）",
+            "分步输入表",
+            "自检等式题"
+          ],
+          "estimated_minutes": 15,
+          "sources": [
+            {
+              "title": "Series and parallel circuits (Wikipedia)",
+              "url": "https://en.wikipedia.org/wiki/Series_and_parallel_circuits"
+            },
+            {
+              "title": "Ohm's law (Wikipedia)",
+              "url": "https://en.wikipedia.org/wiki/Ohm%27s_law"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Series and parallel circuits (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Series_and_parallel_circuits",
+      "used_for": "串联/并联定义、电流电压规律（u2–u6）"
+    },
+    {
+      "title": "Electric current (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Electric_current",
+      "used_for": "电流定义、单位 A、电流表测量（u4；符号识读并入 u2）"
+    },
+    {
+      "title": "Ohm's law (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Ohm%27s_law",
+      "used_for": "欧姆定律 I=U/R（条目已确认存在，正文摘录未取回，公式为初中物理标准常识）"
+    },
+    {
+      "title": "Voltage (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Voltage",
+      "used_for": "电压为电势差、电压表并联（条目已确认存在，正文摘录未取回）"
+    }
+  ],
+  "negotiation_history": [
+    {
+      "round": 1,
+      "feedback": "别铺太多理论，直接让我看懂电路图、会算串并联",
+      "confirmed": true,
+      "kept": [
+        "u2",
+        "u3",
+        "u4",
+        "u5",
+        "u6"
+      ],
+      "changed": [
+        "u2（标题/描述/材料/验收标准补充：把元件符号识读并入读图练习，以承接被删的 u1）"
+      ],
+      "removed": [
+        "u1"
+      ],
+      "added": [],
+      "order": [
+        "u2",
+        "u3",
+        "u4",
+        "u5",
+        "u6"
+      ]
+    }
+  ]
+}
