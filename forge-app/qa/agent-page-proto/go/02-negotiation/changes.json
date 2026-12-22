@@ -1,0 +1,11 @@
+{
+  "kept_unit_ids": ["u1", "u2", "u4", "u5", "u6"],
+  "modified_units": [
+    {"id": "u1", "reason": "合并数气+提子为「气与提子入门」，第一单元直接上实战局面并落子提子/逃子（响应「跳过介绍、从气与提子入手」）", "fields_changed": ["title", "what", "why", "acceptance_criteria", "teaching_approach", "materials", "estimated_minutes"]},
+    {"id": "u2", "reason": "提子内容上移到 u1，本单元改为「该提/该逃」决策 + 自杀与劫两种禁着点判断", "fields_changed": ["title", "what", "why", "acceptance_criteria", "teaching_approach", "materials"]}
+  ],
+  "removed_unit_ids": [],
+  "added_units": [],
+  "reordered": true,
+  "summary": "无整块删除：原计划本无独立棋盘介绍单元。将原 u1（数气）与 u2（提子）合并为第一单元「气与提子入门」，直接使用 9 路实战局面并立即落子提子；u2 改为打吃/逃子决策 + 自杀与劫禁着点（吸收原 u3 内容，u3 已合并消失）；死活 u4 提前到第 3 位，随后 u5 布局、u6 完整对局数地保持不变。u4/u5/u6 对象未改动。"
+}

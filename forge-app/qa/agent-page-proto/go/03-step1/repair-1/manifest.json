@@ -1,0 +1,67 @@
+{
+  "schema_version": "agent-page-1",
+  "domain": "go",
+  "unit_id": "u1",
+  "step_id": "u1-s1",
+  "title": "气与提子 · 实战第一手",
+  "task": "局面中黑棋在角落只剩最后一口气。在 9 路棋盘上点选空交叉点落子，把黑棋这块棋提掉——请点在这块黑棋最后一口气的位置上，再点击“落子 · 提交”。",
+  "size_mode": "standard",
+  "verifier": {
+    "type": "board",
+    "spec": {
+      "points": [
+        {
+          "x": 1,
+          "y": 1,
+          "side": "white"
+        }
+      ],
+      "default_side": "white"
+    }
+  },
+  "answer_key": {
+    "points": [
+      {
+        "x": 1,
+        "y": 1,
+        "side": "white"
+      }
+    ]
+  },
+  "hints": [
+    "先找出角落那颗黑棋组成的“一块棋”，再看它上下左右紧挨着的空点还剩几个。",
+    "把白棋已经占据的相邻点排除掉，唯一没被堵住的空交叉点就是它的最后一口气。",
+    "紫色小点标出了黑棋的气——只有一个，把它落在那个点上就能提掉整块黑棋。"
+  ],
+  "sources": [
+    {
+      "title": "Sensei's Library — Liberty（气）",
+      "url": "https://senseis.xmp.net/?Liberty"
+    },
+    {
+      "title": "Wikipedia — Go (game)",
+      "url": "https://en.wikipedia.org/wiki/Go_(game)"
+    }
+  ],
+  "teaching_approach": "跳过分区的棋盘讲解，直接从 9 路实战角落局面入手：把“气＝上下左右紧邻空点、共享气只算一次”压缩成一条速览规则条，随即让学生用“数气→落子提子”的完整动作完成真实提子，获得能下棋的手感。",
+  "qa_driver": {
+    "wrong": [
+      {
+        "action": "click",
+        "selector": "#pt-4-5"
+      }
+    ],
+    "submit": [
+      {
+        "action": "click",
+        "selector": "#submit-btn"
+      }
+    ],
+    "correct": [
+      {
+        "action": "click",
+        "selector": "#pt-1-1"
+      }
+    ]
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "stage": "research+plan",
+  "ok": true,
+  "plan_validation": {
+    "ok": true,
+    "issues": []
+  },
+  "research_bytes": 3278,
+  "units": [
+    {
+      "id": "u1",
+      "title": "电路图符号与电表接法：从图到一句结构描述"
+    },
+    {
+      "id": "u2",
+      "title": "识别串联与并联：数回路、找分支"
+    },
+    {
+      "id": "u3",
+      "title": "串联中的电流、电压：用定律而非直觉"
+    },
+    {
+      "id": "u4",
+      "title": "并联中的电流、电压与电表读数"
+    },
+    {
+      "id": "u5",
+      "title": "等效电阻：串联相加、并联倒数和"
+    },
+    {
+      "id": "u6",
+      "title": "混联电路：先部分后整体"
+    }
+  ],
+  "sources_count": 4,
+  "pi": {
+    "tokens": {
+      "input": 20956,
+      "output": 4385,
+      "total": 25341
+    },
+    "turns": 4,
+    "wall_ms": 28013,
+    "stop_reason": "turn_cap"
+  }
+}

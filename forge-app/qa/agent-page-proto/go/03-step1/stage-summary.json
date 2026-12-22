@@ -1,0 +1,71 @@
+{
+  "stage": "go-step1",
+  "ok": true,
+  "validation": {
+    "ok": true,
+    "issues": [],
+    "warnings": [],
+    "manifest": {
+      "ok": true,
+      "issues": [],
+      "warnings": []
+    },
+    "page": {
+      "ok": true,
+      "issues": [],
+      "warnings": [],
+      "stats": {
+        "bytes": 17185,
+        "tokenUses": 46,
+        "styleBytes": 5229
+      }
+    }
+  },
+  "render_checks": {
+    "pass": true,
+    "failures": [],
+    "warnings": [
+      "small_font:12px",
+      "tiny_font_count:19"
+    ]
+  },
+  "repair_history": [
+    {
+      "attempt": 1,
+      "ok": false,
+      "phase": "render",
+      "failures": [
+        "probe_exception:st is not defined"
+      ],
+      "tokens": {
+        "input": 98221,
+        "output": 999,
+        "total": 99220
+      }
+    },
+    {
+      "attempt": 2,
+      "ok": false,
+      "phase": "render",
+      "failures": [
+        "probe_exception:st is not defined"
+      ],
+      "tokens": {
+        "input": 94381,
+        "output": 1377,
+        "total": 95758
+      }
+    }
+  ],
+  "pi": {
+    "tokens": {
+      "input": 135979,
+      "output": 10245,
+      "total": 146224
+    },
+    "turns": 9,
+    "wall_ms": 42681
+  },
+  "harness_note": "Post-run compliance fixes after harness probe/repair-loop bugs: step page coordinate label font-size 10px->12px; host probe ignores gradient backgrounds for contrast heuristic; host CSS [hidden] fix + frame height fit.",
+  "probe_file": "step1-probe.json"
+}

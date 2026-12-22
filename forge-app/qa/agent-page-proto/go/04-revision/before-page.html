@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>气与提子 · 实战第一手</title>
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; }
+  body {
+    font-family: var(--sp-font, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
+    color: var(--sp-text, #E2E9EF);
+    padding: var(--sp-page-pad, 18px);
+    overflow-x: hidden;
+    font-size: 15px;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--sp-space-3, 12px); }
+
+  .rulebar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: var(--sp-surface, rgba(17,22,28,.78));
+    border: 1px solid var(--sp-line, rgba(255,255,255,.09));
+    border-radius: var(--sp-radius-sm, 11px);
+    padding: 8px 14px;
+    font-size: 14px;
+    color: var(--sp-text, #E2E9EF);
+  }
+  .rulebar .tag {
+    background: var(--sp-accent-soft, rgba(156,198,210,.16));
+    color: var(--sp-accent, #9CC6D2);
+    border-radius: 999px; padding: 2px 10px;
+    font-size: 12px; font-weight: 600; letter-spacing: .04em;
+  }
+  .rulebar b { color: var(--sp-accent, #9CC6D2); font-weight: 600; }
+
+  .main {
+    display: flex; gap: var(--sp-space-4, 16px);
+    align-items: flex-start;
+  }
+
+  .boardcard {
+    flex: 0 0 auto;
+    background: var(--sp-glass, var(--sp-surface, rgba(17,22,28,.78)));
+    border: 1px solid var(--sp-line, rgba(255,255,255,.09));
+    border-radius: var(--sp-radius, 20px);
+    box-shadow: var(--sp-shadow, 0 10px 30px rgba(0,0,0,.35));
+    padding: 12px;
+    position: relative;
+  }
+  #board { display: block; width: 396px; height: 396px; max-width: 100%; border-radius: 14px; cursor: crosshair; touch-action: manipulation; }
+
+  .brief {
+    flex: 1 1 0; min-width: 0;
+    background: var(--sp-surface, rgba(17,22,28,.78));
+    border: 1px solid var(--sp-line, rgba(255,255,255,.09));
+    border-radius: var(--sp-radius, 20px);
+    padding: 14px 16px 16px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .brief h1 {
+    margin: 0; font-size: 17px; font-weight: 650;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .brief h1 .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--sp-warm, #E8A15D); flex: 0 0 auto;
+    box-shadow: 0 0 10px var(--sp-warm, #E8A15D);
+  }
+  .brief p { margin: 0; font-size: 14px; line-height: 1.65; color: var(--sp-text, #E2E9EF); }
+  .brief p .muted { color: var(--sp-muted, #8A98A6); }
+  .factgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .fact {
+    background: var(--sp-surface-2, rgba(24,31,39,.88));
+    border: 1px solid var(--sp-line, rgba(255,255,255,.09));
+    border-radius: var(--sp-radius-sm, 11px);
+    padding: 8px 6px; text-align: center;
+  }
+  .fact .n { font-size: 13px; color: var(--sp-muted, #8A98A6); }
+  .fact .v { font-size: 14px; font-weight: 650; color: var(--sp-accent, #9CC6D2); margin-top: 2px; }
+
+  .libertybox {
+    background: var(--sp-surface-2, rgba(24,31,39,.88));
+    border: 1px solid var(--sp-line-strong, rgba(255,255,255,.16));
+    border-radius: var(--sp-radius-sm, 11px);
+    padding: 10px 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 14px;
+  }
+  .libertybox .label { color: var(--sp-muted, #8A98A6); font-size: 13px; }
+  .libertybox .pts {
+    font-family: var(--sp-mono, ui-monospace, monospace);
+    font-size: 14px; color: var(--sp-text, #E2E9EF); text-align: right;
+  }
+  .libertybox .pts.has { color: var(--sp-accent, #9CC6D2); }
+  .libertybox .pts.none { color: var(--sp-muted, #8A98A6); }
+
+  .actions { display: flex; gap: 10px; margin-top: 2px; }
+  button.btn {
+    font-family: inherit; font-size: 15px; font-weight: 600;
+    border-radius: var(--sp-radius-sm, 11px);
+    padding: 10px 18px; min-height: 42px;
+    cursor: pointer; border: 1px solid var(--sp-line-strong, rgba(255,255,255,.16));
+    transition: transform .06s ease, filter .15s ease, background .15s ease;
+  }
+  button.btn:active { transform: translateY(1px); }
+  #submit-btn {
+    flex: 1;
+    background: linear-gradient(180deg, #A7D0DB, #7EB2C0);
+    color: #0E1A1F; border: none;
+    box-shadow: 0 4px 16px rgba(126,178,192,.35);
+  }
+  #submit-btn:hover { filter: brightness(1.07); }
+  #reset-btn {
+    background: var(--sp-surface-2, rgba(24,31,39,.88));
+    color: var(--sp-text, #E2E9EF);
+  }
+  #reset-btn:hover { background: rgba(40,52,64,.95); }
+  button.btn:focus-visible { outline: 2px solid var(--sp-accent, #9CC6D2); outline-offset: 2px; }
+
+  #feedback {
+    min-height: 22px; font-size: 14px; line-height: 1.5;
+    padding: 8px 12px; border-radius: var(--sp-radius-sm, 11px);
+    border: 1px solid transparent; display: none;
+  }
+  #feedback.show { display: block; }
+  #feedback.pass { background: rgba(143,199,168,.12); border-color: rgba(143,199,168,.4); color: var(--sp-pass, #8FC7A8); }
+  #feedback.retry { background: rgba(232,161,93,.10); border-color: rgba(232,161,93,.4); color: var(--sp-retry, #E8A15D); }
+  #feedback.info { background: rgba(156,198,210,.10); border-color: rgba(156,198,210,.35); color: var(--sp-accent, #9CC6D2); }
+
+  @media (max-width: 760px) {
+    .main { flex-direction: column; align-items: stretch; }
+    .boardcard { align-self: center; }
+    #board { width: min(88vw, 396px); height: auto; aspect-ratio: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="rulebar">
+    <span class="tag">气的规则</span>
+    <span>气 ＝ 一颗子（或一块相连的棋）<b>上下左右</b>紧挨着的空点；斜角不算。一块相连的棋<b>共享</b>气，同一空点只算一次。气被全部堵住 → 这块棋被<b>提掉</b>。</span>
+  </div>
+
+  <div class="main">
+    <div class="boardcard">
+      <svg id="board" viewBox="0 0 480 480" role="img" aria-label="9 路围棋棋盘：黑方角落有一块被白棋围住的棋">
+        <!-- filled by JS -->
+      </svg>
+    </div>
+
+    <div class="brief">
+      <h1><span class="dot"></span>实战局面：黑棋在角落只剩最后一口气</h1>
+      <p>白棋把黑棋的一块棋几乎堵死了。轮到你（白方）落子——<b>点在这块黑棋的最后一口气（空交叉点）上</b>，就能把整块黑棋提掉。</p>
+      <p class="muted">点击棋盘上的空交叉点落子（再点另一个点可移动你的选择）。紫色小点标出黑棋当前的气。</p>
+
+      <div class="factgrid">
+        <div class="fact"><div class="n">中腹单子</div><div class="v">4 气</div></div>
+        <div class="fact"><div class="n">边线单子</div><div class="v">3 气</div></div>
+        <div class="fact"><div class="n">角上单子</div><div class="v">2 气</div></div>
+      </div>
+
+      <div class="libertybox">
+        <div>
+          <div class="label">你选中的落点</div>
+          <div class="pts none" id="sel-info">尚未选择</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="submit-btn" class="btn" type="button">落子 · 提交</button>
+        <button id="reset-btn" class="btn" type="button">清空重选</button>
+      </div>
+
+      <div id="feedback" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Board model (0-based x,y: x=col, y=row, y=0 top) ----------
+  var N = 9;
+  var CELL = 48, PAD = 24, SIZE = 480;
+
+  var STONES = [
+    // Black group: (0,0),(1,0),(0,1)
+    { x: 0, y: 0, c: "B" },
+    { x: 1, y: 0, c: "B" },
+    { x: 0, y: 1, c: "B" },
+    // White surround: (2,0),(2,1),(2,2),(1,2),(0,2)
+    { x: 2, y: 0, c: "W" },
+    { x: 2, y: 1, c: "W" },
+    { x: 2, y: 2, c: "W" },
+    { x: 1, y: 2, c: "W" },
+    { x: 0, y: 2, c: "W" },
+    // Decorative stones elsewhere (irrelevant to solution)
+    { x: 4, y: 4, c: "W" },
+    { x: 5, y: 3, c: "B" },
+    { x: 6, y: 6, c: "W" },
+    { x: 3, y: 6, c: "B" }
+  ];
+
+  // The target black group (corner 3-stone group)
+  var TARGET_GROUP = [[0,0],[1,0],[0,1]];
+  var BULLSEYE = { x: 1, y: 1 };   // the sole liberty of the corner group
+
+  function key(x, y) { return x + "," + y; }
+
+  var boardMap = {};
+  STONES.forEach(function (s) { boardMap[key(s.x, s.y)] = s.c; });
+
+  function neighbors(x, y) {
+    var out = [];
+    if (x > 0) out.push([x - 1, y]);
+    if (x < N - 1) out.push([x + 1, y]);
+    if (y > 0) out.push([x, y - 1]);
+    if (y < N - 1) out.push([x, y + 1]);
+    return out;
+  }
+
+  // Compute unique liberties of a given group (set of coords)
+  function libertiesOf(groupCoords) {
+    var libs = {};
+    groupCoords.forEach(function (p) {
+      neighbors(p[0], p[1]).forEach(function (q) {
+        if (!boardMap[key(q[0], q[1])]) libs[key(q[0], q[1])] = [q[0], q[1]];
+      });
+    });
+    return Object.keys(libs).map(function (k) { return libs[k]; });
+  }
+
+  var TARGET_LIBS = libertiesOf(TARGET_GROUP); // should be just [[1,1]]
+
+  // ---------- SVG rendering helpers ----------
+  var svgNS = "http://www.w3.org/2000/svg";
+  var svg = document.getElementById("board");
+
+  function el(name, attrs) {
+    var e = document.createElementNS(svgNS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  function px(i) { return PAD + i * CELL; }
+  function toCoord(evt) {
+    var rect = svg.getBoundingClientRect();
+    var scaleX = SIZE / rect.width, scaleY = SIZE / rect.height;
+    var mx = (evt.clientX - rect.left) * scaleX;
+    var my = (evt.clientY - rect.top) * scaleY;
+    var ix = Math.round((mx - PAD) / CELL);
+    var iy = Math.round((my - PAD) / CELL);
+    if (ix < 0 || ix >= N || iy < 0 || iy >= N) return null;
+    // Require click reasonably near the intersection
+    var jx = PAD + ix * CELL, jy = PAD + iy * CELL;
+    if (Math.hypot(mx - jx, my - jy) > CELL * 0.62) return null;
+    return { x: ix, y: iy };
+  }
+
+  var selected = null;   // {x,y}
+
+  function render() {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+    // Board background (wood)
+    var defs = el("defs", {});
+    var grad = el("linearGradient", { id: "wood", x1: "0", y1: "0", x2: "1", y2: "1" });
+    grad.appendChild(el("stop", { offset: "0", "stop-color": "#D8B98C" }));
+    grad.appendChild(el("stop", { offset: "1", "stop-color": "#C7A377" }));
+    defs.appendChild(grad);
+    svg.appendChild(defs);
+
+    svg.appendChild(el("rect", { x: 0, y: 0, width: SIZE, height: SIZE, rx: 16, fill: "url(#wood)" }));
+
+    // Grid lines
+    for (var i = 0; i < N; i++) {
+      svg.appendChild(el("line", {
+        x1: px(0), y1: px(i), x2: px(N - 1), y2: px(i),
+        stroke: "#5A4836", "stroke-width": 1.4
+      }));
+      svg.appendChild(el("line", {
+        x1: px(i), y1: px(0), x2: px(i), y2: px(N - 1),
+        stroke: "#5A4836", "stroke-width": 1.4
+      }));
+    }
+    // Star points (optional / small)
+    [[2,2],[6,2],[4,4],[2,6],[6,6]].forEach(function (sp) {
+      svg.appendChild(el("circle", { cx: px(sp[0]), cy: px(sp[1]), r: 2.4, fill: "#5A4836" }));
+    });
+
+    // Coordinates (labels)
+    for (var c = 0; c < N; c++) {
+      var lblTop = el("text", { x: px(c), y: 14, "text-anchor": "middle", "font-size": 12, fill: "#6B5742" });
+      lblTop.textContent = String.fromCharCode(65 + c);
+      svg.appendChild(lblTop);
+    }
+    for (var r = 0; r < N; r++) {
+      var lblL = el("text", { x: 8, y: px(r) + 3, "text-anchor": "middle", "font-size": 12, fill: "#6B5742" });
+      lblL.textContent = String(N - r);
+      svg.appendChild(lblL);
+    }
+
+    // Liberty hints for target group (purple dots, only where empty)
+    TARGET_LIBS.forEach(function (lib) {
+      svg.appendChild(el("circle", { cx: px(lib[0]), cy: px(lib[1]), r: 5, fill: "#B98BD6", opacity: 0.85 }));
+    });
+
+    // Stones
+    STONES.forEach(function (s) {
+      var cx = px(s.x), cy = px(s.y);
+      var isB = s.c === "B";
+      // shadow
+      svg.appendChild(el("circle", { cx: cx + 1.5, cy: cy + 2.5, r: 20, fill: "rgba(0,0,0,.25)" }));
+      var main = el("circle", {
+        cx: cx, cy: cy, r: 20,
+        fill: isB ? "#1B2026" : "#F3F1EA",
+        stroke: isB ? "#000" : "#B7AE9C", "stroke-width": 1
+      });
+      svg.appendChild(main);
+      // subtle highlight
+      svg.appendChild(el("circle", {
+        cx: cx - 6, cy: cy - 7, r: 5,
+        fill: isB ? "rgba(255,255,255,.14)" : "rgba(255,255,255,.75)"
+      }));
+    });
+
+    // Selected marker
+    if (selected && !boardMap[key(selected.x, selected.y)]) {
+      var sx = px(selected.x), sy = px(selected.y);
+      svg.appendChild(el("circle", {
+        cx: sx, cy: sy, r: 19, fill: "rgba(126,178,192,.28)",
+        stroke: "#7EB2C0", "stroke-width": 2.5
+      }));
+      // show a ghost white stone
+      svg.appendChild(el("circle", { cx: sx, cy: sy, r: 15, fill: "#F3F1EA", opacity: 0.85 }));
+    }
+
+    // Invisible per-intersection click targets (deterministic selectors, big hit areas)
+    for (var gy = 0; gy < N; gy++) {
+      for (var gx = 0; gx < N; gx++) {
+        if (boardMap[key(gx, gy)]) continue; // occupied points are not selectable
+        var hit = el("circle", {
+          cx: px(gx), cy: px(gy), r: CELL * 0.5,
+          fill: "transparent"
+        });
+        hit.setAttribute("id", "pt-" + gx + "-" + gy);
+        hit.setAttribute("data-x", gx);
+        hit.setAttribute("data-y", gy);
+        hit.style.cursor = "pointer";
+        (function (ix, iy) {
+          hit.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            selectPoint(ix, iy);
+          });
+        })(gx, gy);
+        svg.appendChild(hit);
+      }
+    }
+  }
+
+  // ---------- Selection & info ----------
+  var selInfoEl = document.getElementById("sel-info");
+  function updateInfo() {
+    if (!selected) {
+      selInfoEl.textContent = "尚未选择";
+      selInfoEl.className = "pts none";
+      return;
+    }
+    var isLib = TARGET_LIBS.some(function (l) { return l[0] === selected.x && l[1] === selected.y; });
+    selInfoEl.textContent = "第 " + (selected.x + 1) + " 列 · 第 " + (selected.y + 1) + " 行" +
+      (isLib ? "（在这块黑棋的气上）" : "（点到了别处）");
+    selInfoEl.className = "pts has";
+  }
+
+  svg.addEventListener("click", function (evt) {
+    var p = toCoord(evt);
+    if (!p) return;
+    if (boardMap[key(p.x, p.y)]) return; // can't place on occupied point
+    selectPoint(p.x, p.y);
+  });
+
+  function selectPoint(ix, iy) {
+    if (boardMap[key(ix, iy)]) return;
+    selected = { x: ix, y: iy };
+    render();
+    updateInfo();
+    var fb = document.getElementById("feedback");
+    fb.className = "show info";
+    fb.textContent = "已选择落点，点击“落子 · 提交”验证是否提子成功。";
+  }
+
+  // ---------- Submit / grading ----------
+  var submittedOnce = false;
+
+  function submit() {
+    var fb = document.getElementById("feedback");
+    if (!selected) {
+      fb.className = "show info";
+      fb.textContent = "请先在棋盘上点选一个空交叉点作为落点。";
+      return;
+    }
+    var isCorrect = (selected.x === BULLSEYE.x && selected.y === BULLSEYE.y);
+
+    if (isCorrect) {
+      fb.className = "show pass";
+      fb.textContent = "✓ 正确！这一手落在黑棋唯一剩下的气上，整块 3 颗黑子被提掉。";
+      window.sparky && window.sparky.submit({
+        type: "board",
+        value: { points: [{ x: selected.x, y: selected.y, side: "white" }] }
+      });
+    } else {
+      // check if it's on the black group's liberty or elsewhere
+      var onLib = TARGET_LIBS.some(function (l) { return l[0] === selected.x && l[1] === selected.y; });
+      fb.className = "show retry";
+      if (onLib) {
+        fb.textContent = "还不是最后一口——这块黑棋仍有 " + TARGET_LIBS.length + " 口气（见紫色小点）。再想想哪一点是最后的气。";
+      } else {
+        fb.textContent = "✗ 这里不是黑棋的气，落子后黑棋没被提掉。找出黑棋最后剩下的那口气再落子。";
+      }
+      window.sparky && window.sparky.submit({
+        type: "board",
+        value: { points: [{ x: selected.x, y: selected.y, side: "white" }] }
+      });
+    }
+  }
+
+  document.getElementById("submit-btn").addEventListener("click", submit);
+  document.getElementById("reset-btn").addEventListener("click", function () {
+    selected = null;
+    render();
+    updateInfo();
+    var fb = document.getElementById("feedback");
+    fb.className = "";
+    fb.textContent = "";
+  });
+
+  // ---------- Host bridge ----------
+  if (window.sparky && window.sparky.onHostMessage) {
+    window.sparky.onHostMessage(function (msg) {
+      if (!msg) return;
+      if (msg.type === "reset") {
+        selected = null; render(); updateInfo();
+        var fb = document.getElementById("feedback");
+        fb.className = ""; fb.textContent = "";
+      } else if (msg.type === "hint") {
+        var fb = document.getElementById("feedback");
+        fb.className = "show info";
+        fb.textContent = "提示：数一数黑棋上下左右紧邻的空点，把白棋没堵住的那个点找出来。";
+      }
+    });
+  }
+
+  // ---------- Init ----------
+  render();
+  updateInfo();
+  window.sparky && window.sparky.ready({ step: "u1-s1" });
+})();
+</script>
+</body>
+</html>

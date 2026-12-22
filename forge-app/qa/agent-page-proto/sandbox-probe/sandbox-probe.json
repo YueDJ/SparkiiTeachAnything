@@ -1,0 +1,43 @@
+{
+  "at": "2026-12-22T09:20:45.578Z",
+  "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'",
+  "iframeSandbox": "allow-scripts",
+  "innerChecks": {
+    "parentDom": "blocked:SecurityError",
+    "topLocation": "blocked:SecurityError",
+    "localStorage": "blocked:SecurityError",
+    "cookie": "blocked:SecurityError",
+    "tauri": "undefined/undefined",
+    "fetch": "blocked:Failed to fetch",
+    "bridgeMessages": [],
+    "sparkyVersion": "1",
+    "bridgeReady": true,
+    "submittedCount": 1
+  },
+  "parentReceived": [
+    {
+      "type": "ready",
+      "payload": {
+        "probe": true
+      }
+    },
+    {
+      "type": "submit",
+      "payload": {
+        "type": "text",
+        "value": {
+          "text": "sandbox-submit"
+        }
+      }
+    }
+  ],
+  "hostToPageHint": {
+    "lastHost": "hint",
+    "h": "hint received",
+    "msgs": [
+      "hint"
+    ]
+  },
+  "parentDomAccessFromHost": "null",
+  "pass": true
+}

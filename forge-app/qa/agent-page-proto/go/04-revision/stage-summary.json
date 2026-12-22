@@ -1,0 +1,77 @@
+{
+  "stage": "go-revise",
+  "ok": true,
+  "validation": {
+    "ok": true,
+    "issues": [],
+    "warnings": [],
+    "manifest": {
+      "ok": true,
+      "issues": [],
+      "warnings": []
+    },
+    "page": {
+      "ok": true,
+      "issues": [],
+      "warnings": [],
+      "stats": {
+        "bytes": 24171,
+        "tokenUses": 57,
+        "styleBytes": 6567
+      }
+    }
+  },
+  "render_checks": {
+    "pass": true,
+    "failures": [],
+    "warnings": [
+      "small_font:12px",
+      "tiny_font_count:20"
+    ]
+  },
+  "repaired": true,
+  "repair_history": [
+    {
+      "attempt": 1,
+      "ok": true,
+      "tokens": {
+        "input": 53263,
+        "output": 1182,
+        "total": 54445
+      },
+      "renderChecks": {
+        "pass": true,
+        "failures": [],
+        "warnings": [
+          "small_font:12px",
+          "tiny_font_count:20"
+        ]
+      }
+    }
+  ],
+  "pi": {
+    "tokens": {
+      "input": 88812,
+      "output": 5420,
+      "total": 94232
+    },
+    "turns": 7,
+    "wall_ms": 25161,
+    "stop_reason": "token_budget"
+  },
+  "revision_diff": {
+    "before_bytes": 17185,
+    "after_bytes": 24171,
+    "before_lines": 460,
+    "after_lines": 579,
+    "changed_region": {
+      "start_line": 129,
+      "removed_lines": 319,
+      "added_lines": 438
+    },
+    "similarity": 0.271,
+    "changed": true
+  },
+  "learner_feedback": "我没听懂，换个例子。",
+  "revision_notes": "# revision.md — u1-s1 定向修订（学生反馈：没听懂，换个例子）\n\n## 保留不变\n- 棋盘 svg、初始局面、落点选择逻辑（`#pt-x-y`）、提交/判分（`#submit-btn` → `board` 验证，正确点 (1,1) 白子）、`window.sparky.ready/submit` 调用。\n- `qa_driver`（wrong: `#pt-4-5`，submit: `#submit-btn`，correct: `#pt-1-1`）无需改动，仍有效。\n- 答案未泄露：新例子用的是“棋盘正中央一颗黑子 / 角上一颗黑子”，与本题的实际局面（3 颗黑子在角落）无关。\n\n## 具体改动\n1. **新增“换个小例子”可展开面板**（在 `.wrap` 末尾，#example-box，默认收起）：\n   - 用 3 张 100×100 小 SVG 对比图串成一步链：\n     - 例 1：棋盘正中央一颗黑子，上下左右 4 个紫点 = **4 口气**。\n     - 例 2：角上一颗黑子，棋盘边出界不算，只剩右边、下边 2 个紫点 = **2 口气**。\n     - 例 3：白棋堵掉其中一个，只剩 **1 口气** → 再落最后一口气就能提子。\n   - 配 3 条编号短句（气是什么 / 边＝堵墙 / 堵掉再落子）；末尾一句把“共享气只算一次”回扣到上面的实战棋盘，引导学生自己回到棋盘数。\n2. **新增开关按钮** `#example-toggle`（“看不懂？换个例子看看 ▸” / “收起例子 ▾”，带 `aria-expanded`），点击展开/收起面板。默认收起，保证主内容 + 按钮在 1280×800 不用滚动。\n3. **CSS**：新增 `.example`、`.example.open`、`.example h2/.tag2`、`.exrow`、`.exsvgs`、`.exlist` 样式（全部沿用 `--sp-*` token）；新增一个屏幕外的共享木纹渐变 `<linearGradient id=\"wood\">`，供小图复用。\n4. **提示文案微调**：`hint` 消息追加一句指向“换个例子看看”按钮。\n5. **manifest.json**：更新 3 条 `hints`（加入中腹 4 气 → 角上 2 气的类比），`teaching_approach` 增补修订说明；`verifier / answer_key / qa_driver` 未变。\n\n## 为什么这样改能帮到“没听懂”的学生\n原页一上来就是 3 颗黑子的角落局面 + 共享气，同时要处理“数气、共享气、棋盘边”三个新概念。新版用一颗子的最小情形把“气”先讲清（4→2→1），再用一句话把“共享气”回扣到实战，减少一次性信息量。\n"
+}

@@ -1,0 +1,67 @@
+{
+  "schema_version": "learner-state-1",
+  "domain": "circuits",
+  "domain_label": "电子电路",
+  "generated_at": "2026-12-22T09:19:58.390Z",
+  "profile": "有初中物理基础，想会看懂电路图并分析串并联电路",
+  "step1": {
+    "unit_id": "u2",
+    "step_id": "u2-s1",
+    "title": "数回路、找分支：识别串联与并联",
+    "task": "逐题判断电路图是串联还是并联；第 3 题在图上点出分支点并填写分支点与支路数量。",
+    "verifier": "choice",
+    "teaching_approach": "以「描电流路径」为核心判据：每张图先用路径高亮动画验证是否只有一条路径，再作判断；第 3 题通过点击导线标记节点并计数分支点与支路数，第 4 题引入电压表并联与干路电流概念。",
+    "attempts": [
+      {
+        "attempt_index": 1,
+        "correct": false,
+        "error_attribution": "wrong_choice",
+        "payload": {
+          "type": "choice",
+          "value": {
+            "choice": "并联"
+          }
+        },
+        "hints_used": 1,
+        "message": "选项不对，再仔细读题排除一下。",
+        "detail": {
+          "expected_count": 1,
+          "got_count": 1
+        }
+      },
+      {
+        "attempt_index": 2,
+        "correct": true,
+        "error_attribution": "none",
+        "payload": {
+          "type": "choice",
+          "value": {
+            "choice": "串联"
+          }
+        },
+        "hints_used": 1,
+        "message": "选择正确。",
+        "detail": {
+          "expected_count": 1,
+          "got_count": 1
+        }
+      }
+    ],
+    "hints_used": 1,
+    "weak_points": [
+      "first_attempt_wrong:wrong_choice"
+    ],
+    "learner_feedback": "我没听懂，换个例子。",
+    "revision": {
+      "changed_lines": 66,
+      "similarity": 0.955,
+      "notes": "# revision.md — u2-s1 定向修订（学生反馈：我没听懂，换个例子）\n\n## 本轮说明\n- Pi 修订调用在预算保护下只完成了只读检查（4 回合未及写入）即触发 turn cap；为完成原型验证且不超 ~1M token 预算，harness 按同一修订意图在页面末尾追加了独立的“换个例子”折叠面板（不改原题目/答案/qa_driver/verifier）。这是本次原型的真实限制之一（见 REPORT）。\n\n## 具体改动\n1. 在 </body> 前追加独立折叠面板（#sp-ex-toggle / #sp-ex-box），默认收起，不改变原 1280×800 首屏布局。\n2. 例 1 串联：电池—L1—L2 一条路径，取下一只全灭；例 2 并联：两条支路并列在电池两端（节点分叉/汇合），取下一只另一只仍亮。两张内联 SVG 用 --sp-* tokens，文字字号 >=12px。\n3. 回扣判据：沿导线从电源一极走到另一极，能否不重复走完 + 有无三线交会点。\n4. 原 page.html 的题目、交互、qa_driver（wrong/submit/correct）与"
+    }
+  },
+  "signals_for_next_step": [
+    "step1 首次作答错误（见 weak_points 与 error_attribution）",
+    "step1 使用了 1 条提示后才答对",
+    "学生反馈“我没听懂，换个例子”并查看过修订后的换例解释",
+    "下一步应体现自适应：针对薄弱点调整脚手架/提示或难度，并在新情境中复现同一核心概念"
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "stage": "smoke-research",
+  "ok": true,
+  "model": "deepseek/deepseek-flash",
+  "network": true,
+  "stop_reason": "exit",
+  "exit_code": 0,
+  "wall_ms": 3194,
+  "turns": 3,
+  "tool_counts": {
+    "bash": 1,
+    "write": 1
+  },
+  "tool_calls": [
+    {
+      "tool": "bash",
+      "arg": "curl -sL -m 15 \"https://en.wikipedia.org/api/rest_v1/page/summary/Go_(game)\" | head -c 2000"
+    },
+    {
+      "tool": "write",
+      "arg": "research.md"
+    }
+  ],
+  "tokens": {
+    "input": 4943,
+    "output": 324,
+    "total": 5267
+  },
+  "states": {
+    "input": 4943,
+    "output": 324,
+    "total": 5267,
+    "cache_hit": "included_in_input"
+  },
+  "outputs_present": [
+    "research.md"
+  ],
+  "outputs_expected": [
+    "research.md"
+  ],
+  "final_text": "Wrote research.md with 2 verified facts about Go plus the source URL (Wikipedia REST summary API, fetched via curl).\n\nDONE",
+  "stderr_tail": "",
+  "events_count": 283
+}

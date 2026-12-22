@@ -1,0 +1,80 @@
+/* Sparky agent-page prototype design tokens + injected page base.
+   Host shell links this file; the same text is injected into the sandboxed iframe
+   before page styles so pages are written against tokens. */
+:root{
+  --sp-bg:#0B1015;
+  --sp-bg-2:#111820;
+  --sp-surface:rgba(17,22,28,.78);
+  --sp-surface-2:rgba(24,31,39,.88);
+  --sp-glass:radial-gradient(120% 90% at 86% -12%, rgba(156,198,210,.10), transparent 62%),
+             linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,0) 150px);
+  --sp-line:rgba(196,212,224,.09);
+  --sp-line-strong:rgba(196,212,224,.18);
+  --sp-text:#E2E9EF;
+  --sp-muted:#8A98A6;
+  --sp-accent:#9CC6D2;
+  --sp-accent-soft:rgba(156,198,210,.14);
+  --sp-warm:#E8A15D;
+  --sp-pass:#8FC7A8;
+  --sp-retry:#E8A15D;
+  --sp-danger:#E07A7A;
+  --sp-board-bg:#D8B98C;
+  --sp-board-bg-2:#C7A377;
+  --sp-board-line:#5A4836;
+  --sp-board-coord:#6B5742;
+  --sp-ink:#1B2026;
+  --sp-radius:20px;
+  --sp-radius-sm:11px;
+  --sp-shadow:0 18px 50px rgba(0,0,0,.35);
+  --sp-font:"Segoe UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;
+  --sp-mono:"Cascadia Code","Consolas","SFMono-Regular",monospace;
+  --sp-space-1:4px;
+  --sp-space-2:8px;
+  --sp-space-3:12px;
+  --sp-space-4:16px;
+  --sp-space-5:24px;
+  --sp-space-6:32px;
+  --sp-page-pad:18px;
+}
+[data-sp-theme="light"]{
+  --sp-bg:#EEF2F5;
+  --sp-bg-2:#E4EAEF;
+  --sp-surface:rgba(255,255,255,.82);
+  --sp-surface-2:rgba(255,255,255,.92);
+  --sp-glass:linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,0) 150px);
+  --sp-line:rgba(27,32,38,.10);
+  --sp-line-strong:rgba(27,32,38,.20);
+  --sp-text:#18212A;
+  --sp-muted:#5B6A78;
+  --sp-accent:#2E6F84;
+  --sp-accent-soft:rgba(46,111,132,.12);
+  --sp-warm:#A25E1E;
+  --sp-pass:#2D7A58;
+  --sp-retry:#A25E1E;
+  --sp-danger:#A63D3D;
+  --sp-shadow:0 14px 40px rgba(20,30,40,.14);
+}
+
+/* ---- injected into the page iframe (base reset + type defaults; page CSS may override) ---- */
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+html{background:transparent;}
+body{
+  font-family:var(--sp-font);
+  color:var(--sp-text);
+  background:transparent;
+  font-size:15px;
+  line-height:1.62;
+  letter-spacing:.012em;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  padding:var(--sp-page-pad);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+button,input,select,textarea{font:inherit;color:inherit;}
+button{cursor:pointer;}
+svg{max-width:100%;}
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-thumb{background:rgba(196,212,224,.16);border-radius:8px;border:2px solid transparent;background-clip:content-box;}
+::-webkit-scrollbar-track{background:transparent;}

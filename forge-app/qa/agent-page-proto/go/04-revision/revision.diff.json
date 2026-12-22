@@ -1,0 +1,14 @@
+{
+  "learner_feedback": "我没听懂，换个例子。",
+  "before_bytes": 17185,
+  "after_bytes": 24171,
+  "before_lines": 460,
+  "after_lines": 579,
+  "changed_region": {
+    "start_line": 129,
+    "removed_lines": 319,
+    "added_lines": 438
+  },
+  "similarity": 0.271,
+  "changed": true
+}

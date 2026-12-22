@@ -1,0 +1,84 @@
+{
+  "stage": "negotiation",
+  "ok": true,
+  "plan_validation": {
+    "ok": true,
+    "issues": []
+  },
+  "feedback": "别铺太多理论，直接让我看懂电路图、会算串并联",
+  "diff": {
+    "kept_unit_ids": [
+      "u3",
+      "u6"
+    ],
+    "modified_units": [
+      {
+        "id": "u2",
+        "fields_changed": [
+          "what",
+          "why",
+          "prerequisites",
+          "acceptance_criteria",
+          "teaching_approach",
+          "materials"
+        ]
+      },
+      {
+        "id": "u4",
+        "fields_changed": [
+          "why",
+          "prerequisites"
+        ]
+      },
+      {
+        "id": "u5",
+        "fields_changed": [
+          "what",
+          "why"
+        ]
+      }
+    ],
+    "removed_unit_ids": [
+      "u1"
+    ],
+    "added_units": [],
+    "reordered": false,
+    "order_before": [
+      "u1",
+      "u2",
+      "u3",
+      "u4",
+      "u5",
+      "u6"
+    ],
+    "order_after": [
+      "u2",
+      "u3",
+      "u4",
+      "u5",
+      "u6"
+    ],
+    "first_unit_before": {
+      "id": "u1",
+      "title": "电路图符号与电表接法：从图到一句结构描述"
+    },
+    "first_unit_after": {
+      "id": "u2",
+      "title": "识别串联与并联：数回路、找分支"
+    },
+    "unit_counts": {
+      "before": 6,
+      "after": 5
+    }
+  },
+  "pi": {
+    "tokens": {
+      "input": 24546,
+      "output": 3975,
+      "total": 28521
+    },
+    "turns": 3,
+    "wall_ms": 17571,
+    "stop_reason": "exit"
+  }
+}

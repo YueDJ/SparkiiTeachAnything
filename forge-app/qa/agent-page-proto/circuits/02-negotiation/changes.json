@@ -1,0 +1,13 @@
+{
+  "kept_unit_ids": ["u3", "u4", "u5", "u6"],
+  "modified_units": [
+    {
+      "id": "u2",
+      "changes": "升为首个单元（并保持 id 不变）；标题、what、why、prerequisites、acceptance_criteria、teaching_approach、materials 补充了元件符号识读（电池、电阻、灯泡、开关、电流表 A、电压表 V），把原来 u1 的符号与电表接法中最必要的部分并入读图练习，去掉单独的符号/电表理论单元。"
+    }
+  ],
+  "removed_unit_ids": ["u1"],
+  "added_units": [],
+  "reordered": true,
+  "summary": "删掉纯符号/电表接法的入门单元 u1，把关键的符号识读与电表接法判断并入新的第一单元 u2（识别串联与并联：数回路、找分支）；u3–u6 完全不动。新顺序：u2 → u3 → u4 → u5 → u6。原目标与 sources 不变。"
+}

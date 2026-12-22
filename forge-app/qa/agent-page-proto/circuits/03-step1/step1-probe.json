@@ -1,0 +1,588 @@
+{
+  "caseRel": "circuits/03-step1",
+  "prefix": "step1",
+  "screenshots": [
+    "step1-1280x800-initial.png",
+    "step1-900x700-initial.png",
+    "step1-1280x800-hint.png",
+    "step1-1280x800-wrong.png",
+    "step1-1280x800-correct.png",
+    "step1-900x700-correct.png"
+  ],
+  "startedAt": "2026-12-22T09:18:42.390Z",
+  "hostGeometry": {
+    "1280x800": {
+      "vw": 1280,
+      "vh": 800,
+      "docScrollWidth": 1280,
+      "docClientWidth": 1280,
+      "docScrollHeight": 800,
+      "shell": {
+        "left": 80,
+        "top": 24,
+        "right": 80,
+        "bottom": 81,
+        "w": 1120,
+        "h": 695
+      },
+      "frame": {
+        "left": 101,
+        "top": 140,
+        "right": 101,
+        "bottom": 142,
+        "w": 1078,
+        "h": 518
+      },
+      "appPadding": "24px 32px"
+    },
+    "900x700": {
+      "vw": 900,
+      "vh": 700,
+      "docScrollWidth": 900,
+      "docClientWidth": 900,
+      "docScrollHeight": 700,
+      "shell": {
+        "left": 24,
+        "top": 24,
+        "right": 24,
+        "bottom": 81,
+        "w": 852,
+        "h": 595
+      },
+      "frame": {
+        "left": 45,
+        "top": 140,
+        "right": 45,
+        "bottom": 142,
+        "w": 810,
+        "h": 418
+      },
+      "appPadding": "24px"
+    },
+    "1280x800-after": {
+      "vw": 1280,
+      "vh": 800,
+      "docScrollWidth": 1280,
+      "docClientWidth": 1280,
+      "docScrollHeight": 800,
+      "shell": {
+        "left": 80,
+        "top": 24,
+        "right": 80,
+        "bottom": 81,
+        "w": 1120,
+        "h": 695
+      },
+      "frame": {
+        "left": 101,
+        "top": 140,
+        "right": 101,
+        "bottom": 142,
+        "w": 1078,
+        "h": 518
+      },
+      "appPadding": "24px 32px"
+    },
+    "900x700-correct": {
+      "vw": 900,
+      "vh": 700,
+      "docScrollWidth": 900,
+      "docClientWidth": 900,
+      "docScrollHeight": 700,
+      "shell": {
+        "left": 24,
+        "top": 24,
+        "right": 24,
+        "bottom": 88,
+        "w": 852,
+        "h": 588
+      },
+      "frame": {
+        "left": 45,
+        "top": 191,
+        "right": 45,
+        "bottom": 149,
+        "w": 810,
+        "h": 360
+      },
+      "appPadding": "24px"
+    }
+  },
+  "pageFrameAttrs": {
+    "sandbox": "allow-scripts",
+    "referrerpolicy": "no-referrer",
+    "hostDocAccess": "null"
+  },
+  "hint": {
+    "clicked": true,
+    "visible": true,
+    "text": "提示× 沿导线从电源一极出发：能依次走过所有元件且无岔路，就是串联。 已显示 1 / 3下一条",
+    "bridgeReceivedHint": true
+  },
+  "interaction": {
+    "wrongTested": true,
+    "correctTested": true,
+    "errors": []
+  },
+  "attempts": [
+    {
+      "ts": "2026-12-22T09:18:45.281Z",
+      "step_id": "u2-s1",
+      "unit_id": "u2",
+      "verifier": "choice",
+      "payload": {
+        "type": "choice",
+        "value": {
+          "choice": "并联"
+        }
+      },
+      "correct": false,
+      "error_attribution": "wrong_choice",
+      "detail": {
+        "expected_count": 1,
+        "got_count": 1
+      },
+      "message": "选项不对，再仔细读题排除一下。",
+      "source": "local",
+      "hints_used": 1,
+      "attempt_index": 1
+    },
+    {
+      "ts": "2026-12-22T09:18:46.027Z",
+      "step_id": "u2-s1",
+      "unit_id": "u2",
+      "verifier": "choice",
+      "payload": {
+        "type": "choice",
+        "value": {
+          "choice": "串联"
+        }
+      },
+      "correct": true,
+      "error_attribution": "none",
+      "detail": {
+        "expected_count": 1,
+        "got_count": 1
+      },
+      "message": "选择正确。",
+      "source": "local",
+      "hints_used": 1,
+      "attempt_index": 2
+    }
+  ],
+  "theme": {
+    "toggledToLight": true,
+    "frameThemeAttr": "light",
+    "frameReceivedTheme": true
+  },
+  "reset": {
+    "frameReceivedReset": true,
+    "feedbackHidden": true
+  },
+  "sandbox": {
+    "parentDom": "blocked:SecurityError",
+    "topLocation": "blocked:SecurityError",
+    "localStorage": "blocked:SecurityError",
+    "cookie": "blocked:SecurityError",
+    "tauri": "undefined/undefined",
+    "fetch": "blocked:Failed to fetch",
+    "bridgeMessages": [
+      "init",
+      "probe",
+      "hint",
+      "feedback",
+      "feedback",
+      "theme",
+      "probe",
+      "theme",
+      "probe",
+      "reset",
+      "probe"
+    ],
+    "sparkyVersion": "1",
+    "bridgeReady": true,
+    "submittedCount": 2
+  },
+  "sandboxConsole": [
+    {
+      "type": "error",
+      "text": "Connecting to 'https://example.com/sparky-sandbox-probe' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked."
+    },
+    {
+      "type": "error",
+      "text": "Fetch API cannot load https://example.com/sparky-sandbox-probe. Refused to connect because it violates the document's Content Security Policy."
+    }
+  ],
+  "state": {
+    "case": "circuits/03-step1",
+    "ready": true,
+    "fallback": null,
+    "manifest": {
+      "domain": "circuits",
+      "unit_id": "u2",
+      "step_id": "u2-s1",
+      "title": "数回路、找分支：识别串联与并联",
+      "task": "逐题判断电路图是串联还是并联；第 3 题在图上点出分支点并填写分支点与支路数量。",
+      "size_mode": "standard",
+      "verifier": {
+        "type": "choice",
+        "spec": {
+          "expected": [
+            "串联"
+          ]
+        }
+      },
+      "answer_key": {
+        "choice": "串联"
+      },
+      "hints": [
+        "沿导线从电源一极出发：能依次走过所有元件且无岔路，就是串联。",
+        "元件并排画着不等于并联，关键看导线在哪里汇合（三线交会处才是分支点）。",
+        "第 3 题：先在图上点出支路分岔与汇合的两处节点，再填数量与支路条数。"
+      ],
+      "sources": [
+        {
+          "title": "Series and parallel circuits (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Series_and_parallel_circuits"
+        }
+      ],
+      "teaching_approach": "以「描电流路径」为核心判据：每张图先用路径高亮动画验证是否只有一条路径，再作判断；第 3 题通过点击导线标记节点并计数分支点与支路数，第 4 题引入电压表并联与干路电流概念。",
+      "qa_driver": {
+        "wrong": [
+          {
+            "action": "click",
+            "selector": "#opt-parallel"
+          }
+        ],
+        "submit": [
+          {
+            "action": "click",
+            "selector": "#submit-btn"
+          }
+        ],
+        "correct": [
+          {
+            "action": "click",
+            "selector": "#opt-series"
+          }
+        ]
+      }
+    },
+    "validation": {
+      "ok": true,
+      "issues": [],
+      "warnings": [],
+      "manifest": {
+        "ok": true,
+        "issues": [],
+        "warnings": []
+      },
+      "page": {
+        "ok": true,
+        "issues": [],
+        "warnings": [],
+        "stats": {
+          "bytes": 35285,
+          "tokenUses": 95,
+          "styleBytes": 7297
+        }
+      }
+    },
+    "renderChecks": {
+      "at": 1797931128131,
+      "viewport": {
+        "w": 1076,
+        "h": 463
+      },
+      "doc": {
+        "scrollWidth": 1076,
+        "clientWidth": 1076,
+        "overflowX": 0,
+        "scrollHeight": 581,
+        "clientHeight": 463
+      },
+      "body": {
+        "scrollWidth": 1076,
+        "clientWidth": 1076,
+        "paddingLeft": "2px",
+        "fontSize": "15px"
+      },
+      "text": {
+        "length": 343,
+        "textEls": 31,
+        "minFont": 12,
+        "tinyFonts": [
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "+"
+          },
+          {
+            "tag": "text",
+            "px": 12,
+            "text": "−"
+          },
+          {
+            "tag": "span",
+            "px": 12,
+            "text": "只有一条电流路径"
+          },
+          {
+            "tag": "span",
+            "px": 12,
+            "text": "有分支点、多条支路"
+          }
+        ],
+        "tinyFontCount": 4
+      },
+      "contrast": {
+        "lowCount": 0,
+        "low": []
+      },
+      "edges": {
+        "minLeft": 20,
+        "maxRight": 1056,
+        "edgeHuggingCount": 0,
+        "edgeHugging": []
+      },
+      "interactive": {
+        "count": 9,
+        "smallTargetCount": 0,
+        "smallTargets": []
+      },
+      "innerScrollX": [],
+      "external": [],
+      "styling": {
+        "svgCount": 4,
+        "tokenUses": 98,
+        "blackFilledLargeShapes": 0,
+        "styleTags": 2
+      },
+      "ready": true,
+      "hostMessagesReceived": 11,
+      "title": "数回路、找分支：识别串联与并联"
+    },
+    "probeVerdict": {
+      "ok": true,
+      "hard": [],
+      "warnings": [
+        "small_font_count:4"
+      ],
+      "probe": {
+        "at": 1797931128131,
+        "viewport": {
+          "w": 1076,
+          "h": 463
+        },
+        "doc": {
+          "scrollWidth": 1076,
+          "clientWidth": 1076,
+          "overflowX": 0,
+          "scrollHeight": 581,
+          "clientHeight": 463
+        },
+        "body": {
+          "scrollWidth": 1076,
+          "clientWidth": 1076,
+          "paddingLeft": "2px",
+          "fontSize": "15px"
+        },
+        "text": {
+          "length": 343,
+          "textEls": 31,
+          "minFont": 12,
+          "tinyFonts": [
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "+"
+            },
+            {
+              "tag": "text",
+              "px": 12,
+              "text": "−"
+            },
+            {
+              "tag": "span",
+              "px": 12,
+              "text": "只有一条电流路径"
+            },
+            {
+              "tag": "span",
+              "px": 12,
+              "text": "有分支点、多条支路"
+            }
+          ],
+          "tinyFontCount": 4
+        },
+        "contrast": {
+          "lowCount": 0,
+          "low": []
+        },
+        "edges": {
+          "minLeft": 20,
+          "maxRight": 1056,
+          "edgeHuggingCount": 0,
+          "edgeHugging": []
+        },
+        "interactive": {
+          "count": 9,
+          "smallTargetCount": 0,
+          "smallTargets": []
+        },
+        "innerScrollX": [],
+        "external": [],
+        "styling": {
+          "svgCount": 4,
+          "tokenUses": 98,
+          "blackFilledLargeShapes": 0,
+          "styleTags": 2
+        },
+        "ready": true,
+        "hostMessagesReceived": 11,
+        "title": "数回路、找分支：识别串联与并联"
+      }
+    },
+    "attempts": [
+      {
+        "ts": "2026-12-22T09:18:45.281Z",
+        "step_id": "u2-s1",
+        "unit_id": "u2",
+        "verifier": "choice",
+        "payload": {
+          "type": "choice",
+          "value": {
+            "choice": "并联"
+          }
+        },
+        "correct": false,
+        "error_attribution": "wrong_choice",
+        "detail": {
+          "expected_count": 1,
+          "got_count": 1
+        },
+        "message": "选项不对，再仔细读题排除一下。",
+        "source": "local",
+        "hints_used": 1,
+        "attempt_index": 1
+      },
+      {
+        "ts": "2026-12-22T09:18:46.027Z",
+        "step_id": "u2-s1",
+        "unit_id": "u2",
+        "verifier": "choice",
+        "payload": {
+          "type": "choice",
+          "value": {
+            "choice": "串联"
+          }
+        },
+        "correct": true,
+        "error_attribution": "none",
+        "detail": {
+          "expected_count": 1,
+          "got_count": 1
+        },
+        "message": "选择正确。",
+        "source": "local",
+        "hints_used": 1,
+        "attempt_index": 2
+      }
+    ],
+    "feedback": null,
+    "hintsShown": 1,
+    "hintsRevealed": 0,
+    "hostMessagesSent": [
+      {
+        "type": "init",
+        "at": 1797931122745
+      },
+      {
+        "type": "probe",
+        "at": 1797931122745
+      },
+      {
+        "type": "hint",
+        "at": 1797931124525
+      },
+      {
+        "type": "feedback",
+        "at": 1797931125281
+      },
+      {
+        "type": "feedback",
+        "at": 1797931126027
+      },
+      {
+        "type": "theme",
+        "at": 1797931127537
+      },
+      {
+        "type": "probe",
+        "at": 1797931127632
+      },
+      {
+        "type": "theme",
+        "at": 1797931127837
+      },
+      {
+        "type": "probe",
+        "at": 1797931127928
+      },
+      {
+        "type": "reset",
+        "at": 1797931128087
+      },
+      {
+        "type": "probe",
+        "at": 1797931128087
+      }
+    ],
+    "pageEvents": [
+      {
+        "at": 1797931125290,
+        "name": "submit",
+        "payload": {
+          "q": 0,
+          "ok": false
+        }
+      },
+      {
+        "at": 1797931126038,
+        "name": "submit",
+        "payload": {
+          "q": 0,
+          "ok": true
+        }
+      }
+    ],
+    "pageResize": null,
+    "theme": "dark",
+    "gradeRequests": 0,
+    "startedAt": 1797931122578
+  },
+  "pageErrors": [],
+  "consoleErrors": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "type": "error",
+      "text": "Connecting to 'https://example.com/sparky-sandbox-probe' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked."
+    },
+    {
+      "type": "error",
+      "text": "Fetch API cannot load https://example.com/sparky-sandbox-probe. Refused to connect because it violates the document's Content Security Policy."
+    }
+  ],
+  "checks": {
+    "pass": true,
+    "failures": [],
+    "warnings": [
+      "small_font:12px",
+      "tiny_font_count:4"
+    ]
+  },
+  "wallMs": 5966
+}
