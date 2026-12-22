@@ -1,0 +1,675 @@
+{
+  "id": "algorithms",
+  "category": "stem",
+  "name": "算法与数据结构",
+  "ask": "我想学算法与数据结构",
+  "started_at": "2026-12-22T08:36:12.556Z",
+  "fixed_inputs": {
+    "direction": "算法与数据结构",
+    "goal": "能独立实现含查找排序与图遍历的小程序",
+    "item": "在数组上写出冒泡排序的相邻交换步骤",
+    "map": [
+      "在数组上写出冒泡排序的相邻交换步骤",
+      "把一组键按取模哈希数填入对应桶行",
+      "在二叉搜索树上标出对指定数的查找路径",
+      "在链式哈希表中画出产生冲突的两个键位置",
+      "用栈模拟对括号序列逐一入栈出栈",
+      "在给定图中写出从起点出发的深度优先访问序列",
+      "给每个操作写下大O量级并对照计数",
+      "在最小堆上填出连续两次删除堆顶后的数组"
+    ]
+  },
+  "pi": {
+    "model": "deepseek/deepseek-flash",
+    "tokens": {
+      "input": 20431,
+      "output": 774,
+      "total": 21205
+    },
+    "wall_ms": 6100,
+    "turns": 5,
+    "stop_reason": "exit",
+    "exit_code": 0,
+    "tool_counts": {
+      "bash": 3,
+      "write": 1
+    },
+    "tool_calls": [
+      {
+        "tool": "bash",
+        "arg": "node -e \"const a=[5,2,8,3,1];let arr=a.slice();for(let i=0;i<arr.length;i++){for(let j=0;j<arr.length-1-i;j++){if(arr[j]>arr[j+1]){console.log(j,arr.join(','),'->',arr.slice(j,j+2).join(','));[arr[j],arr[j+1]]=[arr[j+1],arr[j]];}}}console.log(arr.join(','))\""
+      },
+      {
+        "tool": "write",
+        "arg": "draft.json"
+      },
+      {
+        "tool": "bash",
+        "arg": "node validate.js draft.json --save draft.json"
+      },
+      {
+        "tool": "bash",
+        "arg": "cp draft.json artboard.json && node validate.js artboard.json --save artboard.json"
+      }
+    ],
+    "artboard_source": "artboard",
+    "validation": {
+      "ok": true,
+      "issue_count": 0,
+      "issues": []
+    },
+    "final_text": "DONE — `artboard.json` validates with `ok:true`.",
+    "events_path": "pi_runs/algorithms/events.jsonl"
+  },
+  "clarify": {
+    "goal": "能独立实现含查找排序与图遍历的小程序",
+    "reply": "目标是写出能排序、查找、存树和图的程序，大分项有顺序结构、哈希、树、图、复杂度；你点头或改。",
+    "sections": [
+      "顺序结构",
+      "哈希表",
+      "树结构",
+      "图结构",
+      "复杂度分析"
+    ],
+    "map": [
+      "在数组上写出冒泡排序的相邻交换步骤",
+      "把一组键按取模哈希数填入对应桶行",
+      "在二叉搜索树上标出对指定数的查找路径",
+      "在链式哈希表中画出产生冲突的两个键位置",
+      "用栈模拟对括号序列逐一入栈出栈",
+      "在给定图中写出从起点出发的深度优先访问序列",
+      "给每个操作写下大O量级并对照计数",
+      "在最小堆上填出连续两次删除堆顶后的数组"
+    ],
+    "suggested_name": "算法与数据结构",
+    "degraded": false,
+    "error": "",
+    "map_note": "地图项提醒：第 1 项「在数组上写出冒泡排序的相邻交换步骤」：包含多个动作（写出+排序）"
+  },
+  "direction": {
+    "name": "算法与数据结构",
+    "goal": "能独立实现含查找排序与图遍历的小程序"
+  },
+  "round": {
+    "active": "算法与数据结构",
+    "goal": "能独立实现含查找排序与图遍历的小程序",
+    "look_html": "",
+    "doc": {
+      "answer_key": {
+        "cells": [
+          {
+            "c": 0,
+            "r": 0,
+            "value": "(0,1)"
+          },
+          {
+            "c": 1,
+            "r": 0,
+            "value": "(2,3)"
+          },
+          {
+            "c": 2,
+            "r": 0,
+            "value": "(3,4)"
+          }
+        ]
+      },
+      "content": [
+        {
+          "text": "冒泡排序规则：从左到右依次比较相邻两格 (j, j+1)，若左边比右边大就交换，然后继续比较下一对；一趟结束后最大值沉到末尾。多趟重复，直到排好序。",
+          "type": "markdown"
+        },
+        {
+          "caption": "初始数组",
+          "headers": [
+            "索引",
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "rows": [
+            [
+              "值",
+              "5",
+              "2",
+              "8",
+              "3",
+              "1"
+            ]
+          ],
+          "type": "table"
+        }
+      ],
+      "design": {
+        "difficulty": "medium",
+        "direction": "算法与数据结构",
+        "goal": "能独立实现含查找排序与图遍历的小程序",
+        "item": "在数组上写出冒泡排序的相邻交换步骤",
+        "source": "算法与数据结构：排序",
+        "title": "冒泡排序第一趟的相邻交换"
+      },
+      "generation": {
+        "attempts": 1,
+        "critic": null,
+        "degraded": false,
+        "fact_critic": null,
+        "fallback": false,
+        "fallback_reason": "",
+        "final_prompt_version": "pi-eval-v1",
+        "pi_eval": {
+          "accepted": true,
+          "auto_redacted": false,
+          "doc_path": "C:\\Users\\YDJ\\AppData\\Local\\Temp\\sparky-domain-matrix-23196-1797928547033\\pending_eval_doc.json",
+          "source": "pi-agent"
+        },
+        "prompt_version": "artboard-v1",
+        "render_check": {
+          "board": null,
+          "components": [
+            "markdown",
+            "table"
+          ],
+          "interaction": "table",
+          "pathCount": 0,
+          "pathsWithFill": 0,
+          "svgCount": 0,
+          "targets": 3,
+          "textLen": 74
+        },
+        "repairs": 0,
+        "tokens": 0,
+        "validation_errors": [],
+        "variant": ""
+      },
+      "interaction": {
+        "headers": [
+          "第1次交换",
+          "第2次交换",
+          "第3次交换"
+        ],
+        "prompt": "",
+        "rows": [
+          [
+            "",
+            "",
+            ""
+          ]
+        ],
+        "type": "table"
+      },
+      "schema_version": "artboard-1",
+      "task": "用表格依次写出冒泡排序第一趟中发生交换的三对相邻元素（位置索引对数）。",
+      "verifier": "table-v1"
+    },
+    "task": "用表格依次写出冒泡排序第一趟中发生交换的三对相邻元素（位置索引对数）。",
+    "control": {
+      "artboard_doc": {
+        "answer_key": {
+          "cells": [
+            {
+              "c": 0,
+              "r": 0,
+              "value": "(0,1)"
+            },
+            {
+              "c": 1,
+              "r": 0,
+              "value": "(2,3)"
+            },
+            {
+              "c": 2,
+              "r": 0,
+              "value": "(3,4)"
+            }
+          ]
+        },
+        "content": [
+          {
+            "text": "冒泡排序规则：从左到右依次比较相邻两格 (j, j+1)，若左边比右边大就交换，然后继续比较下一对；一趟结束后最大值沉到末尾。多趟重复，直到排好序。",
+            "type": "markdown"
+          },
+          {
+            "caption": "初始数组",
+            "headers": [
+              "索引",
+              "0",
+              "1",
+              "2",
+              "3",
+              "4"
+            ],
+            "rows": [
+              [
+                "值",
+                "5",
+                "2",
+                "8",
+                "3",
+                "1"
+              ]
+            ],
+            "type": "table"
+          }
+        ],
+        "design": {
+          "difficulty": "medium",
+          "direction": "算法与数据结构",
+          "goal": "能独立实现含查找排序与图遍历的小程序",
+          "item": "在数组上写出冒泡排序的相邻交换步骤",
+          "source": "算法与数据结构：排序",
+          "title": "冒泡排序第一趟的相邻交换"
+        },
+        "generation": {
+          "attempts": 1,
+          "critic": null,
+          "degraded": false,
+          "fact_critic": null,
+          "fallback": false,
+          "fallback_reason": "",
+          "final_prompt_version": "pi-eval-v1",
+          "pi_eval": {
+            "accepted": true,
+            "auto_redacted": false,
+            "doc_path": "C:\\Users\\YDJ\\AppData\\Local\\Temp\\sparky-domain-matrix-23196-1797928547033\\pending_eval_doc.json",
+            "source": "pi-agent"
+          },
+          "prompt_version": "artboard-v1",
+          "render_check": {
+            "board": null,
+            "components": [
+              "markdown",
+              "table"
+            ],
+            "interaction": "table",
+            "pathCount": 0,
+            "pathsWithFill": 0,
+            "svgCount": 0,
+            "targets": 3,
+            "textLen": 74
+          },
+          "repairs": 0,
+          "tokens": 0,
+          "validation_errors": [],
+          "variant": ""
+        },
+        "interaction": {
+          "headers": [
+            "第1次交换",
+            "第2次交换",
+            "第3次交换"
+          ],
+          "prompt": "",
+          "rows": [
+            [
+              "",
+              "",
+              ""
+            ]
+          ],
+          "type": "table"
+        },
+        "schema_version": "artboard-1",
+        "task": "用表格依次写出冒泡排序第一趟中发生交换的三对相邻元素（位置索引对数）。",
+        "verifier": "table-v1"
+      },
+      "interaction": {
+        "headers": [
+          "第1次交换",
+          "第2次交换",
+          "第3次交换"
+        ],
+        "prompt": "",
+        "rows": [
+          [
+            "",
+            "",
+            ""
+          ]
+        ],
+        "type": "table"
+      },
+      "type": "text"
+    },
+    "items": [
+      {
+        "text": "在数组上写出冒泡排序的相邻交换步骤",
+        "state": " "
+      },
+      {
+        "text": "把一组键按取模哈希数填入对应桶行",
+        "state": " "
+      },
+      {
+        "text": "在二叉搜索树上标出对指定数的查找路径",
+        "state": " "
+      },
+      {
+        "text": "在链式哈希表中画出产生冲突的两个键位置",
+        "state": " "
+      },
+      {
+        "text": "用栈模拟对括号序列逐一入栈出栈",
+        "state": " "
+      },
+      {
+        "text": "在给定图中写出从起点出发的深度优先访问序列",
+        "state": " "
+      },
+      {
+        "text": "给每个操作写下大O量级并对照计数",
+        "state": " "
+      },
+      {
+        "text": "在最小堆上填出连续两次删除堆顶后的数组",
+        "state": " "
+      }
+    ],
+    "done": 0,
+    "total": 8,
+    "recent": [],
+    "no_more": false,
+    "look_degraded": false,
+    "task_degraded": false,
+    "degraded": false,
+    "error": "",
+    "hint_max": 2,
+    "hint_used": 0,
+    "hint_remaining": 2,
+    "hint_submitted": false,
+    "hints": [],
+    "policy_version": "scaffold-v1",
+    "item_state": " ",
+    "feedback_tier": "standard",
+    "misconception_feed": "",
+    "round_kind": "",
+    "variant": "",
+    "variant_note": "",
+    "variant_prompt": "",
+    "item_index": 0,
+    "resumed_feedback": null,
+    "resumed_did": "",
+    "resumed_review": null
+  },
+  "pi_duration_ms": 6127,
+  "llm_calls": [],
+  "trace": [
+    {
+      "ts": "2026-12-22T08:36:18.709275800+00:00",
+      "stage": "round.validate",
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": "deepseek-flash",
+      "prompt_version": "pi-eval-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true,
+      "note": "issues=0"
+    },
+    {
+      "ts": "2026-12-22T08:36:18.709580600+00:00",
+      "stage": "round.render_check",
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": "deepseek-flash",
+      "prompt_version": "pi-eval-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true,
+      "note": "{\"board\":null,\"components\":[\"markdown\",\"table\"],\"interaction\":\"table\",\"pathCount\":0,\"pathsWithFill\":0,\"svgCount\":0,\"targets\":3,\"textLen\":74}"
+    }
+  ],
+  "dom": {
+    "viewport": {
+      "w": 758,
+      "h": 437
+    },
+    "surface": {
+      "x": 10,
+      "y": 9,
+      "w": 710,
+      "h": 393,
+      "scrollWidth": 720,
+      "clientWidth": 720,
+      "scrollHeight": 399,
+      "clientHeight": 399
+    },
+    "bodyScrollWidth": 758,
+    "look": {
+      "text": "冒泡排序规则：从左到右依次比较相邻两格 (j, j+1)，若左边比右边大就交换，然后继续比较下一对；一趟结束后最大值沉到末尾。多趟重复，直到排好序。\n\n初始数组\n索引\t0\t1\t2\t3\t4\n值\t5\t2\t8\t3\t1",
+      "textLen": 105,
+      "htmlLen": 368,
+      "rect": {
+        "w": 299,
+        "h": 217
+      },
+      "svgCount": 0,
+      "imgCount": 0,
+      "svgHasViewBox": false,
+      "shapes": [],
+      "filledPaths": 0,
+      "rawFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "renderedFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "overflowKids": [],
+      "docComponentTypes": [
+        "markdown",
+        "table"
+      ],
+      "docSvgComponents": 0,
+      "docBoardComponents": 0
+    },
+    "taskPresent": true,
+    "taskText": "用表格依次写出冒泡排序第一趟中发生交换的三对相邻元素（位置索引对数）。",
+    "control": {
+      "rawType": "table",
+      "interactionMode": "",
+      "interactionSides": [],
+      "canPickSides": false,
+      "boardW": null,
+      "boardH": null,
+      "boardDom": false,
+      "boardSvg": false,
+      "boardCells": 0,
+      "boardCircles": 0,
+      "circleStats": {},
+      "pieceStats": {},
+      "pieceCount": 0,
+      "pieceTypes": [],
+      "pieceCountDoc": 0,
+      "sideButtons": 0,
+      "picksRendered": 0,
+      "regionTargets": 0,
+      "regionCountDoc": 0,
+      "canvasDom": false,
+      "canvasTools": 0,
+      "goCap": "",
+      "opts": 0,
+      "choiceOn": 0,
+      "tbox": false,
+      "codebox": false,
+      "submitDisabled": true
+    },
+    "renderCheck": {
+      "ok": true,
+      "issues": [],
+      "metrics": {
+        "svgCount": 0,
+        "pathCount": 0,
+        "defaultBlackPaths": 0,
+        "imgCount": 0,
+        "interaction": "table",
+        "tableInputs": 3,
+        "overflow": []
+      }
+    },
+    "hintsBtn": true,
+    "clickableActs": {
+      "dir": 4,
+      "log": 1,
+      "cancel": 1,
+      "hint": 1,
+      "submit": 1
+    },
+    "feedbackPresent": false,
+    "degradedBadge": "",
+    "contentTextPreview": "接上下文上次卡点：还没有记录（先完成第一轮） · 当前进度：进度 0/8 · 当前：在数组上写出冒泡排序的相邻交换步骤\n\n冒泡排序规则：从左到右依次比较相邻两格 (j, j+1)，若左边比右边大就交换，然后继续比较下一对；一趟结束后最大值沉到末尾。多趟重复，直到排好序。\n\n初始数组\n索引\t0\t1\t2\t3\t4\n值\t5\t2\t8\t3\t1\n用表格依次写出冒泡排序第一趟中发生交换的三对相邻元素（位置索引对数）。\n\t第1次交换\t第2次交换\t第3次交换\n1\t\t\t\n提示 · 剩余 2/2\n提交"
+  },
+  "screenshot": "screenshots/algorithms.png",
+  "interaction": {
+    "kind": "table",
+    "before": {
+      "inputs": 3
+    },
+    "typed": true,
+    "after": {
+      "submitDisabled": false
+    },
+    "ok": true
+  },
+  "checks": {
+    "doc_present": true,
+    "doc_content_types": [
+      "markdown",
+      "table"
+    ],
+    "doc_generation": {
+      "attempts": 1,
+      "critic": null,
+      "degraded": false,
+      "fact_critic": null,
+      "fallback": false,
+      "fallback_reason": "",
+      "final_prompt_version": "pi-eval-v1",
+      "pi_eval": {
+        "accepted": true,
+        "auto_redacted": false,
+        "doc_path": "C:\\Users\\YDJ\\AppData\\Local\\Temp\\sparky-domain-matrix-23196-1797928547033\\pending_eval_doc.json",
+        "source": "pi-agent"
+      },
+      "prompt_version": "artboard-v1",
+      "render_check": {
+        "board": null,
+        "components": [
+          "markdown",
+          "table"
+        ],
+        "interaction": "table",
+        "pathCount": 0,
+        "pathsWithFill": 0,
+        "svgCount": 0,
+        "targets": 3,
+        "textLen": 74
+      },
+      "repairs": 0,
+      "tokens": 0,
+      "validation_errors": [],
+      "variant": ""
+    },
+    "doc_critic_scores": null,
+    "doc_repairs": 0,
+    "doc_attempts": 1,
+    "doc_fallback": false,
+    "doc_verifier": "table-v1",
+    "clarify_ok": true,
+    "round_ok": false,
+    "control_type": "table",
+    "control_matches_dom": false,
+    "board_cells": 0,
+    "board_size": null,
+    "board_w": null,
+    "board_h": null,
+    "board_shape": "",
+    "board_theme": "",
+    "board_placement": "",
+    "board_pieces_total": 0,
+    "board_stones_total": 0,
+    "board_stone_types": [],
+    "board_piece_types": [],
+    "board_piece_type_count": 0,
+    "board_distinct_piece_colors": 0,
+    "board_sides": [],
+    "board_can_pick_sides": false,
+    "board_side_buttons": 0,
+    "board_interaction_mode": "",
+    "board_stones_with_color_field": 0,
+    "board_stones_colorless": 0,
+    "board_rendered_black": 0,
+    "board_rendered_white": 0,
+    "board_rendered_pieces": 0,
+    "board_piece_render_matches": true,
+    "board_click_targets": 0,
+    "board_picks_rendered": 0,
+    "task_mentions_white_or_black": false,
+    "task_mentions_stone_color_but_colorless": false,
+    "task_requires_place_side": "",
+    "board_side_choice_available": true,
+    "board_renders_white_and_black": false,
+    "look_filled_paths_default_black": 0,
+    "look_svg_count": 0,
+    "look_img_count": 0,
+    "look_text_len": 105,
+    "look_shape_count": 0,
+    "look_has_diagram": false,
+    "sanitizer_removed_something": false,
+    "look_raw_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "look_rendered_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "render_check_ok": true,
+    "render_check_issues": [],
+    "render_check_metrics": {
+      "svgCount": 0,
+      "pathCount": 0,
+      "defaultBlackPaths": 0,
+      "imgCount": 0,
+      "interaction": "table",
+      "tableInputs": 3,
+      "overflow": []
+    },
+    "layout_overflow": false,
+    "look_contains_answer_or_options": false,
+    "look_mentions_answer_like_phrase": false,
+    "task_heuristic_needs_visual": true,
+    "control_is_text": false,
+    "visual_expected_but_text_control": false,
+    "interaction_ok": true,
+    "look_task_item_present": {
+      "goal": "能独立实现含查找排序与图遍历的小程序",
+      "item_index": 0,
+      "item_text": "在数组上写出冒泡排序的相邻交换步骤",
+      "task": "用表格依次写出冒泡排序第一趟中发生交换的三对相邻元素（位置索引对数）。"
+    },
+    "task_mentions_color": false,
+    "all_ok_basic": false
+  },
+  "item_text": "在数组上写出冒泡排序的相邻交换步骤",
+  "app_duration_ms": 6963,
+  "duration_ms": 13090
+}

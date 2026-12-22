@@ -1,0 +1,47 @@
+{
+  "ok": true,
+  "model": "deepseek/deepseek-flash",
+  "stop_reason": "exit",
+  "exit_code": 0,
+  "wall_ms": 6100,
+  "turns": 5,
+  "tool_counts": {
+    "bash": 3,
+    "write": 1
+  },
+  "tool_calls": [
+    {
+      "tool": "bash",
+      "arg": "node -e \"const a=[5,2,8,3,1];let arr=a.slice();for(let i=0;i<arr.length;i++){for(let j=0;j<arr.length-1-i;j++){if(arr[j]>arr[j+1]){console.log(j,arr.join(','),'->',arr.slice(j,j+2).join(','));[arr[j],arr[j+1]]=[arr[j+1],arr[j]];}}}console.log(arr.join(','))\""
+    },
+    {
+      "tool": "write",
+      "arg": "draft.json"
+    },
+    {
+      "tool": "bash",
+      "arg": "node validate.js draft.json --save draft.json"
+    },
+    {
+      "tool": "bash",
+      "arg": "cp draft.json artboard.json && node validate.js artboard.json --save artboard.json"
+    }
+  ],
+  "tokens": {
+    "input": 20431,
+    "output": 774,
+    "total": 21205
+  },
+  "artboard_source": "artboard",
+  "validation": {
+    "ok": true,
+    "issue_count": 0,
+    "issues": []
+  },
+  "has_artboard": true,
+  "has_draft": true,
+  "artboard_parse_ok": true,
+  "final_text": "DONE — `artboard.json` validates with `ok:true`.",
+  "stderr_tail": "",
+  "events_count": 680
+}

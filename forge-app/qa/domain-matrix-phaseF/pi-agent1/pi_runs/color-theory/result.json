@@ -1,0 +1,56 @@
+{
+  "ok": true,
+  "model": "deepseek/deepseek-flash",
+  "stop_reason": "token_budget",
+  "exit_code": 1,
+  "wall_ms": 15209,
+  "turns": 5,
+  "tool_counts": {
+    "write": 2,
+    "bash": 2,
+    "edit": 2
+  },
+  "tool_calls": [
+    {
+      "tool": "write",
+      "arg": "draft.json"
+    },
+    {
+      "tool": "bash",
+      "arg": "node -e \"const a=[[240,30,110,70],[380,45,90,90],[400,210,70,110],[380,320,90,70],[290,390,70,90],[185,400,60,70],[100,380,70,90],[30,320,80,70],[15,210,70,110],[25,110,80,90],[90,45,80,80],[160,15,70,70]];const n=['s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','s12'];for(let i=0;i<a.lengt"
+    },
+    {
+      "tool": "write",
+      "arg": "draft.json"
+    },
+    {
+      "tool": "bash",
+      "arg": "node -e \"const R=[[240,10,120,70],[370,50,90,110],[410,190,70,120],[385,330,85,90],[300,395,90,85],[180,405,100,75],[60,370,110,90],[15,230,80,120],[20,80,95,110],[140,15,90,65]];const n=['s1','s2','s3','s4','s5','s6','s7','s8','s9','s10'];let bad=0;for(let i=0;i<R.length;i++)for(let j=i+1;j<R.lengt"
+    },
+    {
+      "tool": "edit",
+      "arg": "draft.json"
+    },
+    {
+      "tool": "edit",
+      "arg": "draft.json"
+    }
+  ],
+  "tokens": {
+    "input": 30377,
+    "output": 4080,
+    "total": 34457
+  },
+  "artboard_source": "draft_fallback",
+  "validation": {
+    "ok": true,
+    "issue_count": 0,
+    "issues": []
+  },
+  "has_artboard": true,
+  "has_draft": true,
+  "artboard_parse_ok": true,
+  "final_text": "Validation passed, but I found a minor region overlap. Let me fix it and re-validate.",
+  "stderr_tail": "",
+  "events_count": 3954
+}

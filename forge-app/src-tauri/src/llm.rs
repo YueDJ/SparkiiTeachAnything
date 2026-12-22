@@ -2260,6 +2260,140 @@ pub async fn clarify_cancellable(
     }
 }
 
+/// Phase F experiment-only acceptance path: load a pre-generated ArtboardDoc
+/// from a local file (e.g. produced by the external Pi agent loop), run the same
+/// normalize/design/auto-redact/validate/render-check acceptance as the legacy
+/// pipeline, and safely fall back if invalid. Only called when get_round sees
+/// FORGE_PI_EVAL_DOC set; default product behavior is untouched.
+pub(crate) fn accept_eval_doc(
+    path: &str,
+    direction: &str,
+    goal: &str,
+    item: &str,
+    p: &ProviderConfig,
+) -> Result<RoundResult, LlmError> {
+    let model = chosen_model(p, &p.model).to_string();
+    let raw_text = std::fs::read_to_string(path)
+        .map_err(|e| LlmError::parse(format!("读取 Pi 评测文档失败: {}", e)))?;
+    let raw: Value = serde_json::from_str(&raw_text)
+        .map_err(|e| LlmError::parse(format!("Pi 评测文档不是合法 JSON: {}", e)))?;
+    let raw_doc = if raw.get("schema_version").is_some() || raw.get("content").is_some() {
+        raw.clone()
+    } else if let Some(d) = raw.get("doc") {
+        d.clone()
+    } else {
+        raw.clone()
+    };
+    let mut doc = artboard::normalize_doc(&raw_doc);
+    if !doc.get("design").map(|d| d.is_object()).unwrap_or(false) {
+        doc["design"] = json!({});
+    }
+    doc["design"]["item"] = json!(item);
+    doc["design"]["goal"] = json!(goal);
+    if !direction.trim().is_empty() {
+        doc["design"]["direction"] = json!(direction);
+    }
+    if doc.get("task").and_then(|x| x.as_str()).unwrap_or("").trim().is_empty() {
+        doc["task"] = json!(short(item, 200));
+    }
+    let mut auto_redacted = false;
+    if let Some(redacted) = artboard::auto_redact_leak(&doc) {
+        doc = redacted;
+        auto_redacted = true;
+        if !doc.get("design").map(|d| d.is_object()).unwrap_or(false) {
+            doc["design"] = json!({});
+        }
+        doc["design"]["item"] = json!(item);
+        doc["design"]["goal"] = json!(goal);
+        if !direction.trim().is_empty() {
+            doc["design"]["direction"] = json!(direction);
+        }
+    }
+    let vissues = artboard::validate_doc(&doc);
+    let rc = artboard::render_check(&doc);
+    let v_errs: Vec<String> = vissues
+        .iter()
+        .map(|i| format!("[{}] {}", i.code, i.message))
+        .collect();
+    let mut rc_errs: Vec<String> = Vec::new();
+    if !rc.ok {
+        rc_errs = rc.issues.iter().map(|x| format!("[render_check] {}", x)).collect();
+    }
+    let mut errors_all: Vec<String> = Vec::new();
+    errors_all.extend(v_errs.clone());
+    errors_all.extend(rc_errs.clone());
+    state::trace_event(
+        state::TraceEvent::new(
+            "round.validate",
+            if v_errs.is_empty() { "ok" } else { "error" },
+            0,
+            &short(&v_errs.join("；"), 700),
+        )
+        .model(&model)
+        .prompt("pi-eval-v1")
+        .note(&format!("issues={}", v_errs.len())),
+    );
+    state::trace_event(
+        state::TraceEvent::new(
+            "round.render_check",
+            if rc.ok { "ok" } else { "error" },
+            0,
+            &short(&rc.issues.join("；"), 500),
+        )
+        .model(&model)
+        .prompt("pi-eval-v1")
+        .note(&short(&serde_json::to_string(&rc.summary).unwrap_or_default(), 500)),
+    );
+    let accepted = errors_all.is_empty();
+    let mut fallback_reason = String::new();
+    let mut used_fallback = false;
+    let mut final_doc = doc.clone();
+    if !accepted {
+        used_fallback = true;
+        fallback_reason = "Pi 生成的 ArtboardDoc 未通过确定性校验/渲染检查，已使用安全降级通用练习卡".to_string();
+        final_doc = artboard::fallback_doc(goal, item, None);
+        state::trace_event(
+            state::TraceEvent::new("round.fallback", "degraded", 0, &short(&fallback_reason, 500))
+                .model(&model)
+                .prompt("pi-eval-v1"),
+        );
+    }
+    let (mut spec, variant_status) = (round_spec_from_doc(final_doc), String::new());
+    let generation = json!({
+        "prompt_version": artboard::PROMPT_VERSION_ROUND,
+        "final_prompt_version": "pi-eval-v1",
+        "attempts": 1,
+        "repairs": 0,
+        "validation_errors": v_errs,
+        "render_check": rc.summary,
+        "critic": Value::Null,
+        "fact_critic": Value::Null,
+        "tokens": 0,
+        "degraded": used_fallback,
+        "fallback": used_fallback,
+        "fallback_reason": fallback_reason,
+        "variant": variant_status,
+        "pi_eval": {
+            "source": "pi-agent",
+            "accepted": accepted,
+            "auto_redacted": auto_redacted,
+            "doc_path": path
+        }
+    });
+    spec.doc["generation"] = generation;
+    spec.task = artboard::doc_task(&spec.doc);
+    spec.control = artboard::legacy_control(&spec.doc);
+    Ok(RoundResult {
+        spec,
+        tokens: 0,
+        look_degraded: used_fallback,
+        task_degraded: used_fallback,
+        error: errors_all.join("；"),
+        variant: variant_status,
+        variant_note: String::new(),
+    })
+}
+
 /// Phase E bounded agent tool-loop round generation (opt-in via FORGE_AGENT_LOOP=1).
 /// Output contract / variant / safe fallback semantics mirror the legacy pipeline.
 async fn make_round_via_agent(

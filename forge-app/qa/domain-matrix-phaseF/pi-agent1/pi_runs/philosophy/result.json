@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "model": "deepseek/deepseek-flash",
+  "stop_reason": "exit",
+  "exit_code": 0,
+  "wall_ms": 4758,
+  "turns": 3,
+  "tool_counts": {
+    "write": 1,
+    "bash": 2
+  },
+  "tool_calls": [
+    {
+      "tool": "write",
+      "arg": "draft.json"
+    },
+    {
+      "tool": "bash",
+      "arg": "node validate.js draft.json --save draft.json"
+    },
+    {
+      "tool": "bash",
+      "arg": "cp draft.json artboard.json && node validate.js artboard.json --save artboard.json"
+    }
+  ],
+  "tokens": {
+    "input": 11847,
+    "output": 608,
+    "total": 12455
+  },
+  "artboard_source": "artboard",
+  "validation": {
+    "ok": true,
+    "issue_count": 0,
+    "issues": []
+  },
+  "has_artboard": true,
+  "has_draft": true,
+  "artboard_parse_ok": true,
+  "final_text": "DONE — `artboard.json` validates with ok:true.",
+  "stderr_tail": "",
+  "events_count": 545
+}

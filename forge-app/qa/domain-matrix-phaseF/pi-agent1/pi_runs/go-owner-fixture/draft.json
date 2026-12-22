@@ -1,0 +1,255 @@
+{
+  "answer_key": {
+    "points": [
+      {
+        "side": "black",
+        "x": 3,
+        "y": 5
+      },
+      {
+        "side": "black",
+        "x": 6,
+        "y": 5
+      },
+      {
+        "side": "black",
+        "x": 5,
+        "y": 3
+      },
+      {
+        "side": "black",
+        "x": 5,
+        "y": 6
+      }
+    ]
+  },
+  "content": [
+    {
+      "text": "棋子上、下、左、右紧邻的空交叉点，就是这枚棋子的“气”。相连成一块的同色棋子共用气：数一块棋的气时，看这块棋所有棋子外沿紧邻的空点，每点只算一次。",
+      "title": "气的定义",
+      "tone": "info",
+      "type": "callout"
+    },
+    {
+      "caption": "",
+      "scene": {
+        "caption": "",
+        "h": 9,
+        "kind": "board",
+        "marks": [],
+        "pieceTypes": [
+          {
+            "color": "#1B2026",
+            "glyph": "黑",
+            "id": "black",
+            "label": "黑",
+            "shape": "circle",
+            "side": "black",
+            "stroke": "#58616D"
+          },
+          {
+            "color": "#F4F1E6",
+            "glyph": "白",
+            "id": "white",
+            "label": "白",
+            "shape": "circle",
+            "side": "white",
+            "stroke": "#B7C1CA"
+          },
+          {
+            "color": "#2F7FD8",
+            "glyph": "气",
+            "id": "mark",
+            "label": "气",
+            "shape": "square",
+            "side": "black",
+            "stroke": "#58616D"
+          }
+        ],
+        "pieces": [
+          {
+            "side": "black",
+            "type": "black",
+            "x": 4,
+            "y": 4
+          },
+          {
+            "side": "black",
+            "type": "black",
+            "x": 5,
+            "y": 4
+          },
+          {
+            "side": "black",
+            "type": "black",
+            "x": 4,
+            "y": 5
+          },
+          {
+            "side": "black",
+            "type": "black",
+            "x": 5,
+            "y": 5
+          },
+          {
+            "side": "white",
+            "type": "white",
+            "x": 3,
+            "y": 4
+          },
+          {
+            "side": "white",
+            "type": "white",
+            "x": 4,
+            "y": 3
+          },
+          {
+            "side": "white",
+            "type": "white",
+            "x": 6,
+            "y": 4
+          },
+          {
+            "side": "white",
+            "type": "white",
+            "x": 4,
+            "y": 6
+          }
+        ],
+        "placement": "intersection",
+        "shape": "grid",
+        "showCoords": true,
+        "sides": [
+          "black",
+          "white"
+        ],
+        "stars": [],
+        "theme": "wood",
+        "w": 9
+      },
+      "type": "board"
+    },
+    {
+      "text": "棋盘为 9 路，坐标以左上角为 (0,0)，横向为 x、纵向为 y。盘上中央有一块相连的黑棋，四周紧贴着几枚白棋。请数出这块黑棋被白棋围住之外还剩的全部气点。",
+      "type": "markdown"
+    }
+  ],
+  "design": {
+    "difficulty": "easy",
+    "direction": "围棋对弈",
+    "goal": "独立完整下完一盘19路棋并复盘记谱",
+    "item": "摆出棋盘气数并数出气",
+    "source": "围棋入门 · 气与 liberties",
+    "title": "数气：找出黑棋一块棋的气"
+  },
+  "interaction": {
+    "canPickSides": false,
+    "defaultSide": "black",
+    "mode": "mark",
+    "multi": true,
+    "occupiedPolicy": "block",
+    "requiredCount": 4,
+    "sides": [
+      "black"
+    ],
+    "type": "board"
+  },
+  "scene": {
+    "caption": "",
+    "h": 9,
+    "kind": "board",
+    "marks": [],
+    "pieceTypes": [
+      {
+        "color": "#1B2026",
+        "glyph": "黑",
+        "id": "black",
+        "label": "黑",
+        "shape": "circle",
+        "side": "black",
+        "stroke": "#58616D"
+      },
+      {
+        "color": "#F4F1E6",
+        "glyph": "白",
+        "id": "white",
+        "label": "白",
+        "shape": "circle",
+        "side": "white",
+        "stroke": "#B7C1CA"
+      },
+      {
+        "color": "#2F7FD8",
+        "glyph": "气",
+        "id": "mark",
+        "label": "气",
+        "shape": "square",
+        "side": "black",
+        "stroke": "#58616D"
+      }
+    ],
+    "pieces": [
+      {
+        "side": "black",
+        "type": "black",
+        "x": 4,
+        "y": 4
+      },
+      {
+        "side": "black",
+        "type": "black",
+        "x": 5,
+        "y": 4
+      },
+      {
+        "side": "black",
+        "type": "black",
+        "x": 4,
+        "y": 5
+      },
+      {
+        "side": "black",
+        "type": "black",
+        "x": 5,
+        "y": 5
+      },
+      {
+        "side": "white",
+        "type": "white",
+        "x": 3,
+        "y": 4
+      },
+      {
+        "side": "white",
+        "type": "white",
+        "x": 4,
+        "y": 3
+      },
+      {
+        "side": "white",
+        "type": "white",
+        "x": 6,
+        "y": 4
+      },
+      {
+        "side": "white",
+        "type": "white",
+        "x": 4,
+        "y": 6
+      }
+    ],
+    "placement": "intersection",
+    "shape": "grid",
+    "showCoords": true,
+    "sides": [
+      "black",
+      "white"
+    ],
+    "stars": [],
+    "theme": "wood",
+    "w": 9
+  },
+  "schema_version": "artboard-1",
+  "task": "在棋盘上标出黑棋这一块的全部气点（每个气点点击一次）",
+  "verifier": "board-v1"
+}

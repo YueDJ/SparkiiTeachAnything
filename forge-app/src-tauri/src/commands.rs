@@ -1381,18 +1381,26 @@ async fn get_round_impl(token: &CancelToken, fresh: bool) -> Result<RoundView, S
                 .unwrap_or_default(),
         })
     };
-    let r = llm::make_round_cancellable_with_variant_dir(
-        &active,
-        &log.goal,
-        &item,
-        &log.recent.join("\n"),
-        &feed,
-        variant_input.as_ref(),
-        &p,
-        token,
-    )
-    .await
-    .map_err(|e| e.to_string())?;
+    let eval_doc_path = std::env::var("FORGE_PI_EVAL_DOC").unwrap_or_default();
+    let r = if !eval_doc_path.trim().is_empty() {
+        // Phase F experiment-only hook: consume a pre-generated ArtboardDoc
+        // (external Pi agent loop) through the same deterministic acceptance path.
+        llm::accept_eval_doc(&eval_doc_path, &active, &log.goal, &item, &p)
+            .map_err(|e| e.to_string())?
+    } else {
+        llm::make_round_cancellable_with_variant_dir(
+            &active,
+            &log.goal,
+            &item,
+            &log.recent.join("\n"),
+            &feed,
+            variant_input.as_ref(),
+            &p,
+            token,
+        )
+        .await
+        .map_err(|e| e.to_string())?
+    };
     if r.tokens > 0 {
         state::add_usage(r.tokens);
     }

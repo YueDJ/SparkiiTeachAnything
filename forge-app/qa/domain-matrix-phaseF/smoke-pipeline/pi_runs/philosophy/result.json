@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "model": "deepseek/deepseek-flash",
+  "stop_reason": "exit",
+  "exit_code": 0,
+  "wall_ms": 6478,
+  "turns": 4,
+  "tool_counts": {
+    "write": 1,
+    "bash": 2
+  },
+  "tool_calls": [
+    {
+      "tool": "write",
+      "arg": "draft.json"
+    },
+    {
+      "tool": "bash",
+      "arg": "cd . && node validate.js draft.json --save draft.json"
+    },
+    {
+      "tool": "bash",
+      "arg": "cd . && cp draft.json artboard.json && node validate.js artboard.json --save artboard.json"
+    }
+  ],
+  "tokens": {
+    "input": 16414,
+    "output": 861,
+    "total": 17275
+  },
+  "artboard_source": "artboard",
+  "validation": {
+    "ok": true,
+    "issue_count": 0,
+    "issues": []
+  },
+  "has_artboard": true,
+  "has_draft": true,
+  "artboard_parse_ok": true,
+  "final_text": "DONE — draft.json and artboard.json both validate with ok:true (text interaction, rubric-v1; argument with premises P1/P2 and conclusions C1–C3, task asks for the conclusion(s) conflicting with the premises).",
+  "stderr_tail": "",
+  "events_count": 796
+}

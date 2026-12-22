@@ -1,0 +1,1085 @@
+{
+  "id": "mechanics",
+  "category": "stem",
+  "name": "物理力学",
+  "ask": "我想学物理力学",
+  "started_at": "2026-12-22T08:37:07.255Z",
+  "fixed_inputs": {
+    "direction": "物理力学",
+    "goal": "能独立列方程求解一维牛顿力学题并核对单位",
+    "item": "在斜面示意图上圈出物块所受重力与支持力",
+    "map": [
+      "在斜面示意图上圈出物块所受重力与支持力",
+      "写出匀加速直线运动的三个基本方程",
+      "由v-t图计算斜线下的面积",
+      "用牛顿第二定律计算一维滑块的加速度",
+      "由初末速度算出物块动能变化量",
+      "用动量守恒计算两球碰撞后的速度",
+      "在杆图上标出各力到转轴的垂距",
+      "由角速度条件计算系统角动量"
+    ]
+  },
+  "pi": {
+    "model": "deepseek/deepseek-flash",
+    "tokens": {
+      "input": 33820,
+      "output": 3084,
+      "total": 36904
+    },
+    "wall_ms": 14312,
+    "turns": 6,
+    "stop_reason": "token_budget",
+    "exit_code": 1,
+    "tool_counts": {
+      "write": 1,
+      "bash": 4,
+      "edit": 1,
+      "read": 2
+    },
+    "tool_calls": [
+      {
+        "tool": "write",
+        "arg": "draft.json"
+      },
+      {
+        "tool": "bash",
+        "arg": "node compute.js \"const r=[{id:'r1',x:232,y:228,w:64,h:46},{id:'r2',x:238,y:296,w:48,h:58},{id:'r3',x:222,y:146,w:48,h:56},{id:'r4',x:306,y:226,w:62,h:48},{id:'r5',x:60,y:214,w:50,h:50}];function iou(a,b){const ix=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x));const iy=Math.max(0,Math.min(a."
+      },
+      {
+        "tool": "bash",
+        "arg": "node validate.js draft.json --save draft.json"
+      },
+      {
+        "tool": "bash",
+        "arg": "node compute.js \"const seg=[[261,310,261,208],[253,168,261,208],[345,244,261,208]];const reg=[['r1',232,228,64,46],['r2',238,296,48,58],['r3',222,146,48,56],['r4',306,226,62,48],['r5',60,214,50,50]];for(let i=0;i<seg.length;i++){for(const [id,x,y,w,h] of reg){let c=0;for(let t=0;t<=1;t+=0.01){const "
+      },
+      {
+        "tool": "edit",
+        "arg": "draft.json"
+      },
+      {
+        "tool": "bash",
+        "arg": "node compute.js \"const reg=[['r1',340,240,74,52],['r2',240,296,46,58],['r3',216,140,56,62],['r4',310,222,62,52],['r5',60,214,50,50]];let mx=0,mr='';for(let i=0;i<reg.length;i++)for(let j=i+1;j<reg.length;j++){const a=reg[i],b=reg[j];const ix=Math.max(0,Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1"
+      },
+      {
+        "tool": "read",
+        "arg": "draft.json"
+      },
+      {
+        "tool": "read",
+        "arg": "draft.json"
+      }
+    ],
+    "artboard_source": "draft_fallback",
+    "validation": {
+      "ok": true,
+      "issue_count": 0,
+      "issues": []
+    },
+    "final_text": "I'll start by writing the draft JSON now.",
+    "events_path": "pi_runs/mechanics/events.jsonl"
+  },
+  "clarify": {
+    "goal": "能独立列方程求解一维牛顿力学题并核对单位",
+    "reply": "学完要能独立列方程解一维牛顿力学题并核对单位，含受力分析、运动学、能量、动量、转动。",
+    "sections": [
+      "受力分析",
+      "运动学",
+      "能量守恒",
+      "动量守恒",
+      "转动与力矩"
+    ],
+    "map": [
+      "在斜面示意图上圈出物块所受重力与支持力",
+      "写出匀加速直线运动的三个基本方程",
+      "由v-t图计算斜线下的面积",
+      "用牛顿第二定律计算一维滑块的加速度",
+      "由初末速度算出物块动能变化量",
+      "用动量守恒计算两球碰撞后的速度",
+      "在杆图上标出各力到转轴的垂距",
+      "由角速度条件计算系统角动量"
+    ],
+    "suggested_name": "物理力学",
+    "degraded": false,
+    "error": "",
+    "map_note": ""
+  },
+  "direction": {
+    "name": "物理力学",
+    "goal": "能独立列方程求解一维牛顿力学题并核对单位"
+  },
+  "round": {
+    "active": "物理力学",
+    "goal": "能独立列方程求解一维牛顿力学题并核对单位",
+    "look_html": "",
+    "doc": {
+      "answer_key": {
+        "regions": [
+          "r2",
+          "r4"
+        ]
+      },
+      "content": [
+        {
+          "caption": "",
+          "scene": {
+            "backgroundSvg": "<svg viewBox=\"0 0 480 360\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"480\" height=\"360\" fill=\"#F7F9FC\"/><line x1=\"40\" y1=\"300\" x2=\"440\" y2=\"300\" stroke=\"#1B2026\" stroke-width=\"4\" fill=\"none\"/><polygon points=\"60,300 400,300 400,160\" fill=\"#DCE6F2\" stroke=\"#2F5EA8\" stroke-width=\"3\"/><rect x=\"232\" y=\"188\" width=\"58\" height=\"40\" transform=\"rotate(-24 232 228)\" fill=\"#F2C14E\" stroke=\"#8A6B12\" stroke-width=\"3\"/><g stroke-width=\"5\" fill=\"none\"><line x1=\"261\" y1=\"208\" x2=\"261\" y2=\"310\" stroke=\"#1B2026\"/><line x1=\"261\" y1=\"208\" x2=\"253\" y2=\"168\" stroke=\"#E4572E\"/><line x1=\"261\" y1=\"208\" x2=\"345\" y2=\"244\" stroke=\"#2E9E5B\"/></g><g fill=\"#1B2026\"><polygon points=\"261,318 253,300 269,300\" fill=\"#1B2026\"/></g><g fill=\"#E4572E\"><polygon points=\"250,160 256,176 264,166\" fill=\"#E4572E\"/></g><g fill=\"#2E9E5B\"><polygon points=\"352,238 336,238 342,253\" fill=\"#2E9E5B\"/></g></svg>",
+            "caption": "",
+            "height": 360,
+            "kind": "regions",
+            "regions": [
+              {
+                "h": 46,
+                "id": "r1",
+                "label": "1",
+                "shape": "rect",
+                "w": 64,
+                "x": 232,
+                "y": 228
+              },
+              {
+                "h": 58,
+                "id": "r2",
+                "label": "2",
+                "shape": "rect",
+                "w": 48,
+                "x": 238,
+                "y": 296
+              },
+              {
+                "h": 56,
+                "id": "r3",
+                "label": "3",
+                "shape": "rect",
+                "w": 48,
+                "x": 222,
+                "y": 146
+              },
+              {
+                "h": 48,
+                "id": "r4",
+                "label": "4",
+                "shape": "rect",
+                "w": 62,
+                "x": 306,
+                "y": 226
+              },
+              {
+                "h": 50,
+                "id": "r5",
+                "label": "5",
+                "shape": "rect",
+                "w": 50,
+                "x": 60,
+                "y": 214
+              }
+            ],
+            "width": 480
+          },
+          "type": "regions"
+        },
+        {
+          "text": "物块静止在斜面上。图中用箭头画出了作用在物块上的几个力：某个箭头从物块出发、竖直指向地面；某个箭头从接触面出发、垂直于斜面指向物块；其余箭头沿斜面或竖直向上。请判断每个箭头代表什么力，并圈出与重力、支持力对应的箭头。",
+          "type": "markdown"
+        },
+        {
+          "text": "重力竖直向下；支持力垂直于接触面（斜面）指向被支持的物体。",
+          "title": "判断要点",
+          "tone": "tip",
+          "type": "callout"
+        },
+        {
+          "caption": "斜面受力示意图",
+          "svg": "<svg viewBox=\"0 0 480 360\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"480\" height=\"360\" fill=\"#F7F9FC\"/><line x1=\"40\" y1=\"300\" x2=\"440\" y2=\"300\" stroke=\"#1B2026\" stroke-width=\"4\" fill=\"none\"/><polygon points=\"60,300 400,300 400,160\" fill=\"#DCE6F2\" stroke=\"#2F5EA8\" stroke-width=\"3\"/><rect x=\"232\" y=\"188\" width=\"58\" height=\"40\" transform=\"rotate(-24 232 228)\" fill=\"#F2C14E\" stroke=\"#8A6B12\" stroke-width=\"3\"/><g stroke-width=\"5\" fill=\"none\"><line x1=\"261\" y1=\"208\" x2=\"261\" y2=\"310\" stroke=\"#1B2026\"/><line x1=\"261\" y1=\"208\" x2=\"253\" y2=\"168\" stroke=\"#E4572E\"/><line x1=\"261\" y1=\"208\" x2=\"345\" y2=\"244\" stroke=\"#2E9E5B\"/></g><g fill=\"#1B2026\"><polygon points=\"261,318 253,300 269,300\" fill=\"#1B2026\"/></g><g fill=\"#E4572E\"><polygon points=\"250,160 256,176 264,166\" fill=\"#E4572E\"/></g><g fill=\"#2E9E5B\"><polygon points=\"352,238 336,238 342,253\" fill=\"#2E9E5B\"/></g></svg>",
+          "type": "svg"
+        }
+      ],
+      "design": {
+        "difficulty": "medium",
+        "direction": "物理力学",
+        "goal": "能独立列方程求解一维牛顿力学题并核对单位",
+        "item": "在斜面示意图上圈出物块所受重力与支持力",
+        "source": "物理力学 · 一维受力分析",
+        "title": "斜面受力：找出重力与支持力"
+      },
+      "generation": {
+        "attempts": 1,
+        "critic": null,
+        "degraded": false,
+        "fact_critic": null,
+        "fallback": false,
+        "fallback_reason": "",
+        "final_prompt_version": "pi-eval-v1",
+        "pi_eval": {
+          "accepted": true,
+          "auto_redacted": false,
+          "doc_path": "C:\\Users\\YDJ\\AppData\\Local\\Temp\\sparky-domain-matrix-23196-1797928547033\\pending_eval_doc.json",
+          "source": "pi-agent"
+        },
+        "prompt_version": "artboard-v1",
+        "render_check": {
+          "board": null,
+          "components": [
+            "regions",
+            "markdown",
+            "callout",
+            "svg"
+          ],
+          "interaction": "regions",
+          "pathCount": 0,
+          "pathsWithFill": 0,
+          "svgCount": 1,
+          "targets": 5,
+          "textLen": 137
+        },
+        "repairs": 0,
+        "tokens": 0,
+        "validation_errors": [],
+        "variant": ""
+      },
+      "interaction": {
+        "mode": "select",
+        "multi": true,
+        "requiredCount": 2,
+        "type": "regions"
+      },
+      "scene": {
+        "backgroundSvg": "<svg viewBox=\"0 0 480 360\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"480\" height=\"360\" fill=\"#F7F9FC\"/><line x1=\"40\" y1=\"300\" x2=\"440\" y2=\"300\" stroke=\"#1B2026\" stroke-width=\"4\" fill=\"none\"/><polygon points=\"60,300 400,300 400,160\" fill=\"#DCE6F2\" stroke=\"#2F5EA8\" stroke-width=\"3\"/><rect x=\"232\" y=\"188\" width=\"58\" height=\"40\" transform=\"rotate(-24 232 228)\" fill=\"#F2C14E\" stroke=\"#8A6B12\" stroke-width=\"3\"/><g stroke-width=\"5\" fill=\"none\"><line x1=\"261\" y1=\"208\" x2=\"261\" y2=\"310\" stroke=\"#1B2026\"/><line x1=\"261\" y1=\"208\" x2=\"253\" y2=\"168\" stroke=\"#E4572E\"/><line x1=\"261\" y1=\"208\" x2=\"345\" y2=\"244\" stroke=\"#2E9E5B\"/></g><g fill=\"#1B2026\"><polygon points=\"261,318 253,300 269,300\" fill=\"#1B2026\"/></g><g fill=\"#E4572E\"><polygon points=\"250,160 256,176 264,166\" fill=\"#E4572E\"/></g><g fill=\"#2E9E5B\"><polygon points=\"352,238 336,238 342,253\" fill=\"#2E9E5B\"/></g></svg>",
+        "caption": "",
+        "height": 360,
+        "kind": "regions",
+        "regions": [
+          {
+            "h": 46,
+            "id": "r1",
+            "label": "1",
+            "shape": "rect",
+            "w": 64,
+            "x": 232,
+            "y": 228
+          },
+          {
+            "h": 58,
+            "id": "r2",
+            "label": "2",
+            "shape": "rect",
+            "w": 48,
+            "x": 238,
+            "y": 296
+          },
+          {
+            "h": 56,
+            "id": "r3",
+            "label": "3",
+            "shape": "rect",
+            "w": 48,
+            "x": 222,
+            "y": 146
+          },
+          {
+            "h": 48,
+            "id": "r4",
+            "label": "4",
+            "shape": "rect",
+            "w": 62,
+            "x": 306,
+            "y": 226
+          },
+          {
+            "h": 50,
+            "id": "r5",
+            "label": "5",
+            "shape": "rect",
+            "w": 50,
+            "x": 60,
+            "y": 214
+          }
+        ],
+        "width": 480
+      },
+      "schema_version": "artboard-1",
+      "task": "在斜面示意图中，圈出物块受到的重力和斜面支持力这两个力",
+      "verifier": "regions-v1"
+    },
+    "task": "在斜面示意图中，圈出物块受到的重力和斜面支持力这两个力",
+    "control": {
+      "artboard_doc": {
+        "answer_key": {
+          "regions": [
+            "r2",
+            "r4"
+          ]
+        },
+        "content": [
+          {
+            "caption": "",
+            "scene": {
+              "backgroundSvg": "<svg viewBox=\"0 0 480 360\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"480\" height=\"360\" fill=\"#F7F9FC\"/><line x1=\"40\" y1=\"300\" x2=\"440\" y2=\"300\" stroke=\"#1B2026\" stroke-width=\"4\" fill=\"none\"/><polygon points=\"60,300 400,300 400,160\" fill=\"#DCE6F2\" stroke=\"#2F5EA8\" stroke-width=\"3\"/><rect x=\"232\" y=\"188\" width=\"58\" height=\"40\" transform=\"rotate(-24 232 228)\" fill=\"#F2C14E\" stroke=\"#8A6B12\" stroke-width=\"3\"/><g stroke-width=\"5\" fill=\"none\"><line x1=\"261\" y1=\"208\" x2=\"261\" y2=\"310\" stroke=\"#1B2026\"/><line x1=\"261\" y1=\"208\" x2=\"253\" y2=\"168\" stroke=\"#E4572E\"/><line x1=\"261\" y1=\"208\" x2=\"345\" y2=\"244\" stroke=\"#2E9E5B\"/></g><g fill=\"#1B2026\"><polygon points=\"261,318 253,300 269,300\" fill=\"#1B2026\"/></g><g fill=\"#E4572E\"><polygon points=\"250,160 256,176 264,166\" fill=\"#E4572E\"/></g><g fill=\"#2E9E5B\"><polygon points=\"352,238 336,238 342,253\" fill=\"#2E9E5B\"/></g></svg>",
+              "caption": "",
+              "height": 360,
+              "kind": "regions",
+              "regions": [
+                {
+                  "h": 46,
+                  "id": "r1",
+                  "label": "1",
+                  "shape": "rect",
+                  "w": 64,
+                  "x": 232,
+                  "y": 228
+                },
+                {
+                  "h": 58,
+                  "id": "r2",
+                  "label": "2",
+                  "shape": "rect",
+                  "w": 48,
+                  "x": 238,
+                  "y": 296
+                },
+                {
+                  "h": 56,
+                  "id": "r3",
+                  "label": "3",
+                  "shape": "rect",
+                  "w": 48,
+                  "x": 222,
+                  "y": 146
+                },
+                {
+                  "h": 48,
+                  "id": "r4",
+                  "label": "4",
+                  "shape": "rect",
+                  "w": 62,
+                  "x": 306,
+                  "y": 226
+                },
+                {
+                  "h": 50,
+                  "id": "r5",
+                  "label": "5",
+                  "shape": "rect",
+                  "w": 50,
+                  "x": 60,
+                  "y": 214
+                }
+              ],
+              "width": 480
+            },
+            "type": "regions"
+          },
+          {
+            "text": "物块静止在斜面上。图中用箭头画出了作用在物块上的几个力：某个箭头从物块出发、竖直指向地面；某个箭头从接触面出发、垂直于斜面指向物块；其余箭头沿斜面或竖直向上。请判断每个箭头代表什么力，并圈出与重力、支持力对应的箭头。",
+            "type": "markdown"
+          },
+          {
+            "text": "重力竖直向下；支持力垂直于接触面（斜面）指向被支持的物体。",
+            "title": "判断要点",
+            "tone": "tip",
+            "type": "callout"
+          },
+          {
+            "caption": "斜面受力示意图",
+            "svg": "<svg viewBox=\"0 0 480 360\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"480\" height=\"360\" fill=\"#F7F9FC\"/><line x1=\"40\" y1=\"300\" x2=\"440\" y2=\"300\" stroke=\"#1B2026\" stroke-width=\"4\" fill=\"none\"/><polygon points=\"60,300 400,300 400,160\" fill=\"#DCE6F2\" stroke=\"#2F5EA8\" stroke-width=\"3\"/><rect x=\"232\" y=\"188\" width=\"58\" height=\"40\" transform=\"rotate(-24 232 228)\" fill=\"#F2C14E\" stroke=\"#8A6B12\" stroke-width=\"3\"/><g stroke-width=\"5\" fill=\"none\"><line x1=\"261\" y1=\"208\" x2=\"261\" y2=\"310\" stroke=\"#1B2026\"/><line x1=\"261\" y1=\"208\" x2=\"253\" y2=\"168\" stroke=\"#E4572E\"/><line x1=\"261\" y1=\"208\" x2=\"345\" y2=\"244\" stroke=\"#2E9E5B\"/></g><g fill=\"#1B2026\"><polygon points=\"261,318 253,300 269,300\" fill=\"#1B2026\"/></g><g fill=\"#E4572E\"><polygon points=\"250,160 256,176 264,166\" fill=\"#E4572E\"/></g><g fill=\"#2E9E5B\"><polygon points=\"352,238 336,238 342,253\" fill=\"#2E9E5B\"/></g></svg>",
+            "type": "svg"
+          }
+        ],
+        "design": {
+          "difficulty": "medium",
+          "direction": "物理力学",
+          "goal": "能独立列方程求解一维牛顿力学题并核对单位",
+          "item": "在斜面示意图上圈出物块所受重力与支持力",
+          "source": "物理力学 · 一维受力分析",
+          "title": "斜面受力：找出重力与支持力"
+        },
+        "generation": {
+          "attempts": 1,
+          "critic": null,
+          "degraded": false,
+          "fact_critic": null,
+          "fallback": false,
+          "fallback_reason": "",
+          "final_prompt_version": "pi-eval-v1",
+          "pi_eval": {
+            "accepted": true,
+            "auto_redacted": false,
+            "doc_path": "C:\\Users\\YDJ\\AppData\\Local\\Temp\\sparky-domain-matrix-23196-1797928547033\\pending_eval_doc.json",
+            "source": "pi-agent"
+          },
+          "prompt_version": "artboard-v1",
+          "render_check": {
+            "board": null,
+            "components": [
+              "regions",
+              "markdown",
+              "callout",
+              "svg"
+            ],
+            "interaction": "regions",
+            "pathCount": 0,
+            "pathsWithFill": 0,
+            "svgCount": 1,
+            "targets": 5,
+            "textLen": 137
+          },
+          "repairs": 0,
+          "tokens": 0,
+          "validation_errors": [],
+          "variant": ""
+        },
+        "interaction": {
+          "mode": "select",
+          "multi": true,
+          "requiredCount": 2,
+          "type": "regions"
+        },
+        "scene": {
+          "backgroundSvg": "<svg viewBox=\"0 0 480 360\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"480\" height=\"360\" fill=\"#F7F9FC\"/><line x1=\"40\" y1=\"300\" x2=\"440\" y2=\"300\" stroke=\"#1B2026\" stroke-width=\"4\" fill=\"none\"/><polygon points=\"60,300 400,300 400,160\" fill=\"#DCE6F2\" stroke=\"#2F5EA8\" stroke-width=\"3\"/><rect x=\"232\" y=\"188\" width=\"58\" height=\"40\" transform=\"rotate(-24 232 228)\" fill=\"#F2C14E\" stroke=\"#8A6B12\" stroke-width=\"3\"/><g stroke-width=\"5\" fill=\"none\"><line x1=\"261\" y1=\"208\" x2=\"261\" y2=\"310\" stroke=\"#1B2026\"/><line x1=\"261\" y1=\"208\" x2=\"253\" y2=\"168\" stroke=\"#E4572E\"/><line x1=\"261\" y1=\"208\" x2=\"345\" y2=\"244\" stroke=\"#2E9E5B\"/></g><g fill=\"#1B2026\"><polygon points=\"261,318 253,300 269,300\" fill=\"#1B2026\"/></g><g fill=\"#E4572E\"><polygon points=\"250,160 256,176 264,166\" fill=\"#E4572E\"/></g><g fill=\"#2E9E5B\"><polygon points=\"352,238 336,238 342,253\" fill=\"#2E9E5B\"/></g></svg>",
+          "caption": "",
+          "height": 360,
+          "kind": "regions",
+          "regions": [
+            {
+              "h": 46,
+              "id": "r1",
+              "label": "1",
+              "shape": "rect",
+              "w": 64,
+              "x": 232,
+              "y": 228
+            },
+            {
+              "h": 58,
+              "id": "r2",
+              "label": "2",
+              "shape": "rect",
+              "w": 48,
+              "x": 238,
+              "y": 296
+            },
+            {
+              "h": 56,
+              "id": "r3",
+              "label": "3",
+              "shape": "rect",
+              "w": 48,
+              "x": 222,
+              "y": 146
+            },
+            {
+              "h": 48,
+              "id": "r4",
+              "label": "4",
+              "shape": "rect",
+              "w": 62,
+              "x": 306,
+              "y": 226
+            },
+            {
+              "h": 50,
+              "id": "r5",
+              "label": "5",
+              "shape": "rect",
+              "w": 50,
+              "x": 60,
+              "y": 214
+            }
+          ],
+          "width": 480
+        },
+        "schema_version": "artboard-1",
+        "task": "在斜面示意图中，圈出物块受到的重力和斜面支持力这两个力",
+        "verifier": "regions-v1"
+      },
+      "interaction": {
+        "mode": "select",
+        "multi": true,
+        "requiredCount": 2,
+        "type": "regions"
+      },
+      "regions": [
+        "r2",
+        "r4"
+      ],
+      "type": "text"
+    },
+    "items": [
+      {
+        "text": "在斜面示意图上圈出物块所受重力与支持力",
+        "state": " "
+      },
+      {
+        "text": "写出匀加速直线运动的三个基本方程",
+        "state": " "
+      },
+      {
+        "text": "由v-t图计算斜线下的面积",
+        "state": " "
+      },
+      {
+        "text": "用牛顿第二定律计算一维滑块的加速度",
+        "state": " "
+      },
+      {
+        "text": "由初末速度算出物块动能变化量",
+        "state": " "
+      },
+      {
+        "text": "用动量守恒计算两球碰撞后的速度",
+        "state": " "
+      },
+      {
+        "text": "在杆图上标出各力到转轴的垂距",
+        "state": " "
+      },
+      {
+        "text": "由角速度条件计算系统角动量",
+        "state": " "
+      }
+    ],
+    "done": 0,
+    "total": 8,
+    "recent": [],
+    "no_more": false,
+    "look_degraded": false,
+    "task_degraded": false,
+    "degraded": false,
+    "error": "",
+    "hint_max": 2,
+    "hint_used": 0,
+    "hint_remaining": 2,
+    "hint_submitted": false,
+    "hints": [],
+    "policy_version": "scaffold-v1",
+    "item_state": " ",
+    "feedback_tier": "standard",
+    "misconception_feed": "",
+    "round_kind": "",
+    "variant": "",
+    "variant_note": "",
+    "variant_prompt": "",
+    "item_index": 0,
+    "resumed_feedback": null,
+    "resumed_did": "",
+    "resumed_review": null
+  },
+  "pi_duration_ms": 14341,
+  "llm_calls": [],
+  "trace": [
+    {
+      "ts": "2026-12-22T08:37:21.621727300+00:00",
+      "stage": "round.validate",
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": "deepseek-flash",
+      "prompt_version": "pi-eval-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true,
+      "note": "issues=0"
+    },
+    {
+      "ts": "2026-12-22T08:37:21.622045400+00:00",
+      "stage": "round.render_check",
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": "deepseek-flash",
+      "prompt_version": "pi-eval-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true,
+      "note": "{\"board\":null,\"components\":[\"regions\",\"markdown\",\"callout\",\"svg\"],\"interaction\":\"regions\",\"pathCount\":0,\"pathsWithFill\":0,\"svgCount\":1,\"targets\":5,\"textLen\":137}"
+    }
+  ],
+  "dom": {
+    "viewport": {
+      "w": 814,
+      "h": 820
+    },
+    "surface": {
+      "x": 0,
+      "y": 0,
+      "w": 778,
+      "h": 784,
+      "scrollWidth": 778,
+      "clientWidth": 778,
+      "scrollHeight": 946,
+      "clientHeight": 784
+    },
+    "bodyScrollWidth": 814,
+    "look": {
+      "text": "1\n2\n3\n4\n5\n\n物块静止在斜面上。图中用箭头画出了作用在物块上的几个力：某个箭头从物块出发、竖直指向地面；某个箭头从接触面出发、垂直于斜面指向物块；其余箭头沿斜面或竖直向上。请判断每个箭头代表什么力，并圈出与重力、支持力对应的箭头。\n\n判断要点\n\n重力竖直向下；支持力垂直于接触面（斜面）指向被支持的物体。\n\n斜面受力示意图",
+      "textLen": 165,
+      "htmlLen": 3734,
+      "rect": {
+        "w": 303,
+        "h": 808
+      },
+      "svgCount": 2,
+      "imgCount": 0,
+      "svgHasViewBox": true,
+      "shapes": [
+        {
+          "tag": "rect",
+          "fill": "rgb(247, 249, 252)",
+          "stroke": "none",
+          "fillAttr": "#F7F9FC",
+          "strokeAttr": null,
+          "w": 303,
+          "h": 227
+        },
+        {
+          "tag": "line",
+          "fill": "none",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": "none",
+          "strokeAttr": "#1B2026",
+          "w": 253,
+          "h": 0
+        },
+        {
+          "tag": "polygon",
+          "fill": "rgb(220, 230, 242)",
+          "stroke": "rgb(47, 94, 168)",
+          "fillAttr": "#DCE6F2",
+          "strokeAttr": "#2F5EA8",
+          "w": 215,
+          "h": 88
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(242, 193, 78)",
+          "stroke": "rgb(138, 107, 18)",
+          "fillAttr": "#F2C14E",
+          "strokeAttr": "#8A6B12",
+          "w": 44,
+          "h": 38
+        },
+        {
+          "tag": "line",
+          "fill": "none",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 0,
+          "h": 64
+        },
+        {
+          "tag": "line",
+          "fill": "none",
+          "stroke": "rgb(228, 87, 46)",
+          "fillAttr": null,
+          "strokeAttr": "#E4572E",
+          "w": 5,
+          "h": 25
+        },
+        {
+          "tag": "line",
+          "fill": "none",
+          "stroke": "rgb(46, 158, 91)",
+          "fillAttr": null,
+          "strokeAttr": "#2E9E5B",
+          "w": 53,
+          "h": 23
+        },
+        {
+          "tag": "polygon",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 10,
+          "h": 11
+        },
+        {
+          "tag": "polygon",
+          "fill": "rgb(228, 87, 46)",
+          "stroke": "none",
+          "fillAttr": "#E4572E",
+          "strokeAttr": null,
+          "w": 9,
+          "h": 10
+        },
+        {
+          "tag": "polygon",
+          "fill": "rgb(46, 158, 91)",
+          "stroke": "none",
+          "fillAttr": "#2E9E5B",
+          "strokeAttr": null,
+          "w": 10,
+          "h": 9
+        },
+        {
+          "tag": "rect",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 40,
+          "h": 29
+        },
+        {
+          "tag": "rect",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 30,
+          "h": 37
+        },
+        {
+          "tag": "rect",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 30,
+          "h": 35
+        },
+        {
+          "tag": "rect",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 39,
+          "h": 30
+        },
+        {
+          "tag": "rect",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(247, 249, 252)",
+          "stroke": "none",
+          "fillAttr": "#F7F9FC",
+          "strokeAttr": null,
+          "w": 303,
+          "h": 227
+        },
+        {
+          "tag": "line",
+          "fill": "none",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": "none",
+          "strokeAttr": "#1B2026",
+          "w": 253,
+          "h": 0
+        },
+        {
+          "tag": "polygon",
+          "fill": "rgb(220, 230, 242)",
+          "stroke": "rgb(47, 94, 168)",
+          "fillAttr": "#DCE6F2",
+          "strokeAttr": "#2F5EA8",
+          "w": 215,
+          "h": 88
+        },
+        {
+          "tag": "rect",
+          "fill": "rgb(242, 193, 78)",
+          "stroke": "rgb(138, 107, 18)",
+          "fillAttr": "#F2C14E",
+          "strokeAttr": "#8A6B12",
+          "w": 44,
+          "h": 38
+        },
+        {
+          "tag": "line",
+          "fill": "none",
+          "stroke": "rgb(27, 32, 38)",
+          "fillAttr": null,
+          "strokeAttr": "#1B2026",
+          "w": 0,
+          "h": 64
+        },
+        {
+          "tag": "line",
+          "fill": "none",
+          "stroke": "rgb(228, 87, 46)",
+          "fillAttr": null,
+          "strokeAttr": "#E4572E",
+          "w": 5,
+          "h": 25
+        },
+        {
+          "tag": "line",
+          "fill": "none",
+          "stroke": "rgb(46, 158, 91)",
+          "fillAttr": null,
+          "strokeAttr": "#2E9E5B",
+          "w": 53,
+          "h": 23
+        },
+        {
+          "tag": "polygon",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 10,
+          "h": 11
+        },
+        {
+          "tag": "polygon",
+          "fill": "rgb(228, 87, 46)",
+          "stroke": "none",
+          "fillAttr": "#E4572E",
+          "strokeAttr": null,
+          "w": 9,
+          "h": 10
+        },
+        {
+          "tag": "polygon",
+          "fill": "rgb(46, 158, 91)",
+          "stroke": "none",
+          "fillAttr": "#2E9E5B",
+          "strokeAttr": null,
+          "w": 10,
+          "h": 9
+        }
+      ],
+      "filledPaths": 0,
+      "rawFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "renderedFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "overflowKids": [],
+      "docComponentTypes": [
+        "regions",
+        "markdown",
+        "callout",
+        "svg"
+      ],
+      "docSvgComponents": 1,
+      "docBoardComponents": 0
+    },
+    "taskPresent": true,
+    "taskText": "在斜面示意图中，圈出物块受到的重力和斜面支持力这两个力",
+    "control": {
+      "rawType": "regions",
+      "interactionMode": "select",
+      "interactionSides": [],
+      "canPickSides": false,
+      "boardW": null,
+      "boardH": null,
+      "boardDom": false,
+      "boardSvg": false,
+      "boardCells": 0,
+      "boardCircles": 0,
+      "circleStats": {},
+      "pieceStats": {},
+      "pieceCount": 0,
+      "pieceTypes": [],
+      "pieceCountDoc": 0,
+      "sideButtons": 0,
+      "picksRendered": 0,
+      "regionTargets": 5,
+      "regionCountDoc": 5,
+      "canvasDom": false,
+      "canvasTools": 0,
+      "goCap": "",
+      "opts": 0,
+      "choiceOn": 0,
+      "tbox": false,
+      "codebox": false,
+      "submitDisabled": true
+    },
+    "renderCheck": {
+      "ok": true,
+      "issues": [],
+      "metrics": {
+        "svgCount": 2,
+        "pathCount": 0,
+        "defaultBlackPaths": 0,
+        "imgCount": 0,
+        "interaction": "regions",
+        "regionTargets": 5,
+        "regionExpected": 5,
+        "overflow": []
+      }
+    },
+    "hintsBtn": true,
+    "clickableActs": {
+      "dir": 9,
+      "log": 1,
+      "region": 5,
+      "cancel": 1,
+      "hint": 1,
+      "submit": 1
+    },
+    "feedbackPresent": false,
+    "degradedBadge": "",
+    "contentTextPreview": "接上下文上次卡点：还没有记录（先完成第一轮） · 当前进度：进度 0/8 · 当前：在斜面示意图上圈出物块所受重力与支持力\n1\n2\n3\n4\n5\n\n物块静止在斜面上。图中用箭头画出了作用在物块上的几个力：某个箭头从物块出发、竖直指向地面；某个箭头从接触面出发、垂直于斜面指向物块；其余箭头沿斜面或竖直向上。请判断每个箭头代表什么力，并圈出与重力、支持力对应的箭头。\n\n判断要点\n\n重力竖直向下；支持力垂直于接触面（斜面）指向被支持的物体。\n\n斜面受力示意图\n在斜面示意图中，圈出物块受到的重力和斜面支持力这两个力\n1\n2\n3\n4\n5\n·\n提示 · 剩余 2/2\n提交"
+  },
+  "screenshot": "screenshots/mechanics.png",
+  "interaction": {
+    "kind": "regions",
+    "clicked": true,
+    "before": {
+      "targets": 5,
+      "cap": "·"
+    },
+    "after": {
+      "on": 1,
+      "cap": "r1",
+      "submitDisabled": false
+    },
+    "ok": true
+  },
+  "checks": {
+    "doc_present": true,
+    "doc_content_types": [
+      "regions",
+      "markdown",
+      "callout",
+      "svg"
+    ],
+    "doc_generation": {
+      "attempts": 1,
+      "critic": null,
+      "degraded": false,
+      "fact_critic": null,
+      "fallback": false,
+      "fallback_reason": "",
+      "final_prompt_version": "pi-eval-v1",
+      "pi_eval": {
+        "accepted": true,
+        "auto_redacted": false,
+        "doc_path": "C:\\Users\\YDJ\\AppData\\Local\\Temp\\sparky-domain-matrix-23196-1797928547033\\pending_eval_doc.json",
+        "source": "pi-agent"
+      },
+      "prompt_version": "artboard-v1",
+      "render_check": {
+        "board": null,
+        "components": [
+          "regions",
+          "markdown",
+          "callout",
+          "svg"
+        ],
+        "interaction": "regions",
+        "pathCount": 0,
+        "pathsWithFill": 0,
+        "svgCount": 1,
+        "targets": 5,
+        "textLen": 137
+      },
+      "repairs": 0,
+      "tokens": 0,
+      "validation_errors": [],
+      "variant": ""
+    },
+    "doc_critic_scores": null,
+    "doc_repairs": 0,
+    "doc_attempts": 1,
+    "doc_fallback": false,
+    "doc_verifier": "regions-v1",
+    "clarify_ok": true,
+    "round_ok": true,
+    "control_type": "regions",
+    "control_matches_dom": true,
+    "board_cells": 0,
+    "board_size": null,
+    "board_w": null,
+    "board_h": null,
+    "board_shape": "",
+    "board_theme": "",
+    "board_placement": "",
+    "board_pieces_total": 0,
+    "board_stones_total": 0,
+    "board_stone_types": [],
+    "board_piece_types": [],
+    "board_piece_type_count": 0,
+    "board_distinct_piece_colors": 0,
+    "board_sides": [],
+    "board_can_pick_sides": false,
+    "board_side_buttons": 0,
+    "board_interaction_mode": "select",
+    "board_stones_with_color_field": 0,
+    "board_stones_colorless": 0,
+    "board_rendered_black": 0,
+    "board_rendered_white": 0,
+    "board_rendered_pieces": 0,
+    "board_piece_render_matches": true,
+    "board_click_targets": 0,
+    "board_picks_rendered": 0,
+    "task_mentions_white_or_black": false,
+    "task_mentions_stone_color_but_colorless": false,
+    "task_requires_place_side": "",
+    "board_side_choice_available": true,
+    "board_renders_white_and_black": false,
+    "look_filled_paths_default_black": 0,
+    "look_svg_count": 2,
+    "look_img_count": 0,
+    "look_text_len": 165,
+    "look_shape_count": 25,
+    "look_has_diagram": true,
+    "sanitizer_removed_something": false,
+    "look_raw_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "look_rendered_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "render_check_ok": true,
+    "render_check_issues": [],
+    "render_check_metrics": {
+      "svgCount": 2,
+      "pathCount": 0,
+      "defaultBlackPaths": 0,
+      "imgCount": 0,
+      "interaction": "regions",
+      "regionTargets": 5,
+      "regionExpected": 5,
+      "overflow": []
+    },
+    "layout_overflow": false,
+    "look_contains_answer_or_options": false,
+    "look_mentions_answer_like_phrase": false,
+    "task_heuristic_needs_visual": true,
+    "control_is_text": false,
+    "visual_expected_but_text_control": false,
+    "interaction_ok": true,
+    "look_task_item_present": {
+      "goal": "能独立列方程求解一维牛顿力学题并核对单位",
+      "item_index": 0,
+      "item_text": "在斜面示意图上圈出物块所受重力与支持力",
+      "task": "在斜面示意图中，圈出物块受到的重力和斜面支持力这两个力"
+    },
+    "task_mentions_color": false,
+    "all_ok_basic": true
+  },
+  "item_text": "在斜面示意图上圈出物块所受重力与支持力",
+  "app_duration_ms": 15224,
+  "duration_ms": 29565
+}

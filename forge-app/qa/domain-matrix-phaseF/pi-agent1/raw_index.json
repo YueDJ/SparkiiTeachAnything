@@ -1,0 +1,162 @@
+{
+  "generated_at": "2026-12-22T08:37:22.646Z",
+  "app": "C:\\Users\\YDJ\\orca\\workspaces\\Forge\\rusalka\\forge-app\\src-tauri\\target\\debug\\forge.exe",
+  "model": "pi-agent deepseek/deepseek-flash + deterministic acceptance (no LLM in app path)",
+  "domains": 9,
+  "with_second_round": false,
+  "records": [
+    {
+      "id": "go-owner-fixture",
+      "category": "board",
+      "name": "围棋对弈",
+      "error": "",
+      "screenshot": "screenshots/go-owner-fixture.png",
+      "pi": {
+        "tokens": {
+          "input": 22312,
+          "output": 1289,
+          "total": 23601
+        },
+        "turns": 5,
+        "wall_ms": 7048,
+        "stop_reason": "exit"
+      }
+    },
+    {
+      "id": "negotiation",
+      "category": "business",
+      "name": "谈判",
+      "error": "",
+      "screenshot": "screenshots/negotiation.png",
+      "pi": {
+        "tokens": {
+          "input": 18119,
+          "output": 1427,
+          "total": 19546
+        },
+        "turns": 4,
+        "wall_ms": 7995,
+        "stop_reason": "exit"
+      }
+    },
+    {
+      "id": "philosophy",
+      "category": "humanities",
+      "name": "哲学",
+      "error": "",
+      "screenshot": "screenshots/philosophy.png",
+      "pi": {
+        "tokens": {
+          "input": 11847,
+          "output": 608,
+          "total": 12455
+        },
+        "turns": 3,
+        "wall_ms": 4758,
+        "stop_reason": "exit"
+      }
+    },
+    {
+      "id": "algorithms",
+      "category": "stem",
+      "name": "算法与数据结构",
+      "error": "",
+      "screenshot": "screenshots/algorithms.png",
+      "pi": {
+        "tokens": {
+          "input": 20431,
+          "output": 774,
+          "total": 21205
+        },
+        "turns": 5,
+        "wall_ms": 6100,
+        "stop_reason": "exit"
+      }
+    },
+    {
+      "id": "film-language",
+      "category": "arts",
+      "name": "电影镜头语言",
+      "error": "",
+      "screenshot": "screenshots/film-language.png",
+      "pi": {
+        "tokens": {
+          "input": 31734,
+          "output": 2473,
+          "total": 34207
+        },
+        "turns": 6,
+        "wall_ms": 12546,
+        "stop_reason": "token_budget"
+      }
+    },
+    {
+      "id": "piano-theory",
+      "category": "arts",
+      "name": "钢琴乐理",
+      "error": "",
+      "screenshot": "screenshots/piano-theory.png",
+      "pi": {
+        "tokens": {
+          "input": 17137,
+          "output": 1094,
+          "total": 18231
+        },
+        "turns": 4,
+        "wall_ms": 6671,
+        "stop_reason": "exit"
+      }
+    },
+    {
+      "id": "color-theory",
+      "category": "arts",
+      "name": "色彩理论",
+      "error": "",
+      "screenshot": "screenshots/color-theory.png",
+      "pi": {
+        "tokens": {
+          "input": 30377,
+          "output": 4080,
+          "total": 34457
+        },
+        "turns": 5,
+        "wall_ms": 15209,
+        "stop_reason": "token_budget"
+      }
+    },
+    {
+      "id": "junior-math",
+      "category": "stem",
+      "name": "初中数学",
+      "error": "",
+      "screenshot": "screenshots/junior-math.png",
+      "pi": {
+        "tokens": {
+          "input": 30360,
+          "output": 2117,
+          "total": 32477
+        },
+        "turns": 5,
+        "wall_ms": 8781,
+        "stop_reason": "token_budget"
+      }
+    },
+    {
+      "id": "mechanics",
+      "category": "stem",
+      "name": "物理力学",
+      "error": "",
+      "screenshot": "screenshots/mechanics.png",
+      "pi": {
+        "tokens": {
+          "input": 33820,
+          "output": 3084,
+          "total": 36904
+        },
+        "turns": 6,
+        "wall_ms": 14312,
+        "stop_reason": "token_budget"
+      }
+    }
+  ]
+}

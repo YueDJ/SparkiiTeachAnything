@@ -1,0 +1,65 @@
+{
+  "ok": true,
+  "model": "deepseek/deepseek-flash",
+  "stop_reason": "token_budget",
+  "exit_code": 1,
+  "wall_ms": 14312,
+  "turns": 6,
+  "tool_counts": {
+    "write": 1,
+    "bash": 4,
+    "edit": 1,
+    "read": 2
+  },
+  "tool_calls": [
+    {
+      "tool": "write",
+      "arg": "draft.json"
+    },
+    {
+      "tool": "bash",
+      "arg": "node compute.js \"const r=[{id:'r1',x:232,y:228,w:64,h:46},{id:'r2',x:238,y:296,w:48,h:58},{id:'r3',x:222,y:146,w:48,h:56},{id:'r4',x:306,y:226,w:62,h:48},{id:'r5',x:60,y:214,w:50,h:50}];function iou(a,b){const ix=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x));const iy=Math.max(0,Math.min(a."
+    },
+    {
+      "tool": "bash",
+      "arg": "node validate.js draft.json --save draft.json"
+    },
+    {
+      "tool": "bash",
+      "arg": "node compute.js \"const seg=[[261,310,261,208],[253,168,261,208],[345,244,261,208]];const reg=[['r1',232,228,64,46],['r2',238,296,48,58],['r3',222,146,48,56],['r4',306,226,62,48],['r5',60,214,50,50]];for(let i=0;i<seg.length;i++){for(const [id,x,y,w,h] of reg){let c=0;for(let t=0;t<=1;t+=0.01){const "
+    },
+    {
+      "tool": "edit",
+      "arg": "draft.json"
+    },
+    {
+      "tool": "bash",
+      "arg": "node compute.js \"const reg=[['r1',340,240,74,52],['r2',240,296,46,58],['r3',216,140,56,62],['r4',310,222,62,52],['r5',60,214,50,50]];let mx=0,mr='';for(let i=0;i<reg.length;i++)for(let j=i+1;j<reg.length;j++){const a=reg[i],b=reg[j];const ix=Math.max(0,Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1"
+    },
+    {
+      "tool": "read",
+      "arg": "draft.json"
+    },
+    {
+      "tool": "read",
+      "arg": "draft.json"
+    }
+  ],
+  "tokens": {
+    "input": 33820,
+    "output": 3084,
+    "total": 36904
+  },
+  "artboard_source": "draft_fallback",
+  "validation": {
+    "ok": true,
+    "issue_count": 0,
+    "issues": []
+  },
+  "has_artboard": true,
+  "has_draft": true,
+  "artboard_parse_ok": true,
+  "final_text": "I'll start by writing the draft JSON now.",
+  "stderr_tail": "",
+  "events_count": 2860
+}

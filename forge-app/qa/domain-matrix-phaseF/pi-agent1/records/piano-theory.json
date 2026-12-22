@@ -1,0 +1,963 @@
+{
+  "id": "piano-theory",
+  "category": "arts",
+  "name": "钢琴乐理",
+  "ask": "我想学钢琴乐理",
+  "started_at": "2026-12-22T08:36:33.304Z",
+  "fixed_inputs": {
+    "direction": "钢琴乐理",
+    "goal": "能在高音谱表上用标准记谱法准确写出一段C大调短乐句",
+    "item": "在高音谱表上圈出中央C的位置",
+    "map": [
+      "在高音谱表上圈出中央C的位置",
+      "写出高音谱表上各线与间对应的音名",
+      "按二分音符与四分音符的拍数填写拍号",
+      "将一串音符按拍号分成正确拍数的小节",
+      "在高音谱表上写出一个升F的临时记号",
+      "根据调号判断该段曲子的调名",
+      "写出C大调音阶各音的唱名",
+      "列出C大调主三和弦与属三和弦的构成音"
+    ]
+  },
+  "pi": {
+    "model": "deepseek/deepseek-flash",
+    "tokens": {
+      "input": 17137,
+      "output": 1094,
+      "total": 18231
+    },
+    "wall_ms": 6671,
+    "turns": 4,
+    "stop_reason": "exit",
+    "exit_code": 0,
+    "tool_counts": {
+      "write": 1,
+      "bash": 2
+    },
+    "tool_calls": [
+      {
+        "tool": "write",
+        "arg": "draft.json"
+      },
+      {
+        "tool": "bash",
+        "arg": "node validate.js draft.json --save draft.json"
+      },
+      {
+        "tool": "bash",
+        "arg": "cp draft.json artboard.json && node validate.js artboard.json --save artboard.json"
+      }
+    ],
+    "artboard_source": "artboard",
+    "validation": {
+      "ok": true,
+      "issue_count": 0,
+      "issues": []
+    },
+    "final_text": "DONE — 高音谱表上中央C（C4）标点题：5个候选区域（下加一线上/下方间/第一线上/第二线上/上方间），答案 r1（下加一线上的符头），artboard.json 校验 ok:true。",
+    "events_path": "pi_runs/piano-theory/events.jsonl"
+  },
+  "clarify": {
+    "goal": "能在高音谱表上用标准记谱法准确写出一段C大调短乐句",
+    "reply": "学完要能按拍号和调号认出并写出五线谱上的音高节奏，分音高、节奏、调号、和弦四块，你看对不对。",
+    "sections": [
+      "音高识别",
+      "节奏节拍",
+      "调号音阶",
+      "和弦构成"
+    ],
+    "map": [
+      "在高音谱表上圈出中央C的位置",
+      "写出高音谱表上各线与间对应的音名",
+      "按二分音符与四分音符的拍数填写拍号",
+      "将一串音符按拍号分成正确拍数的小节",
+      "在高音谱表上写出一个升F的临时记号",
+      "根据调号判断该段曲子的调名",
+      "写出C大调音阶各音的唱名",
+      "列出C大调主三和弦与属三和弦的构成音"
+    ],
+    "suggested_name": "钢琴乐理",
+    "degraded": false,
+    "error": "",
+    "map_note": ""
+  },
+  "direction": {
+    "name": "钢琴乐理",
+    "goal": "能在高音谱表上用标准记谱法准确写出一段C大调短乐句"
+  },
+  "round": {
+    "active": "钢琴乐理",
+    "goal": "能在高音谱表上用标准记谱法准确写出一段C大调短乐句",
+    "look_html": "",
+    "doc": {
+      "answer_key": {
+        "regions": [
+          "r1"
+        ]
+      },
+      "content": [
+        {
+          "caption": "",
+          "scene": {
+            "backgroundSvg": "<svg viewBox=\"0 0 560 300\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"560\" height=\"300\" fill=\"#FFFDF6\"/><g stroke=\"#2B2B2B\" stroke-width=\"2\" fill=\"none\"><line x1=\"40\" y1=\"120\" x2=\"520\" y2=\"120\"/><line x1=\"40\" y1=\"140\" x2=\"520\" y2=\"140\"/><line x1=\"40\" y1=\"160\" x2=\"520\" y2=\"160\"/><line x1=\"40\" y1=\"180\" x2=\"520\" y2=\"180\"/><line x1=\"40\" y1=\"200\" x2=\"520\" y2=\"200\"/></g><path d=\"M96 100 C96 100 112 108 112 126 C112 140 104 146 104 146 C110 142 112 136 112 130 C112 118 104 110 96 106 Z\" fill=\"#1B2026\"/><g fill=\"#1B2026\"><ellipse cx=\"160\" cy=\"190\" rx=\"9\" ry=\"6.5\" transform=\"rotate(-20 160 190)\"/><ellipse cx=\"260\" cy=\"190\" rx=\"9\" ry=\"6.5\" transform=\"rotate(-20 260 190)\"/><ellipse cx=\"360\" cy=\"170\" rx=\"9\" ry=\"6.5\" transform=\"rotate(-20 360 170)\"/><ellipse cx=\"450\" cy=\"150\" rx=\"9\" ry=\"6.5\" transform=\"rotate(-20 450 150)\"/></g></svg>",
+            "caption": "",
+            "height": 300,
+            "kind": "regions",
+            "regions": [
+              {
+                "h": 24,
+                "id": "r1",
+                "label": "A",
+                "shape": "circle",
+                "w": 28,
+                "x": 146,
+                "y": 178
+              },
+              {
+                "h": 24,
+                "id": "r2",
+                "label": "B",
+                "shape": "circle",
+                "w": 28,
+                "x": 246,
+                "y": 178
+              },
+              {
+                "h": 24,
+                "id": "r3",
+                "label": "C",
+                "shape": "circle",
+                "w": 28,
+                "x": 346,
+                "y": 158
+              },
+              {
+                "h": 24,
+                "id": "r4",
+                "label": "D",
+                "shape": "circle",
+                "w": 28,
+                "x": 436,
+                "y": 138
+              },
+              {
+                "h": 24,
+                "id": "r5",
+                "label": "E",
+                "shape": "circle",
+                "w": 28,
+                "x": 236,
+                "y": 148
+              }
+            ],
+            "width": 560
+          },
+          "type": "regions"
+        },
+        {
+          "text": "中央C就是钢琴正中间的琴键，记作C4。在高音谱表（G谱号）上，它写在下加一线上；在低音谱表（F谱号）上，它写在上加一线上。",
+          "title": "中央C",
+          "tone": "info",
+          "type": "callout"
+        },
+        {
+          "text": "图中是带下加线的高音谱表，线上/间上画了几个音符符头。请找出中央C的符头所在位置。",
+          "type": "markdown"
+        }
+      ],
+      "design": {
+        "difficulty": "medium",
+        "direction": "钢琴乐理",
+        "goal": "能在高音谱表上用标准记谱法准确写出一段C大调短乐句",
+        "item": "在高音谱表上圈出中央C的位置",
+        "source": "钢琴乐理·高音谱表",
+        "title": "在高音谱表上找出中央C"
+      },
+      "generation": {
+        "attempts": 1,
+        "critic": null,
+        "degraded": false,
+        "fact_critic": null,
+        "fallback": false,
+        "fallback_reason": "",
+        "final_prompt_version": "pi-eval-v1",
+        "pi_eval": {
+          "accepted": true,
+          "auto_redacted": false,
+          "doc_path": "C:\\Users\\YDJ\\AppData\\Local\\Temp\\sparky-domain-matrix-23196-1797928547033\\pending_eval_doc.json",
+          "source": "pi-agent"
+        },
+        "prompt_version": "artboard-v1",
+        "render_check": {
+          "board": null,
+          "components": [
+            "regions",
+            "callout",
+            "markdown"
+          ],
+          "interaction": "regions",
+          "pathCount": 0,
+          "pathsWithFill": 0,
+          "svgCount": 0,
+          "targets": 5,
+          "textLen": 102
+        },
+        "repairs": 0,
+        "tokens": 0,
+        "validation_errors": [],
+        "variant": ""
+      },
+      "interaction": {
+        "mode": "select",
+        "multi": false,
+        "requiredCount": 1,
+        "type": "regions"
+      },
+      "scene": {
+        "backgroundSvg": "<svg viewBox=\"0 0 560 300\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"560\" height=\"300\" fill=\"#FFFDF6\"/><g stroke=\"#2B2B2B\" stroke-width=\"2\" fill=\"none\"><line x1=\"40\" y1=\"120\" x2=\"520\" y2=\"120\"/><line x1=\"40\" y1=\"140\" x2=\"520\" y2=\"140\"/><line x1=\"40\" y1=\"160\" x2=\"520\" y2=\"160\"/><line x1=\"40\" y1=\"180\" x2=\"520\" y2=\"180\"/><line x1=\"40\" y1=\"200\" x2=\"520\" y2=\"200\"/></g><path d=\"M96 100 C96 100 112 108 112 126 C112 140 104 146 104 146 C110 142 112 136 112 130 C112 118 104 110 96 106 Z\" fill=\"#1B2026\"/><g fill=\"#1B2026\"><ellipse cx=\"160\" cy=\"190\" rx=\"9\" ry=\"6.5\" transform=\"rotate(-20 160 190)\"/><ellipse cx=\"260\" cy=\"190\" rx=\"9\" ry=\"6.5\" transform=\"rotate(-20 260 190)\"/><ellipse cx=\"360\" cy=\"170\" rx=\"9\" ry=\"6.5\" transform=\"rotate(-20 360 170)\"/><ellipse cx=\"450\" cy=\"150\" rx=\"9\" ry=\"6.5\" transform=\"rotate(-20 450 150)\"/></g></svg>",
+        "caption": "",
+        "height": 300,
+        "kind": "regions",
+        "regions": [
+          {
+            "h": 24,
+            "id": "r1",
+            "label": "A",
+            "shape": "circle",
+            "w": 28,
+            "x": 146,
+            "y": 178
+          },
+          {
+            "h": 24,
+            "id": "r2",
+            "label": "B",
+            "shape": "circle",
+            "w": 28,
+            "x": 246,
+            "y": 178
+          },
+          {
+            "h": 24,
+            "id": "r3",
+            "label": "C",
+            "shape": "circle",
+            "w": 28,
+            "x": 346,
+            "y": 158
+          },
+          {
+            "h": 24,
+            "id": "r4",
+            "label": "D",
+            "shape": "circle",
+            "w": 28,
+            "x": 436,
+            "y": 138
+          },
+          {
+            "h": 24,
+            "id": "r5",
+            "label": "E",
+            "shape": "circle",
+            "w": 28,
+            "x": 236,
+            "y": 148
+          }
+        ],
+        "width": 560
+      },
+      "schema_version": "artboard-1",
+      "task": "在高音谱表上圈出中央C（C4）所在的符头位置",
+      "verifier": "regions-v1"
+    },
+    "task": "在高音谱表上圈出中央C（C4）所在的符头位置",
+    "control": {
+      "artboard_doc": {
+        "answer_key": {
+          "regions": [
+            "r1"
+          ]
+        },
+        "content": [
+          {
+            "caption": "",
+            "scene": {
+              "backgroundSvg": "<svg viewBox=\"0 0 560 300\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"560\" height=\"300\" fill=\"#FFFDF6\"/><g stroke=\"#2B2B2B\" stroke-width=\"2\" fill=\"none\"><line x1=\"40\" y1=\"120\" x2=\"520\" y2=\"120\"/><line x1=\"40\" y1=\"140\" x2=\"520\" y2=\"140\"/><line x1=\"40\" y1=\"160\" x2=\"520\" y2=\"160\"/><line x1=\"40\" y1=\"180\" x2=\"520\" y2=\"180\"/><line x1=\"40\" y1=\"200\" x2=\"520\" y2=\"200\"/></g><path d=\"M96 100 C96 100 112 108 112 126 C112 140 104 146 104 146 C110 142 112 136 112 130 C112 118 104 110 96 106 Z\" fill=\"#1B2026\"/><g fill=\"#1B2026\"><ellipse cx=\"160\" cy=\"190\" rx=\"9\" ry=\"6.5\" transform=\"rotate(-20 160 190)\"/><ellipse cx=\"260\" cy=\"190\" rx=\"9\" ry=\"6.5\" transform=\"rotate(-20 260 190)\"/><ellipse cx=\"360\" cy=\"170\" rx=\"9\" ry=\"6.5\" transform=\"rotate(-20 360 170)\"/><ellipse cx=\"450\" cy=\"150\" rx=\"9\" ry=\"6.5\" transform=\"rotate(-20 450 150)\"/></g></svg>",
+              "caption": "",
+              "height": 300,
+              "kind": "regions",
+              "regions": [
+                {
+                  "h": 24,
+                  "id": "r1",
+                  "label": "A",
+                  "shape": "circle",
+                  "w": 28,
+                  "x": 146,
+                  "y": 178
+                },
+                {
+                  "h": 24,
+                  "id": "r2",
+                  "label": "B",
+                  "shape": "circle",
+                  "w": 28,
+                  "x": 246,
+                  "y": 178
+                },
+                {
+                  "h": 24,
+                  "id": "r3",
+                  "label": "C",
+                  "shape": "circle",
+                  "w": 28,
+                  "x": 346,
+                  "y": 158
+                },
+                {
+                  "h": 24,
+                  "id": "r4",
+                  "label": "D",
+                  "shape": "circle",
+                  "w": 28,
+                  "x": 436,
+                  "y": 138
+                },
+                {
+                  "h": 24,
+                  "id": "r5",
+                  "label": "E",
+                  "shape": "circle",
+                  "w": 28,
+                  "x": 236,
+                  "y": 148
+                }
+              ],
+              "width": 560
+            },
+            "type": "regions"
+          },
+          {
+            "text": "中央C就是钢琴正中间的琴键，记作C4。在高音谱表（G谱号）上，它写在下加一线上；在低音谱表（F谱号）上，它写在上加一线上。",
+            "title": "中央C",
+            "tone": "info",
+            "type": "callout"
+          },
+          {
+            "text": "图中是带下加线的高音谱表，线上/间上画了几个音符符头。请找出中央C的符头所在位置。",
+            "type": "markdown"
+          }
+        ],
+        "design": {
+          "difficulty": "medium",
+          "direction": "钢琴乐理",
+          "goal": "能在高音谱表上用标准记谱法准确写出一段C大调短乐句",
+          "item": "在高音谱表上圈出中央C的位置",
+          "source": "钢琴乐理·高音谱表",
+          "title": "在高音谱表上找出中央C"
+        },
+        "generation": {
+          "attempts": 1,
+          "critic": null,
+          "degraded": false,
+          "fact_critic": null,
+          "fallback": false,
+          "fallback_reason": "",
+          "final_prompt_version": "pi-eval-v1",
+          "pi_eval": {
+            "accepted": true,
+            "auto_redacted": false,
+            "doc_path": "C:\\Users\\YDJ\\AppData\\Local\\Temp\\sparky-domain-matrix-23196-1797928547033\\pending_eval_doc.json",
+            "source": "pi-agent"
+          },
+          "prompt_version": "artboard-v1",
+          "render_check": {
+            "board": null,
+            "components": [
+              "regions",
+              "callout",
+              "markdown"
+            ],
+            "interaction": "regions",
+            "pathCount": 0,
+            "pathsWithFill": 0,
+            "svgCount": 0,
+            "targets": 5,
+            "textLen": 102
+          },
+          "repairs": 0,
+          "tokens": 0,
+          "validation_errors": [],
+          "variant": ""
+        },
+        "interaction": {
+          "mode": "select",
+          "multi": false,
+          "requiredCount": 1,
+          "type": "regions"
+        },
+        "scene": {
+          "backgroundSvg": "<svg viewBox=\"0 0 560 300\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"560\" height=\"300\" fill=\"#FFFDF6\"/><g stroke=\"#2B2B2B\" stroke-width=\"2\" fill=\"none\"><line x1=\"40\" y1=\"120\" x2=\"520\" y2=\"120\"/><line x1=\"40\" y1=\"140\" x2=\"520\" y2=\"140\"/><line x1=\"40\" y1=\"160\" x2=\"520\" y2=\"160\"/><line x1=\"40\" y1=\"180\" x2=\"520\" y2=\"180\"/><line x1=\"40\" y1=\"200\" x2=\"520\" y2=\"200\"/></g><path d=\"M96 100 C96 100 112 108 112 126 C112 140 104 146 104 146 C110 142 112 136 112 130 C112 118 104 110 96 106 Z\" fill=\"#1B2026\"/><g fill=\"#1B2026\"><ellipse cx=\"160\" cy=\"190\" rx=\"9\" ry=\"6.5\" transform=\"rotate(-20 160 190)\"/><ellipse cx=\"260\" cy=\"190\" rx=\"9\" ry=\"6.5\" transform=\"rotate(-20 260 190)\"/><ellipse cx=\"360\" cy=\"170\" rx=\"9\" ry=\"6.5\" transform=\"rotate(-20 360 170)\"/><ellipse cx=\"450\" cy=\"150\" rx=\"9\" ry=\"6.5\" transform=\"rotate(-20 450 150)\"/></g></svg>",
+          "caption": "",
+          "height": 300,
+          "kind": "regions",
+          "regions": [
+            {
+              "h": 24,
+              "id": "r1",
+              "label": "A",
+              "shape": "circle",
+              "w": 28,
+              "x": 146,
+              "y": 178
+            },
+            {
+              "h": 24,
+              "id": "r2",
+              "label": "B",
+              "shape": "circle",
+              "w": 28,
+              "x": 246,
+              "y": 178
+            },
+            {
+              "h": 24,
+              "id": "r3",
+              "label": "C",
+              "shape": "circle",
+              "w": 28,
+              "x": 346,
+              "y": 158
+            },
+            {
+              "h": 24,
+              "id": "r4",
+              "label": "D",
+              "shape": "circle",
+              "w": 28,
+              "x": 436,
+              "y": 138
+            },
+            {
+              "h": 24,
+              "id": "r5",
+              "label": "E",
+              "shape": "circle",
+              "w": 28,
+              "x": 236,
+              "y": 148
+            }
+          ],
+          "width": 560
+        },
+        "schema_version": "artboard-1",
+        "task": "在高音谱表上圈出中央C（C4）所在的符头位置",
+        "verifier": "regions-v1"
+      },
+      "interaction": {
+        "mode": "select",
+        "multi": false,
+        "requiredCount": 1,
+        "type": "regions"
+      },
+      "regions": [
+        "r1"
+      ],
+      "type": "text"
+    },
+    "items": [
+      {
+        "text": "在高音谱表上圈出中央C的位置",
+        "state": " "
+      },
+      {
+        "text": "写出高音谱表上各线与间对应的音名",
+        "state": " "
+      },
+      {
+        "text": "按二分音符与四分音符的拍数填写拍号",
+        "state": " "
+      },
+      {
+        "text": "将一串音符按拍号分成正确拍数的小节",
+        "state": " "
+      },
+      {
+        "text": "在高音谱表上写出一个升F的临时记号",
+        "state": " "
+      },
+      {
+        "text": "根据调号判断该段曲子的调名",
+        "state": " "
+      },
+      {
+        "text": "写出C大调音阶各音的唱名",
+        "state": " "
+      },
+      {
+        "text": "列出C大调主三和弦与属三和弦的构成音",
+        "state": " "
+      }
+    ],
+    "done": 0,
+    "total": 8,
+    "recent": [],
+    "no_more": false,
+    "look_degraded": false,
+    "task_degraded": false,
+    "degraded": false,
+    "error": "",
+    "hint_max": 2,
+    "hint_used": 0,
+    "hint_remaining": 2,
+    "hint_submitted": false,
+    "hints": [],
+    "policy_version": "scaffold-v1",
+    "item_state": " ",
+    "feedback_tier": "standard",
+    "misconception_feed": "",
+    "round_kind": "",
+    "variant": "",
+    "variant_note": "",
+    "variant_prompt": "",
+    "item_index": 0,
+    "resumed_feedback": null,
+    "resumed_did": "",
+    "resumed_review": null
+  },
+  "pi_duration_ms": 6696,
+  "llm_calls": [],
+  "trace": [
+    {
+      "ts": "2026-12-22T08:36:40.024747100+00:00",
+      "stage": "round.validate",
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": "deepseek-flash",
+      "prompt_version": "pi-eval-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true,
+      "note": "issues=0"
+    },
+    {
+      "ts": "2026-12-22T08:36:40.025110500+00:00",
+      "stage": "round.render_check",
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": "deepseek-flash",
+      "prompt_version": "pi-eval-v1",
+      "result": "ok",
+      "error": "",
+      "ok": true,
+      "note": "{\"board\":null,\"components\":[\"regions\",\"callout\",\"markdown\"],\"interaction\":\"regions\",\"pathCount\":0,\"pathsWithFill\":0,\"svgCount\":0,\"targets\":5,\"textLen\":102}"
+    }
+  ],
+  "dom": {
+    "viewport": {
+      "w": 758,
+      "h": 551
+    },
+    "surface": {
+      "x": 10,
+      "y": 11,
+      "w": 710,
+      "h": 505,
+      "scrollWidth": 720,
+      "clientWidth": 720,
+      "scrollHeight": 513,
+      "clientHeight": 513
+    },
+    "bodyScrollWidth": 758,
+    "look": {
+      "text": "A\nB\nC\nD\nE\n中央C\n\n中央C就是钢琴正中间的琴键，记作C4。在高音谱表（G谱号）上，它写在下加一线上；在低音谱表（F谱号）上，它写在上加一线上。\n\n图中是带下加线的高音谱表，线上/间上画了几个音符符头。请找出中央C的符头所在位置。",
+      "textLen": 119,
+      "htmlLen": 2604,
+      "rect": {
+        "w": 299,
+        "h": 369
+      },
+      "svgCount": 1,
+      "imgCount": 0,
+      "svgHasViewBox": true,
+      "shapes": [
+        {
+          "tag": "rect",
+          "fill": "rgb(255, 253, 246)",
+          "stroke": "none",
+          "fillAttr": "#FFFDF6",
+          "strokeAttr": null,
+          "w": 299,
+          "h": 160
+        },
+        {
+          "tag": "line",
+          "fill": "none",
+          "stroke": "rgb(43, 43, 43)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 256,
+          "h": 0
+        },
+        {
+          "tag": "line",
+          "fill": "none",
+          "stroke": "rgb(43, 43, 43)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 256,
+          "h": 0
+        },
+        {
+          "tag": "line",
+          "fill": "none",
+          "stroke": "rgb(43, 43, 43)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 256,
+          "h": 0
+        },
+        {
+          "tag": "line",
+          "fill": "none",
+          "stroke": "rgb(43, 43, 43)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 256,
+          "h": 0
+        },
+        {
+          "tag": "line",
+          "fill": "none",
+          "stroke": "rgb(43, 43, 43)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 256,
+          "h": 0
+        },
+        {
+          "tag": "path",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": "#1B2026",
+          "strokeAttr": null,
+          "w": 9,
+          "h": 25
+        },
+        {
+          "tag": "ellipse",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 11,
+          "h": 10
+        },
+        {
+          "tag": "ellipse",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 11,
+          "h": 10
+        },
+        {
+          "tag": "ellipse",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 11,
+          "h": 10
+        },
+        {
+          "tag": "ellipse",
+          "fill": "rgb(27, 32, 38)",
+          "stroke": "none",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 11,
+          "h": 10
+        },
+        {
+          "tag": "ellipse",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 15,
+          "h": 13
+        },
+        {
+          "tag": "ellipse",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 15,
+          "h": 13
+        },
+        {
+          "tag": "ellipse",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 15,
+          "h": 13
+        },
+        {
+          "tag": "ellipse",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 15,
+          "h": 13
+        },
+        {
+          "tag": "ellipse",
+          "fill": "rgba(156, 198, 210, 0.08)",
+          "stroke": "rgba(156, 198, 210, 0.55)",
+          "fillAttr": null,
+          "strokeAttr": null,
+          "w": 15,
+          "h": 13
+        }
+      ],
+      "filledPaths": 0,
+      "rawFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "renderedFlags": {
+        "style_tag": false,
+        "script_tag": false,
+        "on_attr": false,
+        "data_attr": false,
+        "url_css": false,
+        "external_http": false
+      },
+      "overflowKids": [],
+      "docComponentTypes": [
+        "regions",
+        "callout",
+        "markdown"
+      ],
+      "docSvgComponents": 0,
+      "docBoardComponents": 0
+    },
+    "taskPresent": true,
+    "taskText": "在高音谱表上圈出中央C（C4）所在的符头位置",
+    "control": {
+      "rawType": "regions",
+      "interactionMode": "select",
+      "interactionSides": [],
+      "canPickSides": false,
+      "boardW": null,
+      "boardH": null,
+      "boardDom": false,
+      "boardSvg": false,
+      "boardCells": 0,
+      "boardCircles": 0,
+      "circleStats": {},
+      "pieceStats": {},
+      "pieceCount": 0,
+      "pieceTypes": [],
+      "pieceCountDoc": 0,
+      "sideButtons": 0,
+      "picksRendered": 0,
+      "regionTargets": 5,
+      "regionCountDoc": 5,
+      "canvasDom": false,
+      "canvasTools": 0,
+      "goCap": "",
+      "opts": 0,
+      "choiceOn": 0,
+      "tbox": false,
+      "codebox": false,
+      "submitDisabled": true
+    },
+    "renderCheck": {
+      "ok": true,
+      "issues": [],
+      "metrics": {
+        "svgCount": 1,
+        "pathCount": 1,
+        "defaultBlackPaths": 0,
+        "imgCount": 0,
+        "interaction": "regions",
+        "regionTargets": 5,
+        "regionExpected": 5,
+        "overflow": []
+      }
+    },
+    "hintsBtn": true,
+    "clickableActs": {
+      "dir": 6,
+      "log": 1,
+      "region": 5,
+      "cancel": 1,
+      "hint": 1,
+      "submit": 1
+    },
+    "feedbackPresent": false,
+    "degradedBadge": "",
+    "contentTextPreview": "接上下文上次卡点：还没有记录（先完成第一轮） · 当前进度：进度 0/8 · 当前：在高音谱表上圈出中央C的位置\nA\nB\nC\nD\nE\n中央C\n\n中央C就是钢琴正中间的琴键，记作C4。在高音谱表（G谱号）上，它写在下加一线上；在低音谱表（F谱号）上，它写在上加一线上。\n\n图中是带下加线的高音谱表，线上/间上画了几个音符符头。请找出中央C的符头所在位置。\n\n在高音谱表上圈出中央C（C4）所在的符头位置\nA\nB\nC\nD\nE\n·\n提示 · 剩余 2/2\n提交"
+  },
+  "screenshot": "screenshots/piano-theory.png",
+  "interaction": {
+    "kind": "regions",
+    "clicked": true,
+    "before": {
+      "targets": 5,
+      "cap": "·"
+    },
+    "after": {
+      "on": 1,
+      "cap": "r1",
+      "submitDisabled": false
+    },
+    "ok": true
+  },
+  "checks": {
+    "doc_present": true,
+    "doc_content_types": [
+      "regions",
+      "callout",
+      "markdown"
+    ],
+    "doc_generation": {
+      "attempts": 1,
+      "critic": null,
+      "degraded": false,
+      "fact_critic": null,
+      "fallback": false,
+      "fallback_reason": "",
+      "final_prompt_version": "pi-eval-v1",
+      "pi_eval": {
+        "accepted": true,
+        "auto_redacted": false,
+        "doc_path": "C:\\Users\\YDJ\\AppData\\Local\\Temp\\sparky-domain-matrix-23196-1797928547033\\pending_eval_doc.json",
+        "source": "pi-agent"
+      },
+      "prompt_version": "artboard-v1",
+      "render_check": {
+        "board": null,
+        "components": [
+          "regions",
+          "callout",
+          "markdown"
+        ],
+        "interaction": "regions",
+        "pathCount": 0,
+        "pathsWithFill": 0,
+        "svgCount": 0,
+        "targets": 5,
+        "textLen": 102
+      },
+      "repairs": 0,
+      "tokens": 0,
+      "validation_errors": [],
+      "variant": ""
+    },
+    "doc_critic_scores": null,
+    "doc_repairs": 0,
+    "doc_attempts": 1,
+    "doc_fallback": false,
+    "doc_verifier": "regions-v1",
+    "clarify_ok": true,
+    "round_ok": true,
+    "control_type": "regions",
+    "control_matches_dom": true,
+    "board_cells": 0,
+    "board_size": null,
+    "board_w": null,
+    "board_h": null,
+    "board_shape": "",
+    "board_theme": "",
+    "board_placement": "",
+    "board_pieces_total": 0,
+    "board_stones_total": 0,
+    "board_stone_types": [],
+    "board_piece_types": [],
+    "board_piece_type_count": 0,
+    "board_distinct_piece_colors": 0,
+    "board_sides": [],
+    "board_can_pick_sides": false,
+    "board_side_buttons": 0,
+    "board_interaction_mode": "select",
+    "board_stones_with_color_field": 0,
+    "board_stones_colorless": 0,
+    "board_rendered_black": 0,
+    "board_rendered_white": 0,
+    "board_rendered_pieces": 0,
+    "board_piece_render_matches": true,
+    "board_click_targets": 0,
+    "board_picks_rendered": 0,
+    "task_mentions_white_or_black": false,
+    "task_mentions_stone_color_but_colorless": false,
+    "task_requires_place_side": "",
+    "board_side_choice_available": true,
+    "board_renders_white_and_black": false,
+    "look_filled_paths_default_black": 0,
+    "look_svg_count": 1,
+    "look_img_count": 0,
+    "look_text_len": 119,
+    "look_shape_count": 16,
+    "look_has_diagram": true,
+    "sanitizer_removed_something": false,
+    "look_raw_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "look_rendered_flags": {
+      "style_tag": false,
+      "script_tag": false,
+      "on_attr": false,
+      "data_attr": false,
+      "url_css": false,
+      "external_http": false
+    },
+    "render_check_ok": true,
+    "render_check_issues": [],
+    "render_check_metrics": {
+      "svgCount": 1,
+      "pathCount": 1,
+      "defaultBlackPaths": 0,
+      "imgCount": 0,
+      "interaction": "regions",
+      "regionTargets": 5,
+      "regionExpected": 5,
+      "overflow": []
+    },
+    "layout_overflow": false,
+    "look_contains_answer_or_options": false,
+    "look_mentions_answer_like_phrase": false,
+    "task_heuristic_needs_visual": true,
+    "control_is_text": false,
+    "visual_expected_but_text_control": false,
+    "interaction_ok": true,
+    "look_task_item_present": {
+      "goal": "能在高音谱表上用标准记谱法准确写出一段C大调短乐句",
+      "item_index": 0,
+      "item_text": "在高音谱表上圈出中央C的位置",
+      "task": "在高音谱表上圈出中央C（C4）所在的符头位置"
+    },
+    "task_mentions_color": false,
+    "all_ok_basic": true
+  },
+  "item_text": "在高音谱表上圈出中央C的位置",
+  "app_duration_ms": 7603,
+  "duration_ms": 14299
+}

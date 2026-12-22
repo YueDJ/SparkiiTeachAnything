@@ -1,0 +1,154 @@
+{
+  "answer_key": {
+    "regions": [
+      "r2",
+      "r4"
+    ]
+  },
+  "content": [
+    {
+      "caption": "",
+      "scene": {
+        "backgroundSvg": "<svg viewBox=\"0 0 480 360\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"480\" height=\"360\" fill=\"#F7F9FC\"/><line x1=\"40\" y1=\"300\" x2=\"440\" y2=\"300\" stroke=\"#1B2026\" stroke-width=\"4\" fill=\"none\"/><polygon points=\"60,300 400,300 400,160\" fill=\"#DCE6F2\" stroke=\"#2F5EA8\" stroke-width=\"3\"/><rect x=\"232\" y=\"188\" width=\"58\" height=\"40\" transform=\"rotate(-24 232 228)\" fill=\"#F2C14E\" stroke=\"#8A6B12\" stroke-width=\"3\"/><g stroke-width=\"5\" fill=\"none\"><line x1=\"261\" y1=\"208\" x2=\"261\" y2=\"310\" stroke=\"#1B2026\"/><line x1=\"261\" y1=\"208\" x2=\"253\" y2=\"168\" stroke=\"#E4572E\"/><line x1=\"261\" y1=\"208\" x2=\"345\" y2=\"244\" stroke=\"#2E9E5B\"/></g><g fill=\"#1B2026\"><polygon points=\"261,318 253,300 269,300\" fill=\"#1B2026\"/></g><g fill=\"#E4572E\"><polygon points=\"250,160 256,176 264,166\" fill=\"#E4572E\"/></g><g fill=\"#2E9E5B\"><polygon points=\"352,238 336,238 342,253\" fill=\"#2E9E5B\"/></g></svg>",
+        "caption": "",
+        "height": 360,
+        "kind": "regions",
+        "regions": [
+          {
+            "h": 46.0,
+            "id": "r1",
+            "label": "1",
+            "shape": "rect",
+            "w": 64.0,
+            "x": 232.0,
+            "y": 228.0
+          },
+          {
+            "h": 58.0,
+            "id": "r2",
+            "label": "2",
+            "shape": "rect",
+            "w": 48.0,
+            "x": 238.0,
+            "y": 296.0
+          },
+          {
+            "h": 56.0,
+            "id": "r3",
+            "label": "3",
+            "shape": "rect",
+            "w": 48.0,
+            "x": 222.0,
+            "y": 146.0
+          },
+          {
+            "h": 48.0,
+            "id": "r4",
+            "label": "4",
+            "shape": "rect",
+            "w": 62.0,
+            "x": 306.0,
+            "y": 226.0
+          },
+          {
+            "h": 50.0,
+            "id": "r5",
+            "label": "5",
+            "shape": "rect",
+            "w": 50.0,
+            "x": 60.0,
+            "y": 214.0
+          }
+        ],
+        "width": 480
+      },
+      "type": "regions"
+    },
+    {
+      "text": "物块静止在斜面上。图中用箭头画出了作用在物块上的几个力：某个箭头从物块出发、竖直指向地面；某个箭头从接触面出发、垂直于斜面指向物块；其余箭头沿斜面或竖直向上。请判断每个箭头代表什么力，并圈出与重力、支持力对应的箭头。",
+      "type": "markdown"
+    },
+    {
+      "text": "重力竖直向下；支持力垂直于接触面（斜面）指向被支持的物体。",
+      "title": "判断要点",
+      "tone": "tip",
+      "type": "callout"
+    },
+    {
+      "caption": "斜面受力示意图",
+      "svg": "<svg viewBox=\"0 0 480 360\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"480\" height=\"360\" fill=\"#F7F9FC\"/><line x1=\"40\" y1=\"300\" x2=\"440\" y2=\"300\" stroke=\"#1B2026\" stroke-width=\"4\" fill=\"none\"/><polygon points=\"60,300 400,300 400,160\" fill=\"#DCE6F2\" stroke=\"#2F5EA8\" stroke-width=\"3\"/><rect x=\"232\" y=\"188\" width=\"58\" height=\"40\" transform=\"rotate(-24 232 228)\" fill=\"#F2C14E\" stroke=\"#8A6B12\" stroke-width=\"3\"/><g stroke-width=\"5\" fill=\"none\"><line x1=\"261\" y1=\"208\" x2=\"261\" y2=\"310\" stroke=\"#1B2026\"/><line x1=\"261\" y1=\"208\" x2=\"253\" y2=\"168\" stroke=\"#E4572E\"/><line x1=\"261\" y1=\"208\" x2=\"345\" y2=\"244\" stroke=\"#2E9E5B\"/></g><g fill=\"#1B2026\"><polygon points=\"261,318 253,300 269,300\" fill=\"#1B2026\"/></g><g fill=\"#E4572E\"><polygon points=\"250,160 256,176 264,166\" fill=\"#E4572E\"/></g><g fill=\"#2E9E5B\"><polygon points=\"352,238 336,238 342,253\" fill=\"#2E9E5B\"/></g></svg>",
+      "type": "svg"
+    }
+  ],
+  "design": {
+    "difficulty": "easy",
+    "direction": "物理力学",
+    "goal": "能独立列方程求解一维牛顿力学题并核对单位",
+    "item": "在斜面示意图上圈出物块所受重力与支持力",
+    "source": "物理力学 · 一维受力分析",
+    "title": "斜面受力：找出重力与支持力"
+  },
+  "interaction": {
+    "mode": "select",
+    "multi": true,
+    "requiredCount": 2,
+    "type": "regions"
+  },
+  "scene": {
+    "backgroundSvg": "<svg viewBox=\"0 0 480 360\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"0\" width=\"480\" height=\"360\" fill=\"#F7F9FC\"/><line x1=\"40\" y1=\"300\" x2=\"440\" y2=\"300\" stroke=\"#1B2026\" stroke-width=\"4\" fill=\"none\"/><polygon points=\"60,300 400,300 400,160\" fill=\"#DCE6F2\" stroke=\"#2F5EA8\" stroke-width=\"3\"/><rect x=\"232\" y=\"188\" width=\"58\" height=\"40\" transform=\"rotate(-24 232 228)\" fill=\"#F2C14E\" stroke=\"#8A6B12\" stroke-width=\"3\"/><g stroke-width=\"5\" fill=\"none\"><line x1=\"261\" y1=\"208\" x2=\"261\" y2=\"310\" stroke=\"#1B2026\"/><line x1=\"261\" y1=\"208\" x2=\"253\" y2=\"168\" stroke=\"#E4572E\"/><line x1=\"261\" y1=\"208\" x2=\"345\" y2=\"244\" stroke=\"#2E9E5B\"/></g><g fill=\"#1B2026\"><polygon points=\"261,318 253,300 269,300\" fill=\"#1B2026\"/></g><g fill=\"#E4572E\"><polygon points=\"250,160 256,176 264,166\" fill=\"#E4572E\"/></g><g fill=\"#2E9E5B\"><polygon points=\"352,238 336,238 342,253\" fill=\"#2E9E5B\"/></g></svg>",
+    "caption": "",
+    "height": 360,
+    "kind": "regions",
+    "regions": [
+      {
+        "h": 46.0,
+        "id": "r1",
+        "label": "1",
+        "shape": "rect",
+        "w": 64.0,
+        "x": 232.0,
+        "y": 228.0
+      },
+      {
+        "h": 58.0,
+        "id": "r2",
+        "label": "2",
+        "shape": "rect",
+        "w": 48.0,
+        "x": 238.0,
+        "y": 296.0
+      },
+      {
+        "h": 56.0,
+        "id": "r3",
+        "label": "3",
+        "shape": "rect",
+        "w": 48.0,
+        "x": 222.0,
+        "y": 146.0
+      },
+      {
+        "h": 48.0,
+        "id": "r4",
+        "label": "4",
+        "shape": "rect",
+        "w": 62.0,
+        "x": 306.0,
+        "y": 226.0
+      },
+      {
+        "h": 50.0,
+        "id": "r5",
+        "label": "5",
+        "shape": "rect",
+        "w": 50.0,
+        "x": 60.0,
+        "y": 214.0
+      }
+    ],
+    "width": 480
+  },
+  "schema_version": "artboard-1",
+  "task": "在斜面示意图中，圈出物块受到的重力和斜面支持力这两个力",
+  "verifier": "regions-v1"
+}

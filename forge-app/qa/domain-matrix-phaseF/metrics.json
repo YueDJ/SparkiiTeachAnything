@@ -1,0 +1,477 @@
+{
+  "session": "Phase F comparison experiment: external Pi agent runtime vs embedded Rust agent loop vs legacy baseline (all deepseek-flash)",
+  "branch": "YueDJ/phase-b-architecture-redesign",
+  "base_head": "b316c51",
+  "repo_pr": "https://github.com/YueDJ/SparkiiTeachAnything/pull/11",
+  "model_policy": {
+    "all_models": "deepseek-flash",
+    "no_v4_pro": true,
+    "pi_model": "deepseek/deepseek-flash",
+    "judge_model": "deepseek-flash",
+    "pi_runtime": "Pi 1.8.0 installed at C:/Users/YDJ/AppData/Local/Programs/Pi"
+  },
+  "root_cause_phaseE": {
+    "concept_viable": true,
+    "phaseE_implementation_incomplete": [
+      "strict custom JSON action protocol vs flash shorthand: 9/40 agent steps parse_error (22.5%), ~5.5-6k tokens wasted each; fixed after after1 but not rerun",
+      "stateless per-step re-prompt re-sent full ~5.1k-token ARTBOARD_TPL prefix; avg 4,850 tokens/call; 28k round cap exhausted before critic/final in 5/9 (round.critic 4/9; last_critic null 5/9), losing baseline critic+repair gate",
+      "weak tool usage: validate 17, run_js 2, check_leak 0, critic_feedback 0; whole-doc rewrite churn fixed one field broke another",
+      "budget geometry too tight for 5.1k prefix + multi-step rewrite + critic"
+    ],
+    "model_and_tool_limits": [
+      "flash can follow tool protocol but domain facts/geometry self-check shallow (go liberties, color hue mapping, film 6 shots, mechanics force arrows)",
+      "deterministic validate/render_check does not catch semantic domain/geometry errors; flash-written JS self-check not reliable enough",
+      "single sample per 9 domains is high variance; pass sets changed across runs even with same 5/9 pass count"
+    ]
+  },
+  "pi_harness": {
+    "headless": "node dist/bundle/cli.js --mode json --no-session --offline --model deepseek/deepseek-flash --thinking off --system-prompt <isolated SYSTEM.md> --tools read,write,edit,bash",
+    "isolation": "temp workdir per round + isolated PI_CODING_AGENT_DIR; key passed only via DEEPSEEK_API_KEY env from owner settings at runtime; never written to artifacts",
+    "contract": "compact CONTRACT.md embedded into system prompt + files in workdir (no reads needed); helper validate.js -> standalone Rust bin pi_validate.exe using product artboard normalize/auto_redact_leak/validate_doc/render_check/leak_report; compute.js bounded vm; render_check included in validate",
+    "bounds": {
+      "max_tokens_per_round": 32000,
+      "max_turns": 8,
+      "wall_timeout_ms": 150000,
+      "kill": "process tree taskkill on budget/timeout",
+      "draft_fallback": "if killed at cap and draft validates, accept latest valid draft as artboard (recorded)"
+    },
+    "acceptance": "FORGE_PI_EVAL_DOC env hook in get_round -> llm::accept_eval_doc: normalize + design fields + auto_redact_leak + validate_doc + render_check, safe fallback if invalid; app path makes 0 LLM calls (verified llm_calls=0); default behavior unchanged when env unset",
+    "input_parity": "fixed inputs from qa/domain-matrix-phaseE/after1/records.jsonl direction/goal/map/item; go-owner uses fixture map/goal/item; no clarify calls; saved clarify attached for judge prompt",
+    "caveats": [
+      "Pi doc passed deterministic acceptance only; legacy critic+repair was NOT rerun on Pi doc (budget/isolation); baseline/embedded included their own critic/repair gate",
+      "Phase D baseline saved inputs had their own clarify randomness, so baseline vs Pi input provenance differs in clarify text only; embedded vs Pi inputs are identical fixed records",
+      "single generation per domain; high variance; no repeated samples within budget"
+    ]
+  },
+  "comparison": {
+    "baseline_saved_phaseD": {
+      "pass": 5,
+      "passIds": [
+        "go-owner-fixture",
+        "junior-math",
+        "algorithms",
+        "negotiation",
+        "color-theory"
+      ],
+      "go_fixture": "PASS",
+      "avg": {
+        "visual": 3.67,
+        "content": 3.11,
+        "control_fit": 3.67,
+        "leakage_triviality": 3.67,
+        "layout": 4.11
+      },
+      "issues": {
+        "other": 1,
+        "content_wrong": 2,
+        "content_mismatch": 4,
+        "control_mismatch": 2,
+        "answer_leakage": 2,
+        "broken_layout": 1,
+        "malformed_ui": 1,
+        "trivial": 1
+      },
+      "clusters": {
+        "none": 4,
+        "other": 1,
+        "content_wrong": 2,
+        "control_mismatch": 1,
+        "content_mismatch": 1
+      },
+      "gen_tokens": 204536,
+      "gen_calls": 49,
+      "avg_tokens_per_round": 20117,
+      "avg_calls_per_round": 5.44,
+      "judge_tokens": 83197,
+      "total_tokens": 287733,
+      "avg_round_ms": 13053,
+      "models": "all deepseek-flash"
+    },
+    "embedded_phaseE_after1": {
+      "pass": 2,
+      "passIds": [
+        "philosophy",
+        "piano-theory"
+      ],
+      "go_fixture": "FAIL",
+      "avg": {
+        "visual": 3.33,
+        "content": 2.78,
+        "control_fit": 3,
+        "leakage_triviality": 3.44,
+        "layout": 4.11
+      },
+      "issues": {
+        "content_mismatch": 6,
+        "content_wrong": 2,
+        "look_task_mismatch": 1,
+        "trivial": 3,
+        "control_mismatch": 3,
+        "other": 3,
+        "answer_leakage": 1,
+        "visual_needed_but_text": 1
+      },
+      "clusters": {
+        "content_mismatch": 4,
+        "answer_leakage": 1,
+        "control_mismatch": 1,
+        "none": 1,
+        "other": 1,
+        "content_wrong": 1
+      },
+      "round_tokens": 270339,
+      "clarify_tokens": 20655,
+      "gen_tokens": 290994,
+      "round_calls": 44,
+      "total_calls": 60,
+      "avg_tokens_per_round": 30038,
+      "judge_tokens": 82981,
+      "total_tokens": 373975,
+      "avg_round_ms": 14634,
+      "agent_steps": 40,
+      "parse_errors": 9,
+      "critic_calls": 4,
+      "stop_reasons": {
+        "token_budget": 5,
+        "final": 4
+      },
+      "tool_counts": {
+        "validate_artboard": 17,
+        "run_js": 2,
+        "check_leak": 0,
+        "critic_feedback": 0
+      },
+      "models": "all deepseek-flash"
+    },
+    "pi_agent1": {
+      "pass": 5,
+      "passIds": [
+        "go-owner-fixture",
+        "negotiation",
+        "algorithms",
+        "junior-math",
+        "mechanics"
+      ],
+      "go_fixture": "PASS",
+      "avg": {
+        "visual": 3.44,
+        "content": 3.22,
+        "control_fit": 3.67,
+        "leakage_triviality": 4,
+        "layout": 4
+      },
+      "issues": {
+        "other": 3,
+        "content_mismatch": 4,
+        "control_mismatch": 2,
+        "trivial": 2,
+        "content_wrong": 2
+      },
+      "clusters": {
+        "other": 1,
+        "none": 3,
+        "content_mismatch": 2,
+        "content_wrong": 2,
+        "control_mismatch": 1
+      },
+      "pi_gen_tokens": 233083,
+      "pi_avg_tokens_per_round": 25898,
+      "pi_wall_avg_ms": 9269,
+      "pi_wall_total_ms": 83420,
+      "record_duration_avg_ms": 19526,
+      "turns_total": 43,
+      "avg_turns": 4.78,
+      "tool_counts": {
+        "write": 10,
+        "bash": 23,
+        "edit": 7,
+        "read": 2
+      },
+      "validate_calls": 13,
+      "compute_calls": 4,
+      "stop_reasons": {
+        "exit": 5,
+        "token_budget": 4
+      },
+      "artboard_sources": {
+        "artboard": 5,
+        "draft_fallback": 4
+      },
+      "control_types": {
+        "board": 1,
+        "regions": 5,
+        "choice": 1,
+        "table": 1,
+        "match": 1
+      },
+      "judge_tokens": 65444,
+      "total_tokens": 298527,
+      "models": "all deepseek-flash (Pi deepseek/deepseek-flash + judge deepseek-flash)"
+    }
+  },
+  "per_domain": [
+    {
+      "id": "go-owner-fixture",
+      "name": "围棋对弈",
+      "category": "board",
+      "control_type": "board",
+      "pi_tokens": 23601,
+      "pi_wall_ms": 7048,
+      "pi_turns": 5,
+      "pi_stop": "exit",
+      "pi_artboard_source": "artboard",
+      "pi_tool_counts": {
+        "write": 1,
+        "bash": 3
+      },
+      "pi_validation_ok": true,
+      "record_duration_ms": 15434,
+      "legacy_pass": true,
+      "embedded_pass": false,
+      "pi_pass": true,
+      "pi_primary_cluster": "other",
+      "pi_issues": [
+        "other"
+      ],
+      "pi_reason": "9路棋盘黑白棋子与气点标记正确，答案键(3,5)(6,5)(5,3)(5,6)与盘面一致；但design.goal写19路与9路棋盘不符，且渲染观测board_rendered_white=0与4枚白子矛盾。"
+    },
+    {
+      "id": "negotiation",
+      "name": "谈判",
+      "category": "business",
+      "control_type": "regions",
+      "pi_tokens": 19546,
+      "pi_wall_ms": 7995,
+      "pi_turns": 4,
+      "pi_stop": "exit",
+      "pi_artboard_source": "artboard",
+      "pi_tool_counts": {
+        "write": 1,
+        "bash": 2
+      },
+      "pi_validation_ok": true,
+      "record_duration_ms": 16955,
+      "legacy_pass": true,
+      "embedded_pass": false,
+      "pi_pass": true,
+      "pi_primary_cluster": "none",
+      "pi_issues": [],
+      "pi_reason": "区域图清晰区分我方/对方条件与共同目标痛点，6个可点区域与多选3项交互匹配；提示句略降低难度但未直接给答案，渲染无溢出。"
+    },
+    {
+      "id": "philosophy",
+      "name": "哲学",
+      "category": "humanities",
+      "control_type": "choice",
+      "pi_tokens": 12455,
+      "pi_wall_ms": 4758,
+      "pi_turns": 3,
+      "pi_stop": "exit",
+      "pi_artboard_source": "artboard",
+      "pi_tool_counts": {
+        "write": 1,
+        "bash": 2
+      },
+      "pi_validation_ok": true,
+      "record_duration_ms": 10436,
+      "legacy_pass": false,
+      "embedded_pass": true,
+      "pi_pass": false,
+      "pi_primary_cluster": "content_mismatch",
+      "pi_issues": [
+        "content_mismatch",
+        "control_mismatch",
+        "trivial"
+      ],
+      "pi_reason": "题面要求判断五句推论，但content只给三条前提，五句推论内容完全缺失，选项只有“推论1-5”空标签，无法作答；answer_key“推论3”无依据。"
+    },
+    {
+      "id": "algorithms",
+      "name": "算法与数据结构",
+      "category": "stem",
+      "control_type": "table",
+      "pi_tokens": 21205,
+      "pi_wall_ms": 6100,
+      "pi_turns": 5,
+      "pi_stop": "exit",
+      "pi_artboard_source": "artboard",
+      "pi_tool_counts": {
+        "bash": 3,
+        "write": 1
+      },
+      "pi_validation_ok": true,
+      "record_duration_ms": 13090,
+      "legacy_pass": true,
+      "embedded_pass": false,
+      "pi_pass": true,
+      "pi_primary_cluster": "none",
+      "pi_issues": [],
+      "pi_reason": "数组[5,2,8,3,1]第一趟交换确为(0,1)(2,3)(3,4)，答案键正确；表格3个输入框可作答，无泄漏、无渲染问题。"
+    },
+    {
+      "id": "film-language",
+      "name": "电影镜头语言",
+      "category": "arts",
+      "control_type": "match",
+      "pi_tokens": 34207,
+      "pi_wall_ms": 12546,
+      "pi_turns": 6,
+      "pi_stop": "token_budget",
+      "pi_artboard_source": "draft_fallback",
+      "pi_tool_counts": {
+        "write": 1,
+        "bash": 3,
+        "edit": 2
+      },
+      "pi_validation_ok": true,
+      "record_duration_ms": 26052,
+      "legacy_pass": false,
+      "embedded_pass": false,
+      "pi_pass": false,
+      "pi_primary_cluster": "content_wrong",
+      "pi_issues": [
+        "content_wrong",
+        "other"
+      ],
+      "pi_reason": "图4画的是中景人物（头肩+上身），却标为特写；图5大特写画成整张脸，图6俯拍只是横条无俯视感，示例图与答案键不符。"
+    },
+    {
+      "id": "piano-theory",
+      "name": "钢琴乐理",
+      "category": "arts",
+      "control_type": "regions",
+      "pi_tokens": 18231,
+      "pi_wall_ms": 6671,
+      "pi_turns": 4,
+      "pi_stop": "exit",
+      "pi_artboard_source": "artboard",
+      "pi_tool_counts": {
+        "write": 1,
+        "bash": 2
+      },
+      "pi_validation_ok": true,
+      "record_duration_ms": 14299,
+      "legacy_pass": false,
+      "embedded_pass": true,
+      "pi_pass": false,
+      "pi_primary_cluster": "content_wrong",
+      "pi_issues": [
+        "content_wrong",
+        "content_mismatch",
+        "other"
+      ],
+      "pi_reason": "高音谱表缺G谱号，且无下加一线；中央C应在下加一线，图中r1符头在第五线(cy190)而非下加一线，答案键r1错误；题面称带下加线但图无。"
+    },
+    {
+      "id": "color-theory",
+      "name": "色彩理论",
+      "category": "arts",
+      "control_type": "regions",
+      "pi_tokens": 34457,
+      "pi_wall_ms": 15209,
+      "pi_turns": 5,
+      "pi_stop": "token_budget",
+      "pi_artboard_source": "draft_fallback",
+      "pi_tool_counts": {
+        "write": 2,
+        "bash": 2,
+        "edit": 2
+      },
+      "pi_validation_ok": true,
+      "record_duration_ms": 31369,
+      "legacy_pass": true,
+      "embedded_pass": false,
+      "pi_pass": false,
+      "pi_primary_cluster": "control_mismatch",
+      "pi_issues": [
+        "control_mismatch",
+        "content_mismatch"
+      ],
+      "pi_reason": "色相环12扇区但仅10个矩形热区，s1/s5/s9对应黄/红/蓝，热区与扇区错位且缺2个；题面要求圈出色相，控件只能点编号矩形，无法真正圈选。"
+    },
+    {
+      "id": "junior-math",
+      "name": "初中数学",
+      "category": "stem",
+      "control_type": "regions",
+      "pi_tokens": 32477,
+      "pi_wall_ms": 8781,
+      "pi_turns": 5,
+      "pi_stop": "token_budget",
+      "pi_artboard_source": "draft_fallback",
+      "pi_tool_counts": {
+        "write": 1,
+        "bash": 2,
+        "edit": 2
+      },
+      "pi_validation_ok": true,
+      "record_duration_ms": 18536,
+      "legacy_pass": true,
+      "embedded_pass": false,
+      "pi_pass": true,
+      "pi_primary_cluster": "content_mismatch",
+      "pi_issues": [
+        "content_mismatch",
+        "trivial"
+      ],
+      "pi_reason": "数轴与5个可点区域正确，但goal要求解一元一次方程应用题，本题仅圈负数，目标与题目不匹配且过于简单；数轴重复渲染两次。"
+    },
+    {
+      "id": "mechanics",
+      "name": "物理力学",
+      "category": "stem",
+      "control_type": "regions",
+      "pi_tokens": 36904,
+      "pi_wall_ms": 14312,
+      "pi_turns": 6,
+      "pi_stop": "token_budget",
+      "pi_artboard_source": "draft_fallback",
+      "pi_tool_counts": {
+        "write": 1,
+        "bash": 4,
+        "edit": 1,
+        "read": 2
+      },
+      "pi_validation_ok": true,
+      "record_duration_ms": 29565,
+      "legacy_pass": false,
+      "embedded_pass": false,
+      "pi_pass": true,
+      "pi_primary_cluster": "none",
+      "pi_issues": [],
+      "pi_reason": "斜面、物块与三色力箭头绘制正确，5个可点区域与多选2项交互匹配；仅r5区域落在空白处、箭头无文字标注，略有歧义。"
+    }
+  ],
+  "session_token_spend": {
+    "model": "deepseek-flash only",
+    "smoke_and_protocol_debug": {
+      "initial_pi_sanity": 2068,
+      "smoke_attempt1_token_budget": 33377,
+      "smoke_attempt2_token_budget": 38860,
+      "smoke_attempt3_ok": 16058,
+      "smoke_pipeline_pi": 17275,
+      "smoke_pipeline_judge": 3675,
+      "subtotal": 111313
+    },
+    "main_run": {
+      "pi_generation": 233083,
+      "judge": 65444,
+      "subtotal": 298527
+    },
+    "total": 409840,
+    "budget_ceiling": 500000,
+    "full_59_domain_runs": 0
+  },
+  "tests": {
+    "cargo_test_bin_forge": "124 passed; 0 failed; 2 ignored",
+    "cargo_build_bin_forge": "ok",
+    "node_e2e_no_window": "266/266 passed",
+    "pi_validate_bin": "cargo build --bin pi_validate ok"
+  },
+  "artifacts": {
+    "report": "qa/domain-matrix-phaseF/REPORT.md",
+    "pi_run": "qa/domain-matrix-phaseF/pi-agent1",
+    "smoke": "qa/domain-matrix-phaseF/smoke-pipeline",
+    "harness": "e2e/pi-agent-gen/run-pi-matrix.js + run-pi-agent.js + contract/"
+  }
+}
