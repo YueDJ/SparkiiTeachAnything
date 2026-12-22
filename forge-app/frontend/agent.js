@@ -200,8 +200,10 @@
   function fit() {
     if (!A || !A.active) return;
     // Ask Tauri board window to a comfortable agent size; backend clamps to screen.
-    var w = A.view === 'plan' ? 1180 : (A.view === 'progress' ? 980 : 1240);
-    var h = A.view === 'plan' ? 820 : (A.view === 'progress' ? 640 : 840);
+    // Keep a stable large window across plan / progress / step so the hidden audit iframe
+    // and the final displayed iframe have the same viewport (prevents audit/display layout drift).
+    var w = A.view === 'plan' ? 1240 : 1240;
+    var h = 840;
     if (A.opts.isMockWindow) { /* still call resize_board like real app */ }
     try { safeCall('resize_board', { w: w, h: h }).catch(function () {}); } catch (e) {}
   }
@@ -375,16 +377,16 @@
       + '<div class="ag-version-row"><span class="ag-note">计划版本（可回看）：</span>' + versionChips + '</div>'
       + (pl.feedback ? '<div class="ag-bubble" data-agent-plan-feedback-echo><div class="ag-who">你的反馈</div>' + esc(pl.feedback) + '</div>' : '')
       + renderPlanDiff(pl.diff, plan)
-      + '<div class="ag-grid2"><div class="ag-card soft"><div class="ag-kicker">Research · 调研摘要与来源</div><h2>' + esc(cut(research || '—', 64)) + '</h2><p>' + esc(research) + '</p><div class="ag-sources">' + sources + '</div></div>'
-      + '<div class="ag-card soft"><div class="ag-kicker">' + (pl.diff ? 'Conductor · 增量修订回复' : 'Conductor · 计划说明') + '</div><h2>' + (pl.diff ? '保留什么、改什么、为什么' : '从目标到可执行单元') + '</h2><div style="white-space:pre-wrap;font-size:13px;line-height:1.65" data-agent-plan-reply>' + esc(reply || '每个单元都能变成一个自包含互动页面；已写入前置、验收标准与练习形式。') + '</div>'
-      + '<div class="ag-chips" style="margin-top:9px"><span class="ag-chip kept">保留 ' + (pl.diff ? (pl.diff.kept_unit_ids || []).length : '—') + '</span><span class="ag-chip mod">修改 ' + (pl.diff ? (pl.diff.modified_units || []).length : '—') + '</span><span class="ag-chip removed">删除 ' + (pl.diff ? (pl.diff.removed_unit_ids || []).length : '—') + '</span><span class="ag-chip added">新增 ' + (pl.diff ? (pl.diff.added_units || []).length : '—') + '</span></div></div></div>'
-      + stageHtml
-      + '<div class="ag-card soft"><div class="ag-kicker">计划协商 · 自然语言反馈</div><div class="ag-chips">'
+      + '<div class="ag-card soft" data-agent-plan-feedback><div class="ag-kicker">计划协商 · 自然语言反馈（就近操作，不必滚到底）</div><div class="ag-chips">'
       + ['太基础', '太深入', '跳过', '重点学X', '换顺序'].map(function (t) { return '<button type="button" class="ag-btn link" data-agent-act="plan-chip" data-text="' + esc(t) + '">' + esc(t) + '</button>'; }).join('')
       + '</div><div class="ag-plan-fb"><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="agent-plan-feedback-input" data-agent-field="plan-feedback" placeholder="用自然语言说：例如「太基础，跳过入门，直接练核心」" value="' + esc(A.planFeedbackText || '') + '"><button type="button" class="ag-btn" data-agent-act="send-plan-feedback">发送反馈</button></div>'
       + '<div class="ag-note" style="margin-top:6px">Conductor 返回增量 diff（保留/修改/删除/新增高亮）；可继续反馈或确认当前查看版本。</div></div>'
-      + '<div class="ag-actions"><span class="ag-note">' + (confirmed ? '已确认该版本；可继续反馈或开始学习。' : '确认后将把单元映射到现有地图/进度，并开始第 1 步。') + '</span>'
-      + '<span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ag-btn" data-agent-act="open-log">看记录/报告</button><button type="button" class="ag-btn primary" data-agent-act="confirm-plan" data-version="' + esc(viewing) + '">' + (confirmed ? '已确认 · 开始学习' : '确认计划，开始学习') + '</button></span></div>'
+      + '<div class="ag-actions" style="margin-top:8px"><span class="ag-note">' + (confirmed ? '已确认该版本；可继续反馈或开始学习。' : '确认后将把单元映射到现有地图/进度，并开始第 1 步。') + '</span>'
+      + '<span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ag-btn" data-agent-act="open-log">看记录/报告</button><button type="button" class="ag-btn primary" data-agent-act="confirm-plan" data-version="' + esc(viewing) + '">' + (confirmed ? '已确认 · 开始学习' : '确认计划，开始学习') + '</button></span></div></div>'
+      + '<div class="ag-grid2"><div class="ag-card soft"><div class="ag-kicker">Research · 调研摘要与来源</div><h2>' + esc(cut(research || '—', 64)) + '</h2><div style="max-height:150px;overflow:auto;font-size:13px;color:#8A98A6;line-height:1.6">' + esc(research) + '</div><div class="ag-sources">' + sources + '</div></div>'
+      + '<div class="ag-card soft"><div class="ag-kicker">' + (pl.diff ? 'Conductor · 增量修订回复' : 'Conductor · 计划说明') + '</div><h2>' + (pl.diff ? '保留什么、改什么、为什么' : '从目标到可执行单元') + '</h2><div style="white-space:pre-wrap;font-size:13px;line-height:1.65;max-height:150px;overflow:auto" data-agent-plan-reply>' + esc(reply || '每个单元都能变成一个自包含互动页面；已写入前置、验收标准与练习形式。') + '</div>'
+      + '<div class="ag-chips" style="margin-top:9px"><span class="ag-chip kept">保留 ' + (pl.diff ? (pl.diff.kept_unit_ids || []).length : '—') + '</span><span class="ag-chip mod">修改 ' + (pl.diff ? (pl.diff.modified_units || []).length : '—') + '</span><span class="ag-chip removed">删除 ' + (pl.diff ? (pl.diff.removed_unit_ids || []).length : '—') + '</span><span class="ag-chip added">新增 ' + (pl.diff ? (pl.diff.added_units || []).length : '—') + '</span></div></div></div>'
+      + stageHtml
       + '</div></div></div></div>';
     setRootHtml(html);
   }
@@ -395,8 +397,12 @@
     var bridge = String(window.AGENT_BRIDGE_JS || '').replace(/<\/script/gi, '<\\/script');
     var probe = String(window.AGENT_PROBE_JS || '').replace(/<\/script/gi, '<\\/script');
     var csp = String(window.AGENT_CSP || "default-src 'none'");
+    // Tauri/WebView2 injects its IPC globals into every frame; a sandboxed learning
+    // page must never reach Tauri, so neutralize them before any page script runs.
+    var guard = "(function(){try{['__TAURI__','__TAURI_INTERNALS__','__TAURI_METADATA__','__TAURI_IIFE__','ipc'].forEach(function(k){try{Object.defineProperty(window,k,{value:undefined,writable:false,configurable:false});}catch(e){try{window[k]=undefined;}catch(e2){}}});}catch(e){}})();";
     var inject = [
       '<meta http-equiv="Content-Security-Policy" content="' + escAttr(csp) + '">',
+      '<script id="sparky-sandbox-guard">' + guard + '<\/script>',
       '<style id="sparky-tokens">' + tokens + '</style>',
       '<script id="sparky-bridge">' + bridge + '<\/script>',
       '<script id="sparky-probe">' + probe + '<\/script>'
@@ -407,17 +413,19 @@
     return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">' + inject + '</head><body>' + out + '</body></html>';
   }
   function frameDims() {
+    // Mirror the displayed .ag-shell frame size (app/shell/stage paddings) for the audit render.
     var vw = window.innerWidth || 1280, vh = window.innerHeight || 800;
-    var w = Math.max(700, Math.min(1080, vw - 170));
-    var h = Math.max(380, Math.min(560, vh - 250));
-    return { w: w, h: h };
+    var shell = Math.min(1120, vw - 36 - (vw <= 1000 ? 48 : 56));
+    var w = Math.max(680, Math.min(1088, shell - 30));
+    var h = Math.max(360, Math.min(560, vh - 250));
+    return { w: Math.round(w), h: Math.round(h) };
   }
   function evalRenderChecks(probe, ready, loadError) {
     var hard = [], warnings = [];
     if (loadError) hard.push('page_load_failed: ' + cut(loadError, 140));
     if (!ready) hard.push('page_ready_missing: 页面未在 6 秒内发送 ready');
-    var p = probe && typeof probe === 'object' ? probe : null;
-    if (!p) warnings.push('probe_missing');
+    var p = probe && typeof probe === 'object' && Object.keys(probe).length ? probe : null;
+    if (!p) { hard.push('probe_missing: 未收到渲染探针'); }
     else {
       if (p.ready === false) hard.push('probe_not_ready');
       var overflow = p.doc && Number(p.doc.overflowX || 0);
@@ -437,7 +445,7 @@
     }
     var fs = (p && (p.first_screen || (p.audit && p.audit.first_screen))) || null;
     if (fs && fs.ok === false) hard.push('main_exercise_below_fold: ' + (fs.reason || '主练习/提交控件未在首屏可见'));
-    else if (!fs) warnings.push('first_screen_unverified');
+    else if (!fs) hard.push('first_screen_missing: 未返回首屏检查');
     if (fs && fs.warnings && fs.warnings.length) warnings = warnings.concat(fs.warnings.map(function (w) { return 'first_screen:' + w; }));
     return { ok: hard.length === 0, hard: hard, warnings: warnings, first_screen: fs };
   }
@@ -615,7 +623,7 @@
       var dims = frameDims();
       var holder = document.createElement('div');
       holder.setAttribute('data-agent-audit', '1');
-      holder.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + dims.w + 'px;height:' + dims.h + 'px;opacity:1;pointer-events:none;z-index:-1;';
+      holder.style.cssText = 'position:fixed;left:0;top:0;width:' + dims.w + 'px;height:' + dims.h + 'px;opacity:0.001;pointer-events:none;z-index:-1;overflow:hidden;';
       var iframe = document.createElement('iframe');
       iframe.setAttribute('sandbox', 'allow-scripts');
       iframe.setAttribute('referrerpolicy', 'no-referrer');
@@ -654,9 +662,17 @@
           try { iframe.contentWindow.postMessage({ source: 'sparky-host', type: 'init', payload: { theme: 'dark', contract: 'agent-page-1' } }, '*'); iframe.contentWindow.postMessage({ source: 'sparky-host', type: 'probe', payload: {} }, '*'); } catch (e) {}
           // Give probe a short beat to report after ready; otherwise finish at timeout.
           clearTimeout(finishTimer);
+          // WebView2 can be slow to deliver the first probe on a heavy page; re-ask.
+          [80, 350, 800, 1400].forEach(function (ms) {
+            setTimeout(function () {
+              if (!done && gotReady) {
+                try { iframe.contentWindow.postMessage({ source: 'sparky-host', type: 'probe', payload: {} }, '*'); } catch (e) {}
+              }
+            }, ms);
+          });
           finishTimer = setTimeout(function () {
-            if (!gotProbe) finish('');
-          }, 900);
+            if (!gotProbe) finish('render_probe_missing: 页面未返回渲染探针');
+          }, 2600);
         } else if (d.type === 'probe') {
           probe = d.payload || {};
           gotProbe = true;
@@ -901,9 +917,10 @@
     var rc = evalRenderChecks(probe, true, '');
     var pt = A.root && A.root.querySelector('#ag-render-check');
     if (pt) pt.textContent = rc.ok ? ('渲染检查通过' + (rc.warnings.length ? '（' + rc.warnings.length + ' 项提示）' : '')) : ('渲染警告：' + rc.hard.join(', '));
-    if (!rc.ok && A.step && !A.hostFallback && !A.revBusy) {
-      // Hard layout/post-render regression: switch to host fallback card (never blank), offer repair.
-      showHostFallback(A.step, rc.hard.join('; '));
+    if (!rc.ok && A.step && !A.hostFallback && !A.revBusy && !A.busy) {
+      // Hard layout/post-render issue on displayed page: auto-repair via Generator using
+      // structured issues (bounded), then re-audit/re-review; fall back to card if repair fails.
+      repairDisplayedPage(rc, probe);
     }
     return rc;
   }
@@ -1064,6 +1081,32 @@
       hideInlineProgress();
       if (isCancelled(e)) { setStatus('warn', '已取消本页修订'); }
       else { setStatus('warn', '修订失败：' + cut(errText(e), 60)); toast(errText(e)); }
+    }
+  }
+  async function repairDisplayedPage(rc, probe) {
+    if (!A.step || A.revBusy || A.busy) return;
+    A.revBusy = true;
+    A.busy = true;
+    var stepLabel = '第 ' + ((A.step && A.step.step_seq) || 1) + ' 步';
+    var msg = '版式/渲染检查未通过：' + cut((rc.hard || []).join('；'), 120);
+    startProgress({ stage: 'repair', title: '版式检查未通过，正在自动修订', message: msg, stepLabel: stepLabel, retry: true });
+    try {
+      var view = await safeCall('agent_repair_step', {
+        issues: rc.hard || [msg], warnings: rc.warnings || [],
+        audit: (probe && probe.audit) || probe || {}, probe: probe || {}
+      });
+      A.revBusy = false;
+      A.busy = false;
+      if (!view || !view.kind) { showHostFallback(A.step, msg); return; }
+      if (view.kind === 'needs_audit') {
+        var p = view.payload || {};
+        await auditAndReviewLoop(p.candidate || {}, { stepLabel: stepLabel, stage: 'repair', title: '正在修复版式与首屏', message: msg, localRevision: false });
+      } else if (view.kind === 'step') renderStep(view.payload, { resume: false });
+      else if (view.kind === 'done') renderDone(view.payload);
+      else showView(view);
+    } catch (e) {
+      A.revBusy = false; A.busy = false;
+      if (A.step) showHostFallback(A.step, msg + (e && e.message ? '（' + cut(errText(e), 80) + '）' : ''));
     }
   }
   function showInlineProgress(msg) {

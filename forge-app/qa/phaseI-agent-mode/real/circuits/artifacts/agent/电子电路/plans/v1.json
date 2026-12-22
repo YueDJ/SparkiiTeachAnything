@@ -1,0 +1,67 @@
+{
+  "schema_version": "learn-plan-1",
+  "domain": "general",
+  "domain_label": "通用学习",
+  "learner_profile": "希望从零开始、边练边学",
+  "goal": "独立画出含电阻分压与LED限流的电路图",
+  "research": {
+    "network_used": false,
+    "fallback_to_model_knowledge": true,
+    "summary": "模型调研失败，使用安全降级计划模板（未联网抓取）。",
+    "sources_used": []
+  },
+  "stages": [
+    {
+      "id": "s1",
+      "title": "基础闭环",
+      "goal": "从一个最小可练单元开始",
+      "units": [
+        {
+          "id": "u1",
+          "title": "核心概念初识",
+          "what": "用自己的话说明这个方向最核心的一个概念，并举一个例子。",
+          "why": "服务于目标：独立画出含电阻分压与LED限流的电路图",
+          "prerequisites": [],
+          "acceptance_criteria": [
+            "能独立完成一道可判分练习并说明理由"
+          ],
+          "teaching_approach": "先给最小可读讲解，再用开放题确认理解",
+          "materials": [],
+          "estimated_minutes": 8,
+          "sources": []
+        },
+        {
+          "id": "u2",
+          "title": "关键步骤练习",
+          "what": "按步骤完成一道基础练习并解释每一步。",
+          "why": "服务于目标：独立画出含电阻分压与LED限流的电路图",
+          "prerequisites": [],
+          "acceptance_criteria": [
+            "能独立完成一道可判分练习并说明理由"
+          ],
+          "teaching_approach": "示范一步，再让学习者独立完成一步",
+          "materials": [],
+          "estimated_minutes": 8,
+          "sources": []
+        },
+        {
+          "id": "u3",
+          "title": "综合应用",
+          "what": "把前两步用到一个小场景中并自查。",
+          "why": "服务于目标：独立画出含电阻分压与LED限流的电路图",
+          "prerequisites": [],
+          "acceptance_criteria": [
+            "能独立完成一道可判分练习并说明理由"
+          ],
+          "teaching_approach": "用小场景串联知识点并即时反馈",
+          "materials": [],
+          "estimated_minutes": 8,
+          "sources": []
+        }
+      ]
+    }
+  ],
+  "sources": [],
+  "negotiation_history": [],
+  "version": 1
+}

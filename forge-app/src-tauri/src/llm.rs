@@ -514,6 +514,19 @@ pub(crate) async fn ask_with_policy_temp(
     policy: RetryPolicy,
     temperature: Option<f64>,
 ) -> Result<(String, u64, u64), LlmError> {
+    ask_with_policy_limits(prompt, model, p, cancel, policy, temperature, None).await
+}
+
+/// Same client with optional max_tokens cap (agent roles need bounded output budgets).
+pub(crate) async fn ask_with_policy_limits(
+    prompt: &str,
+    model: &str,
+    p: &ProviderConfig,
+    cancel: &CancelToken,
+    policy: RetryPolicy,
+    temperature: Option<f64>,
+    max_tokens: Option<u32>,
+) -> Result<(String, u64, u64), LlmError> {
     if !p.configured() {
         return Err(LlmError::no_key());
     }
@@ -533,6 +546,9 @@ pub(crate) async fn ask_with_policy_temp(
     }
     if let Some(t) = temperature {
         body["temperature"] = json!(t);
+    }
+    if let Some(mt) = max_tokens {
+        body["max_tokens"] = json!(mt);
     }
     let started = Instant::now();
     let mut attempt = 0u32;

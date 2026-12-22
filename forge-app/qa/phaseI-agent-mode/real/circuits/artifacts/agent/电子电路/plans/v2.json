@@ -1,0 +1,137 @@
+{
+  "schema_version": "learn-plan-1",
+  "domain": "general",
+  "domain_label": "通用学习",
+  "learner_profile": "希望从零开始、边练边学；偏好直接上手，不铺理论",
+  "goal": "独立画出含电阻分压与LED限流的电路图",
+  "research": {
+    "network_used": false,
+    "fallback_to_model_knowledge": true,
+    "summary": "模型调研失败，使用安全降级计划模板（未联网抓取）。",
+    "sources_used": []
+  },
+  "stages": [
+    {
+      "id": "s1",
+      "title": "直接看懂电路图",
+      "goal": "从读图与串并联计算入手，边练边学",
+      "units": [
+        {
+          "id": "u1",
+          "title": "看懂电路图符号与连接",
+          "what": "识别电阻、LED、电源、导线、节点等常见符号，并说出图中哪些元件串联、哪些并联。",
+          "why": "服务于目标：独立画出含电阻分压与LED限流的电路图",
+          "prerequisites": [],
+          "acceptance_criteria": [
+            "能在一张给定电路图上标出串联支路与并联支路，并说明判断依据"
+          ],
+          "teaching_approach": "直接给一张简单电路图，边指认符号边判断串并联，不先讲理论",
+          "materials": [],
+          "estimated_minutes": 10,
+          "sources": []
+        },
+        {
+          "id": "u2",
+          "title": "串并联等效电阻计算",
+          "what": "用串联相加、并联倒数相加的规则，算出给定电路的等效电阻，并解释每一步。",
+          "why": "服务于目标：独立画出含电阻分压与LED限流的电路图",
+          "prerequisites": [
+            "u1"
+          ],
+          "acceptance_criteria": [
+            "能独立完成一道串并联等效电阻计算题并写出计算过程"
+          ],
+          "teaching_approach": "示范一道，再让学习者独立算一道并即时核对",
+          "materials": [],
+          "estimated_minutes": 12,
+          "sources": []
+        },
+        {
+          "id": "u3",
+          "title": "电阻分压计算与画法",
+          "what": "用分压公式算出分压点电压，并在图上正确标出分压电阻的位置。",
+          "why": "服务于目标：独立画出含电阻分压与LED限流的电路图",
+          "prerequisites": [
+            "u2"
+          ],
+          "acceptance_criteria": [
+            "能独立完成一道分压计算并画出对应分压电路"
+          ],
+          "teaching_approach": "先看一个分压实例，再让学习者独立计算并画图",
+          "materials": [],
+          "estimated_minutes": 12,
+          "sources": []
+        },
+        {
+          "id": "u4",
+          "title": "LED限流电阻计算与画法",
+          "what": "根据电源电压、LED正向压降与目标电流，算出限流电阻阻值并画出限流电路。",
+          "why": "服务于目标：独立画出含电阻分压与LED限流的电路图",
+          "prerequisites": [
+            "u2"
+          ],
+          "acceptance_criteria": [
+            "能独立完成一道LED限流电阻计算并画出对应电路"
+          ],
+          "teaching_approach": "给一个具体参数场景，让学习者算阻值并画图，再对照检查",
+          "materials": [],
+          "estimated_minutes": 12,
+          "sources": []
+        },
+        {
+          "id": "u5",
+          "title": "综合画图：分压+LED限流",
+          "what": "把分压电路与LED限流电路组合成一张完整电路图，并自查连接与数值。",
+          "why": "服务于目标：独立画出含电阻分压与LED限流的电路图",
+          "prerequisites": [
+            "u3",
+            "u4"
+          ],
+          "acceptance_criteria": [
+            "能独立画出一张含电阻分压与LED限流的完整电路图，并说明各电阻取值理由"
+          ],
+          "teaching_approach": "用小场景串联分压与限流，学习者独立画图后即时反馈",
+          "materials": [],
+          "estimated_minutes": 15,
+          "sources": []
+        }
+      ]
+    }
+  ],
+  "sources": [],
+  "negotiation_history": [
+    {
+      "round": 2,
+      "feedback": "别铺理论，直接看懂电路图并会算串并联",
+      "confirmed": false,
+      "kept": [
+        "goal",
+        "domain",
+        "domain_label",
+        "learner_profile",
+        "research",
+        "sources"
+      ],
+      "changed": [
+        "删除原s1中偏理论的“核心概念初识”单元u1",
+        "将原“关键步骤练习”u2改为直接读图判断串并联的u1",
+        "将原“综合应用”u3改为串并联等效电阻计算的u2",
+        "新增电阻分压计算与画法u3",
+        "新增LED限流电阻计算与画法u4",
+        "新增综合画图u5"
+      ],
+      "confirmation_note": "",
+      "created_at": ""
+    },
+    {
+      "round": 2,
+      "feedback": "别铺理论，直接看懂电路图并会算串并联",
+      "confirmed": true,
+      "kept": [],
+      "changed": [],
+      "confirmation_note": "用户确认计划",
+      "created_at": "2026-12-22T13:27:16.013108200+00:00"
+    }
+  ],
+  "version": 2
+}

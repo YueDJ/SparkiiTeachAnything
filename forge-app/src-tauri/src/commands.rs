@@ -3262,8 +3262,45 @@ pub async fn agent_repair_step(
     let ver = sess.confirmed_version.or(sess.plan_version).unwrap_or(1);
     let plan = agent_flow::load_plan_version(&direction, ver)
         .ok_or_else(|| "找不到当前计划".to_string())?;
-    let candidate = agent_flow::load_candidate(&direction)
-        .ok_or_else(|| "当前没有待修复页面".to_string())?;
+    let candidate = match agent_flow::load_candidate(&direction) {
+        Some(c) => c,
+        None => {
+            // Post-display render probe hard issue on the already-finalized pending page:
+            // reconstruct a staging candidate from pending so Generator can repair it.
+            let pending = agent_flow::load_pending(&direction)
+                .ok_or_else(|| "当前没有待修复页面".to_string())?;
+            let validation = agent_flow::validate_page(&pending.manifest, &pending.page_html);
+            let mut c = agent_flow::AgentCandidate {
+                schema_version: agent_flow::AGENT_CANDIDATE_SCHEMA.into(),
+                direction: direction.clone(),
+                plan_version: pending.plan_version,
+                unit_id: pending.unit_id.clone(),
+                step_id: pending.step_id.clone(),
+                title: pending.title.clone(),
+                goal: pending.goal.clone(),
+                task: pending.task.clone(),
+                manifest: pending.manifest.clone(),
+                page_html: pending.page_html.clone(),
+                notes: pending.notes.clone(),
+                validation,
+                generator_attempts: 1,
+                validation_repairs: 0,
+                review_round: 0,
+                total_revisions: 0,
+                layout_repairs: pending.layout_repair_count,
+                local_revision: false,
+                degraded: pending.degraded,
+                fallback_reason: pending.fallback_reason.clone(),
+                adaptation: pending.manifest.get("adaptation").cloned(),
+                created_at: chrono::Utc::now().to_rfc3339(),
+            };
+            if c.degraded {
+                return Err("当前已是安全降级页面，无需再修复".into());
+            }
+            agent_flow::save_candidate(&c)?;
+            c
+        }
+    };
     let unit_id = if candidate.unit_id.is_empty() {
         sess.current_unit_id.clone()
     } else {

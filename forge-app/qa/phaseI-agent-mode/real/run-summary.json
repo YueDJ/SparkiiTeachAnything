@@ -1,0 +1,719 @@
+{
+  "finished_at": "2026-12-22T13:39:49.499Z",
+  "domains": [
+    {
+      "domain": "go",
+      "label": "围棋",
+      "error": null,
+      "total_wall_ms": 196773,
+      "checks_failed": [],
+      "checks": {
+        "plan_v1_shown": true,
+        "plan_diff_shown": true,
+        "step1_first_screen": true,
+        "step1_sandbox": true,
+        "step1_wrong_not_pass": true,
+        "step1_correct_pass": true,
+        "step1_feedback_in_page": true,
+        "step1_localized_zh": true,
+        "revision_same_step": true,
+        "revision_reviewed": true,
+        "step2_advanced": true,
+        "step2_adaptation": true,
+        "step2_first_screen": true,
+        "step2_wrong_not_pass": true,
+        "step2_correct_pass": true,
+        "step2_feedback_in_page": true,
+        "resume_same_step": true,
+        "resume_feedback_rendered": true
+      },
+      "step1": {
+        "id": "v2-u1-s1",
+        "title": "气与提子：数气并提掉只剩一口气的棋块",
+        "degraded": false,
+        "review_round": 1,
+        "first_screen": true,
+        "sandbox": "allow-scripts"
+      },
+      "step2": {
+        "id": "v2-u2-s2",
+        "unit": "u2",
+        "title": "吃子与逃气 · 安全降级教学卡",
+        "degraded": true,
+        "adaptation": true
+      },
+      "revision": {
+        "state": "revised",
+        "step_id_same": true,
+        "unit_same": true,
+        "page_changed": true,
+        "local_revision_count": 1,
+        "title_changed": false,
+        "task_changed": true,
+        "reviewer_calls_during_revision": 2,
+        "generator_calls_during_revision": 2,
+        "conductor_calls_during_revision": 1
+      },
+      "metrics": {
+        "agent_calls": 18,
+        "agent_tokens": 135143,
+        "all_flash_only": true,
+        "by_role": {
+          "Conductor": {
+            "calls": 5,
+            "tokens": 10480,
+            "duration_ms": 24006,
+            "ok": 5,
+            "error": 0,
+            "failed_calls": 0,
+            "avg_ms": 4801
+          },
+          "Generator": {
+            "calls": 5,
+            "tokens": 61628,
+            "duration_ms": 115939,
+            "ok": 5,
+            "error": 0,
+            "failed_calls": 0,
+            "avg_ms": 23188
+          },
+          "Reviewer": {
+            "calls": 4,
+            "tokens": 48692,
+            "duration_ms": 17851,
+            "ok": 4,
+            "error": 0,
+            "failed_calls": 0,
+            "avg_ms": 4463
+          },
+          "Grader": {
+            "calls": 4,
+            "tokens": 14343,
+            "duration_ms": 6285,
+            "ok": 4,
+            "error": 0,
+            "failed_calls": 0,
+            "avg_ms": 1571
+          }
+        },
+        "by_role_stage": {
+          "Conductor/research_plan": {
+            "role": "Conductor",
+            "stage": "research_plan",
+            "calls": 1,
+            "tokens": 2596,
+            "duration_ms": 9305,
+            "prompt_versions": [
+              "agent-conductor-plan-v1"
+            ],
+            "results": [
+              "ok"
+            ],
+            "avg_ms": 9305
+          },
+          "Conductor/negotiate_plan": {
+            "role": "Conductor",
+            "stage": "negotiate_plan",
+            "calls": 1,
+            "tokens": 1616,
+            "duration_ms": 4229,
+            "prompt_versions": [
+              "agent-conductor-negotiate-v1"
+            ],
+            "results": [
+              "ok"
+            ],
+            "avg_ms": 4229
+          },
+          "Conductor/next_step": {
+            "role": "Conductor",
+            "stage": "next_step",
+            "calls": 2,
+            "tokens": 5130,
+            "duration_ms": 6516,
+            "prompt_versions": [
+              "agent-conductor-next-v1"
+            ],
+            "results": [
+              "ok",
+              "ok"
+            ],
+            "avg_ms": 3258
+          },
+          "Generator/generate_step": {
+            "role": "Generator",
+            "stage": "generate_step",
+            "calls": 2,
+            "tokens": 18883,
+            "duration_ms": 44329,
+            "prompt_versions": [
+              "agent-generator-page-v2"
+            ],
+            "results": [
+              "ok",
+              "ok"
+            ],
+            "avg_ms": 22165
+          },
+          "Reviewer/step1_review1": {
+            "role": "Reviewer",
+            "stage": "step1_review1",
+            "calls": 2,
+            "tokens": 23572,
+            "duration_ms": 6782,
+            "prompt_versions": [
+              "agent-reviewer-v2"
+            ],
+            "results": [
+              "ok",
+              "ok"
+            ],
+            "avg_ms": 3391
+          },
+          "Grader/step1_v2-u1-s1": {
+            "role": "Grader",
+            "stage": "step1_v2-u1-s1",
+            "calls": 2,
+            "tokens": 6759,
+            "duration_ms": 2297,
+            "prompt_versions": [
+              "agent-grader-v2"
+            ],
+            "results": [
+              "ok",
+              "ok"
+            ],
+            "avg_ms": 1149
+          },
+          "Conductor/page_feedback": {
+            "role": "Conductor",
+            "stage": "page_feedback",
+            "calls": 1,
+            "tokens": 1138,
+            "duration_ms": 3956,
+            "prompt_versions": [
+              "agent-conductor-feedback-v1"
+            ],
+            "results": [
+              "ok"
+            ],
+            "avg_ms": 3956
+          },
+          "Generator/local_revision": {
+            "role": "Generator",
+            "stage": "local_revision",
+            "calls": 1,
+            "tokens": 12783,
+            "duration_ms": 27843,
+            "prompt_versions": [
+              "agent-generator-revise-v2"
+            ],
+            "results": [
+              "ok"
+            ],
+            "avg_ms": 27843
+          },
+          "Generator/review_rejected": {
+            "role": "Generator",
+            "stage": "review_rejected",
+            "calls": 2,
+            "tokens": 29962,
+            "duration_ms": 43767,
+            "prompt_versions": [
+              "agent-generator-revise-v2"
+            ],
+            "results": [
+              "ok",
+              "ok"
+            ],
+            "avg_ms": 21884
+          },
+          "Reviewer/step1_review2": {
+            "role": "Reviewer",
+            "stage": "step1_review2",
+            "calls": 1,
+            "tokens": 11539,
+            "duration_ms": 3053,
+            "prompt_versions": [
+              "agent-reviewer-v2"
+            ],
+            "results": [
+              "ok"
+            ],
+            "avg_ms": 3053
+          },
+          "Reviewer/step2_review1": {
+            "role": "Reviewer",
+            "stage": "step2_review1",
+            "calls": 1,
+            "tokens": 13581,
+            "duration_ms": 8016,
+            "prompt_versions": [
+              "agent-reviewer-v2"
+            ],
+            "results": [
+              "ok"
+            ],
+            "avg_ms": 8016
+          },
+          "Grader/step2_v2-u2-s2": {
+            "role": "Grader",
+            "stage": "step2_v2-u2-s2",
+            "calls": 2,
+            "tokens": 7584,
+            "duration_ms": 3988,
+            "prompt_versions": [
+              "agent-grader-v2"
+            ],
+            "results": [
+              "ok",
+              "ok"
+            ],
+            "avg_ms": 1994
+          }
+        }
+      },
+      "screenshots": [
+        "01-plan--progress-1-0s.png",
+        "01-plan-v1.png",
+        "02-negotiation--progress-1-0s.png",
+        "02-plan-diff.png",
+        "03-step1--progress-1-0s.png",
+        "03-step1--progress-2-29s.png",
+        "03-step1--progress-3-30s.png",
+        "03-step1-initial.png",
+        "03b-step1-900x700-check.png",
+        "03c-step1-900x700.png",
+        "04-step1-wrong-feedback.png",
+        "05-step1-correct-feedback.png",
+        "06-revision--progress-1-0s.png",
+        "06-revision--progress-2-0s.png",
+        "06-revision--progress-3-29s.png",
+        "06-revision--progress-4-29s.png",
+        "06-step1-revised.png",
+        "07-step2--progress-1-0s.png",
+        "07-step2--progress-2-22s.png",
+        "07-step2-initial.png",
+        "08-step2-wrong-feedback.png",
+        "09-step2-correct-feedback.png",
+        "10-resumed-step2.png"
+      ]
+    },
+    {
+      "domain": "circuits",
+      "label": "电子电路",
+      "error": null,
+      "total_wall_ms": 263896,
+      "checks_failed": [],
+      "checks": {
+        "plan_v1_shown": true,
+        "plan_diff_shown": true,
+        "step1_first_screen": true,
+        "step1_sandbox": true,
+        "step1_wrong_not_pass": true,
+        "step1_correct_pass": true,
+        "step1_feedback_in_page": true,
+        "step1_localized_zh": true,
+        "revision_same_step": true,
+        "revision_reviewed": true,
+        "step2_advanced": true,
+        "step2_adaptation": true,
+        "step2_first_screen": true,
+        "step2_wrong_not_pass": true,
+        "step2_correct_pass": true,
+        "step2_feedback_in_page": true,
+        "resume_same_step": true,
+        "resume_feedback_rendered": true
+      },
+      "step1": {
+        "id": "v2-u1-s1",
+        "title": "看懂电路图符号与连接：标出串联支路与并联支路",
+        "degraded": false,
+        "review_round": 1,
+        "first_screen": true,
+        "sandbox": "allow-scripts"
+      },
+      "step2": {
+        "id": "v2-u2-s2",
+        "unit": "u2",
+        "title": "串并联等效电阻计算",
+        "degraded": false,
+        "adaptation": true
+      },
+      "revision": {
+        "state": "revised",
+        "step_id_same": true,
+        "unit_same": true,
+        "page_changed": true,
+        "local_revision_count": 1,
+        "title_changed": true,
+        "task_changed": true,
+        "reviewer_calls_during_revision": 3,
+        "generator_calls_during_revision": 3,
+        "conductor_calls_during_revision": 1
+      },
+      "metrics": {
+        "agent_calls": 27,
+        "agent_tokens": 227778,
+        "all_flash_only": true,
+        "by_role": {
+          "Conductor": {
+            "calls": 5,
+            "tokens": 11454,
+            "duration_ms": 25749,
+            "ok": 5,
+            "error": 0,
+            "failed_calls": 0,
+            "avg_ms": 5150
+          },
+          "Generator": {
+            "calls": 9,
+            "tokens": 99819,
+            "duration_ms": 159077,
+            "ok": 9,
+            "error": 0,
+            "failed_calls": 0,
+            "avg_ms": 17675
+          },
+          "Reviewer": {
+            "calls": 9,
+            "tokens": 101783,
+            "duration_ms": 39599,
+            "ok": 9,
+            "error": 0,
+            "failed_calls": 0,
+            "avg_ms": 4400
+          },
+          "Grader": {
+            "calls": 4,
+            "tokens": 14722,
+            "duration_ms": 7004,
+            "ok": 4,
+            "error": 0,
+            "failed_calls": 0,
+            "avg_ms": 1751
+          }
+        },
+        "by_role_stage": {
+          "Conductor/research_plan": {
+            "role": "Conductor",
+            "stage": "research_plan",
+            "calls": 1,
+            "tokens": 2549,
+            "duration_ms": 8139,
+            "prompt_versions": [
+              "agent-conductor-plan-v1"
+            ],
+            "results": [
+              "ok"
+            ],
+            "avg_ms": 8139
+          },
+          "Conductor/negotiate_plan": {
+            "role": "Conductor",
+            "stage": "negotiate_plan",
+            "calls": 1,
+            "tokens": 1973,
+            "duration_ms": 9061,
+            "prompt_versions": [
+              "agent-conductor-negotiate-v1"
+            ],
+            "results": [
+              "ok"
+            ],
+            "avg_ms": 9061
+          },
+          "Conductor/next_step": {
+            "role": "Conductor",
+            "stage": "next_step",
+            "calls": 2,
+            "tokens": 5745,
+            "duration_ms": 5962,
+            "prompt_versions": [
+              "agent-conductor-next-v1"
+            ],
+            "results": [
+              "ok",
+              "ok"
+            ],
+            "avg_ms": 2981
+          },
+          "Generator/generate_step": {
+            "role": "Generator",
+            "stage": "generate_step",
+            "calls": 2,
+            "tokens": 16999,
+            "duration_ms": 26406,
+            "prompt_versions": [
+              "agent-generator-page-v2"
+            ],
+            "results": [
+              "ok",
+              "ok"
+            ],
+            "avg_ms": 13203
+          },
+          "Reviewer/step1_review1": {
+            "role": "Reviewer",
+            "stage": "step1_review1",
+            "calls": 6,
+            "tokens": 67581,
+            "duration_ms": 26762,
+            "prompt_versions": [
+              "agent-reviewer-v2"
+            ],
+            "results": [
+              "ok",
+              "ok",
+              "ok",
+              "ok",
+              "ok",
+              "ok"
+            ],
+            "avg_ms": 4460
+          },
+          "Generator/layout_repair": {
+            "role": "Generator",
+            "stage": "layout_repair",
+            "calls": 6,
+            "tokens": 70701,
+            "duration_ms": 104111,
+            "prompt_versions": [
+              "agent-generator-repair-v2"
+            ],
+            "results": [
+              "ok",
+              "ok",
+              "ok",
+              "ok",
+              "ok",
+              "ok"
+            ],
+            "avg_ms": 17352
+          },
+          "Grader/step1_v2-u1-s1": {
+            "role": "Grader",
+            "stage": "step1_v2-u1-s1",
+            "calls": 2,
+            "tokens": 6955,
+            "duration_ms": 3378,
+            "prompt_versions": [
+              "agent-grader-v2"
+            ],
+            "results": [
+              "ok",
+              "ok"
+            ],
+            "avg_ms": 1689
+          },
+          "Conductor/page_feedback": {
+            "role": "Conductor",
+            "stage": "page_feedback",
+            "calls": 1,
+            "tokens": 1187,
+            "duration_ms": 2587,
+            "prompt_versions": [
+              "agent-conductor-feedback-v1"
+            ],
+            "results": [
+              "ok"
+            ],
+            "avg_ms": 2587
+          },
+          "Generator/local_revision": {
+            "role": "Generator",
+            "stage": "local_revision",
+            "calls": 1,
+            "tokens": 12119,
+            "duration_ms": 28560,
+            "prompt_versions": [
+              "agent-generator-revise-v2"
+            ],
+            "results": [
+              "ok"
+            ],
+            "avg_ms": 28560
+          },
+          "Reviewer/step2_review1": {
+            "role": "Reviewer",
+            "stage": "step2_review1",
+            "calls": 3,
+            "tokens": 34202,
+            "duration_ms": 12837,
+            "prompt_versions": [
+              "agent-reviewer-v2"
+            ],
+            "results": [
+              "ok",
+              "ok",
+              "ok"
+            ],
+            "avg_ms": 4279
+          },
+          "Grader/step2_v2-u2-s2": {
+            "role": "Grader",
+            "stage": "step2_v2-u2-s2",
+            "calls": 2,
+            "tokens": 7767,
+            "duration_ms": 3626,
+            "prompt_versions": [
+              "agent-grader-v2"
+            ],
+            "results": [
+              "ok",
+              "ok"
+            ],
+            "avg_ms": 1813
+          }
+        }
+      },
+      "screenshots": [
+        "01-plan--progress-1-0s.png",
+        "01-plan-v1.png",
+        "02-negotiation--progress-1-0s.png",
+        "02-plan-diff.png",
+        "03-step1--progress-1-0s.png",
+        "03-step1--progress-2-15s.png",
+        "03-step1--progress-2-21s.png",
+        "03-step1--progress-3-21s.png",
+        "03-step1--progress-4-24s.png",
+        "03-step1--progress-5-46s.png",
+        "03-step1--progress-6-47s.png",
+        "03-step1-initial.png",
+        "03b-step1-900x700-check.png",
+        "03c-step1-900x700.png",
+        "04-step1-wrong-feedback.png",
+        "05-step1-correct-feedback.png",
+        "06-revision--progress-1-0s.png",
+        "06-revision--progress-2-5s.png",
+        "06-revision--progress-3-17s.png",
+        "06-revision--progress-4-17s.png",
+        "06-revision--progress-5-20s.png",
+        "06-revision--progress-6-32s.png",
+        "06-revision--progress-7-38s.png",
+        "06-step1-revised.png",
+        "07-step2--progress-1-0s.png",
+        "07-step2--progress-2-18s.png",
+        "07-step2--progress-3-23s.png",
+        "07-step2--progress-4-35s.png",
+        "07-step2--progress-5-38s.png",
+        "07-step2--progress-6-63s.png",
+        "07-step2--progress-7-64s.png",
+        "07-step2-initial.png",
+        "08-step2-wrong-feedback.png",
+        "09-step2-correct-feedback.png",
+        "10-resumed-step2.png"
+      ]
+    }
+  ],
+  "totals": {
+    "domains": [
+      {
+        "domain": "go",
+        "agent_calls": 18,
+        "agent_tokens": 135143,
+        "all_flash_only": true,
+        "by_role": {
+          "Conductor": {
+            "calls": 5,
+            "tokens": 10480,
+            "duration_ms": 24006,
+            "ok": 5,
+            "error": 0,
+            "failed_calls": 0,
+            "avg_ms": 4801
+          },
+          "Generator": {
+            "calls": 5,
+            "tokens": 61628,
+            "duration_ms": 115939,
+            "ok": 5,
+            "error": 0,
+            "failed_calls": 0,
+            "avg_ms": 23188
+          },
+          "Reviewer": {
+            "calls": 4,
+            "tokens": 48692,
+            "duration_ms": 17851,
+            "ok": 4,
+            "error": 0,
+            "failed_calls": 0,
+            "avg_ms": 4463
+          },
+          "Grader": {
+            "calls": 4,
+            "tokens": 14343,
+            "duration_ms": 6285,
+            "ok": 4,
+            "error": 0,
+            "failed_calls": 0,
+            "avg_ms": 1571
+          }
+        }
+      },
+      {
+        "domain": "circuits",
+        "agent_calls": 27,
+        "agent_tokens": 227778,
+        "all_flash_only": true,
+        "by_role": {
+          "Conductor": {
+            "calls": 5,
+            "tokens": 11454,
+            "duration_ms": 25749,
+            "ok": 5,
+            "error": 0,
+            "failed_calls": 0,
+            "avg_ms": 5150
+          },
+          "Generator": {
+            "calls": 9,
+            "tokens": 99819,
+            "duration_ms": 159077,
+            "ok": 9,
+            "error": 0,
+            "failed_calls": 0,
+            "avg_ms": 17675
+          },
+          "Reviewer": {
+            "calls": 9,
+            "tokens": 101783,
+            "duration_ms": 39599,
+            "ok": 9,
+            "error": 0,
+            "failed_calls": 0,
+            "avg_ms": 4400
+          },
+          "Grader": {
+            "calls": 4,
+            "tokens": 14722,
+            "duration_ms": 7004,
+            "ok": 4,
+            "error": 0,
+            "failed_calls": 0,
+            "avg_ms": 1751
+          }
+        }
+      }
+    ],
+    "total_agent_tokens": 362921,
+    "gate_tokens": 2397,
+    "gate_blocked": true,
+    "gate_reviewer_called": true
+  },
+  "qa_experiment_all_runs": {
+    "note": "honest all-runs accounting including earlier prompt/harness iterations across 9 real smoke runs",
+    "agent_tokens": 1957536,
+    "gate_tokens": 21638,
+    "total_tokens": 1979174,
+    "budget_cap": 2000000
+  },
+  "key_scan": {
+    "scanned_files": 29,
+    "key_hits": 0,
+    "hits": [],
+    "clean": true,
+    "scanned_root": "qa/phaseI-agent-mode/real"
+  }
+}

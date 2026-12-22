@@ -98,9 +98,23 @@ impl RoleClient for RealRoleClient {
         temperature: Option<f64>,
     ) -> Pin<Box<dyn Future<Output = Result<RoleReply, LlmError>> + Send + 'a>> {
         Box::pin(async move {
-            let (content, tokens, ms) =
-                llm::ask_with_policy_temp(prompt, AGENT_MODEL, &self.provider, cancel, policy, temperature)
-                    .await?;
+            let max_tokens = if prompt.contains("Generator（教学页面生成教师）") {
+                Some(8192)
+            } else if prompt.contains("独立专家审校者") {
+                Some(4096)
+            } else {
+                Some(2048)
+            };
+            let (content, tokens, ms) = llm::ask_with_policy_limits(
+                prompt,
+                AGENT_MODEL,
+                &self.provider,
+                cancel,
+                policy,
+                temperature,
+                max_tokens,
+            )
+            .await?;
             Ok(RoleReply {
                 content,
                 tokens,
@@ -1371,7 +1385,7 @@ fn contract_rules() -> &'static str {
 - FIRST-SCREEN HARD RULE: the iframe viewport is about 1080x450 at 1280x800 and ~840x390 at 900x700. Put the main exercise container id="exercise" (or data-sp-exercise), main diagram/demo, task text, answer controls, submit button id="submit-btn" and feedback area id="page-feedback" ALL visible inside the FIRST viewport at BOTH 840x390 and 1080x450 WITHOUT scrolling. No tall intro/knowledge cards before the exercise; keep header compact (<= ~80px). Vertical scroll is allowed only for secondary material. Aim <= 18KB page HTML (max 64KB).
 - Bridge API: call window.sparky.ready({step:"..."}) once when interactive (REQUIRED). Call window.sparky.submit(payload) on EVERY submission (REQUIRED), including resubmission after a wrong answer. NEVER lock the exercise after submitting: no submitted/answered guard, do not disable inputs/buttons after submit, do not freeze the selection. Wrong then correct must produce different payloads and stay editable/resubmittable.
 - Single task (legacy): manifest verifier {type,spec} + answer_key; page submits {type:"<verifier type>", value:<verifier payload>}.
-- MULTI-QUESTION (when the task has 2+ sub-questions): manifest includes `"tasks":[{"id":"t1","prompt":"...","verifier":{"type":"...","spec":{...}},"answer_key":{...}}, ...]` (2-4 sub-tasks). Page collects ALL sub-question answers and on submit calls window.sparky.submit({type:"multi", value:{answers:[{id:"t1",type:"...",value:...},{id:"t2",type:"...",value:...}]}}). Every sub-task answer must be included. Each task verifier/answer_key must agree. Do NOT omit numeric/text sub-answers; multi-task grading is required.
+- DEFAULT SINGLE EXERCISE: strongly prefer ONE clear single-answer exercise (legacy verifier + answer_key). Only use manifest `"tasks"` multi-question when the step explicitly needs 2 independent short answers and each has its own unambiguous prompt/input (max 2 tasks); NEVER share one ambiguous diagram/marker between tasks, NEVER make multi-select board tasks ("click all liberties/气"), and NEVER put multiple white groups/shared symbols that make "this group" ambiguous. If a step goal lists several skills, pick the single clearest exercise that satisfies the acceptance criteria instead of cramming everything into one page. When multi-task is used: `"tasks":[{"id":"t1","prompt":"...","verifier":{"type":"...","spec":{...}},"answer_key":{...}}, ...]` (2 tasks); page collects ALL sub-question answers and submits {type:"multi", value:{answers:[{id:"t1",type:"...",value:...},{id:"t2",type:"...",value:...}]}}. Every sub-task answer must be included; each task verifier/answer_key must agree; do NOT omit numeric/text sub-answers.
 - Manifest MUST include `domain`, `unit_id`, `step_id` EXACTLY as given by the orchestrator (do not invent a different step_id), `title`, `task` (student-visible, specific, no answer leak), `size_mode` ("compact"|"standard"|"fullscreen"), `verifier`/`tasks`, `answer_key`, `hints` (1-3 progressive non-answer-leaking strings), `sources` (array; may be empty), `teaching_approach` (1-3 Chinese sentences), optional `adaptation`.
 - Verifier types: board {points:[{x,y,side}],default_side?} <= payload {points:[{x,y,side}]}; numeric {expected,tolerance?,unit?} <= payload {value:number}; choice {expected:[..]} <= payload {choice}/{choices}; text {accept_any?/keywords?} <= payload {text}; order {order} <= payload {order}; regions/match; rubric {rubric,reference_answer} <= payload {text}. answer_key MUST agree exactly with verifier.spec.
 - In-page Grader feedback (REQUIRED): subscribe with window.sparky.onHostMessage(fn). On message type "feedback", payload contains {attempt_id, verdict:"pass"|"retry"|"partial", correct, feedback, error_attribution, error_attribution_zh, next_step, score}. Render it visibly INSIDE the page in a dedicated area id="page-feedback" (result/coach card inside the layout, not a side panel/toast). Show pass/retry styling, concrete Chinese feedback, localized attribution (prefer payload.error_attribution_zh, never only raw English enum), and next_step when present. After rendering call window.sparky.event("feedback_rendered", {attempt_id: payload.attempt_id, rendered: true}). Keep #page-feedback visible in first viewport (reserve compact space or scroll-free card).
@@ -1379,6 +1393,8 @@ fn contract_rules() -> &'static str {
 - Optional host messages: "hint" (show small in-page hint note), "theme" (bridge auto-sets data-sp-theme), "reset" (clear answer/feedback/confirmation).
 - NO answer leakage before submission: never display answer_key or mark/highlight/ring/arrow/color-dot the correct answer/option/point before submission. Hints scaffold without stating the answer.
 - Domain correctness is #1: independently recompute every fact, rule, diagram connection, calculation, coordinate, unit, and the answer key before writing. An independent expert Reviewer will reject semantically wrong pages. Keep ONE main exercise + at most one compact main diagram; no extra bonus mini-diagrams unless required.
+- PAGE-SIZED EXERCISE: acceptance_criteria in the plan is a UNIT-level goal; this single page only needs ONE clearest representative exercise aligned with the step goal (do not cram 5 exercises or try to cover every bullet in one page). The page's submit payload structure MUST exactly match manifest verifier/tasks (single: {type, value:{...}}; multi: {type:"multi", value:{answers:[{id,type,value}, ...]}}) — double-check this before output.
+- SIMPLICITY / UNAMBIGUITY (HARD): if a board task, use ONE clearly described group/position and ONE empty single-point target (never multiple white groups, never shared △ markers, never ask to click multiple points; <= 7 stones in a clear local position). Rule-heavy concepts (禁着/劫/死活/自杀/规则例外) must be ONE simple single-answer choice or single-point board question with ONE unambiguous diagram — never combine multiple rules, multiple diagrams, or multiple sub-questions in one page. If a circuit task, draw ONE clear diagram with explicit labels and unambiguous topology: use simple orthogonal wires, add junction dots at every real electrical node, never label a non-junction crossing as a node, avoid crossing wires and dangling components, and prefer a single choice/numeric equivalent-resistance question when the diagram would need more than ~4 components. Keep page compact (prefer <= 12KB) with minimal header so #exercise and #submit-btn fit in the first viewport.
 "##
 }
 
@@ -1399,12 +1415,13 @@ fn reviewer_system_prompt() -> &'static str {
 3. 首屏与可操作性：主练习（#exercise）、主图、题目、作答控件、提交按钮是否在 iframe 首屏（约 840×390 / 1080×450）内无需滚动即可看到并操作？若核心练习/提交控件在首屏下方或被大段前置知识卡挤出 → major（layout）→ fail。是否可真的选择/输入/提交，答错后可修改重试（不锁死）？#page-feedback 能在页内渲染反馈？
 4. 答案泄露/歧义：提交前可见 UI/SVG 是否用高亮、虚线圆圈、彩点/环、箭头、发光、徽标或文案直接标出正确答案？这属于 major leakage → fail。题目是否清晰可解、无多解冲突。
 5. 教学质量与薄契约：页内统一反馈入口（learner-feedback-input/send + chips）是否存在且可用；版式/字号/溢出等渲染检查警告是否严重妨碍理解（严重排版/溢出/过小字号/首屏不可见 → major）。纯风格偏好、无害小瑕疵只记 minor，不因此 fail。
-6. 不要发明问题；不要因为可选润色拒绝语义正确页面。只有 critical/major 才使 pass=false。
+6. 单元验收标准对齐的分寸：manifest 的 acceptance_criteria 是单元级目标；单页只需覆盖其中与步骤目标一致的核心可观察点，不要因为单页没有覆盖该单元全部多条标准或没有出够多道题而判 fail（除非页面明显偏离步骤目标、题目不可解或题意/答案冲突）。页面实际提交 payload 结构需与 manifest verifier/tasks 一致；结构性不一致导致无法判分才算 major。
+7. 不要发明问题；不要因为可选润色拒绝语义正确页面。只有 critical/major 才使 pass=false。
 
 ## Verdict rules
 - pass=false if ANY critical or major issue (领域错误、答案键/多题错误、图示/计算错误、不可解/歧义、答案泄露、首屏不可见、不可用反馈、实质契约缺失)。
 - pass=true only if semantically correct and usable; minor issues may be listed.
-- Output ONLY a JSON object:
+- Output ONLY ONE valid compact JSON object (no markdown fences, no comments, no literal newlines inside strings; at most 8 issues; keep description/evidence/suggestion <= 120 Chinese chars each):
 {"pass":true|false,"confidence":"high"|"medium"|"low","summary":"中文一句话结论","issues":[{"severity":"critical"|"major"|"minor","category":"domain_correctness"|"answer_key"|"multi_task"|"diagram"|"calculation"|"task_alignment"|"ambiguity"|"leakage"|"layout"|"contract"|"teaching"|"other","location":"...","description":"...","evidence":"...","suggestion":"..."}],"checked":{"domain_rules":"...","answer_key":"...","multi_task":"...","first_screen":"...","leakage_ambiguity":"...","contract_teaching":"..."}}"##
 }
 
@@ -1439,7 +1456,7 @@ fn conductor_plan_prompt(goal: &str, direction: &str, feedback_history: &str) ->
  "sources":[{{"title":"...","url":"https://...","used_for":"..."}}]
 }}
 规则：
-- 4-6 个单元（最多 8），1-2 阶段；每个单元都能成为 ONE 自包含互动页面，有明确可观察验收标准与一个可判分练习（board/choice/numeric/text/order 等），不要纯阅读单元。
+- 4-6 个单元（最多 8），1-2 阶段；每个单元都能成为 ONE 自包含互动页面，有明确可观察验收标准与一个可判分练习（board/choice/numeric/text/order 等），不要纯阅读单元。acceptance_criteria 必须是一个互动页面就能达成的可观察标准（1-2 道相关小题/一次互动），不要写“完成 5 道题/多轮练习”这类单页无法完成的验收标准。
 - 初始计划循序渐进，可包含基础入门单元（用户之后可能要求跳过/加深）。
 - 领域事实必须准确；每个单元尽量给出 1 条来源（无合适 URL 时可用空数组，不要编造）。
 - 只输出一个 JSON 对象：{{"plan": {{...完整 learn-plan-1...}}, "research_md": "中文调研笔记（含来源标题/链接与要点）"}}，不要 markdown 代码块。"##,
@@ -2349,13 +2366,13 @@ pub fn build_fallback_manifest(domain: &str, unit_id: &str, step_id: &str, title
         "title": title,
         "task": task,
         "size_mode": "standard",
-        "verifier": {"type": "rubric", "spec": {"reference_answer": goal}},
+        "verifier": {"type": "rubric", "spec": {"reference_answer": "用自己的话说明本节核心要点，并举一个与本单元主题相关的例子。"}},
         "answer_key": {
             "rubric": [
-                "能用自己的话说明本节的核心概念/步骤",
-                "能完成题目要求并给出与本节目标一致的解释"
+                "能写出至少一句与本单元主题相关的完整说明",
+                "能给出一个与主题相关的例子或应用场景"
             ],
-            "reference_answer": goal
+            "reference_answer": "用自己的话说明本节核心要点，并举一个与本单元主题相关的例子。"
         },
         "hints": hints,
         "sources": [],
@@ -2506,9 +2523,9 @@ pub fn fallback_candidate(
 ) -> AgentCandidate {
     let title = format!("{} · 安全降级教学卡", unit.title);
     let task = if unit.what.trim().is_empty() {
-        format!("用自己的话说明「{}」的核心要点，并举一个例子。", unit.title)
+        format!("请用自己的话写出本节「{}」的核心要点（至少一句完整的话），并举一个与本单元主题相关的例子。", unit.title)
     } else {
-        format!("{}（请用自己的话写下答案，并举一个例子。）", unit.what)
+        format!("请用自己的话写出本节核心要点（{}），至少一句完整的话，并举一个与本单元主题相关的例子。", cap_chars(&unit.what, 90))
     };
     let hints = vec![
         "先用自己的话说出本节的核心概念或步骤。".to_string(),
@@ -3189,6 +3206,12 @@ pub async fn run_generate_candidate(
     match res {
         Ok((manifest, html, notes, validation, attempts)) => {
             if validation.ok {
+                let mut manifest = manifest;
+                if let Some(ad) = decision.adaptation.as_object() {
+                    if !ad.is_empty() {
+                        manifest["adaptation"] = decision.adaptation.clone();
+                    }
+                }
                 let title = as_string(manifest.get("title"));
                 let task = as_string(manifest.get("task"));
                 let cand = AgentCandidate {
@@ -3232,6 +3255,12 @@ pub async fn run_generate_candidate(
                     &reason,
                 );
                 cand.manifest["domain"] = json!(configured_domain_marker(plan));
+                if let Some(ad) = decision.adaptation.as_object() {
+                    if !ad.is_empty() {
+                        cand.manifest["adaptation"] = decision.adaptation.clone();
+                        cand.adaptation = Some(decision.adaptation.clone());
+                    }
+                }
                 cand.generator_attempts = attempts;
                 cand.validation_repairs = repair_base;
                 cand.validation = validate_page(&cand.manifest, &cand.page_html);
@@ -3249,6 +3278,12 @@ pub async fn run_generate_candidate(
             let reason = format!("模型生成失败：{}", e);
             let mut cand = fallback_candidate(direction, plan.version, unit, step_id, &decision.goal, &reason);
             cand.manifest["domain"] = json!(configured_domain_marker(plan));
+            if let Some(ad) = decision.adaptation.as_object() {
+                if !ad.is_empty() {
+                    cand.manifest["adaptation"] = decision.adaptation.clone();
+                    cand.adaptation = Some(decision.adaptation.clone());
+                }
+            }
             cand.validation = validate_page(&cand.manifest, &cand.page_html);
             Ok(GenerateOutcome {
                 candidate: cand,
@@ -3498,6 +3533,35 @@ pub async fn run_review_round(
         )
         .await;
     }
+    // Safe degraded fallback pages (built deterministically) are already labelled; still
+    // require that the host rendered them successfully, but do not waste a Reviewer call.
+    if candidate.degraded {
+        if !render.ok {
+            let reason = format!(
+                "安全降级页面渲染检查未通过（{}）",
+                cap_chars(&render.hard.join("；"), 160)
+            );
+            return finish_fallback(
+                direction, plan, unit, &mut session, &mut candidate, audit, probe, &render, &reason, budget,
+            );
+        }
+        let pending = finalize_pending_from_candidate(
+            direction, &candidate, audit, probe, &render, &mut session,
+        )?;
+        record_budget(&mut session, budget);
+        save_session(&session)?;
+        let rr = candidate.review_round;
+        return Ok(ReviewStepOutcome {
+            status: "ready".into(),
+            candidate,
+            pending: Some(pending),
+            reviewer_called: false,
+            review_round: rr,
+            issues_count: 0,
+            degraded: true,
+            summary: "安全降级页面已通过基础渲染检查（未调用 Reviewer）".into(),
+        });
+    }
     let stage = format!("step{}_review{}", session.step_seq, candidate.review_round + 1);
     let prompt = reviewer_input_prompt(
         plan,
@@ -3541,22 +3605,45 @@ pub async fn run_review_round(
             );
         }
     };
-    let verdict = match parse_reviewer_output(&reply.content) {
+    let mut verdict = match parse_reviewer_output(&reply.content) {
         Ok(v) => v,
-        Err(e) => {
-            let reason = format!("专家审校输出无法解析（{}），已使用安全降级页面", e);
-            return finish_fallback(
-                direction,
-                plan,
-                unit,
-                &mut session,
-                &mut candidate,
-                audit,
-                probe,
-                &render,
-                &reason,
-                budget,
+        Err(first_err) => {
+            // One bounded parse retry with a stricter concise-JSON instruction (no semantic change).
+            let retry_prompt = format!(
+                "{}\n\n## 重要：上一次输出无法解析为 JSON（{}）。请只输出一个更精简的合法 JSON 对象：不要 markdown/注释，字符串内不要换行，issues 最多 6 条，description/evidence/suggestion 各 <= 100 字。",
+                prompt, first_err
             );
+            let retry_stage = format!("{}_parse_retry", stage);
+            match call_role(
+                client,
+                budget,
+                "Reviewer",
+                &retry_stage,
+                PROMPT_VERSION_REVIEWER,
+                &retry_prompt,
+                cancel,
+            )
+            .await
+            {
+                Ok(r2) => match parse_reviewer_output(&r2.content) {
+                    Ok(v) => v,
+                    Err(e2) => {
+                        let reason = format!("专家审校输出无法解析（{}），已使用安全降级页面", e2);
+                        return finish_fallback(
+                            direction, plan, unit, &mut session, &mut candidate, audit, probe, &render, &reason, budget,
+                        );
+                    }
+                },
+                Err(e2) => {
+                    if e2 == "已取消" {
+                        return Err(e2);
+                    }
+                    let reason = format!("专家审校重试调用失败（{}），已使用安全降级页面", e2);
+                    return finish_fallback(
+                        direction, plan, unit, &mut session, &mut candidate, audit, probe, &render, &reason, budget,
+                    );
+                }
+            }
         }
     };
     candidate.review_round += 1;
@@ -3804,6 +3891,12 @@ fn finish_fallback(
     fb.generator_attempts = candidate.generator_attempts;
     fb.review_round = candidate.review_round;
     fb.total_revisions = candidate.total_revisions;
+    if let Some(ad) = candidate.adaptation.clone() {
+        if ad.is_object() && !ad.as_object().map(|o| o.is_empty()).unwrap_or(true) {
+            fb.manifest["adaptation"] = ad.clone();
+            fb.adaptation = Some(ad);
+        }
+    }
     let pending = finalize_pending_from_candidate(direction, &fb, audit, probe, render, session)?;
     save_session(session)?;
     Ok(ReviewStepOutcome {
@@ -3835,7 +3928,11 @@ pub async fn run_layout_repair_round(
 ) -> Result<ReviewStepOutcome, String> {
     if candidate.layout_repairs >= MAX_LAYOUT_REPAIRS {
         let render = evaluate_render_checks(probe, audit, true, "");
-        let reason = format!("版式自动修复达到上限（{} 处），已降级为安全教学卡", issues.len());
+        let reason = format!(
+            "版式自动修复达到上限（{} 处：{}），已降级为安全教学卡",
+            issues.len(),
+            cap_chars(&issues.join("；"), 140)
+        );
         return finish_fallback(direction, plan, unit, &mut session, &mut candidate, audit, probe, &render, &reason, budget);
     }
     let mut all_issues = issues;
@@ -3877,7 +3974,6 @@ pub async fn run_layout_repair_round(
                 candidate.notes = notes;
                 candidate.validation = validation;
                 candidate.layout_repairs += 1;
-                candidate.total_revisions += 1;
                 candidate.title = {
                     let t = as_string(candidate.manifest.get("title"));
                     if t.is_empty() { candidate.title.clone() } else { t }
@@ -5239,6 +5335,38 @@ mod tests {
         assert!(validate_page(&out.candidate.manifest, &out.candidate.page_html).ok);
         // initial + MAX_VALIDATION_REPAIRS=2 => at most 3 generator calls
         assert_eq!(prompts.lock().unwrap().len(), 3);
+    }
+
+    #[test]
+    fn degraded_candidate_finalizes_safely_without_reviewer_call() {
+        let (_g, _d) = state::test_root("agent-degraded-fast");
+        let direction = "围棋";
+        state::ensure_direction(direction, "能下完 9 路棋", &["气与提子".into()]).unwrap();
+        state::set_current(direction);
+        let plan = sample_plan();
+        let unit = plan.unit_by_id("u2").unwrap().clone();
+        let step_id = make_step_id(1, "u2", 1);
+        let mut cand = fallback_candidate(direction, 1, &unit, &step_id, "找最后一气", "超时安全降级");
+        cand.validation = validate_page(&cand.manifest, &cand.page_html);
+        assert!(cand.validation.ok);
+        let mut sess = sample_session(direction);
+        let (client, prompts) = FakeClient::new(vec![]);
+        let mut budget = AgentBudget::standard();
+        let cancel = CancelToken::new();
+        let out = futures_lite_block(run_review_round(
+            &client, &mut budget, direction, &plan, &unit, sess.clone(), cand,
+            &sample_audit(), &sample_probe(), true, "", &cancel,
+        ))
+        .unwrap();
+        assert_eq!(out.status, "ready");
+        assert!(out.degraded);
+        assert!(!out.reviewer_called);
+        assert_eq!(prompts.lock().unwrap().len(), 0, "degraded fallback must not call Reviewer model");
+        let pending = out.pending.unwrap();
+        assert!(pending.degraded);
+        assert_eq!(pending.step_id, step_id);
+        assert!(validate_page(&pending.manifest, &pending.page_html).ok);
+        let _ = sess;
     }
 
     #[test]
