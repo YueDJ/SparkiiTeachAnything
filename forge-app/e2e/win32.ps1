@@ -1,7 +1,7 @@
 # FORGE E2E: real Win32 window probe (ASCII only inside C# block).
 #   powershell -ExecutionPolicy Bypass -File win32.ps1 -Action probe
 #   powershell -ExecutionPolicy Bypass -File win32.ps1 -Action click
-param([string]$Action = 'probe')
+param([string]$Action = 'probe', [int]$ProcId = 0, [int]$X = 0, [int]$Y = 0)
 
 Add-Type -TypeDefinition @'
 using System;
@@ -23,6 +23,13 @@ public class ForgeWin {
   [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, UIntPtr e);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+  [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+  [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(POINT p);
+  [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h, uint flags);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
 
   // Escape every non-ASCII char so stdout stays pure ASCII (PS 5.1 pipes use OEM encoding).
   static string J(string s) {
@@ -71,18 +78,40 @@ public class ForgeWin {
 
   static IntPtr target = IntPtr.Zero;
   static RECT petRect = new RECT();
+  static int targetPid = 0;
   static bool FindPet(IntPtr h, IntPtr l) {
     StringBuilder t = new StringBuilder(512); GetWindowText(h, t, 512);
-    if (t.ToString() == "Sparky Learn Anything" && IsWindowVisible(h)) {
-      target = h; GetWindowRect(h, out petRect);
+    uint pid; GetWindowThreadProcessId(h, out pid);
+    if (t.ToString() == "Sparky Learn Anything" && (targetPid == 0 || (int)pid == targetPid)) {
+      // Prefer visible pet window; keep looking for another if hidden.
+      if (target == IntPtr.Zero || IsWindowVisible(h)) { target = h; GetWindowRect(h, out petRect); }
     }
     return true;
   }
 
-  // WebView only accepts real input, not PostMessage.
-  public static string ClickPet() {
-    target = IntPtr.Zero;
+  public static string MovePet(int pid, int x, int y) {
+    target = IntPtr.Zero; targetPid = pid;
     EnumWindows(new EnumProc(FindPet), IntPtr.Zero);
+    targetPid = 0;
+    if (target == IntPtr.Zero) return "{\"moved\":false,\"reason\":\"pet window not found\"}";
+    bool ok = SetWindowPos(target, IntPtr.Zero, x, y, 0, 0, 0x0001 | 0x0004 | 0x0010);
+    return "{\"moved\":" + (ok ? "true" : "false") + ",\"hwnd\":" + target.ToInt64() + ",\"pid\":" + pid + "}";
+  }
+
+  public static string FocusOther(int pid) {
+    // Focus the always-on-top pet window (not the board) to genuinely blur the board.
+    target = IntPtr.Zero; targetPid = pid;
+    EnumWindows(new EnumProc(FindPet), IntPtr.Zero);
+    targetPid = 0;
+    if (target == IntPtr.Zero) return "{\"focused\":false,\"reason\":\"pet window not found\"}";
+    bool ok = SetForegroundWindow(target);
+    return "{\"focused\":" + (ok ? "true" : "false") + ",\"hwnd\":" + target.ToInt64() + "}";
+  }
+
+  public static string ClickPet(int pid) {
+    target = IntPtr.Zero; targetPid = pid;
+    EnumWindows(new EnumProc(FindPet), IntPtr.Zero);
+    targetPid = 0;
     if (target == IntPtr.Zero) return "{\"clicked\":false,\"reason\":\"pet window not found\"}";
     int x = (petRect.Left + petRect.Right) / 2, y = (petRect.Top + petRect.Bottom) / 2;
     SetCursorPos(x, y);
@@ -92,11 +121,44 @@ public class ForgeWin {
     mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero);
     return "{\"clicked\":true,\"x\":" + x + ",\"y\":" + y + ",\"hwnd\":" + target.ToInt64() + "}";
   }
+
+  public static string Foreground() {
+    IntPtr h = GetForegroundWindow();
+    StringBuilder t = new StringBuilder(512); GetWindowText(h, t, 512);
+    uint pid; GetWindowThreadProcessId(h, out pid);
+    POINT pt; GetCursorPos(out pt);
+    return "{\"hwnd\":" + h.ToInt64() + ",\"title\":" + J(t.ToString()) + ",\"pid\":" + pid + ",\"cursorX\":" + pt.X + ",\"cursorY\":" + pt.Y + "}";
+  }
+
+  public static string HitTest(int x, int y) {
+    POINT pt; pt.X = x; pt.Y = y;
+    IntPtr h = WindowFromPoint(pt);
+    IntPtr root = GetAncestor(h, 2);
+    StringBuilder t = new StringBuilder(512); GetWindowText(root != IntPtr.Zero ? root : h, t, 512);
+    uint pid; GetWindowThreadProcessId(h, out pid);
+    return "{\"hwnd\":" + h.ToInt64() + ",\"root\":" + root.ToInt64() + ",\"title\":" + J(t.ToString()) + ",\"pid\":" + pid + "}";
+  }
+
+  public static string ClickOutside() {
+    // Board is anchored bottom-right (x >= ~580 on 1920x1080); click the desktop at left.
+    int x = 80, y = 300;
+    SetCursorPos(x, y);
+    System.Threading.Thread.Sleep(120);
+    mouse_event(0x0002, 0, 0, 0, UIntPtr.Zero);
+    System.Threading.Thread.Sleep(50);
+    mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero);
+    return "{\"clicked\":true,\"x\":" + x + ",\"y\":" + y + "}";
+  }
 }
 '@ -ErrorAction Stop
 
 switch ($Action) {
-  'click' { [ForgeWin]::ClickPet() }
+  'click' { [ForgeWin]::ClickPet($ProcId) }
+  'move-pet' { [ForgeWin]::MovePet($ProcId, $X, $Y) }
+  'click-outside' { [ForgeWin]::ClickOutside() }
+  'hit-test' { [ForgeWin]::HitTest($X, $Y) }
+  'fg' { [ForgeWin]::Foreground() }
+  'focus-pet' { [ForgeWin]::FocusOther($ProcId) }
   default {
     $wa = [ForgeWin]::WorkArea()
     $rows = [ForgeWin]::Rows()

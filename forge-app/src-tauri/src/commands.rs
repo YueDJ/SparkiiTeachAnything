@@ -2748,9 +2748,10 @@ pub fn import_data(
 fn agent_provider() -> Result<state::ProviderConfig, String> {
     let s = state::settings();
     let p = effective_provider(&s);
-    // Owner decision: agent mode is online-only; offline/no-key keeps legacy offline flow.
-    if !p.has_key() {
-        return Err("未配置 API Key：离线/无密钥模式继续使用旧版学习流程".into());
+    // Agent mode is the one online flow. A provider is usable when it has a key OR is a
+    // local OpenAI-compatible endpoint (Ollama etc.), matching state::Settings::online().
+    if !p.configured() {
+        return Err("未配置模型：请先在模型设置中填写 API Key 或本地端点".into());
     }
     Ok(p)
 }
@@ -2793,7 +2794,21 @@ pub async fn agent_start(app: tauri::AppHandle) -> Result<agent_flow::AgentState
         .unwrap_or_default();
     let token = begin_request("agent_start");
     let mut budget = agent_flow::AgentBudget::standard();
-    emit_phase(&app, "正在调研领域…");
+    emit_phase(&app, "正在联网检索可靠来源…");
+    let web = crate::research::fetch_web_research(&goal, &direction, &token).await;
+    if token.is_cancelled() {
+        end_request(&token);
+        emit_phase(&app, "");
+        return Err("已取消".into());
+    }
+    if web.network_used {
+        emit_phase(
+            &app,
+            &format!("已抓取 {} 个可靠来源，正在整理调研笔记并生成计划…", web.sources.len()),
+        );
+    } else {
+        emit_phase(&app, "未联网检索，正在基于模型知识生成学习计划…");
+    }
     let client = agent_flow::RealRoleClient { provider };
     let res = agent_flow::run_plan_stage(
         &client,
@@ -2803,12 +2818,17 @@ pub async fn agent_start(app: tauri::AppHandle) -> Result<agent_flow::AgentState
         &history,
         &token,
         true,
+        Some(&web),
     )
     .await;
     end_request(&token);
     match res {
         Ok(out) => {
-            emit_phase(&app, "正在生成学习计划…");
+            if web.network_used {
+                emit_phase(&app, "调研完成，正在整理可协商的学习计划…");
+            } else {
+                emit_phase(&app, "已基于模型知识生成计划（未联网检索）…");
+            }
             let mut sess = agent_flow::AgentSession {
                 schema_version: agent_flow::AGENT_SESSION_SCHEMA.into(),
                 direction: direction.clone(),
@@ -3643,7 +3663,9 @@ fn place_menu(app: &tauri::AppHandle, label: &str, by_pet: bool, w: i32, h: i32)
 #[tauri::command(rename_all = "snake_case")]
 pub fn open_board(app: tauri::AppHandle) {
     if let Some(w) = window(&app, "board") {
-        emit_view(&app, "round");
+        // Never force the legacy round view on reopen. Frontend restores the current
+        // Agent view (plan / progress / active step) or the new-shell home.
+        emit_view(&app, "resume");
         place_board(&app);
         let _ = w.show();
         let _ = w.set_focus();
@@ -3802,6 +3824,15 @@ fn short_note(s: &str) -> String {
 #[tauri::command(rename_all = "snake_case")]
 pub fn quit(app: tauri::AppHandle) {
     cancel_inflight();
+    // Remove the tray immediately (Windows can otherwise leave a ghost icon until hover),
+    // hide all auxiliary windows, then let Tauri tear down WebView2 and exit cleanly.
+    if let Some(tray) = app.tray_by_id(crate::TRAY_ID) {
+        let _ = tray.set_visible(false);
+    }
+    let _ = app.remove_tray_by_id(crate::TRAY_ID);
+    for (_label, w) in app.webview_windows() {
+        let _ = w.hide();
+    }
     app.exit(0);
 }
 
@@ -5236,6 +5267,39 @@ mod tests {
             board.contains("quality_model: 'deepseek-flash'"),
             "默认质量模型保持不变（不改变已有配置），只加清晰提示与一键同主模型"
         );
+    }
+
+    #[test]
+    fn phase_j_single_track_window_quit_progress_contracts() {
+        // Tray native menu + sysMenu + petMenu all expose 退出; quit removes tray and exits.
+        let main = include_str!("main.rs");
+        assert!(main.contains("tray_quit") && main.contains("\"退出\"") && main.contains("on_menu_event"));
+        let panel = include_str!("../../frontend/panel.html");
+        let pet_menu = include_str!("../../frontend/pet-menu.html");
+        assert!(panel.contains("data-act=\"quit\"") && panel.contains("退出"));
+        assert!(pet_menu.contains("data-act=\"quit\"") && pet_menu.contains("退出"));
+        let cmd = include_str!("commands.rs");
+        assert!(cmd.contains("remove_tray_by_id") && cmd.contains("cancel_inflight()") && cmd.contains("app.exit(0)"));
+        // open_board must restore current Agent view, never force legacy round.
+        assert!(cmd.contains("emit_view(&app, \"resume\")"));
+        assert!(!cmd.contains("emit_view(&app, \"round\")"));
+
+        let board = include_str!("../../frontend/board.html");
+        // No hide-on-blur / outside-click / Esc window destruction.
+        assert!(!board.contains("if (!document.hasFocus()) call('hide_board')"));
+        assert!(!board.contains("if (ev.key === 'Escape') call('hide_board')"));
+        assert!(board.contains("LEGACY_COMPAT"));
+        assert!(board.contains("restoreNewHome(true)"));
+
+        let agent = include_str!("../../frontend/agent.js");
+        // Calm progress (no shimmer skeleton blocks) + calm research status + no legacy fallback button.
+        assert!(!agent.contains("ag-shimmer") && !agent.contains("ag-skel") && !agent.contains("@keyframes agsh"));
+        assert!(agent.contains("已基于模型知识生成计划（未联网检索）"));
+        assert!(agent.contains("已参考联网来源生成计划"));
+        assert!(!agent.contains("使用旧版流程") && !agent.contains("用旧版流程继续"));
+        assert!(agent.contains("hide-board"));
+        // New onboarding/entry goes straight to Agent entry via create_direction + startFlow.
+        assert!(agent.contains("data-agent-act=\"start-plan\""));
     }
 
 }

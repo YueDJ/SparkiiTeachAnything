@@ -9,6 +9,7 @@ mod commands;
 mod llm;
 mod platform;
 mod report;
+mod research;
 mod state;
 mod verifier;
 mod zipmini;
@@ -17,8 +18,11 @@ mod zipmini;
 mod live_tests;
 
 use std::io::Write;
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+
+pub const TRAY_ID: &str = "sparky-tray";
 
 fn mark(s: &str) {
     let p = std::env::temp_dir().join("forge-startup.log");
@@ -32,12 +36,33 @@ fn mark(s: &str) {
 fn build_windows(app: &tauri::AppHandle) {
     mark("build_windows entered");
     if let Some(icon) = app.default_window_icon().cloned() {
-        match TrayIconBuilder::new()
+        let tray_menu = (|| -> tauri::Result<Menu<tauri::Wry>> {
+            let open_item = MenuItem::with_id(app, "tray_open", "打开 Sparky", true, None::<&str>)?;
+            let menu_item = MenuItem::with_id(app, "tray_menu", "系统菜单 / 设置", true, None::<&str>)?;
+            let sep = PredefinedMenuItem::separator(app)?;
+            let quit_item = MenuItem::with_id(app, "tray_quit", "退出", true, None::<&str>)?;
+            Menu::with_items(app, &[&open_item, &menu_item, &sep, &quit_item])
+        })();
+        let mut builder = TrayIconBuilder::with_id(TRAY_ID)
             .icon(icon)
             .tooltip("Sparky Learn Anything")
-            .show_menu_on_left_click(false)
-            .build(app)
-        {
+            .show_menu_on_left_click(false);
+        match tray_menu {
+            Ok(menu) => {
+                builder = builder.menu(&menu).on_menu_event(|app, event| {
+                    if event.id() == "tray_quit" {
+                        commands::quit(app.clone());
+                    } else if event.id() == "tray_open" {
+                        commands::wake_pet(app.clone());
+                        commands::open_board(app.clone());
+                    } else if event.id() == "tray_menu" {
+                        commands::show_sys_menu(app.clone());
+                    }
+                });
+            }
+            Err(e) => mark(&format!("tray menu failed: {}", e)),
+        }
+        match builder.build(app) {
             Ok(_) => mark("tray ready"),
             Err(e) => mark(&format!("tray failed: {}", e)),
         }
@@ -163,7 +188,8 @@ fn main() {
                         commands::wake_pet(app.clone());
                         commands::open_board(app.clone());
                     }
-                    MouseButton::Right => commands::show_sys_menu(app.clone()),
+                    // Right-click opens the native tray context menu (includes 退出).
+                    MouseButton::Right => {}
                     _ => {}
                 }
             }

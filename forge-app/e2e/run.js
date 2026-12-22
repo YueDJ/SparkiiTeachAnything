@@ -2360,9 +2360,7 @@ async function layerAgentMode(browser) {
   async function enterPlan(page, text) {
     await page.waitForSelector('input[data-field=ask]', { timeout: 15000 });
     await page.locator('input[data-field=ask]').fill(text || '电子电路');
-    await page.locator('[data-act="ok"]').click();
-    await page.waitForSelector('[data-act="start"]', { timeout: 15000 });
-    await page.locator('[data-act="start"]').click();
+    await page.locator('[data-agent-act="start-plan"]').click();
     await waitPlan(page);
   }
   async function planToStep(page) {
@@ -2393,20 +2391,19 @@ async function layerAgentMode(browser) {
     await page.waitForSelector('input[data-field=ask]');
     check('agent: entry view available with model online', await page.locator('.mode-badge.online').count() >= 1);
     await page.locator('input[data-field=ask]').fill('电子电路');
-    await page.locator('[data-act="ok"]').click();
-    await page.waitForSelector('[data-act="start"]');
-    await page.locator('[data-act="start"]').click();
+    await page.locator('[data-agent-act="start-plan"]').click();
     // Progress states visible during research/plan (never blank)
     await page.waitForSelector('[data-agent-progress-title]', { timeout: 8000 });
     const prog1 = await page.evaluate(() => ({
       title: (document.querySelector('[data-agent-progress-title]') || {}).textContent || '',
       msg: (document.querySelector('[data-agent-progress-msg]') || {}).textContent || '',
       steps: document.querySelectorAll('.ag-tstep').length,
-      skel: document.querySelectorAll('.ag-skel .ag-sk-line').length,
+      skel: document.querySelectorAll('.ag-skel,.ag-sk-line,.ag-sk-box').length,
+      current: !!document.querySelector('[data-agent-progress-current]'),
       cancel: !!document.querySelector('[data-agent-act="cancel"]')
     }));
-    check('agent: progress screen shown during research/plan with skeleton + cancel (no blank)',
-      /调研|计划|准备/.test(prog1.msg + prog1.title) && prog1.steps === 5 && prog1.skel >= 2 && prog1.cancel, JSON.stringify(prog1));
+    check('agent: calm progress screen shown during research/plan (stages + current message + cancel, no flashing blocks)',
+      /调研|检索|计划|模型知识|准备/.test(prog1.msg + prog1.title) && prog1.steps === 5 && prog1.skel === 0 && prog1.current && prog1.cancel, JSON.stringify(prog1));
     await waitPlan(page);
     await shots(page, '01-plan-v1-1280x800.png');
     const plan1 = await page.evaluate(() => ({
@@ -2746,21 +2743,30 @@ async function layerAgentMode(browser) {
     await page.close();
   }
 
-  // F) Offline / no key falls back to legacy flow (never blanks, no agent_start call)
+  // F) Offline / no key shows a calm new-shell fallback (never old two-column legacy UI)
   {
     const page = await browser.newPage({ viewport: { width: 1000, height: 620 }, deviceScaleFactor: 1 });
+    const errs = [];
+    page.on('pageerror', e => errs.push(String(e)));
     await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&offline=1&agent_delay=10`);
     await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
-    await page.locator('input[data-field=ask]').fill('电子电路');
-    await page.locator('[data-act="ok"]').click();
-    await page.waitForSelector('[data-act="start"]');
-    await page.locator('[data-act="start"]').click();
-    await page.waitForSelector('.b-cols', { timeout: 15000 });
+    await page.waitForSelector('[data-agent-offline]', { timeout: 15000 });
     const c = await calls(page);
     const mode = await page.locator('.mode-badge').first().innerText();
-    check('agent: offline/no-key uses existing legacy flow (no agent_start call, offline badge)',
-      !c.calls.some(x => x.cmd === 'agent_start') && c.calls.some(x => x.cmd === 'get_round') && /离线/.test(mode) && await page.locator('.b-cols .task').count() > 0,
-      'mode=' + mode);
+    const info = await page.evaluate(() => ({
+      offline: !!document.querySelector('[data-agent-offline]'),
+      cols: document.querySelectorAll('.b-cols').length,
+      did: document.querySelectorAll('[data-field="did"]').length,
+      clarifyAsk: document.querySelectorAll('.b-single [data-field="ask"]').length,
+      configBtn: !!document.querySelector('[data-agent-act="open-providers"]'),
+      text: (document.querySelector('[data-agent-offline]') || {}).innerText || ''
+    }));
+    check('agent: offline/no-key shows clearly-labelled new-shell fallback, not old two-column/clarify UI',
+      info.offline && /离线模式/.test(mode) && /离线模式/.test(info.text) && info.configBtn
+        && info.cols === 0 && info.did === 0 && info.clarifyAsk === 0
+        && !c.calls.some(x => x.cmd === 'agent_start') && !c.calls.some(x => x.cmd === 'get_round') && !c.calls.some(x => x.cmd === 'clarify')
+        && errs.length === 0,
+      JSON.stringify({ mode, info: { ...info, text: info.text.slice(0, 80) }, errs: errs.slice(0, 2) }));
     await page.close();
   }
 
@@ -2770,9 +2776,7 @@ async function layerAgentMode(browser) {
     await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=700`);
     await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
     await page.locator('input[data-field=ask]').fill('电子电路');
-    await page.locator('[data-act="ok"]').click();
-    await page.waitForSelector('[data-act="start"]');
-    await page.locator('[data-act="start"]').click();
+    await page.locator('[data-agent-act="start-plan"]').click();
     await page.waitForSelector('[data-agent-progress-title]', { timeout: 5000 });
     await page.locator('[data-agent-act="cancel"]').click();
     await page.waitForFunction(() => /已取消/.test((document.querySelector('.ag-title') || {}).textContent || ''), null, { timeout: 4000 });
@@ -2788,7 +2792,7 @@ async function layerAgentMode(browser) {
     await page.close();
   }
 
-  // G) Agent error path is graceful (no blank) with retry + legacy buttons
+  // G) Agent error path is graceful (no blank) with retry + home actions (no legacy UI fallback)
   {
     const page = await browser.newPage({ viewport: { width: 1200, height: 760 }, deviceScaleFactor: 1 });
     const errs = [];
@@ -2796,20 +2800,264 @@ async function layerAgentMode(browser) {
     await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=10&fail=agent_start`);
     await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
     await page.locator('input[data-field=ask]').fill('电子电路');
-    await page.locator('[data-act="ok"]').click();
-    await page.waitForSelector('[data-act="start"]');
-    await page.locator('[data-act="start"]').click();
+    await page.locator('[data-agent-act="start-plan"]').click();
     await page.waitForSelector('[data-agent-error-text]', { timeout: 12000 });
     const errInfo = await page.evaluate(() => ({
       text: (document.querySelector('[data-agent-error-text]') || {}).textContent || '',
       retry: !!document.querySelector('[data-agent-act="retry-flow"]'),
-      legacy: !!document.querySelector('[data-agent-act="legacy-flow"]')
+      legacy: !!document.querySelector('[data-agent-act="legacy-flow"]'),
+      home: !!document.querySelector('[data-agent-act="home-entry"]')
     }));
-    check('agent: plan generation failure shows graceful error card (no blank) with retry + legacy actions',
-      /失败/.test(errInfo.text) && errInfo.retry && errInfo.legacy, JSON.stringify(errInfo));
-    await page.locator('[data-agent-act="legacy-flow"]').click();
-    await page.waitForSelector('.b-cols', { timeout: 12000 });
-    check('agent: error card legacy fallback switches to legacy round flow', await page.locator('.b-cols .task').count() > 0 && errs.length === 0, errs.join('|').slice(0, 120));
+    check('agent: plan generation failure shows graceful error card (no blank) with retry + home actions, no legacy button',
+      /失败/.test(errInfo.text) && errInfo.retry && errInfo.home && !errInfo.legacy, JSON.stringify(errInfo));
+    await page.locator('[data-agent-act="home-entry"]').click();
+    await page.waitForSelector('[data-agent-entry]', { timeout: 8000 });
+    check('agent: error card home action returns to Agent entry, never legacy two-column round view',
+      await page.locator('[data-agent-entry]').count() === 1 && await page.locator('.b-cols').count() === 0 && errs.length === 0,
+      errs.join('|').slice(0, 120));
+    await page.close();
+  }
+}
+
+// ---------------------------------------------------------------- Layer 4b: Phase J-A single-track fixes
+async function layerPhaseJ(browser) {
+  console.log('\n--- Phase J-A: single Agent track, window/menus/quit/research/progress ---');
+  const waitPlan = async page => {
+    await page.waitForSelector('[data-agent-plan-status]', { timeout: 20000 });
+  };
+  const startAgent = async (page, text) => {
+    await page.waitForSelector('input[data-field=ask]', { timeout: 15000 });
+    await page.locator('input[data-field=ask]').fill(text || '电子电路');
+    await page.locator('[data-agent-act="start-plan"]').click();
+  };
+
+  // 1) Fresh online onboarding -> key -> straight to Agent entry (no legacy clarify/draft/outline)
+  {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 820 }, deviceScaleFactor: 1 });
+    const errs = [];
+    page.on('pageerror', e => errs.push(String(e)));
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=entry&onboarding=1&newflow=1&agent_delay=300`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-field="p_key"]', { timeout: 10000 });
+    await page.locator('[data-field="p_key"]').fill('sk-e2e-agent');
+    await page.locator('[data-act="save-provider"]').click();
+    await page.waitForSelector('[data-agent-entry]', { timeout: 12000 });
+    const afterSave = await page.evaluate(() => ({
+      entry: !!document.querySelector('[data-agent-entry]'),
+      legacyEntry: document.querySelectorAll('.b-single .e-input, [data-field="draft"], .b-cols').length,
+      onlineBadge: ((document.querySelector('.mode-badge.online') || {}).textContent || '')
+    }));
+    const c1 = await calls(page);
+    check('phaseJ: fresh onboarding key save lands on Agent entry with online badge, no legacy outline/clarify/round',
+      afterSave.entry && afterSave.legacyEntry === 0 && /DeepSeek/.test(afterSave.onlineBadge)
+        && !c1.calls.some(x => x.cmd === 'clarify') && !c1.calls.some(x => x.cmd === 'get_round')
+        && !c1.calls.some(x => x.cmd === 'agent_start'),
+      JSON.stringify(afterSave));
+    await page.locator('input[data-field=ask]').fill('电子电路');
+    await page.locator('[data-agent-act="start-plan"]').click();
+    await page.waitForSelector('[data-agent-progress-title]', { timeout: 8000 });
+    const during = await page.evaluate(() => ({
+      progress: !!document.querySelector('[data-agent-progress-title]'),
+      legacy: document.querySelectorAll('.b-cols, .e-list, [data-field="draft"]').length,
+      title: (document.querySelector('[data-agent-progress-title]') || {}).textContent || '',
+      msg: (document.querySelector('[data-agent-progress-msg]') || {}).textContent || ''
+    }));
+    await waitPlan(page);
+    const c2 = await calls(page);
+    check('phaseJ: domain input goes straight to research/plan Agent progress (never legacy clarify/draft two-column)',
+      during.progress && during.legacy === 0
+        && !c2.calls.some(x => x.cmd === 'clarify') && !c2.calls.some(x => x.cmd === 'get_round')
+        && c2.calls.some(x => x.cmd === 'create_direction') && c2.calls.some(x => x.cmd === 'agent_start')
+        && errs.length === 0,
+      JSON.stringify({ during, clarify: c2.calls.filter(x => x.cmd === 'clarify').length, errs: errs.slice(0, 2) }));
+    await page.screenshot({ path: path.join(OUT, 'phaseJ-online-entry-plan.png') }).catch(() => {});
+    await page.close();
+  }
+
+  // 2) Research status honest: network sources vs calm model fallback (no scary failure banner)
+  for (const mode of ['network', 'model', 'scary']) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=20&research_mode=${mode}`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await startAgent(page, '电子电路');
+    await waitPlan(page);
+    const r = await page.evaluate(() => ({
+      status: (document.querySelector('[data-agent-research-status]') || {}).textContent || '',
+      networkUsed: (document.querySelector('[data-agent-research-status]') || {}).getAttribute('data-network-used'),
+      body: document.body.innerText || '',
+      sources: (document.querySelector('[data-agent-research-sources]') || {}).innerText || '',
+      kicker: (document.querySelector('[data-agent-research-body]') || {}).innerText || ''
+    }));
+    if (mode === 'network') {
+      check('phaseJ: research with fetched web sources shows honest network status + real source citations',
+        r.networkUsed === 'true' && /已参考联网来源生成计划/.test(r.status) && /真实抓取来源/.test(r.body)
+          && /en\.wikipedia\.org\/wiki\/Series_and_parallel_circuits/.test(r.sources),
+        JSON.stringify({ status: r.status, sources: r.sources.slice(0, 140) }));
+    } else {
+      check(`phaseJ: research fallback (${mode}) shows calm "基于模型知识\" status and no scary failure banner`,
+        r.networkUsed === 'false' && /已基于模型知识生成计划（未联网检索）/.test(r.status)
+          && !/没有抓取到/.test(r.body) && !/抓取失败/.test(r.body) && /未联网检索/.test(r.body + r.kicker)
+          && /模型参考（未联网核验）/.test(r.body),
+        JSON.stringify({ status: r.status, body: r.body.slice(0, 120) }));
+    }
+    await page.close();
+  }
+
+  // 3) Progress screen calm structure: no flashing blocks, incremental update preserves DOM
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=500`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await startAgent(page, '电子电路');
+    await page.waitForSelector('[data-agent-progress-title]', { timeout: 8000 });
+    await page.evaluate(() => { window.__progressNode = document.querySelector('[data-agent-progress-page] .ag-progress-card'); });
+    await page.waitForTimeout(180);
+    const p = await page.evaluate(() => {
+      const card = document.querySelector('[data-agent-progress-page] .ag-progress-card');
+      const blocks = document.querySelectorAll('.ag-skel, .ag-sk-line, .ag-sk-box').length;
+      const anim = card ? getComputedStyle(card).animationName : 'none';
+      const steps = document.querySelectorAll('.ag-tstep').length;
+      const current = !!document.querySelector('[data-agent-progress-current]');
+      const sameNode = card && card === window.__progressNode;
+      return { blocks, anim, steps, current, sameNode };
+    });
+    check('phaseJ: progress screen has calm stage list/current message, no skeleton shimmer blocks or flashing animations',
+      p.blocks === 0 && p.steps === 5 && p.current && p.anim === 'none', JSON.stringify(p));
+    await page.close();
+  }
+
+  // 4) Reopen/restore + blur/outside click keeps current Agent view (never legacy two-column)
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    const errs = [];
+    page.on('pageerror', e => errs.push(String(e)));
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&agent_delay=30`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await startAgent(page, '电子电路');
+    await waitPlan(page);
+    // Simulate window blur / click outside / Escape, plus backend open_board resume event.
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('blur'));
+      document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await page.waitForTimeout(260);
+    const afterBlur = await page.evaluate(() => ({
+      plan: !!document.querySelector('[data-agent-plan-status]'),
+      legacy: document.querySelectorAll('.b-cols, .e-list').length
+    }));
+    const cb = await calls(page);
+    check('phaseJ: blur / outside click / Escape do NOT hide or destroy the board lesson',
+      afterBlur.plan && afterBlur.legacy === 0
+        && cb.calls.filter(x => x.cmd === 'hide_board').length === 0,
+      JSON.stringify({ afterBlur, hide: cb.calls.filter(x => x.cmd === 'hide_board').length }));
+    await page.evaluate(() => { window.__FORGE_EMIT('forge-view', 'resume'); });
+    await page.waitForTimeout(260);
+    const afterResume = await page.evaluate(() => ({
+      plan: !!document.querySelector('[data-agent-plan-status]'),
+      units: document.querySelectorAll('.ag-unit').length,
+      legacy: document.querySelectorAll('.b-cols, .e-list').length
+    }));
+    const cr = await calls(page);
+    check('phaseJ: reopen/resume event restores same Agent plan view, never legacy round',
+      afterResume.plan && afterResume.units === 3 && afterResume.legacy === 0
+        && !cr.calls.some(x => x.cmd === 'get_round') && !cr.calls.some(x => x.cmd === 'clarify'),
+      JSON.stringify(afterResume));
+    // Confirm plan -> step, then resume again; explicit hide button still exists.
+    await page.locator('[data-agent-act="confirm-plan"]').click();
+    await page.waitForSelector('#agent-frame', { timeout: 20000 });
+    await page.frameLocator('#agent-frame').locator('#exercise').waitFor({ timeout: 20000 });
+    await page.evaluate(() => { window.__FORGE_EMIT('forge-view', 'resume'); });
+    await page.waitForTimeout(260);
+    const afterStepResume = await page.evaluate(() => ({
+      step: !!document.querySelector('[data-agent-step-id]'),
+      frame: !!document.querySelector('#agent-frame'),
+      legacy: document.querySelectorAll('.b-cols').length,
+      hideBtn: !!document.querySelector('[data-agent-act="hide-board"]')
+    }));
+    await page.locator('[data-agent-act="hide-board"]').click();
+    await page.waitForTimeout(120);
+    const ce = await calls(page);
+    check('phaseJ: step view stays on resume and has explicit hide control (hide_board only on explicit action)',
+      afterStepResume.step && afterStepResume.frame && afterStepResume.legacy === 0 && afterStepResume.hideBtn
+        && ce.calls.some(x => x.cmd === 'hide_board') && errs.length === 0,
+      JSON.stringify({ afterStepResume, hide: ce.calls.filter(x => x.cmd === 'hide_board').length, errs: errs.slice(0, 2) }));
+    await page.close();
+  }
+
+  // 5) Old legacy direction online -> clean read/migrate view, never old teaching screen
+  {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 820 }, deviceScaleFactor: 1 });
+    const errs = [];
+    page.on('pageerror', e => errs.push(String(e)));
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&directions=1&agent_delay=20`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-agent-direction]', { timeout: 12000 });
+    const dirView = await page.evaluate(() => ({
+      direction: !!document.querySelector('[data-agent-direction]'),
+      legacy: document.querySelectorAll('.b-cols, .e-list, [data-field="did"]').length,
+      text: (document.querySelector('[data-agent-direction]') || {}).innerText || '',
+      migrate: !!document.querySelector('[data-agent-act="agent-start-direction"]')
+    }));
+    const c = await calls(page);
+    check('phaseJ: old legacy direction online renders clean read/migrate view (not old two-column screen)',
+      dirView.direction && dirView.legacy === 0 && dirView.migrate && /只读/.test(dirView.text)
+        && /重新规划/.test(dirView.text) && !c.calls.some(x => x.cmd === 'get_round'),
+      JSON.stringify({ legacy: dirView.legacy, text: dirView.text.slice(0, 100) }));
+    await page.locator('[data-agent-act="agent-start-direction"]').click();
+    await waitPlan(page);
+    check('phaseJ: migrating old direction starts Agent plan (no legacy clarify/round)',
+      await page.locator('[data-agent-plan-status]').count() === 1 && errs.length === 0,
+      errs.join('|').slice(0, 100));
+    await page.close();
+  }
+
+  // 6) Offline fallback + old-direction read view remains non-legacy and clearly labelled
+  {
+    const page = await browser.newPage({ viewport: { width: 1000, height: 700 }, deviceScaleFactor: 1 });
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?scenario=agent&offline=1&directions=1`);
+    await page.goto(`http://127.0.0.1:${PORT}/board.html`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-agent-offline]', { timeout: 12000 });
+    await page.locator('[data-agent-act="open-direction"]').click();
+    await page.waitForSelector('[data-agent-direction]', { timeout: 8000 });
+    const info = await page.evaluate(() => ({
+      offlineLabel: /离线模式/.test(document.body.innerText || ''),
+      legacy: document.querySelectorAll('.b-cols, [data-field="did"]').length,
+      direction: !!document.querySelector('[data-agent-direction]'),
+      configBtn: !!document.querySelector('[data-agent-act="open-providers"]')
+    }));
+    check('phaseJ: offline old-direction read view stays in new shell, clearly labelled offline, not old UI',
+      info.offlineLabel && info.legacy === 0 && info.direction && info.configBtn, JSON.stringify(info));
+    await page.close();
+  }
+
+  // 7) Menus contain 退出 at the bottom and invoking quit calls backend quit
+  for (const [label, file, reset] of [
+    ['sysMenu', 'panel.html', 'scenario=entry&providers=1'],
+    ['petMenu', 'pet-menu.html', 'scenario=round&directions=2']
+  ]) {
+    const page = await browser.newPage({ viewport: { width: 272, height: 420 }, deviceScaleFactor: 1 });
+    await page.request.get(`http://127.0.0.1:${PORT}/__reset?${reset}`);
+    await page.goto(`http://127.0.0.1:${PORT}/${file}`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-act="quit"]', { timeout: 8000 });
+    const info = await page.evaluate(() => {
+      const menu = document.querySelector('#menu');
+      const rows = Array.from(menu.children);
+      const last = rows[rows.length - 1];
+      const quit = menu.querySelector('[data-act="quit"]');
+      return {
+        hasQuit: !!quit,
+        text: (quit && quit.textContent || '').trim(),
+        isLast: !!(quit && last === quit),
+        rowCount: document.querySelectorAll('.m-row').length
+      };
+    });
+    await page.locator('[data-act="quit"]').click();
+    await page.waitForTimeout(180);
+    const c = await calls(page);
+    check(`phaseJ: ${label} has 退出 at the bottom and invokes quit cleanly`,
+      info.hasQuit && /退出/.test(info.text) && info.isLast && c.calls.some(x => x.cmd === 'quit') && c.state.quitCalls >= 1,
+      JSON.stringify({ info, quit: c.calls.filter(x => x.cmd === 'quit').length }));
     await page.close();
   }
 }
@@ -2872,6 +3120,7 @@ async function layerAgentMode(browser) {
     console.log('\n--- Layer 3: full offline journey ---');
     await layerJourney(browser);
     await layerAgentMode(browser);
+    await layerPhaseJ(browser);
   } finally {
     await browser.close();
     server.close();

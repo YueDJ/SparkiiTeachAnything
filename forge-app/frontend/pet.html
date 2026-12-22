@@ -49,7 +49,7 @@
 (function () {
   'use strict';
   var stage = document.getElementById('stage');
-  var start = null, moved = false, dragEndAt = 0;
+  var start = null, moved = false, dragEndAt = 0, lastToggleAt = 0;
   var HIT = 30;
 
   stage.addEventListener('pointerdown', function (e) {
@@ -81,6 +81,10 @@
     var dx = e.clientX - (r.left + r.width / 2);
     var dy = e.clientY - (r.top + r.height / 2);
     if (dx * dx + dy * dy > HIT * HIT) return;
+    // Debounce rapid clicks (e.g. double-click) so the board toggles once, not show-then-hide.
+    var now = Date.now();
+    if (now - lastToggleAt < 450) return;
+    lastToggleAt = now;
     F.invoke('show_board').catch(function () {});
   }, true);
 

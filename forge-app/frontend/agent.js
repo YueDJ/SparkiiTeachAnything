@@ -80,11 +80,16 @@
     '#agent-root .ag-tstep.active .ag-tdot{background:#9CC6D2;box-shadow:0 0 0 3px rgba(156,198,210,.14);}',
     '#agent-root .ag-tstep.retry .ag-tdot{background:#E8A15D;}',
     '#agent-root .ag-tstep .ag-tdesc{font-size:11px;color:#8A98A6;margin-top:3px;line-height:1.4;}',
-    '#agent-root .ag-skel{display:grid;gap:9px;}',
-    '#agent-root .ag-sk-line{height:10px;border-radius:7px;background:linear-gradient(90deg,rgba(196,212,224,.06) 0%,rgba(196,212,224,.16) 45%,rgba(196,212,224,.06) 90%);background-size:200% 100%;animation:agsh 1.25s ease-in-out infinite;}',
-    '#agent-root .ag-sk-line.short{width:38%;}#agent-root .ag-sk-line.mid{width:64%;}#agent-root .ag-sk-line.long{width:92%;}',
-    '#agent-root .ag-sk-box{height:96px;border-radius:11px;border:1px solid rgba(196,212,224,.1);background:linear-gradient(90deg,rgba(196,212,224,.04) 0%,rgba(196,212,224,.10) 45%,rgba(196,212,224,.04) 90%);background-size:200% 100%;animation:agsh 1.25s ease-in-out infinite;}',
-    '@keyframes agsh{0%{background-position:200% 0}100%{background-position:-200% 0}}',
+    '#agent-root .ag-progress-current{font-size:12.5px;color:#8A98A6;line-height:1.55;padding:9px 11px;border-radius:11px;border:1px solid rgba(196,212,224,.09);background:rgba(255,255,255,.015);}',
+    '#agent-root .ag-tstep.done .ag-tdot::after{content:"";}',
+    '#agent-root .ag-entry-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}',
+    '#agent-root .ag-entry-input{flex:1;min-width:220px;background:rgba(24,31,39,.9);color:#E2E9EF;border:1px solid rgba(196,212,224,.22);border-radius:10px;padding:9px 11px;font:inherit;font-size:14px;}',
+    '#agent-root .ag-entry-input:focus{outline:none;border-color:#9CC6D2;}',
+    '#agent-root .ag-dir-items{display:flex;flex-direction:column;gap:5px;margin-top:8px;font-size:12.5px;color:#8A98A6;}',
+    '#agent-root .ag-dir-item{display:flex;gap:7px;align-items:flex-start;}',
+    '#agent-root .ag-dir-item .mk{color:#9CC6D2;font-family:monospace;flex:none;}',
+    '#agent-root .ag-dir-item.done .mk{color:#8FC7A8;}',
+    '#agent-root .ag-badge.info{color:#9CC6D2;border-color:rgba(156,198,210,.32);background:rgba(156,198,210,.05);}',
     '#agent-root .ag-history{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#8A98A6;}',
     '#agent-root .ag-history .ag-hrow{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed rgba(196,212,224,.08);padding-bottom:3px;}',
     '#agent-root .ag-plan-body{padding:16px 18px 20px;display:grid;gap:14px;}',
@@ -142,6 +147,27 @@
   }
   function escAttr(s) { return esc(s).replace(/"/g, '&quot;'); }
   function cut(s, n) { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; }
+  function calmResearchText(raw) {
+    var t = String(raw == null ? '' : raw);
+    ['没有抓取到网上的信息', '没有抓取到网络信息', '未抓取到网上的信息', '未抓取到网络信息', '没有抓取到任何网上信息', '联网抓取失败', '网络抓取失败', '抓取失败'].forEach(function (w) { t = t.split(w).join('未联网检索'); });
+    return t.split('没有抓取到').join('未联网检索');
+  }
+  function currentStateView() { try { return (A && A.opts && A.opts.state && A.opts.state()) || {}; } catch (e) { return {}; } }
+  function brandSvg() { return '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>'; }
+  function modeBadgeHtml() {
+    var st = currentStateView();
+    var online = !!(st.has_key && !st.offline);
+    if (online) return '<span class="mode-badge online" data-agent-mode="online">' + esc(st.provider_name || '已配置模型') + '</span>';
+    return '<span class="mode-badge offline" data-agent-mode="offline">离线模式</span>';
+  }
+  function hideBoardBtn() {
+    return '<button type="button" class="ag-btn link" data-agent-act="hide-board" title="收起黑板（可从桌宠圆点或托盘恢复）">收起</button>';
+  }
+  function brandHeadHtml(sub, extraBadges) {
+    return '<div class="ag-head"><div class="ag-brandrow"><div class="ag-brand">' + brandSvg()
+      + '<span>Sparky Learn Anything</span><span class="ag-sub">' + esc(sub) + '</span></div>'
+      + '<div class="ag-badges">' + (extraBadges || modeBadgeHtml()) + hideBoardBtn() + '</div></div>';
+  }
   function nowMs() { return Date.now(); }
   function fmtTime(ts) {
     try { var d = new Date(ts); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0'); }
@@ -162,7 +188,8 @@
       grading: false, revBusy: false, busy: false, inlineProgress: null,
       review: null, reviewOpen: false, reviewBusy: false,
       hostFallback: null, repairAttempts: 0, currentStepOpts: null,
-      phaseListenerBound: false, toast: '', errorRetry: null, flowGen: 0
+      phaseListenerBound: false, toast: '', errorRetry: null, flowGen: 0,
+      entryText: '', direction: '', resumeFallback: null
     };
   }
 
@@ -213,9 +240,148 @@
     if (el) el.textContent = A.toast;
   }
 
+  // ---------------------------------------------------------------- single-track home views
+  function renderEntry() {
+    clearTimers();
+    A.view = 'entry';
+    A.error = null; A.cancelledInfo = null;
+    A.direction = '';
+    var st = currentStateView();
+    var dirs = Array.isArray(st.directions) ? st.directions : [];
+    var dirHtml = dirs.length
+      ? '<div class="ag-card soft" style="margin-top:12px"><div class="ag-kicker">已有方向</div><div class="ag-chips">'
+        + dirs.slice(0, 8).map(function (d) {
+          var name = String((d && d.name) || '');
+          return '<button type="button" class="ag-btn" data-agent-act="open-direction" data-name="' + escAttr(name) + '">' + esc(name) + '</button>';
+        }).join('') + '</div></div>'
+      : '';
+    var html = '<div class="ag-app" data-agent-view="entry" data-agent-entry><div class="ag-shell">'
+      + brandHeadHtml('Agent · 学习入口', modeBadgeHtml() + '<span class="ag-badge accent">在线 Agent</span>')
+      + '<h1 class="ag-title">想学什么？</h1>'
+      + '<p class="ag-lead">输入一个领域或目标；Conductor 会先联网调研（不可用时诚实回退到模型知识），生成可协商的学习计划，再逐步生成互动学习页。</p></div>'
+      + '<div class="ag-plan-body"><div class="ag-card"><div class="ag-kicker">从这里开始</div>'
+      + '<div class="ag-entry-row"><input class="ag-entry-input" data-field="ask" id="agent-entry-input" placeholder="例如：围棋 / 电子电路 / 摄影布光…" value="' + escAttr(A.entryText || '') + '" spellcheck="false">'
+      + '<button type="button" class="ag-btn primary" data-agent-act="start-plan">开始规划</button></div>'
+      + '<div class="ag-note" style="margin-top:8px">不会先让你编辑旧版大纲；计划会以可协商的 v1 呈现，可继续反馈调整或确认后开始学习。</div>'
+      + '<div class="ag-actions" style="margin-top:12px"><span class="ag-note">密钥只保存在本机；导出的备份不含密钥。</span>'
+      + '<span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ag-btn" data-agent-act="open-providers">模型设置</button>'
+      + (st.has_direction ? '<button type="button" class="ag-btn" data-agent-act="open-log">查看记录</button>' : '') + '</span></div></div>'
+      + dirHtml + '</div></div></div>';
+    setRootHtml(html);
+    var input = A.root.querySelector('#agent-entry-input');
+    if (input) { try { input.focus(); } catch (e) {} }
+  }
+
+  function renderOffline() {
+    clearTimers();
+    A.view = 'offline';
+    A.error = null; A.cancelledInfo = null;
+    var st = currentStateView();
+    A.direction = String(st.active || '');
+    var html = '<div class="ag-app" data-agent-view="offline" data-agent-offline><div class="ag-shell">'
+      + brandHeadHtml('离线模式', '<span class="mode-badge offline" data-agent-mode="offline">离线模式</span>')
+      + '<h1 class="ag-title">离线模式 · 未配置模型</h1>'
+      + '<p class="ag-lead">当前没有可用的模型配置。Agent 学习流程需要先配置 API Key（或本地模型端点，如 Ollama）。</p></div>'
+      + '<div class="ag-plan-body"><div class="ag-card soft"><div class="ag-kicker">清晰的离线入口</div>'
+      + '<h2>配置模型后即可开始 Agent 学习</h2>'
+      + '<p>旧版双栏教学画面与旧大纲编辑器已从在线/默认流程移除；已有方向的历史记录、错因本与报告仍可在「记录」中查看、导出。密钥只保存在本机配置中，不会写入日志或导出包。</p>'
+      + '<div class="ag-actions" style="margin-top:12px"><span class="ag-note">配置完成后会直接回到 Agent 学习入口 / 恢复当前学习视图。</span>'
+      + '<span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ag-btn primary" data-agent-act="open-providers">配置模型 / 粘贴 API Key</button>'
+      + (st.has_direction ? '<button type="button" class="ag-btn" data-agent-act="open-direction">查看当前方向记录</button><button type="button" class="ag-btn" data-agent-act="open-log">旧记录 / 导出</button>' : '')
+      + '</span></div></div></div></div>';
+    setRootHtml(html);
+  }
+
+  function renderDirectionHome() {
+    clearTimers();
+    var st = currentStateView();
+    if (!st.has_direction) {
+      if (st.has_key && !st.offline) renderEntry(); else renderOffline();
+      return;
+    }
+    A.view = 'direction';
+    A.error = null; A.cancelledInfo = null;
+    A.direction = String(st.active || '');
+    var online = !!(st.has_key && !st.offline);
+    var items = Array.isArray(st.items) ? st.items : [];
+    var done = Number(st.done || 0);
+    var total = Number(st.total || items.length || 0);
+    var itemLines = items.slice(0, 12).map(function (it) {
+      it = it || {};
+      var s = String(it.state || ' ');
+      var mk = s === 'x' ? '[x]' : (s === 's' ? '[s]' : (s === '·' || s === '*' ? '[·]' : '[ ]'));
+      var cls = s === 'x' ? ' done' : '';
+      return '<div class="ag-dir-item' + cls + '"><span class="mk">' + esc(mk) + '</span><span>' + esc(it.text || '') + '</span></div>';
+    }).join('');
+    var summary = (st.context && st.context.summary) || '该方向的历史记录已保留；在线 Agent 流程不会展示旧版双栏教学画面。';
+    var html = '<div class="ag-app" data-agent-view="direction" data-agent-direction><div class="ag-shell">'
+      + brandHeadHtml('旧方向 · 只读 / 迁移', modeBadgeHtml() + '<span class="ag-badge info">旧版记录已保留</span>')
+      + '<h1 class="ag-title">' + esc(st.goal || st.active || '旧方向') + '</h1>'
+      + '<p class="ag-lead">方向：' + esc(st.active || '') + ' · 进度 ' + done + '/' + total + ' · ' + esc(summary) + '</p></div>'
+      + '<div class="ag-plan-body"><div class="ag-card"><div class="ag-kicker">只读视图</div>'
+      + (itemLines ? '<div class="ag-dir-items">' + itemLines + '</div>' : '<p>该方向暂无地图项记录。</p>')
+      + '<div class="ag-actions" style="margin-top:12px"><span class="ag-note">'
+      + (online ? '可交给 Agent 重新调研并生成可协商学习计划；旧 md 日志、错因本与报告仍保留。' : '离线模式仅可查看旧记录；配置模型后可迁移到 Agent 流程。')
+      + '</span><span style="display:flex;gap:8px;flex-wrap:wrap">'
+      + (online
+        ? '<button type="button" class="ag-btn primary" data-agent-act="agent-start-direction">用 Agent 重新规划</button><button type="button" class="ag-btn" data-agent-act="new-direction-entry">新建方向</button>'
+        : '<button type="button" class="ag-btn primary" data-agent-act="open-providers">配置模型</button>')
+      + '<button type="button" class="ag-btn" data-agent-act="open-log">查看完整记录</button></span></div></div></div></div>';
+    setRootHtml(html);
+  }
+
+  async function startFromEntry() {
+    if (A.busy) return;
+    var input = A.root.querySelector('#agent-entry-input') || A.root.querySelector('input[data-field="ask"]');
+    var raw = String((input && input.value) || A.entryText || '').replace(/\s+/g, ' ').trim();
+    if (!raw) { toast('请先输入想学的领域或目标'); return; }
+    A.entryText = raw;
+    var name = raw.length > 24 ? raw.slice(0, 24) : raw;
+    var st = currentStateView();
+    var dirs = Array.isArray(st.directions) ? st.directions : [];
+    var exists = dirs.some(function (d) { return d && String(d.name || '') === name; });
+    A.busy = true;
+    var g = (A.flowGen = (A.flowGen || 0) + 1);
+    try {
+      if (exists) await safeCall('switch_direction', { name: name });
+      else await safeCall('create_direction', { name: name, goal: raw, map: [] });
+      if (A.opts.refreshState) await A.opts.refreshState();
+      A.busy = false;
+      if (g !== A.flowGen) return;
+      A.entryText = '';
+      if (exists) {
+        var view = await safeCall('agent_state', {});
+        if (view && view.exists && view.kind !== 'none') { showView(view); return; }
+      }
+      await startFlow();
+    } catch (e) {
+      A.busy = false;
+      if (g === A.flowGen) renderError('开始规划失败：' + errText(e), startFromEntry, { title: '开始规划失败' });
+    }
+  }
+
+  function restoreFromState(force) {
+    var st = currentStateView();
+    if (!st || Object.keys(st).length === 0) { renderEntry(); return; }
+    if (st.needs_onboarding) return;
+    var offline = !st.has_key || st.offline;
+    if (!force && A.active) {
+      var keepViews = ['progress', 'plan', 'step', 'error', 'done', 'cancelled', 'needs_audit'];
+      if (offline && A.view === 'offline') return;
+      if (!offline && keepViews.indexOf(A.view) >= 0 && (!st.active || A.direction === String(st.active))) return;
+      if (!offline && A.view === 'direction' && st.has_direction && A.direction === String(st.active)) return;
+    }
+    if (offline) { renderOffline(); return; }
+    if (st.has_direction) {
+      tryResume(function () { renderDirectionHome(); });
+      return;
+    }
+    renderEntry();
+  }
+
   // ---------------------------------------------------------------- progress UI
   var STEPS = [
-    { key: 'research', name: '调研领域', desc: 'Conductor 整理知识与来源' },
+    { key: 'research', name: '调研领域', desc: '联网检索可靠来源；不可用时基于模型知识' },
     { key: 'plan', name: '生成计划', desc: '阶段 / 单元 / 验收标准' },
     { key: 'generate', name: '生成教案', desc: 'Generator 写单页互动页面' },
     { key: 'review', name: '专家审校', desc: 'Expert Reviewer 独立重算' },
@@ -223,7 +389,8 @@
   ];
   function stageFromMessage(msg) {
     var s = String(msg || '');
-    if (/调研/.test(s)) return 'research';
+    if (/调研完成|整理.*计划|基于模型知识生成|生成学习计划/.test(s)) return 'plan';
+    if (/调研|检索|抓取|来源|模型知识|联网/.test(s)) return 'research';
     if (/计划/.test(s)) return 'plan';
     if (/批改|评分/.test(s)) return 'review';
     if (/复盘/.test(s)) return 'review';
@@ -281,29 +448,61 @@
     if (si === ci) return (current === 'revise' || current === 'repair' || current === 'timeout') ? 'retry' : 'active';
     return 'pending';
   }
+  function progressTitleOf(p, cur) {
+    return cur === 'timeout' ? '请求超时，正在自动重试…' : (p.retry ? '专家提出修改意见，正在自动修订…' : (p.title || '正在准备…'));
+  }
+  function progressTimelineHtml(cur) {
+    return STEPS.map(function (st) {
+      var cls = progressStepState(st, cur);
+      return '<div class="ag-tstep ' + cls + '"><div class="ag-tname"><span class="ag-tdot"></span>' + esc(st.name) + '</div><div class="ag-tdesc">' + esc(st.desc) + '</div></div>';
+    }).join('');
+  }
+  function progressHistoryHtml(p) {
+    return (p.history || []).slice(-5).map(function (h) {
+      return '<div class="ag-hrow"><b>' + esc(h.message || '') + '</b><span>' + esc(fmtTime(h.at) || '') + '</span></div>';
+    }).join('');
+  }
+  function progressBubbleHtml(cur, p) {
+    if (!(cur === 'revise' || cur === 'repair' || cur === 'timeout')) return '';
+    return '<div class="ag-bubble"><div class="ag-who">' + esc(cur === 'timeout' ? '超时重试' : (cur === 'repair' ? '版式自动修复' : '专家审校未通过 · 自动修订')) + '</div>' + esc(p.message || '不会展示未通过页面；修订后会重新审校。') + '</div>';
+  }
   function renderProgress() {
     var p = A.progress || {};
     var cur = p.stage || 'research';
-    var history = (p.history || []).slice(-5).map(function (h) {
-      return '<div class="ag-hrow"><b>' + esc(h.message || '') + '</b><span>' + esc(fmtTime(h.at) || '') + '</span></div>';
-    }).join('');
-    var title = cur === 'timeout' ? '请求超时，正在自动重试…' : (p.retry ? '专家提出修改意见，正在自动修订…' : (p.title || '正在准备…'));
-    var stepKey = cur === 'ready' ? 'ready' : (cur === 'revise' || cur === 'repair' || cur === 'timeout' ? 'generate' : cur);
-    var html = '<div class="ag-app"><div class="ag-shell"><div class="ag-head"><div class="ag-brandrow">'
-      + '<div class="ag-brand"><svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span>Sparky Learn Anything</span><span class="ag-sub">Conductor · Four-Agent</span></div>'
-      + '<div class="ag-badges"><span class="ag-badge accent">' + esc(p.stepLabel || '第 1 步') + '</span><span class="ag-badge ' + (p.retry ? 'warn' : 'accent') + '" data-agent-phase="' + esc(cur) + '">' + esc(p.retry ? '自动修订中' : '多智能体协作中') + '</span></div></div>'
+    var title = progressTitleOf(p, cur);
+    // Calm, low-flicker progress: update in place instead of replacing the whole DOM on every
+    // phase event; no shimmering skeleton blocks.
+    var rootApp = A.root && A.root.querySelector('[data-agent-view="progress"]');
+    if (rootApp && A.view === 'progress') {
+      var q = function (s) { return rootApp.querySelector(s); };
+      var te = q('[data-agent-progress-title]'); if (te) te.textContent = title;
+      var me = q('[data-agent-progress-msg]'); if (me) me.textContent = p.message || '';
+      var ph = q('[data-agent-phase]');
+      if (ph) {
+        ph.setAttribute('data-agent-phase', cur);
+        ph.className = 'ag-badge ' + (p.retry ? 'warn' : 'accent');
+        ph.textContent = p.retry ? '自动修订中' : '多智能体协作中';
+      }
+      var sl = q('[data-agent-step-label]'); if (sl) sl.textContent = p.stepLabel || '第 1 步';
+      var pt = q('[data-agent-progress-card-title]'); if (pt) pt.textContent = p.title || '正在准备…';
+      var pn = q('[data-agent-progress-card-note]'); if (pn) pn.textContent = p.message || '';
+      var tl = q('[data-agent-timeline]'); if (tl) tl.innerHTML = progressTimelineHtml(cur);
+      var cu = q('[data-agent-progress-current]'); if (cu) cu.textContent = '当前：' + (p.message || title);
+      var bub = q('[data-agent-progress-bubble]'); if (bub) bub.innerHTML = progressBubbleHtml(cur, p);
+      var hi = q('[data-agent-history]'); if (hi) hi.innerHTML = progressHistoryHtml(p);
+      return;
+    }
+    var html = '<div class="ag-app" data-agent-view="progress" data-agent-progress-page><div class="ag-shell">'
+      + brandHeadHtml('Conductor · Four-Agent', '<span class="ag-badge accent" data-agent-step-label>' + esc(p.stepLabel || '第 1 步') + '</span><span class="ag-badge ' + (p.retry ? 'warn' : 'accent') + '" data-agent-phase="' + esc(cur) + '">' + esc(p.retry ? '自动修订中' : '多智能体协作中') + '</span>')
       + '<h1 class="ag-title" data-agent-progress-title>' + esc(title) + '</h1>'
       + '<p class="ag-lead" data-agent-progress-msg>' + esc(p.message || '') + '</p></div>'
       + '<div class="ag-plan-body">'
       + '<div class="ag-progress-card">'
-      + '<div class="ag-progress-head"><span class="ag-spinner"></span><span class="ag-progress-title">' + esc(p.title || '正在准备…') + '</span><span class="ag-note">' + esc(p.message || '') + '</span></div>'
-      + '<div class="ag-timeline">' + STEPS.map(function (st) {
-        var cls = progressStepState(st, cur);
-        return '<div class="ag-tstep ' + cls + '"><div class="ag-tname"><span class="ag-tdot"></span>' + esc(st.name) + '</div><div class="ag-tdesc">' + esc(st.desc) + '</div></div>';
-      }).join('') + '</div>'
-      + '<div class="ag-skel"><div class="ag-sk-line short"></div><div class="ag-sk-box"></div><div class="ag-sk-line long"></div><div class="ag-sk-line mid"></div></div>'
-      + (cur === 'revise' || cur === 'repair' || cur === 'timeout' ? '<div class="ag-bubble"><div class="ag-who">' + esc(cur === 'timeout' ? '超时重试' : (cur === 'repair' ? '版式自动修复' : '专家审校未通过 · 自动修订')) + '</div>' + esc(p.message || '不会展示未通过页面；修订后会重新审校。') + '</div>' : '')
-      + '<div class="ag-history" data-agent-history>' + history + '</div>'
+      + '<div class="ag-progress-head"><span class="ag-spinner"></span><span class="ag-progress-title" data-agent-progress-card-title>' + esc(p.title || '正在准备…') + '</span><span class="ag-note" data-agent-progress-card-note>' + esc(p.message || '') + '</span></div>'
+      + '<div class="ag-timeline" data-agent-timeline>' + progressTimelineHtml(cur) + '</div>'
+      + '<div class="ag-progress-current" data-agent-progress-current>当前：' + esc(p.message || title) + '</div>'
+      + '<div data-agent-progress-bubble>' + progressBubbleHtml(cur, p) + '</div>'
+      + '<div class="ag-history" data-agent-history>' + progressHistoryHtml(p) + '</div>'
       + '<div class="ag-actions"><span class="ag-note">Conductor · Generator · Expert Reviewer · Grader（独立上下文）· 超时/限流会自动重试或安全降级</span>'
       + '<button type="button" class="ag-btn danger" data-agent-act="cancel">取消</button></div>'
       + '</div></div></div></div>';
@@ -359,10 +558,20 @@
       var on = v.version === pl.viewing_version;
       return '<button type="button" class="ag-vbtn' + (on ? ' on' : '') + '" data-agent-act="plan-version" data-version="' + esc(v.version) + '">v' + esc(v.version) + (v.confirmed ? ' · 已确认' : '') + '</button>';
     }).join('');
-    var sources = (pl.sources || []).map(function (s) {
-      return '<div class="ag-source"><b>' + esc(s.title || '') + '</b>' + (s.url ? ' · ' + esc(s.url) : '') + (s.used_for ? '<br>' + esc(s.used_for) : '') + '</div>';
+    var pr = plan.research || {};
+    var netUsed = !!pr.network_used;
+    var allSources = (pl.sources && pl.sources.length) ? pl.sources : ((plan.sources && plan.sources.length) ? plan.sources : (pr.sources_used || []));
+    var researchStatus = netUsed
+      ? ('已参考联网来源生成计划' + (allSources.length ? '（' + allSources.length + ' 个来源）' : ''))
+      : '已基于模型知识生成计划（未联网检索）';
+    var researchLabel = netUsed ? '真实抓取来源' : '模型参考（未联网核验）';
+    var sources = allSources.map(function (s) {
+      return '<div class="ag-source"><b>' + esc(s.title || '') + '</b>' + (s.url ? ' · ' + esc(s.url) : '') + (s.used_for ? '<br>' + esc(calmResearchText(s.used_for)) : '') + '</div>';
     }).join('');
-    var research = pl.research_md || (plan.research && plan.research.summary) || '';
+    if (!sources) sources = '<div class="ag-note" data-agent-no-sources>未联网检索：无抓取来源（以模型知识整理）。</div>';
+    var research = calmResearchText(pl.research_md || pr.summary || '');
+    if (!research) research = researchStatus;
+    var researchSummary = calmResearchText(pr.summary || '');
     var reply = pl.reply || pl.negotiation_md || '';
     var viewing = pl.viewing_version || pl.version || 1;
     var confirmed = !!pl.confirmed_version && Number(pl.confirmed_version) === Number(viewing);
@@ -370,9 +579,11 @@
       + '<div class="ag-brand"><svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span>Sparky Learn Anything</span><span class="ag-sub">Conductor · Plan Negotiation</span></div>'
       + '<div class="ag-badges"><span class="ag-badge accent">' + esc(plan.domain_label || plan.domain || '学习计划') + '</span><span class="ag-badge">v' + esc(viewing) + ' · ' + units.length + ' 单元</span>'
       + '<span class="ag-badge ' + (confirmed ? 'pass' : 'warn') + '" data-agent-plan-status>' + (confirmed ? '已确认 · 开始学习' : '等待确认') + '</span>'
-      + '<span class="ag-badge ' + (pl.degraded ? 'warn' : 'accent') + '">' + (pl.degraded ? '安全降级计划' : 'Conductor 计划') + '</span></div></div>'
+      + '<span class="ag-badge ' + (pl.degraded ? 'warn' : 'accent') + '">' + (pl.degraded ? '安全降级计划' : 'Conductor 计划') + '</span>'
+      + '<span class="ag-badge info" data-agent-research-status data-network-used="' + (netUsed ? 'true' : 'false') + '">' + esc(researchStatus) + '</span>'
+      + hideBoardBtn() + '</div></div>'
       + '<h1 class="ag-title">' + esc(plan.goal || pl.goal || '学习计划') + '</h1>'
-      + '<p class="ag-lead">学习者画像：' + esc(plan.learner_profile || '') + ' · 调研：' + esc((plan.research && plan.research.summary) || '基于模型知识整理（未联网抓取）') + '</p></div>'
+      + '<p class="ag-lead" data-agent-research-lead>学习者画像：' + esc(plan.learner_profile || '') + ' · 调研：' + esc(researchStatus) + (researchSummary ? ' · ' + esc(cut(researchSummary, 96)) : '') + '</p></div>'
       + '<div class="ag-plan-body">'
       + '<div class="ag-version-row"><span class="ag-note">计划版本（可回看）：</span>' + versionChips + '</div>'
       + (pl.feedback ? '<div class="ag-bubble" data-agent-plan-feedback-echo><div class="ag-who">你的反馈</div>' + esc(pl.feedback) + '</div>' : '')
@@ -383,7 +594,7 @@
       + '<div class="ag-note" style="margin-top:6px">Conductor 返回增量 diff（保留/修改/删除/新增高亮）；可继续反馈或确认当前查看版本。</div></div>'
       + '<div class="ag-actions" style="margin-top:8px"><span class="ag-note">' + (confirmed ? '已确认该版本；可继续反馈或开始学习。' : '确认后将把单元映射到现有地图/进度，并开始第 1 步。') + '</span>'
       + '<span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ag-btn" data-agent-act="open-log">看记录/报告</button><button type="button" class="ag-btn primary" data-agent-act="confirm-plan" data-version="' + esc(viewing) + '">' + (confirmed ? '已确认 · 开始学习' : '确认计划，开始学习') + '</button></span></div></div>'
-      + '<div class="ag-grid2"><div class="ag-card soft"><div class="ag-kicker">Research · 调研摘要与来源</div><h2>' + esc(cut(research || '—', 64)) + '</h2><div style="max-height:150px;overflow:auto;font-size:13px;color:#8A98A6;line-height:1.6">' + esc(research) + '</div><div class="ag-sources">' + sources + '</div></div>'
+      + '<div class="ag-grid2"><div class="ag-card soft"><div class="ag-kicker">Research · 调研摘要与来源 · ' + esc(researchLabel) + '</div><h2 data-agent-research-title>' + esc(cut(research || '—', 64)) + '</h2><div style="max-height:150px;overflow:auto;font-size:13px;color:#8A98A6;line-height:1.6" data-agent-research-body>' + esc(research) + '</div><div class="ag-sources" data-agent-research-sources>' + sources + '</div></div>'
       + '<div class="ag-card soft"><div class="ag-kicker">' + (pl.diff ? 'Conductor · 增量修订回复' : 'Conductor · 计划说明') + '</div><h2>' + (pl.diff ? '保留什么、改什么、为什么' : '从目标到可执行单元') + '</h2><div style="white-space:pre-wrap;font-size:13px;line-height:1.65;max-height:150px;overflow:auto" data-agent-plan-reply>' + esc(reply || '每个单元都能变成一个自包含互动页面；已写入前置、验收标准与练习形式。') + '</div>'
       + '<div class="ag-chips" style="margin-top:9px"><span class="ag-chip kept">保留 ' + (pl.diff ? (pl.diff.kept_unit_ids || []).length : '—') + '</span><span class="ag-chip mod">修改 ' + (pl.diff ? (pl.diff.modified_units || []).length : '—') + '</span><span class="ag-chip removed">删除 ' + (pl.diff ? (pl.diff.removed_unit_ids || []).length : '—') + '</span><span class="ag-chip added">新增 ' + (pl.diff ? (pl.diff.added_units || []).length : '—') + '</span></div></div></div>'
       + stageHtml
@@ -485,7 +696,7 @@
       + '<div class="ag-brand"><svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span>Sparky Learn Anything</span><span class="ag-sub">Four-Agent · Live Step</span></div>'
       + '<div class="ag-badges"><span class="ag-badge accent" data-agent-domain>' + esc(domainLabel) + '</span><span class="ag-badge" data-agent-step-id>' + esc(unitId + ' · ' + stepId) + '</span><span class="ag-badge">' + esc(sizeMode) + '</span>'
       + (step.degraded ? '<span class="ag-badge warn" data-agent-degraded>安全降级</span>' : '<span class="ag-badge pass" data-agent-reviewed>Reviewer 通过</span>')
-      + '<span class="ag-badge" data-agent-progress-badge>' + esc((progress.done || 0) + '/' + (progress.total || 0)) + '</span></div></div>'
+      + '<span class="ag-badge" data-agent-progress-badge>' + esc((progress.done || 0) + '/' + (progress.total || 0)) + '</span>' + hideBoardBtn() + '</div></div>'
       + '<h1 class="ag-title" data-agent-step-title>' + esc(step.title || manifest.title || '学习步骤') + '</h1>'
       + '<p class="ag-lead" data-agent-step-task>' + esc(step.task || manifest.task || '') + '</p></div>'
       + '<div class="ag-stage"><div class="ag-frame-wrap" id="ag-frame-wrap">'
@@ -611,7 +822,7 @@
       + '<div class="ag-fb-card"><textarea id="agent-fallback-answer" placeholder="写下你的理解或答案（可修改后重复提交）"></textarea>'
       + '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="ag-btn primary" data-agent-act="fallback-submit">提交</button>'
       + '<button type="button" class="ag-btn" data-agent-act="fallback-reload">重试加载互动页面</button>'
-      + '<button type="button" class="ag-btn" data-agent-act="legacy-flow">用旧版流程继续</button></div>'
+      + '<button type="button" class="ag-btn" data-agent-act="home-entry">回到入口</button></div>'
       + '<div id="agent-fallback-feedback" style="margin-top:8px;font-size:13px"></div></div>'
       + '<div class="ag-fb-card ag-fb-note">互动页面加载/渲染检查未通过（' + esc(cut(reason, 180)) + '），已自动切换为可读教学卡，页面不会空白。</div>';
     setStatus('warn', '页面未通过检查，已降级为可读教学卡');
@@ -789,7 +1000,7 @@
     clearTimers();
     var g = (A.flowGen = (A.flowGen || 0) + 1);
     A.planFeedbackText = '';
-    startProgress({ stage: 'research', title: '正在调研并规划学习路径', message: '正在调研领域…', stepLabel: '准备学习计划' });
+    startProgress({ stage: 'research', title: '正在调研并规划学习路径', message: '正在联网检索可靠来源（不可用时基于模型知识）并生成计划…', stepLabel: '准备学习计划' });
     try {
       var view = await safeCall('agent_start', {});
       if (g !== A.flowGen) return;
@@ -799,7 +1010,7 @@
     } catch (e) {
       if (g !== A.flowGen) return;
       if (isCancelled(e)) { renderCancelled('已取消本次计划生成。'); return; }
-      renderError('生成学习计划失败：' + errText(e), startFlow, { title: '学习计划生成失败', legacy: true });
+      renderError('生成学习计划失败：' + errText(e), startFlow, { title: '学习计划生成失败' });
     }
   }
 
@@ -877,7 +1088,7 @@
       if (g !== A.flowGen) { A.busy = false; return; }
       A.busy = false;
       if (isCancelled(e)) { renderCancelled('已取消本次生成。'); return; }
-      renderError('生成学习步骤失败：' + errText(e), generateStepFlow, { title: '生成学习步骤失败', legacy: true });
+      renderError('生成学习步骤失败：' + errText(e), generateStepFlow, { title: '生成学习步骤失败' });
     }
   }
 
@@ -906,7 +1117,7 @@
       if (g !== A.flowGen) { A.busy = false; return; }
       A.busy = false;
       if (isCancelled(e)) { renderCancelled('已取消下一步生成。'); return; }
-      renderError('生成下一步失败：' + errText(e), nextStepFlow, { title: '下一步生成失败', legacy: true });
+      renderError('生成下一步失败：' + errText(e), nextStepFlow, { title: '下一步生成失败' });
     }
   }
 
@@ -1224,9 +1435,9 @@
     A.errorOpts = opts;
     var html = '<div class="ag-app"><div class="ag-shell"><div class="ag-head"><div class="ag-brandrow"><div class="ag-brand"><span>Sparky Learn Anything</span><span class="ag-sub">Conductor · Error</span></div><span class="ag-badge warn">需要处理</span></div><h1 class="ag-title">' + esc(opts.title || '生成失败') + '</h1></div>'
       + '<div class="ag-plan-body"><div class="ag-error-card"><h2>' + esc(opts.title || '生成失败') + '</h2><div data-agent-error-text>' + esc(msg) + '</div>'
-      + '<div class="ag-actions" style="margin-top:10px"><span class="ag-note">不会显示空白页；可重试、回看日志，或切回旧版流程。</span><span style="display:flex;gap:8px;flex-wrap:wrap">'
+      + '<div class="ag-actions" style="margin-top:10px"><span class="ag-note">不会显示空白页；可重试、回到入口或查看记录。在线模式不再回退旧版双栏教学界面。</span><span style="display:flex;gap:8px;flex-wrap:wrap">'
       + '<button type="button" class="ag-btn primary" data-agent-act="retry-flow">重试</button>'
-      + '<button type="button" class="ag-btn" data-agent-act="legacy-flow">使用旧版流程</button>'
+      + '<button type="button" class="ag-btn" data-agent-act="home-entry">回到入口</button>'
       + '<button type="button" class="ag-btn" data-agent-act="open-log">看记录</button></span></div></div></div></div></div>';
     setRootHtml(html);
   }
@@ -1265,13 +1476,19 @@
       startFlow();
     } else if (view.kind === 'done') renderDone(view.payload || {});
     else if (view.kind === 'none' || !view.exists) {
-      // no agent session: fall back to legacy round
-      deactivateAndLegacy();
+      // No Agent session for this direction: show the clean read/migrate home, never legacy round.
+      var st = currentStateView();
+      if (st.has_direction) renderDirectionHome();
+      else if (st.has_key && !st.offline) renderEntry();
+      else renderOffline();
     } else renderError('未知的 Agent 状态：' + view.kind, startFlow, {});
   }
-  function deactivateAndLegacy(fresh) {
-    deactivate();
-    if (A.opts.loadLegacy) A.opts.loadLegacy(!!fresh);
+  function deactivateAndLegacy() {
+    // Legacy UI is not reachable from the online Agent flow; kept only as a safe home redirect.
+    var st = currentStateView();
+    if (st.has_direction) renderDirectionHome();
+    else if (st.has_key && !st.offline) renderEntry();
+    else renderOffline();
   }
 
   // ---------------------------------------------------------------- click/input handlers
@@ -1292,7 +1509,12 @@
       else startFlow();
       return;
     }
-    if (act === 'legacy-flow' || act === 'open-legacy') { deactivateAndLegacy(true); return; }
+    if (act === 'hide-board') { try { safeCall('hide_board', {}).catch(function () {}); } catch (e) {} return; }
+    if (act === 'start-plan') { startFromEntry(); return; }
+    if (act === 'open-direction') { renderDirectionHome(); return; }
+    if (act === 'agent-start-direction') { startFlow(); return; }
+    if (act === 'new-direction-entry') { renderEntry(); return; }
+    if (act === 'home-entry') { renderEntry(); return; }
     if (act === 'open-log') { deactivate(); if (A.opts.loadLog) A.opts.loadLog(); return; }
     if (act === 'open-providers') { deactivate(); if (A.opts.openProviders) A.opts.openProviders(); return; }
     if (act === 'plan-chip') {
@@ -1332,18 +1554,20 @@
     if (!t || !t.getAttribute) return;
     if (t.getAttribute('data-agent-field') === 'plan-feedback') {
       A.planFeedbackText = t.value;
+    } else if (t.getAttribute('data-field') === 'ask') {
+      A.entryText = t.value;
     }
   }
 
-  function tryResume(legacyCb) {
+  function tryResume(fallbackCb) {
     var st = A.opts.state && A.opts.state();
-    if (!st || st.offline || !st.has_key) { if (legacyCb) legacyCb(); return; }
+    if (!st || st.offline || !st.has_key) { if (fallbackCb) fallbackCb(); return; }
     safeCall('agent_state', {}).then(function (view) {
-      if (view && view.exists && view.kind !== 'none') {
+      if (view && view.exists && view.kind && view.kind !== 'none') {
         showView(view);
-      } else if (legacyCb) legacyCb();
+      } else if (fallbackCb) fallbackCb();
     }, function () {
-      if (legacyCb) legacyCb();
+      if (fallbackCb) fallbackCb();
     });
   }
 
@@ -1366,6 +1590,12 @@
     }
     A.root.addEventListener('click', onClick);
     A.root.addEventListener('input', onInput);
+    A.root.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' && !ev.shiftKey && ev.target && ev.target.getAttribute && ev.target.getAttribute('data-field') === 'ask') {
+        ev.preventDefault();
+        startFromEntry();
+      }
+    });
     window.addEventListener('message', function (ev) {
       if (A && A.active) handlePageMessage(ev);
     });
@@ -1386,6 +1616,12 @@
       tryResume: tryResume,
       startFlow: startFlow,
       deactivate: deactivate,
+      restore: restoreFromState,
+      showEntry: renderEntry,
+      renderOffline: renderOffline,
+      showDirectionHome: renderDirectionHome,
+      currentDirection: function () { return A ? A.direction : ''; },
+      currentView: function () { return A ? A.view : ''; },
       isActive: function () { return !!(A && A.active); },
       fit: function () { fit(); },
       __state: function () { return A; }

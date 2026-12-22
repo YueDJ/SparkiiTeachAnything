@@ -191,7 +191,9 @@
       + '<div class="m-foot"><span class="link" data-act="logs">日志</span>'
       + '<span class="link" data-act="providers">模型配置</span>'
       + (v.pet_hidden ? '<span class="link" data-act="wake">显示桌面形象</span>' : '')
-      + '</div>';
+      + '</div>'
+      + '<div class="m-line"></div>'
+      + '<div class="m-row" data-act="quit"><span class="nm" style="color:var(--warm)">退出</span></div>';
     menu.innerHTML = h;
     fit();
   }
@@ -305,6 +307,8 @@
     } else if (act === 'wake') {
       await call('wake_pet');
       await call('hide_sys_menu');
+    } else if (act === 'quit') {
+      await call('quit');
     }
   });
 

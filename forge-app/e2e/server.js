@@ -72,6 +72,7 @@ function makeItems(n, states) {
 
 function makeState(params) {
   const scenario = params.get('scenario') || '';
+  const legacyCompat = params.get('newflow') !== '1' && (scenario === 'round' || scenario === 'entry');
   const onboard = params.get('onboarding') === '1';
   const providerFlag = params.get('providers') === '1';
   const dirCount = Number(params.get('directions') || 0);
@@ -80,7 +81,8 @@ function makeState(params) {
   const isAgent = scenario === 'agent' || params.get('agent') === '1';
   const hasRound = scenario === 'round' || scenario === 'offline' || scenario === 'judge_fail' || scenario === 'history' || (isAgent && false);
   const s = {
-    calls: [], emits: [], submitted: false,
+    calls: [], emits: [], submitted: false, legacyCompat: legacyCompat,
+    researchMode: params.get('research_mode') || 'network', quitCalls: 0,
     model: 'deepseek-flash', baseUrl: 'https://api.deepseek.com', qualityModel: 'deepseek-flash', key: '',
     providers: [], activeProviderId: '', onboardingDone: !onboard,
     offlineFlag: offline,
@@ -936,18 +938,28 @@ function buildMockReportView(name, opts) {
 
 // ---------------------------------------------------------------- Phase I agent mode mock
 const AGENT_PAGE_CSS = 'body{background:var(--sp-bg);color:var(--sp-text);font-family:var(--sp-font);font-size:15px;padding:16px;margin:0}#exercise{background:var(--sp-surface);border:1px solid var(--sp-line-strong);border-radius:12px;padding:12px 14px;max-width:960px}h1{font-size:18px;margin:0 0 4px;color:var(--sp-text)}.task{font-size:14px;margin:0 0 8px;color:var(--sp-text)}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.opt,button{min-height:32px;font-size:14px;padding:5px 12px;border-radius:8px;border:1px solid var(--sp-line-strong);background:var(--sp-surface-2);color:var(--sp-text);cursor:pointer}.opt.on{border-color:var(--sp-accent);color:var(--sp-accent)}input{min-height:32px;font-size:14px;padding:4px 8px;border-radius:8px;border:1px solid var(--sp-line-strong);background:var(--sp-surface-2);color:var(--sp-text);width:96px}#page-feedback{margin-top:8px;font-size:14px;line-height:1.5;color:var(--sp-text)}#page-feedback[data-verdict="pass"]{color:var(--sp-pass)}#page-feedback[data-verdict="retry"],#page-feedback[data-verdict="partial"]{color:var(--sp-retry)}.fb-meta{font-size:12.5px;color:var(--sp-muted)}#lf{margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.lf-chip{font-size:12.5px;min-height:28px;padding:2px 9px}.note{font-size:12.5px;color:var(--sp-muted)}.diagram{display:inline-block;vertical-align:middle;margin-left:8px}';
+function agentResearch() {
+  if (S.researchMode === 'model') {
+    return { network_used: false, fallback_to_model_knowledge: true, summary: '已基于模型知识整理电路图符号与串并联规律（未联网检索）。', sources_used: [] };
+  }
+  if (S.researchMode === 'scary') {
+    return { network_used: false, fallback_to_model_knowledge: true, summary: '没有抓取到网上的信息，已基于模型知识整理。', sources_used: [] };
+  }
+  return { network_used: true, fallback_to_model_knowledge: false, summary: '已参考维基百科来源整理串并联规律。', sources_used: [{ title: 'Series and parallel circuits', url: 'https://en.wikipedia.org/wiki/Series_and_parallel_circuits', used_for: '串并联规律参考' }] };
+}
 function agentPlanFor(goal) {
   const g = goal || '看懂电路图并会算串并联';
+  const r = agentResearch();
   return {
     schema_version: 'learn-plan-1', domain: 'circuits', domain_label: '电子电路',
     learner_profile: '有初中物理基础，想直接看懂电路图并会算串并联', goal: g,
-    research: { network_used: false, fallback_to_model_knowledge: true, summary: '基于模型知识整理电路图符号与串并联规律（未联网抓取）。', sources_used: [] },
+    research: r,
     stages: [{ id: 's1', title: '电路图与计算', goal: '读图判断串并联并完成基础计算', units: [
       { id: 'u1', title: '电路图速读：一眼判断串并联', what: '看懂电路图符号并判断串/并联，同时读出总电阻思路', why: '读图是计算和故障判断的前提', prerequisites: [], acceptance_criteria: ['正确判断图中串并联并说明理由', '写出对应总电阻关系'], teaching_approach: '图示 + 选择 + 数值两问同页提交', materials: ['电路示意图'], estimated_minutes: 8, sources: [] },
       { id: 'u2', title: '串联电阻计算', what: '用 R总=R1+R2 计算串联总电阻', why: '掌握串联计算', prerequisites: ['u1'], acceptance_criteria: ['正确算出串联总电阻'], teaching_approach: '一题数值练习与反馈', materials: [], estimated_minutes: 6, sources: [] },
       { id: 'u3', title: '并联电阻估算', what: '用并联分流规律估算总电阻', why: '区分串并联计算', prerequisites: ['u2'], acceptance_criteria: ['正确区分并计算'], teaching_approach: '图示 + 选择', materials: [], estimated_minutes: 8, sources: [] }
     ] }],
-    sources: [{ title: 'Series and parallel circuits', url: 'https://en.wikipedia.org/wiki/Series_and_parallel_circuits', used_for: '串并联规律参考' }],
+    sources: r.sources_used && r.sources_used.length ? clone(r.sources_used) : [],
     negotiation_history: [], version: 1
   };
 }
@@ -1038,11 +1050,12 @@ function agentPlanPayload(ver) {
   const v = Number(ver || ag.planVersion || 1);
   const plan = ag.plans[v] || ag.plan;
   const meta = ag.metas[v] || {};
+  const res = agentResearch();
   return {
     plan: clone(plan), version: v, viewing_version: v, latest_version: ag.planVersion, confirmed_version: ag.confirmedVersion, confirmed: ag.confirmedVersion === v,
     versions: ag.planOrder.map(x => ({ version: x, confirmed: ag.confirmedVersion === x, created_at: '2026-12-22 10:00', feedback: (ag.metas[x]||{}).feedback || '', summary: ((ag.metas[x]||{}).diff||{}).summary || '' })),
-    research_md: meta.research_md || '基于模型知识整理电路图与串并联规律（未联网抓取）。', negotiation_md: meta.negotiation_md || '初始计划已生成，请查看并给出反馈或确认。', reply: meta.reply || '初始计划已生成，请查看并给出反馈或确认。', feedback: meta.feedback || '', diff: meta.diff || null, degraded: false,
-    sources: plan.sources || [], goal: plan.goal, domain_label: plan.domain_label
+    research_md: meta.research_md || res.summary, negotiation_md: meta.negotiation_md || '初始计划已生成，请查看并给出反馈或确认。', reply: meta.reply || '初始计划已生成，请查看并给出反馈或确认。', feedback: meta.feedback || '', diff: meta.diff || null, degraded: false,
+    sources: plan.sources || res.sources_used || [], goal: plan.goal, domain_label: plan.domain_label
   };
 }
 function agentStepPayload() {
@@ -1185,7 +1198,8 @@ function handle(cmd, args) {
       const a = activeDir();
       const dir = a ? a.name : '电子电路';
       const goal = a ? (S.goalMap[a.name] || a.goal || '') : '看懂电路图并会算串并联';
-      ag.dir = dir; ag.goal = goal; ag.planVersion = 1; ag.confirmed = false; ag.confirmedVersion = null; ag.planOrder = [1]; ag.metas = { 1: { research_md: '基于模型知识整理电路图与串并联规律（未联网抓取）。', negotiation_md: '初始计划已生成，请查看并给出反馈或确认。' } };
+      const ar = agentResearch();
+      ag.dir = dir; ag.goal = goal; ag.planVersion = 1; ag.confirmed = false; ag.confirmedVersion = null; ag.planOrder = [1]; ag.metas = { 1: { research_md: ar.summary, negotiation_md: '初始计划已生成，请查看并给出反馈或确认。' } };
       ag.plan = agentPlanFor(goal); ag.plans = { 1: clone(ag.plan) }; ag.pending = null; ag.attempts = []; ag.hintsUsed = 0; ag.review = null;
       ag.planDeferred = S.agentDelay;
       return { data: { exists: true, kind: 'plan', direction: dir, goal: goal, phase: 'negotiating', payload: agentPlanPayload(1) }, delay: S.agentDelay };
@@ -1375,7 +1389,7 @@ function handle(cmd, args) {
       delete S.pendingMap[name];
       S.hintUsed = 0; S.hints = []; S.hintSubmitted = false; S.review = null; S.reviewCalls = 0;
       savePendingGlobals(name);
-      return { data: stateData(), view: 'round' };
+      return { data: stateData() };
     }
     case 'submit_round': {
       if (S.fail === 'submit_round') return { error: 'command deserialization failed: self_note' };
@@ -1650,7 +1664,7 @@ function handle(cmd, args) {
       S.dirs.forEach(d => { d.active = false; });
       return { data: stateData(), view: 'entry' };
     }
-    case 'show_board': case 'open_board': return { data: {}, view: 'round' };
+    case 'show_board': case 'open_board': return { data: {}, view: 'resume' };
     case 'show_log_view': return { data: {}, view: 'log' };
     case 'show_providers': return { data: {}, view: 'providers' };
     case 'set_settings': {
@@ -1895,6 +1909,8 @@ function handle(cmd, args) {
       } };
     }
     case 'cancel_request': { S.cancelCalls++; return { data: true }; }
+    case 'quit': { S.quitCalls++; return { data: true }; }
+    case 'hide_board': return { data: {} };
     default: return { data: {} };
   }
 }
@@ -1927,6 +1943,8 @@ const server = http.createServer((req, res) => {
         context: activeDir() ? directionContext(activeDir().name) : null,
         itemsMap: clone(S.itemsMap), roundsMap: clone(S.roundsMap),
         d4SubmitCount: S.d4SubmitCount, d4Retries: S.d4Retries, d4Fallbacks: S.d4Fallbacks,
+        quitCalls: S.quitCalls || 0,
+        legacyCompat: !!S.legacyCompat,
         agent: S.agent ? { dir: S.agent.dir, goal: S.agent.goal, planVersion: S.agent.planVersion, confirmed: S.agent.confirmed, confirmedVersion: S.agent.confirmedVersion, stepSeq: S.agent.stepSeq, currentUnit: S.agent.currentUnit, attempts: clone(S.agent.attempts || []), pendingStepId: S.agent.pending ? S.agent.pending.step_id : null, pendingUnit: S.agent.pending ? S.agent.pending.unit_id : null, pendingPage: S.agent.pending ? S.agent.pending.page_html : null, pendingManifest: S.agent.pending ? S.agent.pending.manifest : null, localRevisions: S.agent.localRevisions || 0, reviewCalls: S.agent.reviewCalls || 0, reviewRejected: !!S.agent.reviewRejected, layoutRepairs: S.agent.layoutRepairs || 0, review: S.agent.review || null, lastCandidatePage: S.agent.lastCandidate ? S.agent.lastCandidate.page_html : null, lastReviewSummary: S.agent.lastReviewSummary || '' } : null
       }
     }));
@@ -1947,7 +1965,7 @@ const server = http.createServer((req, res) => {
   }
   if (u.pathname === '/__e2e.js') {
     res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(MOCK); return;
+    res.end('window.__FORGE_E2E_LEGACY__ = ' + (S && S.legacyCompat ? 'true' : 'false') + ';\n' + MOCK); return;
   }
   const name = u.pathname === '/' ? 'board.html' : u.pathname.replace(/^\//, '');
   const file = path.join(FRONT, name);

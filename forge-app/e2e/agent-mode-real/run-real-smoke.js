@@ -2,7 +2,7 @@
    Drives the REAL built Tauri app (real Rust IPC + real WebView2) on an isolated FORGE_DATA_DIR
    with the owner's DeepSeek key read at runtime from settings.json (never printed/committed).
    Full agent-mode flow for one or more domains:
-     entry/clarify -> plan v1 -> natural-language feedback -> plan v2 diff -> confirm ->
+     Agent entry (domain input) -> plan v1 -> natural-language feedback -> plan v2 diff -> confirm ->
      progress -> Generator -> rendered DOM audit -> Reviewer gate (bounded revisions) -> step1 ->
      in-page Grader feedback wrong/correct -> unified learner feedback -> local revision ->
      step2 adapted -> wrong/correct -> reload resume -> 900x700 layout -> metrics/screenshots.
@@ -490,12 +490,10 @@ async function runDomain(domain, idx) {
       flow.checks.dry = { ...info, guard: guardInfo };
       return flow;
     }
-    // 1) entry -> clarify -> draft -> start (online -> agent mode)
+    // 1) Agent entry (domain input) -> research/plan (single track, no legacy clarify/draft)
     await page.locator('input[data-field=ask]').fill(domain.query);
-    await page.locator('[data-act="ok"]').click();
-    await page.waitForSelector('[data-act="start"]', { timeout: 120000 });
-    stages.push({ name: 'clarify', ms: Date.now() - t0 });
-    await page.locator('[data-act="start"]').click();
+    await page.locator('[data-agent-act="start-plan"]').click();
+    stages.push({ name: 'agent_entry', ms: Date.now() - t0 });
     // 2) plan research/progress -> plan v1
     await waitWithProgress(() => !!document.querySelector('[data-agent-plan-status]'), null, 240000, `${domain.name}/01-plan`, progressLog);
     await screenshot(`${domain.name}/01-plan-v1`);

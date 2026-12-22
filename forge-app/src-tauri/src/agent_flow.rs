@@ -26,6 +26,7 @@ use serde_json::{json, Map, Value};
 use crate::cancel::CancelToken;
 use crate::coach;
 use crate::llm::{self, LlmError, RetryPolicy};
+use crate::research::WebResearch;
 use crate::state;
 
 pub const AGENT_MODEL: &str = "deepseek-flash";
@@ -102,6 +103,10 @@ impl RoleClient for RealRoleClient {
                 Some(8192)
             } else if prompt.contains("独立专家审校者") {
                 Some(4096)
+            } else if prompt.contains("负责基于真实参考资料/模型知识调研并产出学习计划") {
+                // Full plan + research_md for 4-6 units needs more than 2048 output tokens;
+                // truncation caused EOF parse failures and safe-fallback plans.
+                Some(6144)
             } else {
                 Some(2048)
             };
@@ -1439,31 +1444,159 @@ fn grader_system_prompt() -> &'static str {
 {"verdict":"pass"|"retry"|"partial","correct":true|false,"score":0..1,"feedback":"...","error_attribution":"...","next_step":"...","reasoning_summary":"简短内部核对依据"}"##
 }
 
-fn conductor_plan_prompt(goal: &str, direction: &str, feedback_history: &str) -> String {
+fn conductor_plan_prompt(
+    goal: &str,
+    direction: &str,
+    feedback_history: &str,
+    web: Option<&WebResearch>,
+) -> String {
+    let (research_brief, network_used, fallback_flag, sources_shape) = match web {
+        Some(w) if w.network_used && !w.sources.is_empty() => {
+            let mut list = String::new();
+            for (i, s) in w.sources.iter().enumerate() {
+                list.push_str(&format!(
+                    "[{}] {}\nURL: {}\n摘要: {}\n\n",
+                    i + 1,
+                    s.title,
+                    s.url,
+                    s.extract
+                ));
+            }
+            (
+                format!(
+                    "本次已通过联网检索抓取到以下真实来源（只能引用这些真实 URL，不要编造其它“已抓取”来源）：\n{}\n请如实设置 network_used=true, fallback_to_model_knowledge=false；research.summary 写清调研要点与知识边界；research.sources_used 与顶层 sources 列出实际引用的上述来源；每个单元 sources 尽量引用上述 URL。",
+                    list
+                ),
+                "true",
+                "false",
+                "[{\"title\":\"...\",\"url\":\"https://...\",\"used_for\":\"...\"}]",
+            )
+        }
+        _ => {
+            let note = web
+                .map(|w| w.note.trim())
+                .filter(|s| !s.is_empty())
+                .unwrap_or("未联网检索");
+            (
+                format!(
+                    "本次未联网检索（{}）。请基于可靠模型知识完成调研，并如实设置 network_used=false, fallback_to_model_knowledge=true。research.summary 必须使用平实、非失败口吻，例如“已基于模型知识整理（未联网检索），计划可正常使用”；严禁写“没有抓取到网上的信息/未抓取到网上的信息/抓取失败”等惊吓措辞。sources_used 请留空数组；不要编造 URL。",
+                    note
+                ),
+                "false",
+                "true",
+                "[]",
+            )
+        }
+    };
     format!(
         r##"你是 Sparky 的 Conductor（主讲教师/课程编排者），负责基于真实参考资料/模型知识调研并产出学习计划。所有输出中文。
 方向名：{direction}
 学习者目标：{goal}
 历史反馈（可能为空）：{feedback_history}
 
-请先做轻量调研（当前运行时未提供联网抓取，使用可靠模型知识并在 research 中如实标注 network_used=false, fallback_to_model_knowledge=true；来源请给出可引用的公开参考资料链接/标题，不要编造已抓取到的内容），再产出 learn-plan-1 计划：
+{research_brief}
+
+产出 learn-plan-1 计划：
 {{
  "schema_version":"learn-plan-1","domain":"简短英文或拼音领域 id","domain_label":"中文领域名","learner_profile":"...","goal":"...",
- "research":{{"network_used":false,"fallback_to_model_knowledge":true,"summary":"中文调研要点与知识边界说明","sources_used":[{{"title":"...","url":"https://...","used_for":"..."}}]}},
+ "research":{{"network_used":{network_used},"fallback_to_model_knowledge":{fallback_flag},"summary":"中文调研要点与知识边界说明","sources_used":{sources_shape}}},
  "stages":[{{"id":"s1","title":"...","goal":"...","units":[
-   {{"id":"u1","title":"...","what":"具体可教可练","why":"...","prerequisites":["..."],"acceptance_criteria":["可观察的验收标准"],"teaching_approach":"...","materials":["..."],"estimated_minutes":8,"sources":[{{"title":"...","url":"https://..."}}]}}
+   {{"id":"u1","title":"...","what":"具体可教可练","why":"...","prerequisites":["..."],"acceptance_criteria":["可观察的验收标准"],"teaching_approach":"...","materials":["..."],"estimated_minutes":8,"sources":{sources_shape}}}
  ]}}],
- "sources":[{{"title":"...","url":"https://...","used_for":"..."}}]
+ "sources":{sources_shape}
 }}
 规则：
 - 4-6 个单元（最多 8），1-2 阶段；每个单元都能成为 ONE 自包含互动页面，有明确可观察验收标准与一个可判分练习（board/choice/numeric/text/order 等），不要纯阅读单元。acceptance_criteria 必须是一个互动页面就能达成的可观察标准（1-2 道相关小题/一次互动），不要写“完成 5 道题/多轮练习”这类单页无法完成的验收标准。
 - 初始计划循序渐进，可包含基础入门单元（用户之后可能要求跳过/加深）。
-- 领域事实必须准确；每个单元尽量给出 1 条来源（无合适 URL 时可用空数组，不要编造）。
-- 只输出一个 JSON 对象：{{"plan": {{...完整 learn-plan-1...}}, "research_md": "中文调研笔记（含来源标题/链接与要点）"}}，不要 markdown 代码块。"##,
+- 领域事实必须准确；引用来源必须诚实（联网时只引用给定真实来源；未联网时不要编造已抓取来源或 URL）。
+- 只输出一个 JSON 对象：{{"plan": {{...完整 learn-plan-1...}}, "research_md": "中文调研笔记（含来源标题/链接与要点；未联网时注明“已基于模型知识整理（未联网检索）”）"}}，不要 markdown 代码块。"##,
         direction = direction,
         goal = goal,
-        feedback_history = if feedback_history.trim().is_empty() { "无" } else { feedback_history }
+        feedback_history = if feedback_history.trim().is_empty() { "无" } else { feedback_history },
+        research_brief = research_brief,
+        network_used = network_used,
+        fallback_flag = fallback_flag,
+        sources_shape = sources_shape
     )
+}
+
+/// Remove alarming failure wording from research copy; fallback is normal, not an error banner.
+pub fn calm_research_text(raw: &str) -> String {
+    let mut out = raw.to_string();
+    for bad in [
+        "没有抓取到网上的信息",
+        "没有抓取到网络信息",
+        "未抓取到网上的信息",
+        "未抓取到网络信息",
+        "没有抓取到任何网上信息",
+        "联网抓取失败",
+        "网络抓取失败",
+        "抓取失败",
+    ] {
+        out = out.replace(bad, "未联网检索");
+    }
+    out = out.replace("没有抓取到", "未联网检索");
+    out
+}
+
+/// Enforce honest research metadata/citations from the actual fetch outcome, never trusting
+/// the model to claim network use or to show a scary failure banner on a successful plan.
+fn apply_research_context(plan: &mut LearnPlan, research_md: &mut String, web: Option<&WebResearch>) {
+    let used = web.map(|w| w.network_used && !w.sources.is_empty()).unwrap_or(false);
+    if used {
+        let w = web.unwrap();
+        let cites: Vec<SourceCitation> = w
+            .sources
+            .iter()
+            .map(|s| SourceCitation {
+                title: s.title.clone(),
+                url: s.url.clone(),
+                used_for: "网页调研摘要".into(),
+            })
+            .collect();
+        plan.research.network_used = true;
+        plan.research.fallback_to_model_knowledge = false;
+        for c in &cites {
+            if !plan.research.sources_used.iter().any(|x| x.url == c.url) {
+                plan.research.sources_used.push(c.clone());
+            }
+        }
+        for c in &cites {
+            if !plan.sources.iter().any(|x| x.url == c.url) {
+                plan.sources.push(c.clone());
+            }
+        }
+        if plan.research.summary.trim().is_empty() {
+            plan.research.summary = format!("已参考联网抓取的 {} 个来源整理。", w.sources.len());
+        }
+        plan.research.summary = calm_research_text(&plan.research.summary);
+    } else {
+        plan.research.network_used = false;
+        plan.research.fallback_to_model_knowledge = true;
+        if plan.research.summary.trim().is_empty() {
+            plan.research.summary = "已基于模型知识整理（未联网检索），计划可正常使用。".into();
+        }
+        plan.research.summary = calm_research_text(&plan.research.summary);
+        for s in plan.research.sources_used.iter_mut() {
+            if s.used_for.trim().is_empty() || s.used_for.contains("抓取") {
+                s.used_for = "模型参考（未联网核验）".into();
+            }
+        }
+    }
+    let mut rm = calm_research_text(research_md);
+    if rm.trim().is_empty() {
+        rm = plan.research.summary.clone();
+    }
+    if used {
+        let w = web.unwrap();
+        if !w.sources.iter().all(|s| rm.contains(&s.url)) {
+            rm.push_str("\n\n参考来源：\n");
+            for s in &w.sources {
+                rm.push_str(&format!("- {} · {}\n", s.title, s.url));
+            }
+        }
+    }
+    *research_md = rm;
 }
 
 fn conductor_negotiate_prompt(plan: &LearnPlan, feedback: &str) -> String {
@@ -2606,8 +2739,9 @@ pub async fn run_plan_stage(
     feedback_history: &str,
     cancel: &CancelToken,
     allow_fallback: bool,
+    web: Option<&WebResearch>,
 ) -> Result<PlanStageOutcome, String> {
-    let prompt = conductor_plan_prompt(goal, direction, feedback_history);
+    let prompt = conductor_plan_prompt(goal, direction, feedback_history, web);
     let res = call_role(
         client,
         budget,
@@ -2621,11 +2755,9 @@ pub async fn run_plan_stage(
     match res {
         Ok(reply) => {
             match parse_plan_output(&reply.content, goal) {
-                Ok((mut plan, research_md, _)) => {
+                Ok((mut plan, mut research_md, _)) => {
                     plan.version = 1;
-                    if plan.research.summary.is_empty() {
-                        plan.research.summary = "基于模型知识整理（未联网抓取）。".into();
-                    }
+                    apply_research_context(&mut plan, &mut research_md, web);
                     let research_text = if research_md.trim().is_empty() {
                         plan.research.summary.clone()
                     } else {
@@ -2728,7 +2860,7 @@ pub fn fallback_plan(goal: &str) -> LearnPlan {
         research: PlanResearch {
             network_used: false,
             fallback_to_model_knowledge: true,
-            summary: "模型调研失败，使用安全降级计划模板（未联网抓取）。".into(),
+            summary: "已基于模型知识生成安全降级计划（未联网检索），可继续反馈或确认。".into(),
             sources_used: vec![],
         },
         stages: vec![PlanStage {
@@ -5828,6 +5960,60 @@ mod tests {
     // Small local block_on using tokio runtime available in the binary.
     fn futures_lite_block<F: Future>(fut: F) -> F::Output {
         tauri::async_runtime::block_on(fut)
+    }
+
+    #[test]
+    fn research_context_with_real_web_sources_is_cited_honestly() {
+        let web = WebResearch {
+            network_used: true,
+            note: "已抓取 1 个维基百科来源".into(),
+            sources: vec![crate::research::WebSource {
+                title: "Go (game)".into(),
+                url: "https://en.wikipedia.org/wiki/Go_%28game%29".into(),
+                extract: "Go is an abstract strategy board game.".into(),
+            }],
+        };
+        let prompt = conductor_plan_prompt("能下完 9 路棋", "围棋", "", Some(&web));
+        assert!(prompt.contains("https://en.wikipedia.org/wiki/Go_%28game%29"));
+        assert!(prompt.contains("network_used=true"));
+        assert!(!prompt.contains("当前运行时未提供联网抓取"));
+
+        let mut plan = sample_plan();
+        plan.research.network_used = false;
+        plan.research.fallback_to_model_knowledge = true;
+        plan.research.sources_used.clear();
+        plan.sources.clear();
+        let mut research_md = String::new();
+        apply_research_context(&mut plan, &mut research_md, Some(&web));
+        assert!(plan.research.network_used);
+        assert!(!plan.research.fallback_to_model_knowledge);
+        assert_eq!(plan.research.sources_used.len(), 1);
+        assert_eq!(plan.research.sources_used[0].url, "https://en.wikipedia.org/wiki/Go_%28game%29");
+        assert!(plan.sources.iter().any(|s| s.url == "https://en.wikipedia.org/wiki/Go_%28game%29"));
+        assert!(research_md.contains("https://en.wikipedia.org/wiki/Go_%28game%29"));
+    }
+
+    #[test]
+    fn research_fallback_uses_calm_honest_status_without_scary_error_banner() {
+        let web = WebResearch::model_fallback("联网检索超时，已基于模型知识生成计划（未联网检索）");
+        let prompt = conductor_plan_prompt("能下完 9 路棋", "围棋", "", Some(&web));
+        assert!(prompt.contains("network_used=false"));
+        assert!(prompt.contains("已基于模型知识整理（未联网检索）"));
+        assert!(prompt.contains("严禁写“没有抓取到网上的信息"));
+
+        let mut plan = sample_plan();
+        plan.research.summary = "没有抓取到网上的信息，计划仍可继续使用。".into();
+        plan.research.network_used = true;
+        plan.research.fallback_to_model_knowledge = false;
+        let mut research_md = "没有抓取到网上的信息\n模型知识调研".into();
+        apply_research_context(&mut plan, &mut research_md, Some(&web));
+        assert!(!plan.research.network_used);
+        assert!(plan.research.fallback_to_model_knowledge);
+        assert!(!plan.research.summary.contains("没有抓取到"));
+        assert!(plan.research.summary.contains("未联网检索"));
+        assert!(plan.research.summary.contains("计划仍可继续使用"));
+        assert!(!research_md.contains("没有抓取到"));
+        assert!(research_md.contains("未联网检索"));
     }
 
 }
